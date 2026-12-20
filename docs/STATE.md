@@ -164,6 +164,14 @@ behind the playing clip, slim custom seek bar (tap/drag, start = exactly 0), res
 scholar portrait with gold ring (CatalogRepository.scholarOf) -> bottom sheet with his channels,
 clips replay once then go next.
 
+## Done in v25 (1.0.25)
+Clips: ScholarMedallion (ui/scholar, mosque-door ArchShape, photo if known else Arabic family name) ->
+bottom sheet ScholarBio (birth/death/bio/studied/teachers/ijazat/teaches from data/scholars.json, filled
+later by BatchShuyukh) + his channels. Channel bubble with subscribe "+" on it. End of clip setting
+(ClipEnd STOP default / NEXT / REPEAT, cycle button), replay button when ended (UiState.ended).
+Longer seek bar. Player: "Not part of a playlist" when search finds nothing.
+Not feasible yet: finding the long video a clip comes from (later: match clip speech to transcripts).
+
 ## Next (in order)
 3. Downloads: settings folder picker (SAF), folder Durus/Downloads/<scholar>/<channel>/, single video,
    whole playlist, whole channel; Downloads section + offline mode showing only downloaded videos.
