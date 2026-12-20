@@ -103,6 +103,17 @@ margin. Channel bar falls back to channelId when the channel is not whitelisted.
 in player when playing from a playlist (detecting playlists of a single video is not feasible cheaply).
 Update: banner explains the app will close; UpdatedReceiver (MY_PACKAGE_REPLACED) notifies "up to date, tap to reopen".
 
+## Done in v15 (1.0.15)
+Search = in-memory SearchIndex (data/search): normalized Arabic/Latin, all words any order, 1-letter
+typos, article "ال" ignored, topic synonyms (mariage -> الزواج), only whitelisted channels, history of
+searches that led to a click (kv search_history). SaveableStateHolder per back-stack entry keeps
+search text and scroll positions. New video stops the old one first; no player controls on error,
+clear Retry button. Extra fallbacks: dashMpdUrl, hlsUrl (recent live recordings). Channel bar works
+for any video (resolveChannel/avatarOf). Playlist suggestion under single videos (playlistOf: ranks
+channel playlists by title similarity, checks up to 6, cached in kv plof:<id>). Long-press menus with
+icons. Update: download progress bar, install notification only when app is in background.
+Owner reported failing video: https://youtu.be/mo7TSY0ySdM (Tafsir Ibn Kathir 245) — fix unverified.
+
 ## Next (in order)
 3. Downloads: settings folder picker (SAF), folder Durus/Downloads/<scholar>/<channel>/, single video,
    whole playlist, whole channel; Downloads section + offline mode showing only downloaded videos.
