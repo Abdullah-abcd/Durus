@@ -194,7 +194,9 @@ class CatalogRepository(
     /** The channel that represents a home row (for its picture). */
     fun mainChannel(row: Row): Channel = row.channels.sortedWith(byImportance).first()
 
-    fun topicVideos(keywords: List<String>): List<Video> = videoDao.matchingAny(keywords)
+    fun topicVideos(keywords: List<String>): List<Video> = videoDao.matchingAny(keywords).filter { !it.isShort }
+
+    fun shorts(limit: Int = 150): List<Video> = videoDao.latestShorts(limit, _channels.value.mapNotNull { it.id })
 
     fun subscriptionVideos(channelUrls: Set<String>, limit: Int = 40): List<Video> =
         videoDao.latest(limit, _channels.value.filter { it.url in channelUrls }.mapNotNull { it.id })

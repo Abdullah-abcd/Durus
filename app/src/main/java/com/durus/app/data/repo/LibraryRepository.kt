@@ -33,7 +33,7 @@ class LibraryRepository(
 
     private fun reloadAll() {
         _progress.value = progressDao.fractions()
-        _continueWatching.value = contextDao.unfinished(20)
+        _continueWatching.value = contextDao.unfinished(20).filter { it.key != SHORTS }
         _favorites.value = favoriteDao.all()
     }
 
@@ -49,14 +49,14 @@ class LibraryRepository(
             if (durationMs > 0) {
                 _progress.value = _progress.value + (videoId to (positionMs.toFloat() / durationMs).coerceIn(0f, 1f))
             }
-            if (ctx != null) _continueWatching.value = contextDao.unfinished(20)
+            if (ctx != null) _continueWatching.value = contextDao.unfinished(20).filter { it.key != SHORTS }
         }
     }
 
     fun removeFromContinue(key: String) {
         io.launch {
             contextDao.delete(key)
-            _continueWatching.value = contextDao.unfinished(20)
+            _continueWatching.value = contextDao.unfinished(20).filter { it.key != SHORTS }
         }
     }
 
@@ -72,5 +72,10 @@ class LibraryRepository(
             if (_favorites.value.any { it.key == f.key }) favoriteDao.delete(f.key) else favoriteDao.put(f)
             _favorites.value = favoriteDao.all()
         }
+    }
+
+    companion object {
+        /** Play queue of the Clips tab (not shown in "Continue watching"). */
+        const val SHORTS = "shorts"
     }
 }

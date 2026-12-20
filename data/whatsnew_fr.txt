@@ -1,0 +1,4 @@
+• Onglet « Courts » : les vidéos courtes des chaînes, glisse vers le haut pour la suivante
+• Recherche de savants dans l'onglet Savants, toutes les orthographes marchent
+• Réglages : l'engrenage en haut de l'accueil
+• Ce message à chaque mise à jour

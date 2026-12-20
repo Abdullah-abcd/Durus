@@ -20,6 +20,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,7 +49,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -149,6 +150,7 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
     val homeScrolled by androidx.compose.runtime.remember {
         androidx.compose.runtime.derivedStateOf { homeList.firstVisibleItemIndex > 0 || homeList.firstVisibleItemScrollOffset > 0 }
     }
+    WhatsNewDialog()
     BackHandler(enabled = nav.canGoBack || nav.tab != Screen.Home || homeScrolled) {
         when {
             nav.canGoBack -> nav.back()
@@ -186,6 +188,7 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
                 Screen.Scholars -> ScholarsScreen(nav)
                 Screen.MyList -> MyListScreen(nav, play)
                 is Screen.TopicPage -> TopicScreen(screen.topic, nav, play)
+                Screen.Clips -> com.durus.app.ui.clips.ClipsScreen(nav)
             }
           }
         }
@@ -198,9 +201,9 @@ private fun BottomTabs(nav: Navigator) {
     NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
         listOf(
             Triple(Screen.Home, Icons.Filled.Home, R.string.home),
+            Triple(Screen.Clips, Icons.Filled.Bolt, R.string.clips),
             Triple(Screen.Scholars, Icons.Filled.People, R.string.scholars),
             Triple(Screen.MyList, Icons.AutoMirrored.Filled.List, R.string.my_list),
-            Triple(Screen.Settings, Icons.Filled.Settings, R.string.settings),
         ).forEach { (tab, icon, label) ->
             NavigationBarItem(
                 selected = nav.tab == tab,
@@ -210,4 +213,28 @@ private fun BottomTabs(nav: Navigator) {
             )
         }
     }
+}
+
+/** After an update: a short list of what changed (shown once per version). */
+@Composable
+private fun WhatsNewDialog() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var text by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        val seen = AppGraph.kv.get("seen_version")?.toIntOrNull()
+        AppGraph.kv.put("seen_version", com.durus.app.BuildConfig.VERSION_CODE.toString())
+        if (seen != null && seen < com.durus.app.BuildConfig.VERSION_CODE) {
+            val lang = java.util.Locale.getDefault().language
+            text = listOf("whatsnew_$lang.txt", "whatsnew_en.txt").firstNotNullOfOrNull { name ->
+                runCatching { context.assets.open(name).bufferedReader().use { it.readText() } }.getOrNull()
+            }
+        }
+    }
+    val t = text ?: return
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { text = null },
+        title = { Text(stringResource(R.string.whats_new) + " · v" + com.durus.app.BuildConfig.VERSION_NAME) },
+        text = { Text(t.trim()) },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { text = null }) { Text("OK") } },
+    )
 }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,13 +42,25 @@ fun ScholarsScreen(nav: Navigator) {
     val rows by catalog.rows.collectAsStateWithLifecycle()
     val channels by catalog.channels.collectAsStateWithLifecycle()
     val avatars = channels.associate { it.url to it.avatar }
+    var query by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    val shown = androidx.compose.runtime.remember(rows, query) {
+        if (query.isBlank()) rows
+        else rows.filter { com.durus.app.data.search.NameMatcher.matches(query, AppGraph.scholars.spellings(it.title)) }
+    }
     LaunchedEffect(rows.size) { catalog.ensureAvatars(rows.take(40).map { catalog.mainChannel(it) }) }
 
     Column(Modifier.fillMaxSize()) {
         Text(stringResource(R.string.scholars), fontSize = 24.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(16.dp))
+        androidx.compose.material3.OutlinedTextField(
+            value = query, onValueChange = { query = it }, singleLine = true,
+            placeholder = { Text(stringResource(R.string.search_scholar)) },
+            leadingIcon = { Icon(androidx.compose.material.icons.Icons.Filled.Search, contentDescription = null) },
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+        )
         LazyColumn(Modifier.fillMaxSize().scrollbar(listState), state = listState) {
-            items(rows, key = { it.title }) { row ->
+            items(shown, key = { it.title }) { row ->
                 val main = catalog.mainChannel(row)
                 Row(
                     Modifier.fillMaxWidth().clickable {

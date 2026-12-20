@@ -42,6 +42,7 @@ class VideoDao(private val db: SQLiteDatabase) {
                     put("id", v.id); put("title", v.title); put("channel_id", v.channelId)
                     put("channel_name", v.channelName); put("published", v.publishedAt)
                     put("duration", v.durationSec)
+                    put("short", if (v.isShort) 1 else 0)
                 }
                 if (db.insertWithOnConflict("videos", null, values, SQLiteDatabase.CONFLICT_IGNORE) != -1L) {
                     added++
@@ -62,12 +63,12 @@ class VideoDao(private val db: SQLiteDatabase) {
         if (channelIds.size > 500) {
             // SQLite limits the number of "?" per query: filter in memory instead.
             val wanted = channelIds.toHashSet()
-            return query("SELECT * FROM videos ORDER BY published DESC LIMIT ${limit * 20}", emptyArray())
+            return query("SELECT * FROM videos WHERE short = 0 ORDER BY published DESC LIMIT ${limit * 20}", emptyArray())
                 .filter { it.channelId in wanted }.take(limit)
         }
         val marks = channelIds.joinToString(",") { "?" }
         return query(
-            "SELECT * FROM videos WHERE channel_id IN ($marks) ORDER BY published DESC LIMIT $limit",
+            "SELECT * FROM videos WHERE short = 0 AND channel_id IN ($marks) ORDER BY published DESC LIMIT $limit",
             channelIds.toTypedArray()
         )
     }
@@ -94,6 +95,13 @@ class VideoDao(private val db: SQLiteDatabase) {
             arrayOf("%$text%", "%$text%")
         )
 
+    /** Latest shorts of the given channels. */
+    fun latestShorts(limit: Int, channelIds: Collection<String>): List<Video> {
+        val wanted = channelIds.toHashSet()
+        return query("SELECT * FROM videos WHERE short = 1 ORDER BY published DESC LIMIT ${limit * 5}", emptyArray())
+            .filter { it.channelId in wanted }.take(limit)
+    }
+
     /** Videos whose title contains any of the keywords (topics like "fiqh" or "marriage"). */
     fun matchingAny(keywords: List<String>, limit: Int = 200): List<Video> {
         if (keywords.isEmpty()) return emptyList()
@@ -110,6 +118,7 @@ class VideoDao(private val db: SQLiteDatabase) {
                         id = c.str("id")!!, title = c.str("title").orEmpty(),
                         channelId = c.str("channel_id").orEmpty(), channelName = c.str("channel_name").orEmpty(),
                         publishedAt = c.long("published"), durationSec = c.long("duration"),
+                        isShort = c.long("short") == 1L,
                     )
                 )
             }

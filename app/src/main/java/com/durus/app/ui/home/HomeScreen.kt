@@ -118,6 +118,7 @@ fun HomeScreen(
                 refreshing = refreshing, progress = refreshProgress,
                 onRefresh = { vm.refresh() },
                 onSearch = { nav.open(Screen.Search) },
+                onSettings = { nav.open(Screen.Settings) },
             )
         }
 
@@ -265,6 +266,7 @@ private fun Header(
     progress: Pair<Int, Int>?,
     onRefresh: () -> Unit,
     onSearch: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     Row(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp),
@@ -285,6 +287,9 @@ private fun Header(
             }
         }
         IconButton(onClick = onSearch) { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search)) }
+        IconButton(onClick = onSettings) {
+            Icon(androidx.compose.material.icons.Icons.Filled.Settings, contentDescription = stringResource(R.string.settings))
+        }
     }
 }
 

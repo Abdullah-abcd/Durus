@@ -20,13 +20,18 @@ class RssSource {
         var id: String? = null
         var title: String? = null
         var published = 0L
+        var short = false
         var tag: String? = null
         while (parser.next() != XmlPullParser.END_DOCUMENT) {
             when (parser.eventType) {
                 XmlPullParser.START_TAG -> {
                     tag = parser.name
                     if (tag == "entry") {
-                        inEntry = true; id = null; title = null; published = 0L
+                        inEntry = true; id = null; title = null; published = 0L; short = false
+                    }
+                    // Shorts are linked as youtube.com/shorts/<id> in the feed.
+                    if (inEntry && tag == "link" && parser.getAttributeValue(null, "href")?.contains("/shorts/") == true) {
+                        short = true
                     }
                 }
                 XmlPullParser.TEXT -> if (inEntry) {
@@ -42,7 +47,7 @@ class RssSource {
                 XmlPullParser.END_TAG -> {
                     if (parser.name == "entry") {
                         inEntry = false
-                        id?.let { out += Video(it, title ?: "", channelId, channelName, published) }
+                        id?.let { out += Video(it, title ?: "", channelId, channelName, published, isShort = short) }
                     }
                     tag = null
                 }

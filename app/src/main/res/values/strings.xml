@@ -98,4 +98,8 @@
     <string name="part_of_playlist">In playlist: %1$s</string>
     <string name="looking_for_playlist">Looking for a playlist…</string>
     <string name="no_subtitles">No subtitles for this video</string>
+    <string name="clips">Clips</string>
+    <string name="no_clips">No clips yet. Refresh the home page.</string>
+    <string name="search_scholar">Search a scholar</string>
+    <string name="whats_new">What's new</string>
 </resources>

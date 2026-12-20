@@ -16,10 +16,11 @@ sealed interface Screen {
     data object Scholars : Screen
     data object MyList : Screen
     data class TopicPage(val topic: com.durus.app.data.model.Topic) : Screen
+    data object Clips : Screen
 
     companion object {
         /** Bottom bar tabs. */
-        val tabs = listOf(Home, Scholars, MyList, Settings)
+        val tabs = listOf(Home, Clips, Scholars, MyList)
     }
 }
 

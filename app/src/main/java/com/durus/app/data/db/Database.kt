@@ -45,10 +45,13 @@ class Database(context: Context) {
                 )
                 db.execSQL("CREATE INDEX videos_published ON videos(published)")
             }
+            if (from < 3) {
+                db.execSQL("ALTER TABLE videos ADD COLUMN short INTEGER NOT NULL DEFAULT 0")
+            }
         }
     }
 
     companion object {
-        const val VERSION = 2
+        const val VERSION = 3
     }
 }

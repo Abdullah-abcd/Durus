@@ -97,4 +97,8 @@
     <string name="part_of_playlist">ضمن قائمة: %1$s</string>
     <string name="looking_for_playlist">البحث عن قائمة تشغيل…</string>
     <string name="no_subtitles">لا توجد ترجمة لهذا المقطع</string>
+    <string name="clips">قصيرة</string>
+    <string name="no_clips">لا توجد مقاطع قصيرة بعد. حدّث الصفحة الرئيسية.</string>
+    <string name="search_scholar">ابحث عن عالم</string>
+    <string name="whats_new">الجديد</string>
 </resources>

@@ -33,6 +33,8 @@ data class Video(
     val channelName: String,
     val publishedAt: Long,
     val durationSec: Long = 0,
+    /** Vertical short video (published as a YouTube "short"). */
+    val isShort: Boolean = false,
 ) {
     val thumbnail: String get() = thumbnailFor(id)
 

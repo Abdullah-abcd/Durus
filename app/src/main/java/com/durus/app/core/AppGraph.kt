@@ -28,6 +28,7 @@ object AppGraph {
     lateinit var newPipe: NewPipeSource private set
     lateinit var sponsorBlock: SponsorBlockSource private set
     lateinit var kv: KvDao private set
+    lateinit var scholars: com.durus.app.data.source.ScholarDirectory private set
 
     /** Background scope for repositories (database and network work). */
     val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -36,6 +37,7 @@ object AppGraph {
         val db = Database(context).sql
         kv = KvDao(db)
         newPipe = NewPipeSource()
+        scholars = com.durus.app.data.source.ScholarDirectory(context)
         sponsorBlock = SponsorBlockSource()
         settings = SettingsRepository(kv)
         library = LibraryRepository(ProgressDao(db), ContextDao(db), FavoriteDao(db), io)
