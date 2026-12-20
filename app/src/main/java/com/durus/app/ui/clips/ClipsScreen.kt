@@ -57,7 +57,24 @@ import kotlinx.coroutines.withContext
 @Composable
 fun ClipsScreen(nav: Navigator) {
     var clips by remember { mutableStateOf<List<Video>?>(null) }
-    LaunchedEffect(Unit) { clips = withContext(Dispatchers.IO) { AppGraph.catalog.shorts() } }
+    LaunchedEffect(Unit) {
+        val catalog = AppGraph.catalog
+        val library = AppGraph.library
+        suspend fun ranked(): List<Video> = withContext(Dispatchers.IO) {
+            val subs = library.subscribedChannelUrls()
+            val subIds = catalog.channels.value.filter { it.url in subs }.mapNotNull { it.id }.toSet()
+            com.durus.app.data.repo.ClipsRanker(library.recentlyWatched(), subIds).rank(catalog.shorts())
+        }
+        val first = ranked()
+        if (first.isNotEmpty()) clips = first
+        // Then get more clips from the channels' Shorts tabs; new ones are added after the current ones.
+        val found = catalog.fetchShorts(library.subscribedChannelUrls())
+        val current = clips.orEmpty()
+        if (found > 0 || current.isEmpty()) {
+            val known = current.map { it.id }.toSet()
+            clips = current + ranked().filter { it.id !in known }
+        }
+    }
     val list = clips
     when {
         list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }

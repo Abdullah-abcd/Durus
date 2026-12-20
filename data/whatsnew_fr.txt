@@ -1,4 +1,3 @@
-• Onglet « Courts » : les vidéos courtes des chaînes, glisse vers le haut pour la suivante
-• Recherche de savants dans l'onglet Savants, toutes les orthographes marchent
-• Réglages : l'engrenage en haut de l'accueil
-• Ce message à chaque mise à jour
+• Courts : les vidéos courtes viennent maintenant directement de l'onglet Shorts des chaînes
+• Courts dans un ordre fait pour toi : abonnements, chaînes et sujets que tu regardes, nouveautés
+• Notification de mise à jour : un appui lance l'installation

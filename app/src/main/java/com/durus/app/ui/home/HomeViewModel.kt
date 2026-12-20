@@ -31,6 +31,16 @@ class HomeViewModel(private val app: Application) : AndroidViewModel(app) {
     init {
         refresh(auto = true)
         viewModelScope.launch { update.value = Updater.check() }
+        // Tapping the update notification: check and install right away.
+        viewModelScope.launch {
+            Updater.installRequested.collect { requested ->
+                if (requested) {
+                    Updater.installRequested.value = false
+                    update.value = Updater.check() ?: update.value
+                    installUpdate(getApplication())
+                }
+            }
+        }
     }
 
     fun refresh(auto: Boolean = false) {

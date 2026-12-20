@@ -60,6 +60,10 @@ class LibraryRepository(
         }
     }
 
+    /** Videos watched recently (current item of each list), for recommendations. */
+    fun recentlyWatched(limit: Int = 100) =
+        contextDao.recent(limit).filter { it.key != SHORTS }.mapNotNull { it.current }
+
     // ---- favorites ----
     /** Read straight from the database (usable from background jobs). */
     fun subscribedChannelUrls(): Set<String> =

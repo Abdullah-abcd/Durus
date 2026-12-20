@@ -45,6 +45,19 @@ class NewPipeSource {
         return PageResult(items.filterIsInstance<StreamInfoItem>().mapNotNull { it.toQueueItem(channel.name) }, next)
     }
 
+    /** The channel's short videos (its "Shorts" tab), newest first. */
+    fun channelShorts(channel: Channel): List<com.durus.app.data.model.Video> {
+        val handler = tab(channel.url, ChannelTabs.SHORTS) ?: return emptyList()
+        val (items, _) = loadTab(handler, null)
+        val now = System.currentTimeMillis()
+        return items.filterIsInstance<StreamInfoItem>().mapIndexedNotNull { i, it ->
+            val id = videoIdFromUrl(it.url) ?: return@mapIndexedNotNull null
+            // The Shorts tab rarely gives dates: keep the tab's order (newest first).
+            val date = it.uploadDate?.offsetDateTime()?.toInstant()?.toEpochMilli() ?: (now - i * 3_600_000L)
+            com.durus.app.data.model.Video(id, it.name, channel.id ?: "", channel.name, date, it.duration.coerceAtLeast(0), isShort = true)
+        }
+    }
+
     fun channelPlaylists(channel: Channel, page: Page?): PageResult<PlaylistRef> {
         val handler = tab(channel.url, ChannelTabs.PLAYLISTS) ?: return PageResult(emptyList(), null)
         val (items, next) = loadTab(handler, page)

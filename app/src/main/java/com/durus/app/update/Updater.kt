@@ -29,6 +29,9 @@ object Updater {
     /** Android's "Install?" screen waiting to be shown; the activity shows it as soon as it is visible. */
     val pendingConfirm = kotlinx.coroutines.flow.MutableStateFlow<Intent?>(null)
 
+    /** Set when the user tapped the "update available" notification: install without asking again. */
+    val installRequested = kotlinx.coroutines.flow.MutableStateFlow(false)
+
     suspend fun check(): Update? = withContext(Dispatchers.IO) {
         try {
             val json = JSONObject(

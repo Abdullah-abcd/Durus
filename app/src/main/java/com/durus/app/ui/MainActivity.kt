@@ -107,6 +107,11 @@ class MainActivity : ComponentActivity() {
 
     /** A YouTube link opened or shared with Durus: play it here. */
     private fun handleLink(intent: Intent?) {
+        if (intent?.action == com.durus.app.work.Notifier.ACTION_INSTALL_UPDATE) {
+            nav.selectTab(Screen.Home)
+            Updater.installRequested.value = true
+            return
+        }
         val text = intent?.dataString ?: intent?.getStringExtra(Intent.EXTRA_TEXT) ?: return
         val id = videoIdFromUrl(text) ?: return
         lifecycleScope.launch { play.playById(id) }

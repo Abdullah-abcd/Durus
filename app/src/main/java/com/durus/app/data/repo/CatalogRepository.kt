@@ -196,7 +196,34 @@ class CatalogRepository(
 
     fun topicVideos(keywords: List<String>): List<Video> = videoDao.matchingAny(keywords).filter { !it.isShort }
 
-    fun shorts(limit: Int = 150): List<Video> = videoDao.latestShorts(limit, _channels.value.mapNotNull { it.id })
+    fun shorts(limit: Int = 300): List<Video> = videoDao.latestShorts(limit, _channels.value.mapNotNull { it.id })
+
+    /**
+     * Fetches the Shorts tab of the channels that matter most (subscriptions, then the most active),
+     * at most every 12 hours per channel. Returns how many new clips were found.
+     */
+    suspend fun fetchShorts(subscribed: Set<String>, maxChannels: Int = 40): Int = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        val order = _channels.value.filter { it.id != null }
+            .sortedWith(compareByDescending<Channel> { it.url in subscribed }.thenByDescending { it.active }
+                .thenByDescending { it.videoCount })
+            .filter { now - (kv.get("shorts:${it.id}")?.toLongOrNull() ?: 0L) > 12 * 3600_000L }
+            .take(maxChannels)
+        val limit = Semaphore(4)
+        coroutineScope {
+            order.map { ch ->
+                async {
+                    limit.withPermit {
+                        runCatching {
+                            val n = videoDao.upsert(newPipe.channelShorts(ch))
+                            kv.put("shorts:${ch.id}", now.toString())
+                            n
+                        }.getOrDefault(0)
+                    }
+                }
+            }.awaitAll().sum()
+        }
+    }
 
     fun subscriptionVideos(channelUrls: Set<String>, limit: Int = 40): List<Video> =
         videoDao.latest(limit, _channels.value.filter { it.url in channelUrls }.mapNotNull { it.id })

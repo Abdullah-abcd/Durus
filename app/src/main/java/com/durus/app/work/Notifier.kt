@@ -34,7 +34,15 @@ object Notifier {
 
     fun updateAvailable(context: Context, versionName: String) =
         show(context, UPDATES, 1002, context.getString(R.string.update_available, versionName),
-            context.getString(R.string.notif_update_text), openApp(context, null))
+            context.getString(R.string.notif_update_text), installNow(context))
+
+    private fun installNow(context: Context): PendingIntent =
+        PendingIntent.getActivity(context, 1005,
+            Intent(context, MainActivity::class.java).setAction(ACTION_INSTALL_UPDATE)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+    const val ACTION_INSTALL_UPDATE = "com.durus.app.INSTALL_UPDATE"
 
     /** Shown right after an update: the app closed to install, this says all went well. */
     fun updated(context: Context) =

@@ -159,6 +159,10 @@ class ContextDao(private val db: SQLiteDatabase) {
 
     fun get(key: String): QueueContext? = query("SELECT * FROM contexts WHERE key = ?", arrayOf(key)).firstOrNull()
 
+    /** Everything watched recently, finished or not (for recommendations). */
+    fun recent(limit: Int): List<QueueContext> =
+        query("SELECT * FROM contexts ORDER BY updated DESC LIMIT $limit", emptyArray())
+
     fun unfinished(limit: Int): List<QueueContext> =
         query("SELECT * FROM contexts WHERE finished = 0 ORDER BY updated DESC LIMIT $limit", emptyArray())
 
