@@ -132,6 +132,14 @@ scroll Home to top > exit. Gold scroll bar (Modifier.scrollbar) on long lists. P
 highlighted in search/topic/channel lists (rememberPlayingId).
 Owner: video https://youtu.be/mo7TSY0ySdM works alone but failed from a playlist (unverified fix).
 
+## Done in v20 (1.0.20)
+Clips tab (YouTube shorts detected via RSS /shorts/ links, DB v3 column `short`; shorts excluded from
+normal rows; VerticalPager, queue key "shorts" excluded from Continue; pauses when leaving).
+Tabs: Home, Clips, Scholars, My list; Settings = gear on Home. Scholars tab search with NameMatcher
+(phonetic Latin + Arabic, aliases from data/scholars.json copied from BatchShuyukh). What's new popup:
+data/whatsnew_<lang>.txt shown once per version -> UPDATE THESE FILES AT EACH RELEASE.
+Whitelist re-copied (334 channels).
+
 ## Next (in order)
 3. Downloads: settings folder picker (SAF), folder Durus/Downloads/<scholar>/<channel>/, single video,
    whole playlist, whole channel; Downloads section + offline mode showing only downloaded videos.
