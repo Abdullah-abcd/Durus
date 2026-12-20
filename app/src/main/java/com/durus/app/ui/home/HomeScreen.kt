@@ -24,7 +24,18 @@ import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.durus.app.data.model.Topic
+import com.durus.app.ui.components.rememberLibraryKeys
+import com.durus.app.ui.components.toggleWatchLater
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -75,6 +86,18 @@ fun HomeScreen(nav: Navigator, play: PlayActions, vm: HomeViewModel = viewModel(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val playVideo: (Video) -> Unit = { v -> scope.launch { play.playVideo(v) } }
+    val keys = rememberLibraryKeys()
+    val openRow: (CatalogRepository.Row) -> Unit = { row ->
+        if (row.channels.size == 1) nav.open(Screen.ChannelPage(row.channels[0]))
+        else nav.open(Screen.ScholarPage(row.title))
+    }
+    val subscriptions = remember(favorites) {
+        favorites.filter { it.kind == Favorite.Kind.CHANNEL }.mapTo(HashSet()) { it.ref }
+    }
+    var subscriptionVideos by remember { mutableStateOf<List<Video>>(emptyList()) }
+    LaunchedEffect(subscriptions, rows) {
+        subscriptionVideos = withContext(Dispatchers.IO) { AppGraph.catalog.subscriptionVideos(subscriptions) }
+    }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
@@ -82,7 +105,6 @@ fun HomeScreen(nav: Navigator, play: PlayActions, vm: HomeViewModel = viewModel(
                 refreshing = refreshing, progress = refreshProgress,
                 onRefresh = { vm.refresh() },
                 onSearch = { nav.open(Screen.Search) },
-                onSettings = { nav.open(Screen.Settings) },
             )
         }
 
@@ -120,10 +142,34 @@ fun HomeScreen(nav: Navigator, play: PlayActions, vm: HomeViewModel = viewModel(
             }
         }
 
-        if (favorites.isNotEmpty()) {
+        val watchLater = favorites.filter { it.kind == Favorite.Kind.WATCH_LATER }
+        if (watchLater.isNotEmpty()) {
+            item { SectionTitle(stringResource(R.string.watch_later)) { SeeAll { nav.selectTab(Screen.MyList) } } }
+            item {
+                HorizontalRow(watchLater, key = { it.key }) { fav ->
+                    VideoCard(fav.title, fav.subtitle, fav.thumbnail, progress[fav.ref],
+                        watchLater = true, onWatchLater = { AppGraph.library.toggleFavorite(fav) }) {
+                        scope.launch { play.playSingle(QueueItem(fav.ref, fav.title, fav.subtitle)) }
+                    }
+                }
+            }
+        }
+
+        if (subscriptionVideos.isNotEmpty()) {
+            item { SectionTitle(stringResource(R.string.from_subscriptions)) }
+            item {
+                HorizontalRow(subscriptionVideos, key = { "s" + it.id }) { v ->
+                    VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec,
+                        watchLater = "wl:${v.id}" in keys, onWatchLater = { toggleWatchLater(v.toQueueItem()) }) { playVideo(v) }
+                }
+            }
+        }
+
+        val pinned = favorites.filter { it.kind == Favorite.Kind.VIDEO || it.kind == Favorite.Kind.PLAYLIST }
+        if (pinned.isNotEmpty()) {
             item { SectionTitle(stringResource(R.string.favorites)) }
             item {
-                HorizontalRow(favorites, key = { it.key }) { fav ->
+                HorizontalRow(pinned, key = { it.key }) { fav ->
                     FavoriteCard(fav, progress[fav.ref]) {
                         when (fav.kind) {
                             Favorite.Kind.VIDEO -> scope.launch {
@@ -132,9 +178,7 @@ fun HomeScreen(nav: Navigator, play: PlayActions, vm: HomeViewModel = viewModel(
                             Favorite.Kind.PLAYLIST -> nav.open(
                                 Screen.PlaylistPage(PlaylistRef(fav.ref, fav.title, fav.thumbnail, fav.count), fav.subtitle)
                             )
-                            Favorite.Kind.CHANNEL -> AppGraph.catalog.channelByUrl(fav.ref)?.let {
-                                nav.open(Screen.ChannelPage(it))
-                            }
+                            Favorite.Kind.CHANNEL, Favorite.Kind.WATCH_LATER -> Unit
                         }
                     }
                 }
@@ -145,10 +189,24 @@ fun HomeScreen(nav: Navigator, play: PlayActions, vm: HomeViewModel = viewModel(
             item { SectionTitle(stringResource(R.string.latest)) }
             item {
                 HorizontalRow(latest, key = { "l" + it.id }) { v ->
-                    VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec) { playVideo(v) }
+                    VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec,
+                        watchLater = "wl:${v.id}" in keys, onWatchLater = { toggleWatchLater(v.toQueueItem()) }) { playVideo(v) }
                 }
             }
         }
+
+        if (rows.isNotEmpty()) {
+            item { SectionTitle(stringResource(R.string.scholars)) { SeeAll { nav.selectTab(Screen.Scholars) } } }
+            item {
+                val top = rows.filter { !it.haram }.take(20)
+                LaunchedEffect(top.size) { AppGraph.catalog.ensureAvatars(top.map { AppGraph.catalog.mainChannel(it) }) }
+                HorizontalRow(top, key = { "a" + it.title }) { row -> ScholarBubble(row) { openRow(row) } }
+            }
+        }
+        item { SectionTitle(stringResource(R.string.sciences)) }
+        item { TopicChips(Topic.entries.filter { it.isScience }) { nav.open(Screen.TopicPage(it)) } }
+        item { SectionTitle(stringResource(R.string.subjects)) }
+        item { TopicChips(Topic.entries.filter { !it.isScience }) { nav.open(Screen.TopicPage(it)) } }
 
         if (channels.isEmpty() && !refreshing) {
             item {
@@ -158,9 +216,12 @@ fun HomeScreen(nav: Navigator, play: PlayActions, vm: HomeViewModel = viewModel(
             }
         }
 
-        scholarRows(rows, progress, playVideo) { row ->
-            if (row.channels.size == 1) nav.open(Screen.ChannelPage(row.channels[0]))
-            else nav.open(Screen.ScholarPage(row.title))
+        // A few scholars with their latest lessons; the full list is in the "Scholars" tab.
+        scholarRows(rows.take(6), progress, keys, playVideo, openRow)
+        if (rows.size > 6) item {
+            Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                OutlinedButton(onClick = { nav.selectTab(Screen.Scholars) }) { Text(stringResource(R.string.see_all)) }
+            }
         }
         item { Spacer(Modifier.height(16.dp)) }
     }
@@ -172,7 +233,6 @@ private fun Header(
     progress: Pair<Int, Int>?,
     onRefresh: () -> Unit,
     onSearch: () -> Unit,
-    onSettings: () -> Unit,
 ) {
     Row(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp),
@@ -193,7 +253,6 @@ private fun Header(
             }
         }
         IconButton(onClick = onSearch) { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search)) }
-        IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings)) }
     }
 }
 
@@ -224,9 +283,38 @@ private fun FavoriteCard(fav: Favorite, progress: Float?, onClick: () -> Unit) {
     }
 }
 
+@Composable
+private fun SeeAll(onClick: () -> Unit) {
+    TextButton(onClick = onClick) { Text(stringResource(R.string.see_all)) }
+}
+
+@Composable
+private fun ScholarBubble(row: CatalogRepository.Row, onClick: () -> Unit) {
+    val channels by AppGraph.catalog.channels.collectAsStateWithLifecycle()
+    val main = remember(row, channels) {
+        AppGraph.catalog.mainChannel(row).let { m -> channels.firstOrNull { it.url == m.url } ?: m }
+    }
+    Column(Modifier.width(96.dp).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+        Avatar(main.avatar, 72.dp)
+        Spacer(Modifier.height(6.dp))
+        Text(row.title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, lineHeight = 15.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
+}
+
+@Composable
+fun TopicChips(topics: List<Topic>, onClick: (Topic) -> Unit) {
+    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(topics, key = { it.name }) { t ->
+            AssistChip(onClick = { onClick(t) }, label = { Text(stringResource(t.label)) })
+        }
+    }
+}
+
 private fun LazyListScope.scholarRows(
     rows: List<CatalogRepository.Row>,
     progress: Map<String, Float>,
+    keys: Set<String>,
     playVideo: (Video) -> Unit,
     openRow: (CatalogRepository.Row) -> Unit,
 ) {
@@ -253,7 +341,8 @@ private fun LazyListScope.scholarRows(
         }
         item(key = "r" + row.title) {
             HorizontalRow(row.videos, key = { it.id }) { v ->
-                VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, width = 200.dp) {
+                VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, width = 200.dp,
+                    watchLater = "wl:${v.id}" in keys, onWatchLater = { toggleWatchLater(v.toQueueItem()) }) {
                     playVideo(v)
                 }
             }

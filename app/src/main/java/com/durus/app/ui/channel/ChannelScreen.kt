@@ -35,7 +35,10 @@ import com.durus.app.data.model.Channel
 import com.durus.app.data.model.PlaylistRef
 import com.durus.app.ui.components.Avatar
 import com.durus.app.ui.components.CenteredMessage
-import com.durus.app.ui.components.FavoriteButton
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import com.durus.app.ui.components.rememberLibraryKeys
+import com.durus.app.ui.components.toggleWatchLater
 import com.durus.app.ui.components.MoreButton
 import com.durus.app.ui.components.Thumbnail
 import com.durus.app.ui.components.TopBar
@@ -55,11 +58,16 @@ fun ChannelScreen(
     val favorites by vm.favorites.collectAsStateWithLifecycle()
     val progress by vm.progress.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    val keys = rememberLibraryKeys()
 
     Column(Modifier.fillMaxSize()) {
         TopBar(
             channel.name, nav::back,
-            actions = { FavoriteButton(favorites.any { it.key == vm.favoriteKey }, vm::toggleFavorite) },
+            actions = {
+                val subscribed = favorites.any { it.key == vm.favoriteKey }
+                if (subscribed) OutlinedButton(onClick = vm::toggleFavorite) { Text(stringResource(R.string.subscribed)) }
+                else Button(onClick = vm::toggleFavorite) { Text(stringResource(R.string.subscribe)) }
+            },
             leading = { Avatar(state.avatar) },
         )
         TabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
@@ -73,7 +81,8 @@ fun ChannelScreen(
         LazyColumn(Modifier.fillMaxSize()) {
             if (tab == 0) {
                 itemsIndexed(state.videos, key = { i, v -> "$i-${v.videoId}" }) { i, v ->
-                    VideoRow(v.title, v.channelName, v.thumbnail, progress[v.videoId], v.durationSec) {
+                    VideoRow(v.title, v.channelName, v.thumbnail, progress[v.videoId], v.durationSec,
+                        watchLater = "wl:${v.videoId}" in keys, onWatchLater = { toggleWatchLater(v) }) {
                         play.playList("ch:${channel.id ?: channel.url}", channel.name, state.videos, i)
                     }
                 }

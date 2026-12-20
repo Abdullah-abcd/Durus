@@ -49,6 +49,11 @@ import com.durus.app.core.AppGraph
 import com.durus.app.data.model.Favorite
 import com.durus.app.player.Playback
 import com.durus.app.ui.components.FavoriteButton
+import com.durus.app.ui.components.shareVideo
+import com.durus.app.ui.components.toggleWatchLater
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.WatchLater
+import androidx.compose.material.icons.outlined.WatchLater
 import com.durus.app.ui.components.SectionTitle
 import com.durus.app.ui.components.VideoRow
 import com.durus.app.ui.navigation.Navigator
@@ -84,8 +89,16 @@ fun PlayerScreen(nav: Navigator) {
             Text(ctx?.title.orEmpty(), maxLines = 1, fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
             if (cur != null) {
+                val keys = favorites.mapTo(HashSet()) { it.key }
                 val fav = Favorite.video(cur)
-                FavoriteButton(favorites.any { it.key == fav.key }) { AppGraph.library.toggleFavorite(fav) }
+                IconButton(onClick = { toggleWatchLater(cur) }) {
+                    Icon(if ("wl:${cur.videoId}" in keys) Icons.Filled.WatchLater else Icons.Outlined.WatchLater,
+                        contentDescription = stringResource(R.string.watch_later))
+                }
+                FavoriteButton(fav.key in keys) { AppGraph.library.toggleFavorite(fav) }
+                IconButton(onClick = { shareVideo(context, cur.videoId, cur.title) }) {
+                    Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.share))
+                }
             }
         }
 

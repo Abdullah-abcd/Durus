@@ -19,6 +19,7 @@ data class Channel(
     val category: String? = null,
     /** Still publishing: checked at every refresh. Inactive ones are checked once a week. */
     val active: Boolean = true,
+    val videoCount: Long = 0,
 ) {
     /** Home row this channel belongs to. */
     val scholarGroup: String? get() = dedicatedTo ?: scholars.singleOrNull()
@@ -34,6 +35,8 @@ data class Video(
     val durationSec: Long = 0,
 ) {
     val thumbnail: String get() = thumbnailFor(id)
+
+    fun toQueueItem() = QueueItem(id, title, channelName, durationSec)
 }
 
 data class PlaylistRef(
@@ -108,11 +111,16 @@ data class Favorite(
     val count: Long = 0,
     val addedAt: Long = System.currentTimeMillis(),
 ) {
-    enum class Kind { VIDEO, PLAYLIST, CHANNEL }
+    /** VIDEO = liked, CHANNEL = subscription, WATCH_LATER = to watch later. */
+    enum class Kind { VIDEO, PLAYLIST, CHANNEL, WATCH_LATER }
 
     companion object {
         fun video(item: QueueItem) = Favorite(
             "v:${item.videoId}", Kind.VIDEO, item.title, item.channelName, item.thumbnail, item.videoId
+        )
+
+        fun watchLater(item: QueueItem) = Favorite(
+            "wl:${item.videoId}", Kind.WATCH_LATER, item.title, item.channelName, item.thumbnail, item.videoId
         )
 
         fun playlist(p: PlaylistRef, channelName: String) = Favorite(

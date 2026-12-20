@@ -57,6 +57,7 @@ class WhitelistSource(private val context: Context) {
                     dedicatedTo = o.str("dedicated_to"),
                     category = o.str("category"),
                     active = o.optBoolean("active", true),
+                    videoCount = o.optLong("video_count", 0),
                 )
             }.filter { it.official || it.createdAt == null || it.createdAt < CUTOFF }
                 .distinctBy { it.id ?: it.url }

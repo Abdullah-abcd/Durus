@@ -19,6 +19,14 @@ class PlayActions(private val nav: Navigator) {
         nav.open(Screen.Player)
     }
 
+    /** For links opened from outside the app (WhatsApp, YouTube "share"...). */
+    suspend fun playById(videoId: String) {
+        val item = withContext(Dispatchers.IO) {
+            runCatching { AppGraph.newPipe.videoItem(videoId) }.getOrDefault(QueueItem(videoId, "", ""))
+        }
+        playSingle(item)
+    }
+
     fun playList(key: String, title: String, items: List<QueueItem>, index: Int) {
         if (items.isEmpty()) return
         Playback.play(QueueContext(key, title, items), index, null)

@@ -13,6 +13,14 @@ sealed interface Screen {
     data object Player : Screen
     data object Settings : Screen
     data object Search : Screen
+    data object Scholars : Screen
+    data object MyList : Screen
+    data class TopicPage(val topic: com.durus.app.data.model.Topic) : Screen
+
+    companion object {
+        /** Bottom bar tabs. */
+        val tabs = listOf(Home, Scholars, MyList, Settings)
+    }
 }
 
 /** The back stack. The only place that knows which screen is shown. */
@@ -24,6 +32,14 @@ class Navigator : ViewModel() {
     fun open(screen: Screen) {
         if (current == screen) return
         if (screen == Screen.Player) backStack.remove(Screen.Player)
+        backStack.add(screen)
+    }
+
+    /** The bottom-bar tab the user is in. */
+    val tab: Screen get() = backStack.first()
+
+    fun selectTab(screen: Screen) {
+        backStack.clear()
         backStack.add(screen)
     }
 

@@ -38,6 +38,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.durus.app.player.Playback
+import androidx.compose.material.icons.filled.WatchLater
+import androidx.compose.material.icons.outlined.WatchLater
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.durus.app.ui.theme.Accent
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
@@ -47,7 +51,13 @@ import androidx.compose.ui.res.stringResource
 import com.durus.app.R
 
 @Composable
-fun Thumbnail(url: String?, progress: Float?, durationSec: Long, modifier: Modifier = Modifier) {
+fun Thumbnail(
+    url: String?,
+    progress: Float?,
+    durationSec: Long,
+    modifier: Modifier = Modifier,
+    overlay: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {},
+) {
     Box(
         modifier
             .aspectRatio(16f / 9f)
@@ -68,7 +78,41 @@ fun Thumbnail(url: String?, progress: Float?, durationSec: Long, modifier: Modif
                 Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(3.dp).background(Accent))
             }
         }
+        overlay()
     }
+}
+
+/** Big one-tap "Watch later" button drawn on a thumbnail. */
+@Composable
+fun androidx.compose.foundation.layout.BoxScope.WatchLaterBadge(added: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.align(Alignment.TopEnd).padding(4.dp).size(40.dp).clip(CircleShape)
+            .background(Color(0xB3000000)).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            if (added) Icons.Filled.WatchLater else Icons.Outlined.WatchLater,
+            contentDescription = stringResource(if (added) R.string.remove_watch_later else R.string.add_watch_later),
+            tint = if (added) Accent else Color.White
+        )
+    }
+}
+
+/** Keys of everything in the user's lists (likes, watch later, subscriptions, playlists). */
+@Composable
+fun rememberLibraryKeys(): Set<String> {
+    val favs by com.durus.app.core.AppGraph.library.favorites.collectAsStateWithLifecycle()
+    return androidx.compose.runtime.remember(favs) { favs.mapTo(HashSet()) { it.key } }
+}
+
+fun toggleWatchLater(item: com.durus.app.data.model.QueueItem) =
+    com.durus.app.core.AppGraph.library.toggleFavorite(com.durus.app.data.model.Favorite.watchLater(item))
+
+fun shareVideo(context: android.content.Context, videoId: String, title: String) {
+    val text = "$title\nhttps://youtu.be/$videoId"
+    val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+        .putExtra(android.content.Intent.EXTRA_TEXT, text)
+    context.startActivity(android.content.Intent.createChooser(send, null))
 }
 
 @Composable
@@ -79,10 +123,14 @@ fun VideoCard(
     progress: Float?,
     durationSec: Long = 0,
     width: Dp = 230.dp,
+    watchLater: Boolean? = null,
+    onWatchLater: () -> Unit = {},
     onClick: () -> Unit,
 ) {
     Column(Modifier.width(width).clickable(onClick = onClick)) {
-        Thumbnail(thumbnail, progress, durationSec, Modifier.fillMaxWidth())
+        Thumbnail(thumbnail, progress, durationSec, Modifier.fillMaxWidth()) {
+            if (watchLater != null) WatchLaterBadge(watchLater, onWatchLater)
+        }
         Spacer(Modifier.height(6.dp))
         Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 14.sp,
             fontWeight = FontWeight.Medium, lineHeight = 18.sp)
@@ -100,6 +148,8 @@ fun VideoRow(
     progress: Float?,
     durationSec: Long,
     highlighted: Boolean = false,
+    watchLater: Boolean? = null,
+    onWatchLater: () -> Unit = {},
     onClick: () -> Unit,
 ) {
     Row(
@@ -109,7 +159,9 @@ fun VideoRow(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Thumbnail(thumbnail, progress, durationSec, Modifier.width(150.dp))
+        Thumbnail(thumbnail, progress, durationSec, Modifier.width(150.dp)) {
+            if (watchLater != null) WatchLaterBadge(watchLater, onWatchLater)
+        }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title, maxLines = 3, overflow = TextOverflow.Ellipsis, fontSize = 14.sp,

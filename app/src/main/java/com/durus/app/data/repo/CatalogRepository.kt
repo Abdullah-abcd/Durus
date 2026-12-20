@@ -116,13 +116,37 @@ class CatalogRepository(
 
     fun channelByUrl(url: String): Channel? = _channels.value.firstOrNull { it.url == url }
 
+    /** Official channels first, then the ones with the most videos. */
+    private val byImportance = compareByDescending<Channel> { it.official }.thenByDescending { it.videoCount }
+
     /** Channels dedicated to a scholar first, then channels where he also appears. */
     fun channelsOf(scholar: String): List<Channel> {
         val all = _channels.value
-        val dedicated = all.filter { it.scholarGroup == scholar }
-        val appears = all.filter { it.scholarGroup != scholar && scholar in it.scholars }
-        return if (dedicated.isEmpty() && appears.isEmpty()) all.filter { it.scholarGroup == null }
+        val dedicated = all.filter { it.scholarGroup == scholar }.sortedWith(byImportance)
+        val appears = all.filter { it.scholarGroup != scholar && scholar in it.scholars }.sortedWith(byImportance)
+        return if (dedicated.isEmpty() && appears.isEmpty()) all.filter { it.scholarGroup == null }.sortedWith(byImportance)
         else dedicated + appears
+    }
+
+    /** The channel that represents a home row (for its picture). */
+    fun mainChannel(row: Row): Channel = row.channels.sortedWith(byImportance).first()
+
+    fun topicVideos(keywords: List<String>): List<Video> = videoDao.matchingAny(keywords)
+
+    fun subscriptionVideos(channelUrls: Set<String>, limit: Int = 40): List<Video> =
+        videoDao.latest(limit, _channels.value.filter { it.url in channelUrls }.mapNotNull { it.id })
+
+    private val avatarTried = java.util.Collections.synchronizedSet(HashSet<String>())
+
+    /** Fetches missing channel pictures (once per channel, cached forever). */
+    suspend fun ensureAvatars(list: List<Channel>) = withContext(Dispatchers.IO) {
+        val missing = list.filter { it.avatar == null && avatarTried.add(it.url) }
+        val limit = Semaphore(3)
+        coroutineScope {
+            missing.map { ch ->
+                async { limit.withPermit { runCatching { rememberHeader(ch, newPipe.channelHeader(ch.url)) } } }
+            }.awaitAll()
+        }
     }
 
     fun search(text: String): List<Video> = if (text.isBlank()) emptyList() else videoDao.search(text.trim())
@@ -130,7 +154,7 @@ class CatalogRepository(
     /** Called when a channel page is opened: remembers its avatar for the lists. */
     fun rememberHeader(channel: Channel, header: NewPipeSource.ChannelHeader) {
         channelDao.put(channel.url, ChannelDao.Row(channel.id ?: header.id, header.name, header.avatar))
-        if (channel.avatar == null && header.avatar != null) {
+        if (header.avatar != null) {
             _channels.value = _channels.value.map { if (it.url == channel.url) it.copy(avatar = header.avatar) else it }
         }
     }

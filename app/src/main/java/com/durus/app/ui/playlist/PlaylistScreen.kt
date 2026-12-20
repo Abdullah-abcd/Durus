@@ -29,6 +29,8 @@ import com.durus.app.ui.components.CenteredMessage
 import com.durus.app.ui.components.FavoriteButton
 import com.durus.app.ui.components.TopBar
 import com.durus.app.ui.components.VideoRow
+import com.durus.app.ui.components.rememberLibraryKeys
+import com.durus.app.ui.components.toggleWatchLater
 import com.durus.app.ui.navigation.Navigator
 import com.durus.app.ui.navigation.PlayActions
 
@@ -45,6 +47,7 @@ fun PlaylistScreen(
     val favorites by vm.favorites.collectAsStateWithLifecycle()
     val progress by vm.progress.collectAsStateWithLifecycle()
     val title = state.name.ifBlank { ref.name }
+    val keys = rememberLibraryKeys()
 
     Column(Modifier.fillMaxSize()) {
         TopBar(title, nav::back, actions = { FavoriteButton(favorites.any { it.key == vm.key }, vm::toggleFavorite) })
@@ -66,7 +69,8 @@ fun PlaylistScreen(
             itemsIndexed(state.items, key = { i, v -> "$i-${v.videoId}" }) { i, v ->
                 VideoRow(
                     "${i + 1}. ${v.title}", v.channelName, v.thumbnail, progress[v.videoId], v.durationSec,
-                    highlighted = saved?.index == i
+                    highlighted = saved?.index == i,
+                    watchLater = "wl:${v.videoId}" in keys, onWatchLater = { toggleWatchLater(v) },
                 ) { play.playList(vm.key, title, state.items, i) }
             }
             if (state.loading) item {

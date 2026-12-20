@@ -78,6 +78,14 @@ class VideoDao(private val db: SQLiteDatabase) {
             arrayOf("%$text%", "%$text%")
         )
 
+    /** Videos whose title contains any of the keywords (topics like "fiqh" or "marriage"). */
+    fun matchingAny(keywords: List<String>, limit: Int = 200): List<Video> {
+        if (keywords.isEmpty()) return emptyList()
+        val where = keywords.joinToString(" OR ") { "title LIKE ?" }
+        return query("SELECT * FROM videos WHERE $where ORDER BY published DESC LIMIT $limit",
+            keywords.map { "%$it%" }.toTypedArray())
+    }
+
     private fun query(sql: String, args: Array<String>): List<Video> =
         db.rawQuery(sql, args).use { c ->
             buildList {

@@ -17,6 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -50,6 +51,7 @@ fun ScholarScreen(name: String, nav: Navigator, play: PlayActions) {
     val channels = remember(name, allChannels) { catalog.channelsOf(name) }
     val videos = rows.firstOrNull { it.title == name }?.videos.orEmpty()
     val scope = rememberCoroutineScope()
+    LaunchedEffect(name) { catalog.ensureAvatars(channels) }
 
     Column(Modifier.fillMaxSize()) {
         TopBar(name, nav::back)

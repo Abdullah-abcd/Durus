@@ -42,11 +42,31 @@ import com.durus.app.ui.scholar.ScholarScreen
 import com.durus.app.ui.search.SearchScreen
 import com.durus.app.ui.settings.SettingsScreen
 import com.durus.app.ui.theme.DurusTheme
+import android.content.Intent
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Text
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.lifecycleScope
+import com.durus.app.R
+import com.durus.app.data.model.videoIdFromUrl
+import com.durus.app.ui.mylist.MyListScreen
+import com.durus.app.ui.scholars.ScholarsScreen
+import com.durus.app.ui.topic.TopicScreen
+import kotlinx.coroutines.launch
 import com.google.common.util.concurrent.ListenableFuture
 
 class MainActivity : ComponentActivity() {
     private val nav: Navigator by viewModels()
     private var controller: ListenableFuture<MediaController>? = null
+    private lateinit var play: PlayActions
 
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -58,8 +78,21 @@ class MainActivity : ComponentActivity() {
             AppGraph.kv.put("asked_notifications", "1")
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
-        val play = PlayActions(nav)
+        play = PlayActions(nav)
         setContent { DurusTheme { DurusRoot(nav, play) } }
+        handleLink(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleLink(intent)
+    }
+
+    /** A YouTube link opened or shared with Durus: play it here. */
+    private fun handleLink(intent: Intent?) {
+        val text = intent?.dataString ?: intent?.getStringExtra(Intent.EXTRA_TEXT) ?: return
+        val id = videoIdFromUrl(text) ?: return
+        lifecycleScope.launch { play.playById(id) }
     }
 
     override fun onStart() {
@@ -98,7 +131,10 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            if (screen != Screen.Player && playback.context != null) MiniPlayer(playback) { nav.open(Screen.Player) }
+            if (screen != Screen.Player) Column {
+                if (playback.context != null) MiniPlayer(playback) { nav.open(Screen.Player) }
+                BottomTabs(nav)
+            }
         }
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
@@ -110,7 +146,30 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
                 Screen.Player -> PlayerScreen(nav)
                 Screen.Settings -> SettingsScreen(nav)
                 Screen.Search -> SearchScreen(nav, play)
+                Screen.Scholars -> ScholarsScreen(nav)
+                Screen.MyList -> MyListScreen(nav, play)
+                is Screen.TopicPage -> TopicScreen(screen.topic, nav, play)
             }
+        }
+    }
+}
+
+/** Netflix-style bottom bar: always shows where you are. */
+@Composable
+private fun BottomTabs(nav: Navigator) {
+    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+        listOf(
+            Triple(Screen.Home, Icons.Filled.Home, R.string.home),
+            Triple(Screen.Scholars, Icons.Filled.People, R.string.scholars),
+            Triple(Screen.MyList, Icons.AutoMirrored.Filled.List, R.string.my_list),
+            Triple(Screen.Settings, Icons.Filled.Settings, R.string.settings),
+        ).forEach { (tab, icon, label) ->
+            NavigationBarItem(
+                selected = nav.tab == tab,
+                onClick = { nav.selectTab(tab) },
+                icon = { Icon(icon, contentDescription = null) },
+                label = { Text(stringResource(label)) },
+            )
         }
     }
 }

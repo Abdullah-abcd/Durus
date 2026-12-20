@@ -78,6 +78,12 @@ class NewPipeSource {
         return PlaylistData(info.name, items)
     }
 
+    /** Title and channel of a single video (for links shared from outside). */
+    fun videoItem(videoId: String): QueueItem {
+        val info = org.schabi.newpipe.extractor.stream.StreamInfo.getInfo(yt, "https://www.youtube.com/watch?v=$videoId")
+        return QueueItem(videoId, info.name, info.uploaderName.orEmpty(), info.duration)
+    }
+
     private fun StreamInfoItem.toQueueItem(fallbackChannel: String): QueueItem? {
         val id = videoIdFromUrl(url) ?: return null
         return QueueItem(id, name, uploaderName?.takeIf { it.isNotBlank() } ?: fallbackChannel,
