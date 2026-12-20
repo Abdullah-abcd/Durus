@@ -177,7 +177,7 @@ Header wordmark (gold book + serif "Durus" + دروس), ic_clips tab icon, subsc
 picture in clips, scholarOf only when the title names him or the channel is official+dedicated (a wrong
 name was shown on a Quran recitation), medallion falls back to the official dedicated channel picture.
 
-## Done in v28 (1.0.28) — downloads + offline
+## Done in v29 (1.0.29) — downloads + offline (run 28 failed on an import)
 - Logo: the first "u" of "Durus" is a drawn open book (Canvas), دروس under it (HomeScreen Wordmark).
 - DB v4 table downloads; data/model/Download.kt; DownloadDao; data/download/DownloadStorage.kt writes
   <folder>/<scholar>/<channel>/<title> [id].m4a/.jpg/.vtt — default MediaStore Download/Durus/..., or a
