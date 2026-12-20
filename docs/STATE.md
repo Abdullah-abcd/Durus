@@ -140,6 +140,12 @@ Tabs: Home, Clips, Scholars, My list; Settings = gear on Home. Scholars tab sear
 data/whatsnew_<lang>.txt shown once per version -> UPDATE THESE FILES AT EACH RELEASE.
 Whitelist re-copied (334 channels).
 
+## Done in v21 (1.0.21)
+Update notification -> ACTION_INSTALL_UPDATE -> Home + Updater.installRequested -> check & install.
+Clips: NewPipeSource.channelShorts (Shorts tab) for subscriptions + most active channels (max 40,
+every 12 h per channel, kv shorts:<id>); ClipsRanker (subscriptions, watched channels/topics, freshness,
+hourly shuffle). What's new popup only appears from the 2nd version after v20 (first run stores version).
+
 ## Next (in order)
 3. Downloads: settings folder picker (SAF), folder Durus/Downloads/<scholar>/<channel>/, single video,
    whole playlist, whole channel; Downloads section + offline mode showing only downloaded videos.
