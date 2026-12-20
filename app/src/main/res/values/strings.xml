@@ -101,5 +101,5 @@
     <string name="clips">Clips</string>
     <string name="no_clips">No clips yet. Refresh the home page.</string>
     <string name="search_scholar">Search a scholar</string>
-    <string name="whats_new">What's new</string>
+    <string name="whats_new">What\'s new</string>
 </resources>
