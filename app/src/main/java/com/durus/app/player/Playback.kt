@@ -60,6 +60,8 @@ object Playback {
 
     fun attach(exo: ExoPlayer): Player {
         player = exo
+        // Remember the user's choice between sessions (he mostly listens).
+        _state.update { it.copy(audioOnly = Store.getString("audio_only") == "1") }
         exo.addListener(listener)
         val fwd = object : ForwardingPlayer(exo) {
             private val extra = listOf(
@@ -149,11 +151,12 @@ object Playback {
         }
     }
 
+    /** Instant switch: the image track is simply turned off (no reload, no data used for video). */
     fun setAudioOnly(on: Boolean) {
         if (_state.value.audioOnly == on) return
-        val pos = currentPositionFor(_state.value.context)
         _state.update { it.copy(audioOnly = on) }
-        if (_state.value.context != null) loadCurrent(pos, isRetry = false)
+        applyVideoPolicy()
+        scope.launch(Dispatchers.IO) { Store.putString("audio_only", if (on) "1" else "0") }
     }
 
     /** When the app is in the background, stop downloading the image: sound only, less data. */
@@ -166,7 +169,7 @@ object Playback {
     private fun applyVideoPolicy() {
         val p = player ?: return
         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
-            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !foreground)
+            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !foreground || _state.value.audioOnly)
             .build()
     }
 
@@ -177,7 +180,6 @@ object Playback {
         if (!isRetry) retried = false
         loadJob?.cancel()
         _state.update { it.copy(loading = true, error = null) }
-        val audioOnly = _state.value.audioOnly
         val mediaItem = MediaItem.Builder()
             .setMediaId(item.videoId)
             .setMediaMetadata(
@@ -197,7 +199,7 @@ object Playback {
                     } ?: 0L
                 }
                 val resolved = withContext(Dispatchers.IO) {
-                    StreamResolver.resolve(item.videoId, audioOnly, mediaItem)
+                    StreamResolver.resolve(item.videoId, false, mediaItem)
                 }
                 p.setMediaSource(resolved.source, start)
                 p.prepare()

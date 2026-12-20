@@ -36,8 +36,12 @@ maintenance effort: the only acceptable action is tapping "Install" on an in-app
 - [x] First CI build succeeded (run 2, release v2, APK durus-1.0.2.apk). Signing key committed
       encrypted by CI. Build report on branch `ci-report` (status.txt + build.log).
       Harmless warnings: D8 "kotlin metadata" (Kotlin 2.4 newer than AGP 8.7's R8).
-- [ ] Owner installs the first APK: https://github.com/Abdullah-abcd/Durus/releases/download/v2/durus-1.0.2.apk
-      then tests: channels load, playback, background audio, Continue watching, update banner.
+- [x] Owner installed and tested (2026-12-20): home, 4 channels, playback without ads, resume
+      position, Continue watching (single videos and playlists, stays in playlist) all OK.
+      Engine auto-upgrade worked (v0.27.1 -> v0.27.2, release v3) and in-app update worked.
+- [x] Audio-only switch made instant (video track disabled instead of reloading), choice remembered,
+      thumbnail shown instead of black screen.
+- [ ] Not yet confirmed by owner: background audio with screen off.
 - [ ] Replace test channels with the real list (see docs/channel-research-prompt.md).
 
 ## Roadmap

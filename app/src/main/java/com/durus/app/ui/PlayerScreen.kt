@@ -26,6 +26,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import android.graphics.drawable.Drawable
+import coil.imageLoader
+import coil.request.ImageRequest
+import coil.request.SuccessResult
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -45,6 +53,19 @@ fun PlayerScreen(vm: AppViewModel) {
     val progress by vm.progress.collectAsStateWithLifecycle()
     val ctx = state.context
     val listState = rememberLazyListState()
+
+    // Thumbnail shown in place of the video in "Audio only" mode.
+    val context = LocalContext.current
+    var artwork by remember { mutableStateOf<Drawable?>(null) }
+    val currentId = ctx?.current?.videoId
+    LaunchedEffect(currentId) {
+        artwork = null
+        val url = ctx?.current?.thumbnail ?: return@LaunchedEffect
+        val result = context.imageLoader.execute(
+            ImageRequest.Builder(context).data(url).allowHardware(false).build()
+        )
+        artwork = (result as? SuccessResult)?.drawable
+    }
 
     LaunchedEffect(ctx?.key, ctx?.index) {
         if (ctx != null && ctx.items.size > 1) listState.animateScrollToItem(ctx.index.coerceAtLeast(0))
@@ -73,7 +94,10 @@ fun PlayerScreen(vm: AppViewModel) {
                         keepScreenOn = true
                     }
                 },
-                update = { view -> if (view.player !== sessionPlayer) view.player = sessionPlayer },
+                update = { view ->
+                    if (view.player !== sessionPlayer) view.player = sessionPlayer
+                    view.defaultArtwork = artwork
+                },
                 onRelease = { view -> view.player = null },
                 modifier = Modifier.fillMaxSize()
             )
