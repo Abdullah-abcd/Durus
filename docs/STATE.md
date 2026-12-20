@@ -1,0 +1,67 @@
+# Durus — project state (handoff file)
+
+Read this first in any new session. Last update: 2026-12-20.
+
+## Vision
+A YouTube alternative for Muslims, starting with a **personal app** (owner + family) that shows only
+whitelisted channels of Salafi scholars (Saudi + well-known international, e.g. Sheikh Raslan),
+with **no ads**, **background audio**, Netflix-style home and "Continue watching".
+Owner: Abdullah (GitHub: Abdullah-abcd). Speaks French (prefers answers in French), knows English.
+Builds everything with Claude, has only an Android phone (may buy an iPhone later). Wants zero
+maintenance effort: the only acceptable action is tapping "Install" on an in-app update.
+
+## Key decisions
+- Native Android app (Kotlin, Jetpack Compose, Media3). Repo: github.com/Abdullah-abcd/Durus (public, GPL-3.0).
+- YouTube engine: NewPipe Extractor (JitPack), pinned in `app/build.gradle.kts`. The workflow
+  auto-upgrades it every 6 h to the latest release tag, builds and publishes.
+- Playback like NewPipe: video-only + audio streams wrapped in DASH manifests,
+  `YoutubeHttpDataSource` ported from NewPipe to Media3. Max 720p, avc1 > vp9 > av01.
+- Background: when the app is not visible, the video track is disabled (audio only, less data).
+- Whitelist: `data/whitelist.json`, bundled in the APK and re-downloaded from the repo at each refresh.
+  Rule: official channels always allowed; non-official only if created before 2022-11-30.
+- Feed: YouTube RSS per channel (`/feeds/videos.xml?channel_id=`), fast, parallel (8 at a time).
+- Storage: plain SQLite (`Store.kt`): channels, videos, per-video progress, list contexts.
+- "Continue watching" = list contexts (`pl:<url>`, `ch:<id>`, `v:<id>`) with index + position;
+  next episode stays inside the same list, never jumps elsewhere.
+- Updates: app reads GitHub `releases/latest` (tag `v<versionCode>`), downloads APK, opens installer.
+- Signing: keystore created by CI on first build, encrypted with repo secret `DURUS_KEY_PASSWORD`,
+  then committed (`app/durus.jks`). Never put passwords in code.
+- Public version later = website with official YouTube player (users block ads with Brave).
+  Do NOT distribute an ad-free YouTube app publicly (Vanced was shut down by Google).
+
+## Status
+- [x] V1 code written (all files in this repo).
+- [ ] First push to GitHub — blocked until the Claude GitHub App has access to the repo
+      (github.com/apps/claude/installations/select_target → Durus).
+- [ ] Owner creates secret `DURUS_KEY_PASSWORD` (Settings > Secrets and variables > Actions).
+- [ ] First CI build. Never compiled yet: expect a few fixes. Build report is pushed to branch
+      `ci-report` (status.txt + build.log) — fetch it to read errors.
+- [ ] Owner installs the first APK from Releases; then in-app updates.
+- [ ] Replace test channels with the real list (see docs/channel-research-prompt.md).
+
+## Roadmap
+- V1 (MVP): scholars, up to date, no ads, background audio, Continue, resume position, one-tap updates.
+- V1.1: yt-dlp fallback that self-updates (youtubedl-android) when NewPipe breaks; new-video
+  notifications; SponsorBlock on by default (sponsor, selfpromo, interaction, intro, outro;
+  data is CC BY-NC-SA, attribute it).
+- V2: sections (per science, per scholar, short/long, subtitled, beginner), favorites one tap to home,
+  pinned playlists, offline mode (audio + thumbnail + big transcript on darkened looping landscape
+  background, 1–3 clips 480p, ~10–30 MB), WhatsApp share links (small GitHub Pages site).
+- V3: transcripts (human subs > OCR of burned-in subs > ASR, Quran/hadith snapped to canonical text),
+  semantic search jumping to the right second, ready-made compilations (list of videoId/start/end),
+  "Ask Claude/ChatGPT" (user's own app; returns a deep link to a compilation), auto "shorts" by topic.
+- V4: Arabic learning: dual subtitles (bold Arabic with tashkeel + EN/FR), tap a word
+  (quick translation / Arabic definition / definition translated), built-in Anki
+  (screenshot + sentence audio + subs + word data; intervals 30 min, 1 d, 5 d, 13 d, then x2.5;
+  fail -> 30 min, then 70% of previous interval), per-video Arabic level and "% understood",
+  i+1 stories and conversations via the user's own Claude/ChatGPT, halal filter.
+  Owner has another project building an Islamic-books word frequency list: reuse it.
+- V5: website for iPhone/public, business & health channels (whitelist, no music, men-only/women-only),
+  title translation (on-device), automatic face blurring for non-scholar videos (on-device,
+  "live" or "pre-scan" mode, results shareable), iPhone app options.
+
+## Files
+- `app/src/main/java/com/durus/app/` — `data/` (Feed, Store, Whitelist, Models), `player/`
+  (Playback queue, PlaybackService, StreamResolver, YoutubeHttpDataSource), `ui/` (screens),
+  `update/Updater.kt`, `net/Http.kt`.
+- `.github/workflows/build.yml` — build, engine auto-upgrade, release, build report.
