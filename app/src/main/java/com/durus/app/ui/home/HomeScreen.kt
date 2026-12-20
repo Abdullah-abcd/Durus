@@ -279,7 +279,8 @@ private fun FavoriteCard(fav: Favorite, progress: Float?, onClick: () -> Unit) {
             Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null,
                 modifier = Modifier.padding(8.dp).background(MaterialTheme.colorScheme.background, RoundedCornerShape(6.dp)))
         }
-        Favorite.Kind.VIDEO -> VideoCard(fav.title, fav.subtitle, fav.thumbnail, progress, onClick = onClick)
+        Favorite.Kind.VIDEO, Favorite.Kind.WATCH_LATER ->
+            VideoCard(fav.title, fav.subtitle, fav.thumbnail, progress, onClick = onClick)
     }
 }
 
