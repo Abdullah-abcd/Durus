@@ -172,6 +172,19 @@ later by BatchShuyukh) + his channels. Channel bubble with subscribe "+" on it. 
 Longer seek bar. Player: "Not part of a playlist" when search finds nothing.
 Not feasible yet: finding the long video a clip comes from (later: match clip speech to transcripts).
 
+## Done in v27 (1.0.27)
+Header wordmark (gold book + serif "Durus" + دروس), ic_clips tab icon, subscribe pill under channel
+picture in clips, scholarOf only when the title names him or the channel is official+dedicated (a wrong
+name was shown on a Quran recitation), medallion falls back to the official dedicated channel picture.
+
+## Planned design: compilations (owner asked)
+Format (data/compilations.json in this repo, served like the whitelist): [{id, title, keywords[],
+segments:[{v: videoId, s: startSec, e: endSec, label?}]}]. Produced offline by the owner's other Claude
+project from transcripts (Claude alone would invent timestamps). App: segment playback (jump to s, next
+at e), shown first in search when keywords match, shareable link. User-made items stay local; sharing
+via a link that carries the small JSON. Claude/ChatGPT round trip without API cost: app copies the prompt
+and opens the user's app; result comes back via Android share sheet (SEND intent) into Durus.
+
 ## Next (in order)
 3. Downloads: settings folder picker (SAF), folder Durus/Downloads/<scholar>/<channel>/, single video,
    whole playlist, whole channel; Downloads section + offline mode showing only downloaded videos.
