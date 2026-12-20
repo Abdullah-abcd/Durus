@@ -41,7 +41,12 @@ maintenance effort: the only acceptable action is tapping "Install" on an in-app
       Engine auto-upgrade worked (v0.27.1 -> v0.27.2, release v3) and in-app update worked.
 - [x] Audio-only switch made instant (video track disabled instead of reloading), choice remembered,
       thumbnail shown instead of black screen.
-- [ ] Not yet confirmed by owner: background audio with screen off.
+- [x] Background audio with screen off confirmed, lock screen controls OK.
+- [x] -15 s / +15 s buttons in notification + lock screen (custom session commands), release v5.
+- [ ] In-app update once hung on Android's installer screen (v4). Now playback is paused before
+      install. If it happens again, consider the PackageInstaller session API.
+- [ ] Owner's separate channel-list project: connect it (GitHub repo -> give Claude app access,
+      or have that session write data/whitelist.json in this repo).
 - [ ] Replace test channels with the real list (see docs/channel-research-prompt.md).
 
 ## Roadmap
