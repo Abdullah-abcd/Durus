@@ -94,6 +94,7 @@ fun DurusRoot(vm: AppViewModel) {
                 AppViewModel.Screen.Home -> HomeScreen(vm)
                 is AppViewModel.Screen.ChannelPage -> ChannelScreen(vm, screen.channel)
                 is AppViewModel.Screen.PlaylistPage -> PlaylistScreen(vm, screen.ref)
+                is AppViewModel.Screen.ScholarPage -> ScholarScreen(vm, screen.name)
                 AppViewModel.Screen.Player -> PlayerScreen(vm)
             }
         }

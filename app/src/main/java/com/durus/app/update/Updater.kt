@@ -1,20 +1,27 @@
 package com.durus.app.update
 
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInstaller
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
-import androidx.core.content.FileProvider
+import android.widget.Toast
+import androidx.core.content.IntentCompat
 import com.durus.app.BuildConfig
 import com.durus.app.net.Http
+import com.durus.app.player.Playback
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 
 /**
- * Checks GitHub for a newer build. The user only has to tap "Install".
- * Builds are made automatically by GitHub, including when the YouTube engine gets a fix.
+ * Checks GitHub for a newer build and installs it with Android's PackageInstaller
+ * (sturdier than opening the APK file, which could leave the installer spinning forever).
+ * Once Durus itself has installed one update, the next ones can install without any prompt.
  */
 object Updater {
     data class Update(val versionCode: Int, val versionName: String, val apkUrl: String)
@@ -38,7 +45,6 @@ object Updater {
         }
     }
 
-    /** Returns false if the user first needs to allow installs from this app. */
     fun canInstall(context: Context): Boolean = context.packageManager.canRequestPackageInstalls()
 
     fun openInstallPermission(context: Context) {
@@ -59,13 +65,50 @@ object Updater {
             }
             out
         }
-        // Stop the lesson first: installing over an app that is playing can make the installer hang.
-        withContext(Dispatchers.Main) { com.durus.app.player.Playback.player?.pause() }
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
-        context.startActivity(
-            Intent(Intent.ACTION_VIEW)
-                .setDataAndType(uri, "application/vnd.android.package-archive")
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        )
+        // Stop the lesson first: the app is closed and replaced during the install.
+        withContext(Dispatchers.Main) { Playback.player?.pause() }
+        withContext(Dispatchers.IO) { installWithSession(context, file) }
+    }
+
+    private fun installWithSession(context: Context, apk: File) {
+        val installer = context.packageManager.packageInstaller
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+            setAppPackageName(context.packageName)
+            if (Build.VERSION.SDK_INT >= 31) {
+                setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+            }
+        }
+        val sessionId = installer.createSession(params)
+        installer.openSession(sessionId).use { session ->
+            session.openWrite("durus.apk", 0, apk.length()).use { out ->
+                apk.inputStream().use { it.copyTo(out) }
+                session.fsync(out)
+            }
+            val callback = PendingIntent.getBroadcast(
+                context, sessionId,
+                Intent(context, InstallReceiver::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or
+                    (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+            )
+            session.commit(callback.intentSender)
+        }
+    }
+}
+
+/** Receives the installer's answer: shows Android's confirmation screen when it is needed. */
+class InstallReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)?.let {
+                    context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            }
+            PackageInstaller.STATUS_SUCCESS -> Unit
+            else -> {
+                val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "?"
+                Toast.makeText(context, "Update failed: $msg", Toast.LENGTH_LONG).show()
+            }
+        }
     }
 }

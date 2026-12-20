@@ -43,10 +43,17 @@ maintenance effort: the only acceptable action is tapping "Install" on an in-app
       thumbnail shown instead of black screen.
 - [x] Background audio with screen off confirmed, lock screen controls OK.
 - [x] -15 s / +15 s buttons in notification + lock screen (custom session commands), release v5.
-- [ ] In-app update once hung on Android's installer screen (v4). Now playback is paused before
-      install. If it happens again, consider the PackageInstaller session API.
-- [ ] Owner's separate channel-list project: connect it (GitHub repo -> give Claude app access,
-      or have that session write data/whitelist.json in this repo).
+- [x] In-app update hung on Android's installer screen (ACTION_VIEW). Replaced by PackageInstaller
+      session API (InstallReceiver) + USER_ACTION_NOT_REQUIRED (silent updates once Durus is the
+      installer of record). Version shown next to the title. Owner must install this build once
+      from the direct link, since older builds still use the old method.
+- [x] Channel list comes from the owner's private repo Abdullah-abcd/BatchShuyukh- (pipeline on
+      GitHub Actions, daily). Its output/whitelist.json (plain array) was copied into
+      data/whitelist.json (1153 channels, 2026-12-20). Discovery still running there:
+      re-copy when it grows (or automate later with a token).
+- [x] Home grouped by scholar (dedicated_to, else single scholar, else "Several scholars"),
+      Haram imams' rows last and excluded from "Latest lessons". Scholar page lists his channels.
+- [x] Refresh: active channels every time, inactive ones weekly (kv "rss:<id>"), progress shown.
 - [ ] Replace test channels with the real list (see docs/channel-research-prompt.md).
 
 ## Roadmap

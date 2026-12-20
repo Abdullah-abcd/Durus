@@ -13,7 +13,17 @@ data class Channel(
     val subtitleLanguages: List<String>,
     val id: String? = null,
     val avatar: String? = null,
-)
+    /** The scholar this channel is dedicated to (null = several scholars). */
+    val dedicatedTo: String? = null,
+    /** e.g. "Imam des Haram" for Quran reciters of the two Holy Mosques. */
+    val category: String? = null,
+    /** Still publishing: checked at every refresh. Inactive ones are checked once a week. */
+    val active: Boolean = true,
+) {
+    /** Home row this channel belongs to. */
+    val scholarGroup: String? get() = dedicatedTo ?: scholars.singleOrNull()
+    val isHaramImam: Boolean get() = category == "Imam des Haram"
+}
 
 data class Video(
     val id: String,

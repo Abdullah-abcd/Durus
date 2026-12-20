@@ -43,7 +43,8 @@ import com.durus.app.R
 fun HomeScreen(vm: AppViewModel) {
     val channels by vm.channels.collectAsStateWithLifecycle()
     val latest by vm.latest.collectAsStateWithLifecycle()
-    val byChannel by vm.byChannel.collectAsStateWithLifecycle()
+    val rows by vm.rows.collectAsStateWithLifecycle()
+    val refreshProgress by vm.refreshProgress.collectAsStateWithLifecycle()
     val continueList by vm.continueList.collectAsStateWithLifecycle()
     val progress by vm.progress.collectAsStateWithLifecycle()
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
@@ -58,7 +59,12 @@ fun HomeScreen(vm: AppViewModel) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(stringResource(R.string.app_name), fontSize = 26.sp, fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                    color = MaterialTheme.colorScheme.primary)
+                Text(" v" + com.durus.app.BuildConfig.VERSION_NAME, fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                refreshProgress?.let { (done, total) ->
+                    Text("$done / $total", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 if (refreshing) {
                     CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)
                 } else {
@@ -124,29 +130,31 @@ fun HomeScreen(vm: AppViewModel) {
             }
         }
 
-        channels.forEach { ch ->
-            val videos = ch.id?.let { byChannel[it] }.orEmpty()
-            item(key = "h" + ch.url) {
+        rows.forEach { row ->
+            item(key = "h" + row.title) {
+                val ch = row.channels.first()
                 Row(
-                    Modifier.fillMaxWidth().clickable { vm.open(AppViewModel.Screen.ChannelPage(ch)) }
+                    Modifier.fillMaxWidth().clickable { vm.openRow(row) }
                         .padding(start = 16.dp, end = 8.dp, top = 20.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Avatar(ch.avatar)
+                    Avatar(row.channels.firstNotNullOfOrNull { it.avatar })
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(ch.name, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        if (ch.scholars.isNotEmpty()) Text(
-                            ch.scholars.joinToString(" · "), fontSize = 12.sp, maxLines = 1,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        Text(row.title, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text(
+                            if (row.channels.size == 1) ch.name
+                            else stringResource(R.string.channels_count, row.channels.size),
+                            fontSize = 12.sp, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Icon(Icons.Filled.ChevronRight, contentDescription = null)
                 }
             }
-            if (videos.isNotEmpty()) item(key = "r" + ch.url) {
+            item(key = "r" + row.title) {
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(videos, key = { it.id }) { v ->
+                    items(row.videos, key = { it.id }) { v ->
                         VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, width = 200.dp) {
                             vm.playVideo(v)
                         }

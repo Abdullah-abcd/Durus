@@ -31,6 +31,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         data object Home : Screen
         data class ChannelPage(val channel: Channel) : Screen
         data class PlaylistPage(val ref: PlaylistRef) : Screen
+        data class ScholarPage(val name: String) : Screen
         data object Player : Screen
     }
 
@@ -49,7 +50,11 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     // ---- home ----
     val channels = MutableStateFlow<List<Channel>>(emptyList())
     val latest = MutableStateFlow<List<Video>>(emptyList())
-    val byChannel = MutableStateFlow<Map<String, List<Video>>>(emptyMap())
+    /** One row per scholar on the home screen (channels dedicated to him + their latest videos). */
+    data class HomeRow(val title: String, val channels: List<Channel>, val videos: List<Video>, val haram: Boolean)
+
+    val rows = MutableStateFlow<List<HomeRow>>(emptyList())
+    val refreshProgress = MutableStateFlow<Pair<Int, Int>?>(null)
     val continueList = MutableStateFlow<List<QueueContext>>(emptyList())
     val progress = MutableStateFlow<Map<String, Float>>(emptyMap())
     val refreshing = MutableStateFlow(false)
@@ -82,7 +87,15 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             try {
                 withContext(Dispatchers.IO) { Whitelist.refresh(app) }
                 val list = withContext(Dispatchers.IO) { Whitelist.load(app) }
-                val (resolved, added) = Feed.refresh(list)
+                channels.value = list.map { ch ->
+                    Store.resolvedChannel(ch.url)?.let { ch.copy(id = it.id, avatar = it.avatar) } ?: ch
+                }
+                val (resolved, added) = Feed.refresh(list) { done, total ->
+                    refreshProgress.value = done to total
+                    // First launch: show channels as they arrive instead of waiting for all of them.
+                    if (done % 100 == 0) viewModelScope.launch(Dispatchers.IO) { reloadVideos() }
+                }
+                refreshProgress.value = null
                 channels.value = resolved
                 withContext(Dispatchers.IO) { reloadVideos() }
                 if (added > 0) message.value = app.getString(R.string.new_videos, added)
@@ -92,15 +105,41 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                 if (!auto) message.value = app.getString(R.string.error_loading)
             } finally {
                 refreshing.value = false
+                refreshProgress.value = null
             }
         }
     }
 
     private fun reloadVideos() {
-        val ids = channels.value.mapNotNull { it.id }
-        latest.value = Store.latestVideos(40, ids)
-        byChannel.value = ids.associateWith { Store.channelVideos(it, 20) }
+        val chs = channels.value.filter { it.id != null }
+        // Quran recitations of the Haram imams have their own rows, not in "Latest lessons".
+        latest.value = Store.latestVideos(40, chs.filter { !it.isHaramImam }.map { it.id!! })
+        val several = app.getString(R.string.several_scholars)
+        rows.value = chs.groupBy { it.scholarGroup ?: several }
+            .map { (name, list) ->
+                HomeRow(name, list, Store.latestVideos(20, list.map { it.id!! }), list.all { it.isHaramImam })
+            }
+            .filter { it.videos.isNotEmpty() }
+            .sortedWith(
+                compareBy<HomeRow> { it.haram }
+                    .thenByDescending { it.videos.firstOrNull()?.publishedAt ?: 0L }
+            )
         progress.value = Store.allProgress()
+    }
+
+    /** Channels dedicated to a scholar first, then channels where he also appears. */
+    fun channelsOf(scholar: String): List<Channel> {
+        val all = channels.value
+        val dedicated = all.filter { it.scholarGroup == scholar }
+        val appears = all.filter { it.scholarGroup != scholar && scholar in it.scholars }
+        return if (dedicated.isEmpty() && appears.isEmpty()) {
+            all.filter { it.scholarGroup == null } // the "several scholars" row
+        } else dedicated + appears
+    }
+
+    fun openRow(row: HomeRow) {
+        if (row.channels.size == 1) open(Screen.ChannelPage(row.channels[0]))
+        else open(Screen.ScholarPage(row.title))
     }
 
     private fun reloadContinueNow() {

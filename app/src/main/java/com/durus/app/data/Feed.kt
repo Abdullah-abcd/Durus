@@ -34,6 +34,9 @@ object Feed {
         Store.resolvedChannel(channel.url)?.let {
             return@withContext channel.copy(id = it.id, name = channel.name.ifBlank { it.name }, avatar = it.avatar)
         }
+        // Id already known (whitelist or URL): no network needed. The avatar comes later.
+        val knownId = channel.id ?: CHANNEL_ID.find(channel.url)?.groupValues?.get(1)
+        if (knownId != null) return@withContext channel.copy(id = knownId)
         val info = ChannelInfo.getInfo(yt, channel.url)
         val id = CHANNEL_ID.find(channel.url)?.groupValues?.get(1) ?: info.id
         val resolved = Store.ResolvedChannel(id, info.name, bestImage(info.avatars))
@@ -45,23 +48,44 @@ object Feed {
      * Checks every channel for new videos using YouTube's public RSS feeds (fast, light).
      * Returns the resolved channels and the number of new videos found.
      */
-    suspend fun refresh(channels: List<Channel>): Pair<List<Channel>, Int> = coroutineScope {
+    private const val WEEK_MS = 7L * 24 * 3600 * 1000
+
+    suspend fun refresh(
+        channels: List<Channel>,
+        onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
+    ): Pair<List<Channel>, Int> = coroutineScope {
+        val now = System.currentTimeMillis()
+        val resolved = channels.map { resolve(it) }
+        // Active channels every time; inactive ones only once a week (they rarely publish).
+        val due = resolved.filter { ch ->
+            val last = Store.getString("rss:${ch.id}")?.toLongOrNull() ?: 0L
+            ch.active || now - last > WEEK_MS
+        }
         val limit = Semaphore(8)
-        val results = channels.map { ch ->
+        val done = java.util.concurrent.atomic.AtomicInteger(0)
+        val added = due.map { ch ->
             async(Dispatchers.IO) {
                 limit.withPermit {
-                    try {
-                        val resolved = resolve(ch)
-                        val xml = Http.get("https://www.youtube.com/feeds/videos.xml?channel_id=${resolved.id}")
-                        resolved to Store.upsertVideos(parseRss(xml, resolved.id!!, resolved.name))
+                    val n = try {
+                        val xml = Http.get("https://www.youtube.com/feeds/videos.xml?channel_id=${ch.id}")
+                        val count = Store.upsertVideos(parseRss(xml, ch.id!!, ch.name))
+                        Store.putString("rss:${ch.id}", now.toString())
+                        count
                     } catch (e: Exception) {
-                        val cached = Store.resolvedChannel(ch.url)
-                        (if (cached != null) ch.copy(id = cached.id, avatar = cached.avatar) else ch) to 0
+                        0
                     }
+                    onProgress(done.incrementAndGet(), due.size)
+                    n
                 }
             }
         }.awaitAll()
-        results.map { it.first } to results.sumOf { it.second }
+        resolved to added.sum()
+    }
+
+    /** Saves a channel's avatar the first time its page is opened. */
+    private fun rememberAvatar(channel: Channel, info: ChannelInfo) {
+        val id = channel.id ?: info.id
+        Store.saveResolvedChannel(channel.url, Store.ResolvedChannel(id, info.name, bestImage(info.avatars)))
     }
 
     fun parseRss(xml: String, channelId: String, channelName: String): List<Video> {
@@ -110,7 +134,9 @@ object Feed {
 
     private fun tab(channel: Channel, filter: String): ListLinkHandler? {
         val tabs = tabCache.getOrPut(channel.url) {
-            ChannelInfo.getInfo(yt, channel.url).tabs.associateBy { it.contentFilters.firstOrNull().orEmpty() }
+            val info = ChannelInfo.getInfo(yt, channel.url)
+            rememberAvatar(channel, info)
+            info.tabs.associateBy { it.contentFilters.firstOrNull().orEmpty() }
         }
         return tabs[filter]
     }

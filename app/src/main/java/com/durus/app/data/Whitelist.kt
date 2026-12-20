@@ -37,19 +37,29 @@ object Whitelist {
         false
     }
 
+    /** Accepts {"channels": [...]} (Durus) or a plain array (BatchShuyukh output). */
     fun parse(text: String): List<Channel> {
-        val arr = JSONObject(text).getJSONArray("channels")
+        val trimmed = text.trimStart()
+        val arr = if (trimmed.startsWith("[")) JSONArray(trimmed) else JSONObject(trimmed).getJSONArray("channels")
         return (0 until arr.length()).map { arr.getJSONObject(it) }.map { o ->
             Channel(
                 url = o.getString("url"),
                 name = o.optString("name"),
                 official = o.optBoolean("official", false),
                 scholars = o.optJSONArray("scholars").strings(),
-                createdAt = o.optString("created_at").takeIf { it.isNotBlank() && it != "null" },
+                createdAt = o.str("created_at"),
                 subtitleLanguages = o.optJSONArray("subtitle_languages").strings(),
+                id = o.str("channel_id"),
+                dedicatedTo = o.str("dedicated_to"),
+                category = o.str("category"),
+                active = o.optBoolean("active", true),
             )
         }.filter { it.official || it.createdAt == null || it.createdAt < CUTOFF }
+            .distinctBy { it.id ?: it.url }
     }
+
+    private fun JSONObject.str(key: String): String? =
+        if (isNull(key)) null else optString(key).takeIf { it.isNotBlank() && it != "null" }
 
     private fun JSONArray?.strings(): List<String> =
         if (this == null) emptyList() else (0 until length()).map { getString(it) }

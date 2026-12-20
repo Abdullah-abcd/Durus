@@ -80,6 +80,12 @@ object Store {
 
     fun latestVideos(limit: Int, channelIds: Collection<String>): List<Video> {
         if (channelIds.isEmpty()) return emptyList()
+        if (channelIds.size > 500) {
+            // SQLite limits the number of "?" in one query: filter in memory instead.
+            val wanted = channelIds.toHashSet()
+            return queryVideos("SELECT * FROM videos ORDER BY published DESC LIMIT ${limit * 20}", emptyArray())
+                .filter { it.channelId in wanted }.take(limit)
+        }
         val marks = channelIds.joinToString(",") { "?" }
         return queryVideos(
             "SELECT * FROM videos WHERE channel_id IN ($marks) ORDER BY published DESC LIMIT $limit",
