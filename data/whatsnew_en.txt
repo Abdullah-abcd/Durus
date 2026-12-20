@@ -1,4 +1,4 @@
-• Clips fill the screen on black, no frozen picture on top
-• Clips keep their order when you come back from a channel
-• Clips: slim bar, picture of the scholar speaking (tap for his channels), replays once
-• If the app stops, it offers to send the report and repairs itself when needed
+• Clips: the scholar speaking in a mosque-door frame, tap for his biography
+• Clips: "+" on the channel picture to subscribe, longer seek bar
+• Clips: stop at the end with a replay button (or next / repeat, button on the side)
+• Under a video: "Not part of a playlist" when the search found nothing

@@ -43,6 +43,8 @@ object Playback {
         val isPlaying: Boolean = false,
         val loading: Boolean = false,
         val error: String? = null,
+        /** The current video reached its end (clips show a replay button). */
+        val ended: Boolean = false,
     )
 
     private val _state = MutableStateFlow(UiState())
@@ -65,8 +67,7 @@ object Playback {
     private var tickJob: Job? = null
     /** 0 = normal, 1 = without subtitles, 2 = safe mode. Goes up after each failure of the same video. */
     private var attempt = 0
-    /** Clips replay once, then the next one starts. */
-    private var replayedOnce = false
+
     private var foreground = true
 
     fun attach(exo: ExoPlayer): Player {
@@ -194,7 +195,7 @@ object Playback {
         val p = player ?: return
         val ctx = _state.value.context ?: return
         val item = ctx.current ?: return
-        if (!isRetry) { attempt = 0; replayedOnce = false }
+        if (!isRetry) attempt = 0
         loadJob?.cancel()
         save()
         // The previous video keeps playing (mini player) until the new one is ready:
@@ -247,6 +248,7 @@ object Playback {
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
+            _state.update { it.copy(ended = playbackState == Player.STATE_ENDED) }
             if (playbackState == Player.STATE_ENDED) onEnded()
         }
 
@@ -264,11 +266,12 @@ object Playback {
 
     private fun onEnded() {
         val ctx = _state.value.playing ?: return
-        if (ctx.key == com.durus.app.data.repo.LibraryRepository.SHORTS && !replayedOnce) {
-            replayedOnce = true
-            player?.seekTo(0)
-            player?.play()
-            return
+        if (ctx.key == com.durus.app.data.repo.LibraryRepository.SHORTS) {
+            when (settings.current.clipEnd) {
+                com.durus.app.data.repo.SettingsRepository.ClipEnd.STOP -> return // replay button on screen
+                com.durus.app.data.repo.SettingsRepository.ClipEnd.REPEAT -> { player?.seekTo(0); player?.play(); return }
+                com.durus.app.data.repo.SettingsRepository.ClipEnd.NEXT -> Unit
+            }
         }
         val item = ctx.current ?: return
         val dur = player?.duration?.takeIf { it > 0 } ?: (item.durationSec * 1000)

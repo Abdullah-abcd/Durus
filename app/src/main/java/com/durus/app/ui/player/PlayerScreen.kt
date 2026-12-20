@@ -270,7 +270,13 @@ private fun PlaylistSuggestion(item: QueueItem, channel: com.durus.app.data.mode
         }
         return
     }
-    val p = playlist ?: return
+    val p = playlist
+    if (p == null) {
+        if (started) Text(stringResource(R.string.no_playlist_found), fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+        return
+    }
     AssistChip(
         onClick = { nav.open(Screen.PlaylistPage(p, channel.name, highlight = item.videoId)) },
         label = { Text(stringResource(R.string.part_of_playlist, p.name), maxLines = 1) },

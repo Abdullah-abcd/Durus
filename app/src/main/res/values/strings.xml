@@ -107,4 +107,14 @@
     <string name="crash_title">Durus stopped last time</string>
     <string name="crash_text">Sharing this report helps fix the problem quickly.</string>
     <string name="close">Close</string>
+    <string name="bio_studied">Studied</string>
+    <string name="bio_teachers">Teachers</string>
+    <string name="bio_ijazat">Ijazas from</string>
+    <string name="bio_teaches">Teaches at</string>
+    <string name="bio_soon">Biography coming soon.</string>
+    <string name="his_channels">Channels</string>
+    <string name="clip_end_stop">At the end: stop</string>
+    <string name="clip_end_next">At the end: next clip</string>
+    <string name="clip_end_repeat">At the end: repeat</string>
+    <string name="no_playlist_found">Not part of a playlist</string>
 </resources>

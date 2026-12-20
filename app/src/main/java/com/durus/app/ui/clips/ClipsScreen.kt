@@ -22,6 +22,11 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.filled.StopCircle
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.RepeatOne
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.pager.VerticalPager
@@ -139,7 +144,10 @@ private fun ClipsPager(clips: List<Video>, nav: Navigator) {
     }
 }
 
-/** Everything drawn over a clip: actions on the right, title/channel at the bottom, an easy seek bar. */
+/**
+ * Everything drawn over a clip. Right: channel picture with a subscribe "+" on it, like, share, and what
+ * happens at the end. Bottom: title, the scholar speaking (mosque-door frame), a long seek bar.
+ */
 @Composable
 private fun androidx.compose.foundation.layout.BoxScope.ClipOverlay(
     v: Video,
@@ -151,85 +159,86 @@ private fun androidx.compose.foundation.layout.BoxScope.ClipOverlay(
     val context = androidx.compose.ui.platform.LocalContext.current
     val item = v.toQueueItem()
     val liked = favorites.any { it.key == "v:${v.id}" }
-    var avatar by remember(channel?.url) { mutableStateOf(channel?.avatar) }
-    LaunchedEffect(channel?.url) { if (avatar == null && channel != null) avatar = AppGraph.catalog.avatarOf(channel) }
+    val state by Playback.state.collectAsStateWithLifecycle()
+    val settings by AppGraph.settings.settings.collectAsStateWithLifecycle()
 
-    // Right side: channel picture, like, share, restart (big targets, easy to reach).
+    // End of the clip (stop mode): a big replay button in the middle.
+    if (playingHere && state.ended) {
+        Box(
+            Modifier.align(Alignment.Center).size(72.dp).background(Color(0x99000000), androidx.compose.foundation.shape.CircleShape)
+                .clickable { Playback.player?.seekTo(0); Playback.player?.play() },
+            contentAlignment = Alignment.Center
+        ) { androidx.compose.material3.Icon(Icons.Filled.Replay, contentDescription = null, tint = Color.White, modifier = Modifier.size(40.dp)) }
+    }
+
     Column(
-        Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 110.dp),
+        Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 96.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(18.dp)
     ) {
-        if (channel != null) Box(Modifier.clickable { nav.open(Screen.ChannelPage(channel)) }) {
-            com.durus.app.ui.components.Avatar(avatar, 46.dp)
-        }
+        if (channel != null) ChannelBubble(channel, favorites, nav)
         ClipAction(if (liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
             tint = if (liked) com.durus.app.ui.theme.Accent else Color.White) {
             AppGraph.library.toggleFavorite(com.durus.app.data.model.Favorite.video(item))
         }
-        ClipAction(Icons.Filled.Share) {
-            com.durus.app.ui.components.shareVideo(context, v.id, v.title)
+        ClipAction(Icons.Filled.Share) { com.durus.app.ui.components.shareVideo(context, v.id, v.title) }
+        // End of clip: stop -> next -> repeat (one tap cycles).
+        val (icon, next) = when (settings.clipEnd) {
+            com.durus.app.data.repo.SettingsRepository.ClipEnd.STOP -> Icons.Filled.StopCircle to com.durus.app.data.repo.SettingsRepository.ClipEnd.NEXT
+            com.durus.app.data.repo.SettingsRepository.ClipEnd.NEXT -> Icons.Filled.SkipNext to com.durus.app.data.repo.SettingsRepository.ClipEnd.REPEAT
+            com.durus.app.data.repo.SettingsRepository.ClipEnd.REPEAT -> Icons.Filled.RepeatOne to com.durus.app.data.repo.SettingsRepository.ClipEnd.STOP
+        }
+        ClipAction(icon) {
+            AppGraph.settings.setClipEnd(next)
+            android.widget.Toast.makeText(context, context.getString(when (next) {
+                com.durus.app.data.repo.SettingsRepository.ClipEnd.STOP -> R.string.clip_end_stop
+                com.durus.app.data.repo.SettingsRepository.ClipEnd.NEXT -> R.string.clip_end_next
+                com.durus.app.data.repo.SettingsRepository.ClipEnd.REPEAT -> R.string.clip_end_repeat
+            }), android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 
-    // Bottom: title, channel + Subscribe, then the seek bar.
     Column(
         Modifier.align(Alignment.BottomStart).fillMaxWidth()
             .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xD9000000))))
-            .padding(start = 16.dp, end = 72.dp, top = 24.dp)
+            .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp)
     ) {
-        Text(v.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 2)
-        Spacer(Modifier.padding(top = 8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(v.channelName, color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp, maxLines = 1,
-                modifier = Modifier.weight(1f, fill = false).clickable { channel?.let { nav.open(Screen.ChannelPage(it)) } })
-            if (channel != null) {
-                val fav = com.durus.app.data.model.Favorite.channel(channel)
-                SubscribeButton(favorites.any { it.key == fav.key }) { AppGraph.library.toggleFavorite(fav) }
-            }
+        Text(v.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 2,
+            modifier = Modifier.padding(end = 64.dp))
+        Spacer(Modifier.height(4.dp))
+        Text(v.channelName, color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp, maxLines = 1,
+            modifier = Modifier.padding(end = 64.dp).clickable { channel?.let { nav.open(Screen.ChannelPage(it)) } })
+        val scholar = remember(v.id, channel) { AppGraph.catalog.scholarOf(v, channel) }
+        if (scholar != null) {
+            Spacer(Modifier.height(8.dp))
+            com.durus.app.ui.scholar.ScholarMedallion(scholar, nav)
         }
-        Spacer(Modifier.padding(top = 6.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { if (playingHere) SeekBar() else Spacer(Modifier.height(28.dp)) }
-            ScholarPortrait(v, channel, nav)
-        }
-        Spacer(Modifier.padding(bottom = 10.dp))
+        Spacer(Modifier.height(6.dp))
+        if (playingHere) SeekBar() else Spacer(Modifier.height(28.dp))
     }
 }
 
-/**
- * Round portrait of the scholar speaking (with a gold ring, so it is not mistaken for the channel).
- * Tap: a sheet with his channels; closing it goes straight back to the clip.
- */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+/** Channel picture with a small subscribe "+" sitting on its bottom edge (tap picture = channel, "+" = subscribe). */
 @Composable
-private fun ScholarPortrait(v: Video, channel: com.durus.app.data.model.Channel?, nav: Navigator) {
-    val scholar = remember(v.id, channel) { AppGraph.catalog.scholarOf(v, channel) } ?: return
-    val portraitChannel = remember(scholar) { AppGraph.catalog.channelsOf(scholar).firstOrNull() }
-    var picture by remember(scholar) { mutableStateOf(portraitChannel?.avatar) }
-    LaunchedEffect(scholar) { if (picture == null && portraitChannel != null) picture = AppGraph.catalog.avatarOf(portraitChannel) }
-    var sheet by remember { mutableStateOf(false) }
-    Box(
-        Modifier.padding(start = 10.dp).size(44.dp)
-            .border(2.dp, com.durus.app.ui.theme.Accent, androidx.compose.foundation.shape.CircleShape)
-            .padding(3.dp).clickable { sheet = true }
-    ) { com.durus.app.ui.components.Avatar(picture, 38.dp) }
-    if (sheet) androidx.compose.material3.ModalBottomSheet(onDismissRequest = { sheet = false }) {
-        Text(scholar, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp))
-        Spacer(Modifier.height(8.dp))
-        AppGraph.catalog.channelsOf(scholar).take(12).forEach { ch ->
-            Row(
-                Modifier.fillMaxWidth().clickable { sheet = false; nav.open(Screen.ChannelPage(ch)) }
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                com.durus.app.ui.components.Avatar(ch.avatar, 36.dp)
-                Spacer(Modifier.width(12.dp))
-                Text(ch.name, fontSize = 15.sp, maxLines = 1)
-                if (ch.official) com.durus.app.ui.components.OfficialBadge()
-            }
+private fun ChannelBubble(channel: com.durus.app.data.model.Channel, favorites: List<com.durus.app.data.model.Favorite>, nav: Navigator) {
+    var avatar by remember(channel.url) { mutableStateOf(channel.avatar) }
+    LaunchedEffect(channel.url) { if (avatar == null) avatar = AppGraph.catalog.avatarOf(channel) }
+    val fav = com.durus.app.data.model.Favorite.channel(channel)
+    val subscribed = favorites.any { it.key == fav.key }
+    Box(Modifier.size(50.dp, 60.dp)) {
+        Box(Modifier.align(Alignment.TopCenter).clickable { nav.open(Screen.ChannelPage(channel)) }) {
+            com.durus.app.ui.components.Avatar(avatar, 48.dp)
         }
-        Spacer(Modifier.height(24.dp))
+        Box(
+            Modifier.align(Alignment.BottomCenter).size(24.dp)
+                .background(if (subscribed) Color.White else com.durus.app.ui.theme.Accent, androidx.compose.foundation.shape.CircleShape)
+                .clickable { AppGraph.library.toggleFavorite(fav) },
+            contentAlignment = Alignment.Center
+        ) {
+            androidx.compose.material3.Icon(if (subscribed) Icons.Filled.Check else Icons.Filled.Add,
+                contentDescription = stringResource(if (subscribed) R.string.subscribed else R.string.subscribe),
+                tint = if (subscribed) com.durus.app.ui.theme.Accent else Color.Black, modifier = Modifier.size(16.dp))
+        }
     }
 }
 

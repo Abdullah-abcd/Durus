@@ -1,4 +1,4 @@
-• Courts : la vidéo remplit l'écran sur fond noir, plus d'image figée en haut
-• Courts : l'ordre ne change plus quand tu reviens d'une chaîne
-• Courts : barre fine, photo du savant qui parle (appuie pour voir ses chaînes), relecture une seule fois
-• Si l'app s'arrête, elle te propose d'envoyer le rapport, et se répare toute seule si besoin
+• Courts : le savant qui parle dans un cadre en forme de porte de mosquée, appuie pour sa biographie
+• Courts : « + » sur l'icône de la chaîne pour s'abonner, barre plus longue
+• Courts : à la fin, arrêt + bouton relire (ou suivant / répéter, bouton sur le côté)
+• Sous une vidéo : « Dans aucune playlist » quand la recherche n'a rien trouvé

@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.asStateFlow
 class SettingsRepository(private val kv: KvDao) {
     enum class Gender { UNSET, MALE, FEMALE }
     enum class ThemeMode { SYSTEM, DARK, LIGHT }
+    /** End of a clip: stop (default), go to the next one, or repeat it. */
+    enum class ClipEnd { STOP, NEXT, REPEAT }
 
     data class Settings(
         val audioOnly: Boolean = false,
@@ -18,6 +20,7 @@ class SettingsRepository(private val kv: KvDao) {
         val theme: ThemeMode = ThemeMode.SYSTEM,
         val subtitles: Boolean = true,
         val subtitleLanguage: String? = null,
+        val clipEnd: ClipEnd = ClipEnd.STOP,
     )
 
     private val _settings = MutableStateFlow(load())
@@ -30,6 +33,7 @@ class SettingsRepository(private val kv: KvDao) {
         gender = runCatching { Gender.valueOf(kv.get("gender") ?: "UNSET") }.getOrDefault(Gender.UNSET),
         subtitles = kv.get("subtitles") != "0",
         subtitleLanguage = kv.get("subtitle_language"),
+        clipEnd = runCatching { ClipEnd.valueOf(kv.get("clip_end") ?: "STOP") }.getOrDefault(ClipEnd.STOP),
         theme = runCatching { ThemeMode.valueOf(kv.get("theme") ?: "SYSTEM") }.getOrDefault(ThemeMode.SYSTEM),
     )
 
@@ -38,6 +42,7 @@ class SettingsRepository(private val kv: KvDao) {
     fun setSubtitles(on: Boolean) = update { kv.put("subtitles", if (on) "1" else "0"); it.copy(subtitles = on) }
     fun setSubtitleLanguage(lang: String) =
         update { kv.put("subtitle_language", lang); it.copy(subtitleLanguage = lang, subtitles = true) }
+    fun setClipEnd(c: ClipEnd) = update { kv.put("clip_end", c.name); it.copy(clipEnd = c) }
     fun setTheme(t: ThemeMode) = update { kv.put("theme", t.name); it.copy(theme = t) }
     fun setGender(g: Gender) = update { kv.put("gender", g.name); it.copy(gender = g) }
 
