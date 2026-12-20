@@ -80,7 +80,8 @@ fun MyListScreen(nav: Navigator, play: PlayActions) {
                         }
                         else -> VideoRow(fav.title, fav.subtitle, fav.thumbnail, progress[fav.ref], 0,
                             watchLater = if (kind == Favorite.Kind.WATCH_LATER) true else null,
-                            onWatchLater = { AppGraph.library.toggleFavorite(fav) }) {
+                            onWatchLater = { AppGraph.library.toggleFavorite(fav) },
+                            item = QueueItem(fav.ref, fav.title, fav.subtitle)) {
                             scope.launch { play.playSingle(QueueItem(fav.ref, fav.title, fav.subtitle)) }
                         }
                     }

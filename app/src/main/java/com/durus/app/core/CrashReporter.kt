@@ -18,12 +18,29 @@ object CrashReporter {
         val crashFile = File(context.filesDir, "last_crash.txt")
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
-            runCatching {
-                crashFile.writeText("Version ${com.durus.app.BuildConfig.VERSION_NAME}\n${error.stackTraceToString().take(20_000)}")
-            }
+            val text = "Version ${com.durus.app.BuildConfig.VERSION_NAME} · Android ${Build.VERSION.SDK_INT} · ${Build.MODEL}\n" +
+                "Thread: ${thread.name}\n${error.stackTraceToString().take(20_000)}"
+            runCatching { crashFile.writeText(text) }
+            runCatching { writePublicCopy(context, text) }
             previous?.uncaughtException(thread, error)
         }
         repairIfCrashLooping(context)
+    }
+
+    /**
+     * Copy in Download/Durus, readable with the phone's Files app even when Durus no longer opens.
+     */
+    private fun writePublicCopy(context: Context, text: String) {
+        if (Build.VERSION.SDK_INT < 29) return
+        val stamp = java.text.SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", java.util.Locale.ROOT).format(java.util.Date())
+        val values = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.Downloads.DISPLAY_NAME, "durus-crash-$stamp.txt")
+            put(android.provider.MediaStore.Downloads.MIME_TYPE, "text/plain")
+            put(android.provider.MediaStore.Downloads.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/Durus")
+        }
+        val resolver = context.contentResolver
+        val uri = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return
+        resolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) }
     }
 
     /**
@@ -37,6 +54,23 @@ object CrashReporter {
         val quickCrash = File(context.filesDir, "last_crash.txt").let { it.exists() && it.lastModified() - lastStart in 0..60_000 }
         val count = if (quickCrash) prefs.getInt("quick_crashes", 0) + 1 else 0
         prefs.edit().putLong("last_start", now).putInt("quick_crashes", count).apply()
+        if (count >= 1) {
+            // First quick crash: stop background jobs and the saved play queue (cheap to lose).
+            runCatching { androidx.work.WorkManager.getInstance(context).cancelAllWork() }
+            runCatching {
+                val db = context.openOrCreateDatabase("durus.db", Context.MODE_PRIVATE, null)
+                runCatching { db.execSQL("UPDATE downloads SET status = 'FAILED' WHERE status IN ('QUEUED','DOWNLOADING')") }
+                db.close()
+            }
+        }
+        if (count >= 3) {
+            // Still crashing: forget the "Continue" queues too (favorites, subscriptions, progress stay).
+            runCatching {
+                val db = context.openOrCreateDatabase("durus.db", Context.MODE_PRIVATE, null)
+                runCatching { db.execSQL("DELETE FROM contexts") }
+                db.close()
+            }
+        }
         if (count >= 2) {
             runCatching { File(context.filesDir, "whitelist.json").delete() }
             runCatching {
@@ -45,7 +79,7 @@ object CrashReporter {
                 db.execSQL("DELETE FROM contexts WHERE key = 'shorts'")
                 db.close()
             }
-            prefs.edit().putInt("quick_crashes", 0).apply()
+            if (count >= 3) prefs.edit().putInt("quick_crashes", 0).apply()
         }
     }
 

@@ -203,7 +203,7 @@ private fun androidx.compose.foundation.layout.BoxScope.ClipOverlay(
             .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xD9000000))))
             .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp)
     ) {
-        Text(v.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 2,
+        Text(com.durus.app.ui.components.rememberTitle(v.title), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 2,
             modifier = Modifier.padding(end = 64.dp))
         Spacer(Modifier.height(4.dp))
         Text(v.channelName, color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp, maxLines = 1,

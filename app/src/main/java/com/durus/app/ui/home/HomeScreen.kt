@@ -39,6 +39,7 @@ import com.durus.app.ui.components.shareVideo
 import com.durus.app.ui.components.MenuAction
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Download
 import com.durus.app.ui.components.sectionBottom
 import com.durus.app.ui.components.sectionColor
 import com.durus.app.ui.components.sectionTop
@@ -80,6 +81,7 @@ import com.durus.app.ui.navigation.PlayActions
 import com.durus.app.ui.navigation.Screen
 import kotlinx.coroutines.launch
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     nav: Navigator,
@@ -104,6 +106,7 @@ fun HomeScreen(
     val updating by vm.updating.collectAsStateWithLifecycle()
     val updateProgress by vm.updateProgress.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val downloads by AppGraph.downloads.downloads.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val playVideo: (Video) -> Unit = { v -> scope.launch { play.playVideo(v) } }
     val keys = rememberLibraryKeys()
@@ -121,6 +124,7 @@ fun HomeScreen(
         subscriptionVideos = withContext(Dispatchers.IO) { AppGraph.catalog.subscriptionVideos(subscriptions) }
     }
 
+    androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing = refreshing, onRefresh = { vm.refresh() }, modifier = Modifier.fillMaxSize()) {
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             Header(
@@ -173,9 +177,25 @@ fun HomeScreen(
                     VideoCard(cur.title, sub, cur.thumbnail, frac,
                         menu = listOf(
                             MenuAction(Icons.Outlined.Delete, stringResource(R.string.remove_from_continue)) { vm.removeFromContinue(ctx.key) },
+                            MenuAction(Icons.Outlined.Download, stringResource(R.string.download)) {
+                                com.durus.app.ui.components.downloadAll(context, listOf(cur))
+                            },
                             MenuAction(Icons.Filled.Share, stringResource(R.string.share)) { shareVideo(context, cur.videoId, cur.title) },
                         ),
                         onClick = { play.resume(ctx) })
+                }
+            }
+        }
+
+        val saved = downloads.filter { it.status == com.durus.app.data.model.Download.Status.DONE }
+        if (saved.isNotEmpty()) {
+            item { SectionTitle(stringResource(R.string.downloads), boxed = true) { SeeAll { nav.selectTab(Screen.MyList) } } }
+            item {
+                HorizontalRow(saved.take(20), key = { "dl" + it.videoId }) { d ->
+                    VideoCard(d.title, d.channelName, d.thumbnail, progress[d.videoId], d.durationSec) {
+                        play.playList("dl:home", context.getString(R.string.downloads), saved.map { it.toQueueItem() },
+                            saved.indexOf(d))
+                    }
                 }
             }
         }
@@ -189,6 +209,9 @@ fun HomeScreen(
                         watchLater = true, onWatchLater = { AppGraph.library.toggleFavorite(fav) },
                         menu = listOf(
                             MenuAction(Icons.Outlined.Delete, stringResource(R.string.remove_watch_later)) { AppGraph.library.toggleFavorite(fav) },
+                            MenuAction(Icons.Outlined.Download, stringResource(R.string.download)) {
+                                com.durus.app.ui.components.downloadAll(context, listOf(QueueItem(fav.ref, fav.title, fav.subtitle)))
+                            },
                             MenuAction(Icons.Filled.Share, stringResource(R.string.share)) { shareVideo(context, fav.ref, fav.title) },
                         )) {
                         scope.launch { play.playSingle(QueueItem(fav.ref, fav.title, fav.subtitle)) }
@@ -202,7 +225,7 @@ fun HomeScreen(
             item {
                 HorizontalRow(subscriptionVideos, key = { "s" + it.id }) { v ->
                     VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt,
-                        watchLater = "wl:${v.id}" in keys, onWatchLater = { toggleWatchLater(v.toQueueItem()) }) { playVideo(v) }
+                        watchLater = "wl:${v.id}" in keys, onWatchLater = { toggleWatchLater(v.toQueueItem()) }, item = v.toQueueItem()) { playVideo(v) }
                 }
             }
         }
@@ -234,7 +257,7 @@ fun HomeScreen(
             item {
                 HorizontalRow(latest, key = { "l" + it.id }) { v ->
                     VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt,
-                        watchLater = "wl:${v.id}" in keys, onWatchLater = { toggleWatchLater(v.toQueueItem()) }) { playVideo(v) }
+                        watchLater = "wl:${v.id}" in keys, onWatchLater = { toggleWatchLater(v.toQueueItem()) }, item = v.toQueueItem()) { playVideo(v) }
                 }
             }
         }
@@ -269,6 +292,7 @@ fun HomeScreen(
         }
         item { Spacer(Modifier.height(16.dp)) }
     }
+    }
 }
 
 @Composable
@@ -291,13 +315,10 @@ private fun Header(
         progress?.let { (done, total) ->
             Text("$done / $total", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (refreshing) {
-            CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)
-        } else {
-            IconButton(onClick = onRefresh) {
-                Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.refresh))
-            }
-        }
+        // Refreshing: pull the page down (a small wheel shows while it works).
+        if (refreshing) CircularProgressIndicator(Modifier.padding(horizontal = 8.dp).size(18.dp), strokeWidth = 2.dp)
+        // Order: search (used most), bell, settings at the edge.
+        IconButton(onClick = onSearch) { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search)) }
         IconButton(onClick = onInbox) {
             androidx.compose.material3.BadgedBox(badge = {
                 if (newCount > 0) androidx.compose.material3.Badge(containerColor = MaterialTheme.colorScheme.primary) {
@@ -305,7 +326,6 @@ private fun Header(
                 }
             }) { Icon(Icons.Filled.Notifications, contentDescription = stringResource(R.string.inbox)) }
         }
-        IconButton(onClick = onSearch) { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search)) }
         IconButton(onClick = onSettings) {
             Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings))
         }
@@ -405,7 +425,7 @@ private fun LazyListScope.scholarRows(
         item(key = "r" + row.title) {
             HorizontalRow(row.videos, key = { it.id }) { v ->
                 VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt, width = 200.dp,
-                    watchLater = "wl:${v.id}" in keys, onWatchLater = { toggleWatchLater(v.toQueueItem()) }) {
+                    watchLater = "wl:${v.id}" in keys, onWatchLater = { toggleWatchLater(v.toQueueItem()) }, item = v.toQueueItem()) {
                     playVideo(v)
                 }
             }
@@ -414,39 +434,56 @@ private fun LazyListScope.scholarRows(
 }
 
 /**
- * The Durus logo: the first "u" of the word is an open book, so mark and name are one piece.
- * دروس ("lessons") sits underneath.
+ * The Durus logo: the first "u" of the word is an open book seen from the front. Each page is one arm
+ * of the "u", the spine is its bottom, and a darker cover under the pages gives the depth of a real book.
+ * Flat and minimal, sitting on the same baseline as the letters. دروس ("lessons") underneath.
  */
 @Composable
 private fun Wordmark() {
     val gold = MaterialTheme.colorScheme.primary
+    val cover = androidx.compose.ui.graphics.lerp(gold, androidx.compose.ui.graphics.Color.Black, 0.4f)
+    val fontSize = 26.sp
     val style = androidx.compose.ui.text.TextStyle(
-        fontSize = 26.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp,
+        fontSize = fontSize, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp,
         fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, color = gold,
     )
+    val em = with(androidx.compose.ui.platform.LocalDensity.current) { fontSize.toDp() }
+    val pageH = em * 0.5f
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text("D", style = style)
-            androidx.compose.foundation.Canvas(Modifier.padding(horizontal = 1.dp, vertical = 5.dp).size(19.dp, 15.dp)) {
+        Row {
+            Text("D", style = style, modifier = Modifier.alignByBaseline())
+            androidx.compose.foundation.Canvas(
+                Modifier.padding(horizontal = em * 0.05f).size(em * 0.6f, pageH * 1.1f)
+                    .alignBy { (it.measuredHeight / 1.1f * 0.94f).toInt() }
+            ) {
                 val w = size.width
-                val h = size.height
-                val cx = w / 2
-                // Two pages rising from the spine: an open book that reads as a "u".
-                val left = androidx.compose.ui.graphics.Path().apply {
-                    moveTo(cx, h); quadraticTo(cx * 0.55f, h * 0.55f, 0f, h * 0.08f)
-                    lineTo(0f, h * 0.28f); quadraticTo(cx * 0.5f, h * 0.7f, cx - 1.2f, h)
-                    close()
+                val h = size.height / 1.1f
+                fun pt(x: Float, y: Float, side: Int) = androidx.compose.ui.geometry.Offset((0.5f + side * (x - 0.5f)) * w, y * h)
+                val gap = 0.02f
+                for (side in listOf(1, -1)) {
+                    val back = androidx.compose.ui.graphics.Path().apply {
+                        pt(-0.03f, 0.30f, side).let { moveTo(it.x, it.y) }
+                        val c1 = pt(-0.03f, 1.08f, side); val e1 = pt(0.5f, 1.08f, side)
+                        quadraticTo(c1.x, c1.y, e1.x, e1.y)
+                        pt(0.5f, 0.92f, side).let { lineTo(it.x, it.y) }
+                        val c2 = pt(0f, 0.94f, side); val e2 = pt(0f, 0.30f, side)
+                        quadraticTo(c2.x, c2.y, e2.x, e2.y)
+                        close()
+                    }
+                    drawPath(back, cover)
+                    val page = androidx.compose.ui.graphics.Path().apply {
+                        pt(0f, -0.02f, side).let { moveTo(it.x, it.y) }
+                        val c1 = pt(0f, 0.94f, side); val e1 = pt(0.5f - gap, 0.94f, side)
+                        quadraticTo(c1.x, c1.y, e1.x, e1.y)
+                        pt(0.5f - gap, 0.66f, side).let { lineTo(it.x, it.y) }
+                        val c2 = pt(0.25f, 0.66f, side); val e2 = pt(0.25f, 0.06f, side)
+                        quadraticTo(c2.x, c2.y, e2.x, e2.y)
+                        close()
+                    }
+                    drawPath(page, gold)
                 }
-                val right = androidx.compose.ui.graphics.Path().apply {
-                    moveTo(cx, h); quadraticTo(w - cx * 0.55f, h * 0.55f, w, h * 0.08f)
-                    lineTo(w, h * 0.28f); quadraticTo(w - cx * 0.5f, h * 0.7f, cx + 1.2f, h)
-                    close()
-                }
-                drawPath(left, gold)
-                drawPath(right, gold)
-                drawCircle(gold, radius = 1.6.dp.toPx(), center = androidx.compose.ui.geometry.Offset(cx, h * 0.25f))
             }
-            Text("rus", style = style)
+            Text("rus", style = style, modifier = Modifier.alignByBaseline())
         }
         Text("دروس", fontSize = 11.sp, color = gold.copy(alpha = 0.75f), lineHeight = 12.sp)
     }

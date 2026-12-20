@@ -48,7 +48,7 @@ fun TopicScreen(topic: Topic, nav: Navigator, play: PlayActions) {
         LazyColumn(Modifier.fillMaxSize().scrollbar(listState), state = listState) {
             items(list.orEmpty(), key = { it.id }) { v ->
                 VideoRow(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt,
-                        highlighted = v.id == playingId,
+                        highlighted = v.id == playingId, item = v.toQueueItem(),
                     watchLater = "wl:${v.id}" in keys, onWatchLater = { toggleWatchLater(v.toQueueItem()) }) {
                     scope.launch { play.playVideo(v) }
                 }

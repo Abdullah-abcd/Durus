@@ -232,6 +232,7 @@ class DownloadDao(private val db: SQLiteDatabase) {
             put("channel_name", d.channelName); put("scholar", d.scholar); put("duration", d.durationSec)
             put("published", d.publishedAt); put("audio", d.audioUri); put("thumb", d.thumbUri); put("subs", d.subsUri)
             put("done", d.bytesDone); put("total", d.bytesTotal); put("status", d.status.name); put("added", d.addedAt)
+            put("size", d.failures.toLong())
         }, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
@@ -254,7 +255,7 @@ class DownloadDao(private val db: SQLiteDatabase) {
                     publishedAt = c.long("published"), audioUri = c.str("audio"), thumbUri = c.str("thumb"), subsUri = c.str("subs"),
                     bytesDone = c.long("done"), bytesTotal = c.long("total"),
                     status = runCatching { Download.Status.valueOf(c.str("status")!!) }.getOrDefault(Download.Status.FAILED),
-                    addedAt = c.long("added"),
+                    addedAt = c.long("added"), failures = c.long("size").toInt(),
                 )
             )
         }

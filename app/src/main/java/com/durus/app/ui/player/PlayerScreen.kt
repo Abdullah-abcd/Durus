@@ -93,6 +93,11 @@ fun PlayerScreen(nav: Navigator) {
     val cur = ctx?.current
     val listState = rememberLazyListState()
     var controlsVisible by remember { mutableStateOf(false) }
+    // Short message in the middle of the video: "+15 s", "−15 s", "2×".
+    var gestureHint by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(gestureHint) {
+        if (gestureHint != null && gestureHint != "2×") { kotlinx.coroutines.delay(600); gestureHint = null }
+    }
 
     // Thumbnail shown in place of the video in "Audio only" mode.
     val context = LocalContext.current
@@ -142,8 +147,42 @@ fun PlayerScreen(nav: Navigator) {
                         layoutParams = ViewGroup.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
                         )
-                        setShowNextButton(true)
-                        setShowPreviousButton(true)
+                        // No next/previous: people move inside a lesson, not to the next one.
+                        setShowNextButton(false)
+                        setShowPreviousButton(false)
+                        // Gestures: double tap left/right = −15 s / +15 s, hold = 2× until released.
+                        var heldSpeed: Float? = null
+                        val detector = android.view.GestureDetector(c, object : android.view.GestureDetector.SimpleOnGestureListener() {
+                            override fun onDown(e: android.view.MotionEvent) = true
+                            override fun onSingleTapConfirmed(e: android.view.MotionEvent): Boolean {
+                                if (useController) { if (isControllerFullyVisible) hideController() else showController() }
+                                return true
+                            }
+                            override fun onDoubleTap(e: android.view.MotionEvent): Boolean {
+                                val p = player ?: return true
+                                val back = e.x < width / 2f
+                                p.seekTo((p.currentPosition + if (back) -15_000 else 15_000).coerceAtLeast(0))
+                                gestureHint = if (back) "−15 s" else "+15 s"
+                                return true
+                            }
+                            override fun onLongPress(e: android.view.MotionEvent) {
+                                val p = player ?: return
+                                heldSpeed = p.playbackParameters.speed
+                                p.setPlaybackSpeed(2f)
+                                gestureHint = "2×"
+                            }
+                        })
+                        setOnTouchListener { v, ev ->
+                            detector.onTouchEvent(ev)
+                            if (ev.actionMasked == android.view.MotionEvent.ACTION_UP ||
+                                ev.actionMasked == android.view.MotionEvent.ACTION_CANCEL) {
+                                heldSpeed?.let { player?.setPlaybackSpeed(it) }
+                                if (heldSpeed != null) gestureHint = null
+                                heldSpeed = null
+                                if (ev.actionMasked == android.view.MotionEvent.ACTION_UP) v.performClick()
+                            }
+                            true
+                        }
                         setShowSubtitleButton(false) // replaced by our CC button (long press = language)
                         setControllerVisibilityListener(androidx.media3.ui.PlayerView.ControllerVisibilityListener { v ->
                             controlsVisible = v == android.view.View.VISIBLE
@@ -178,7 +217,16 @@ fun PlayerScreen(nav: Navigator) {
                 modifier = Modifier.fillMaxSize()
             )
             if (controlsVisible && with(Playback) { state.showsRequested() }) {
-                CcButton(settings.subtitles, Modifier.align(Alignment.TopEnd))
+                Row(Modifier.align(Alignment.TopEnd), verticalAlignment = Alignment.CenterVertically) {
+                    SpeedButton()
+                    CcButton(settings.subtitles, Modifier)
+                }
+            }
+            gestureHint?.let { hint ->
+                Text(hint, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.align(Alignment.Center)
+                        .background(Color(0x99000000), androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+                        .padding(horizontal = 16.dp, vertical = 8.dp))
             }
             if (state.loading) CircularProgressIndicator(Modifier.align(Alignment.Center))
             if (state.error != null) {
@@ -202,7 +250,7 @@ fun PlayerScreen(nav: Navigator) {
 
         if (cur != null) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                Text(cur.title, fontSize = 17.sp, fontWeight = FontWeight.Bold, lineHeight = 22.sp)
+                Text(com.durus.app.ui.components.rememberTitle(cur.title), fontSize = 17.sp, fontWeight = FontWeight.Bold, lineHeight = 22.sp)
                 MetaLine(cur.channelName, cur.publishedAt)
             }
             ChannelBar(cur, nav, fromPlaylist = ctx?.key?.startsWith("pl:") == true)
@@ -227,7 +275,7 @@ fun PlayerScreen(nav: Navigator) {
             LazyColumn(Modifier.fillMaxSize().scrollbar(listState), state = listState) {
                 itemsIndexed(ctx.items, key = { i, v -> "$i-${v.videoId}" }) { i, v ->
                     VideoRow("${i + 1}. ${v.title}", v.channelName, v.thumbnail, progress[v.videoId], v.durationSec, date = v.publishedAt,
-                        highlighted = i == ctx.index) { Playback.jumpTo(i) }
+                        highlighted = i == ctx.index, item = v) { Playback.jumpTo(i) }
                 }
             }
         }
@@ -318,6 +366,25 @@ private fun ChannelBarContent(
  * CC button over the video, like YouTube: tap = subtitles on/off, long press = choose the language
  * (original, other human-made tracks, French/English translations).
  */
+/** Speed: one tap moves 1× → 1.5× → 1.75× → 2× → 1×. */
+@Composable
+private fun SpeedButton() {
+    val speed by Playback.speed.collectAsStateWithLifecycle()
+    val label = if (speed == 1f) "1×" else speed.toString().removeSuffix(".0") + "×"
+    Box(
+        Modifier.padding(6.dp).height(32.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+            .background(if (speed == 1f) Color(0x66000000) else com.durus.app.ui.theme.Accent)
+            .clickable {
+                val steps = listOf(1f, 1.5f, 1.75f, 2f)
+                Playback.setSpeed(steps[(steps.indexOf(speed) + 1).mod(steps.size)])
+            }
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, color = if (speed == 1f) Color.White else Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun CcButton(on: Boolean, modifier: Modifier) {

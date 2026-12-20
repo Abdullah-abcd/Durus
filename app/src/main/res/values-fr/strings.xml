@@ -129,4 +129,8 @@
     <string name="delete">Supprimer</string>
     <string name="no_downloads">Aucun cours téléchargé. Utilise le bouton de téléchargement sur une vidéo, une playlist ou une chaîne.</string>
     <string name="download_failed">Échec — appuie pour réessayer</string>
+    <string name="title_language">Titres des vidéos</string>
+    <string name="title_original">Original</string>
+    <string name="title_french">Français</string>
+    <string name="title_english">English</string>
 </resources>

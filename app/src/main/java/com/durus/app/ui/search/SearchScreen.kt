@@ -112,7 +112,7 @@ fun SearchScreen(nav: Navigator, play: PlayActions) {
             else -> LazyColumn(Modifier.fillMaxSize().scrollbar(listState), state = listState) {
                 items(list, key = { it.id }) { v ->
                     VideoRow(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt,
-                        highlighted = v.id == playingId,
+                        highlighted = v.id == playingId, item = v.toQueueItem(),
                         watchLater = "wl:${v.id}" in keys, onWatchLater = { toggleWatchLater(v.toQueueItem()) }) {
                         scope.launch {
                             withContext(Dispatchers.IO) { catalog.addToHistory(query) }

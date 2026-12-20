@@ -84,7 +84,7 @@ fun PlaylistScreen(
                 VideoRow(
                     "${i + 1}. ${v.title}", v.channelName, v.thumbnail, progress[v.videoId], v.durationSec, date = v.publishedAt,
                     highlighted = v.videoId == current,
-                    menu = com.durus.app.ui.components.videoMenu(v),
+                    item = v,
                     watchLater = "wl:${v.videoId}" in keys, onWatchLater = { toggleWatchLater(v) },
                 ) { play.playList(vm.key, title, state.items, i) }
             }

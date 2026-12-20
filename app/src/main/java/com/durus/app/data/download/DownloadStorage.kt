@@ -44,6 +44,13 @@ class DownloadStorage(private val context: Context) {
         return Target(Uri.fromFile(file), file.outputStream())
     }
 
+    /** Reopens a half-downloaded file to continue where it stopped. */
+    fun openAppend(uri: String): OutputStream {
+        val u = Uri.parse(uri)
+        return if (u.scheme == "file") java.io.FileOutputStream(File(u.path!!), true)
+        else context.contentResolver.openOutputStream(u, "wa") ?: error("Cannot reopen $uri")
+    }
+
     fun delete(uri: String?) {
         if (uri == null) return
         runCatching {

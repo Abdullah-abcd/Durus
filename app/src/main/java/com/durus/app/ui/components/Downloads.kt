@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.WatchLater
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -63,12 +64,16 @@ fun DownloadAllButton(onClick: () -> Unit) {
     IconButton(onClick = onClick) { Icon(Icons.Outlined.Download, stringResource(R.string.download_all)) }
 }
 
-/** Long-press menu of a video: download, share. */
+/** Long-press menu of a video: download, watch later, share. */
 @Composable
 fun videoMenu(item: QueueItem): List<MenuAction> {
     val context = LocalContext.current
+    val keys = rememberLibraryKeys()
+    val later = "wl:${item.videoId}" in keys
     return listOf(
         MenuAction(Icons.Outlined.Download, stringResource(R.string.download)) { downloadAll(context, listOf(item)) },
+        MenuAction(Icons.Outlined.WatchLater,
+            stringResource(if (later) R.string.remove_watch_later else R.string.watch_later)) { toggleWatchLater(item) },
         MenuAction(Icons.Filled.Share, stringResource(R.string.share)) {
             shareVideo(context, item.videoId, item.title)
         },

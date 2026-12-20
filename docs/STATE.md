@@ -191,6 +191,27 @@ name was shown on a Quran recitation), medallion falls back to the official dedi
   in My List grouped by scholar, core/NetworkState → OfflineHome (only downloads + local search).
 - Not yet: download in video (only audio+image+subs, by design), pause/cancel per item.
 
+## Done in v30 (1.0.30) — crash fixes + owner requests
+- Crash loop cause (very likely): WorkManager foreground service for downloads (crash in
+  SystemForegroundService kills the process, and WorkManager restarts the job at every launch).
+  DownloadWorker no longer uses setForeground; resumable (bytesDone saved per 4 MB chunk, file reopened
+  in append "wa"), 3 tries then FAILED (failures stored in downloads.size column). Manifest FGS entries removed.
+- CrashReporter: also writes Download/Durus/durus-crash-<date>.txt (MediaStore) — owner can read it when
+  the app will not open. Self-repair: 1st quick crash cancels all WorkManager work + fails queued
+  downloads; 2nd clears whitelist cache/videos; 3rd clears contexts.
+- Subtitles were empty: web-client timedtext links need a PO token now. data/source/SubtitleSource asks
+  youtubei/v1/player as the ANDROID client (v20.10.38) for captionTracks, fmt=vtt (+tlang). Engine fetches
+  it in parallel (CompletableFuture), falls back to NewPipe links. Not verifiable from the sandbox.
+- Titles: data/translate/TitleTranslator (Google gtx endpoint, POST, batches of 40, DB v5 table
+  translations, 2 min pause on failure, original shown meanwhile). rememberTitle() in VideoCard/VideoRow/
+  MiniPlayer/player/clips. Setting titleLanguage (null/fr/en; default = phone language if fr/en).
+- Player: next/previous hidden; GestureDetector on PlayerView (double tap ±15 s, long press 2× until
+  release, single tap toggles controls); SpeedButton (Playback.speed/setSpeed).
+- VideoCard/VideoRow take item: QueueItem → long-press menu download / watch later / share everywhere.
+- Home: header order search, bell, settings; PullToRefreshBox; Downloaded row. Thumbnail progress dot.
+  SubscribeButton text centred (LineHeightStyle). Wordmark redrawn (pages = arms of the u, darker cover).
+- Updater.downloadAndInstall re-checks the latest release first.
+
 ## Planned design: compilations (owner asked)
 Format (data/compilations.json in this repo, served like the whitelist): [{id, title, keywords[],
 segments:[{v: videoId, s: startSec, e: endSec, label?}]}]. Produced offline by the owner's other Claude
@@ -200,7 +221,7 @@ via a link that carries the small JSON. Claude/ChatGPT round trip without API co
 and opens the user's app; result comes back via Android share sheet (SEND intent) into Durus.
 
 ## Next (in order)
-3. Compilations player (format above) once data/compilations.json exists. 4. yt-dlp fallback engine. 5. Face blur via VideoOverlay (uses settings.gender).
+3. Channel sort: recent / popular / oldest (needs all pages + view counts). Compilations player once data/compilations.json exists. 4. yt-dlp fallback engine. 5. Face blur via VideoOverlay (uses settings.gender).
 
 ## Roadmap
 - V1 (MVP): scholars, up to date, no ads, background audio, Continue, resume position, one-tap updates.

@@ -28,6 +28,7 @@ object AppGraph {
     lateinit var newPipe: NewPipeSource private set
     lateinit var sponsorBlock: SponsorBlockSource private set
     lateinit var kv: KvDao private set
+    val subtitles = com.durus.app.data.source.SubtitleSource()
     lateinit var downloads: com.durus.app.data.repo.DownloadRepository private set
     lateinit var scholars: com.durus.app.data.source.ScholarDirectory private set
 
@@ -38,7 +39,7 @@ object AppGraph {
 
     fun init(context: Context) {
         app = context.applicationContext
-        NetworkState.init(app)
+        runCatching { NetworkState.init(app) }
         val db = Database(context).sql
         kv = KvDao(db)
         newPipe = NewPipeSource()
@@ -48,6 +49,7 @@ object AppGraph {
         downloads = com.durus.app.data.repo.DownloadRepository(
             context, com.durus.app.data.db.DownloadDao(db), com.durus.app.data.download.DownloadStorage(context), io
         )
+        com.durus.app.data.translate.TitleTranslator.init(db, io, settings.current.titleLanguage)
         library = LibraryRepository(ProgressDao(db), ContextDao(db), FavoriteDao(db), io)
         catalog = CatalogRepository(
             WhitelistSource(context), RssSource(), newPipe, ChannelDao(db), VideoDao(db), kv, io,

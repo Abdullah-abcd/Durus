@@ -54,6 +54,13 @@ object Playback {
         private set
     /** Given to the notification and on-screen controls: next/previous follow our list. */
     var sessionPlayer: Player? = null
+
+    /** Chosen speed (the 2× of a long press is temporary and not stored here). */
+    val speed = kotlinx.coroutines.flow.MutableStateFlow(1f)
+    fun setSpeed(value: Float) {
+        speed.value = value
+        player?.setPlaybackSpeed(value)
+    }
         private set
 
     private val engine: StreamEngine = FallbackEngine(listOf(NewPipeEngine()))

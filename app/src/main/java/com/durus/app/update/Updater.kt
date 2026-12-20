@@ -60,7 +60,9 @@ object Updater {
         )
     }
 
-    suspend fun downloadAndInstall(context: Context, update: Update, onProgress: (Float) -> Unit = {}) {
+    suspend fun downloadAndInstall(context: Context, requested: Update, onProgress: (Float) -> Unit = {}) {
+        // A newer version may have been published since the banner appeared: take the newest.
+        val update = check()?.takeIf { it.versionCode >= requested.versionCode } ?: requested
         val file = withContext(Dispatchers.IO) {
             val dir = File(context.cacheDir, "updates").apply { mkdirs() }
             val out = File(dir, "durus.apk")

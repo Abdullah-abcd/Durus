@@ -51,7 +51,7 @@ fun InboxScreen(nav: Navigator, play: PlayActions) {
             items(list.orEmpty(), key = { it.id }) { v ->
                 // New since your last visit: highlighted in gold.
                 VideoRow(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt,
-                    highlighted = v.publishedAt > seenBefore) { scope.launch { play.playVideo(v) } }
+                    highlighted = v.publishedAt > seenBefore, item = v.toQueueItem()) { scope.launch { play.playVideo(v) } }
             }
         }
     }

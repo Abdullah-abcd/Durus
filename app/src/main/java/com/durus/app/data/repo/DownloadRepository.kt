@@ -35,7 +35,9 @@ class DownloadRepository(
         io.launch {
             items.forEach { item ->
                 val existing = dao.get(item.videoId)
-                if (existing == null || existing.status == Download.Status.FAILED) {
+                if (existing?.status == Download.Status.FAILED) {
+                    dao.put(existing.copy(status = Download.Status.QUEUED, failures = 0))
+                } else if (existing == null) {
                     dao.put(Download(item.videoId, item.title, item.channelId, item.channelName, scholarOf(item),
                         item.durationSec, item.publishedAt))
                 }

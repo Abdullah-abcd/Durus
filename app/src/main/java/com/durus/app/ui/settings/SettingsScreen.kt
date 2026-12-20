@@ -45,6 +45,18 @@ fun SettingsScreen(nav: Navigator) {
             SwitchRow(stringResource(R.string.setting_sponsorblock), stringResource(R.string.setting_sponsorblock_desc),
                 s.sponsorBlock) { repo.setSponsorBlock(it) }
 
+            SectionTitle(stringResource(R.string.title_language))
+            listOf(null to R.string.title_original, "fr" to R.string.title_french, "en" to R.string.title_english)
+                .forEach { (lang, label) ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { repo.setTitleLanguage(lang) }.padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(selected = s.titleLanguage == lang, onClick = { repo.setTitleLanguage(lang) })
+                        Text(stringResource(label))
+                    }
+                }
+
             SectionTitle(stringResource(R.string.setting_theme))
             listOf(
                 ThemeMode.SYSTEM to R.string.theme_system,

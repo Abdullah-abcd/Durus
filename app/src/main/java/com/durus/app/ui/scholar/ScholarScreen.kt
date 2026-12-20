@@ -67,7 +67,7 @@ fun ScholarScreen(name: String, nav: Navigator, play: PlayActions) {
             if (videos.isNotEmpty()) {
                 item { SectionTitle(stringResource(R.string.latest_videos)) }
                 items(videos, key = { "v" + it.id }) { v ->
-                    VideoRow(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt) {
+                    VideoRow(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt, item = v.toQueueItem()) {
                         scope.launch { play.playVideo(v) }
                     }
                 }

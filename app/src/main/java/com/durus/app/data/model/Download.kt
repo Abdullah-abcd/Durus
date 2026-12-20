@@ -17,6 +17,7 @@ data class Download(
     val bytesTotal: Long = 0,
     val status: Status = Status.QUEUED,
     val addedAt: Long = System.currentTimeMillis(),
+    val failures: Int = 0,
 ) {
     enum class Status { QUEUED, DOWNLOADING, DONE, FAILED }
 

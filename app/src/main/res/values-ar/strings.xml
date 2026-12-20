@@ -129,4 +129,8 @@
     <string name="delete">حذف</string>
     <string name="no_downloads">لا توجد دروس منزّلة بعد. استخدم زر التنزيل على مقطع أو قائمة أو قناة.</string>
     <string name="download_failed">فشل التنزيل — اضغط لإعادة المحاولة</string>
+    <string name="title_language">عناوين المقاطع</string>
+    <string name="title_original">الأصلي</string>
+    <string name="title_french">Français</string>
+    <string name="title_english">English</string>
 </resources>

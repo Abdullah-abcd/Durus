@@ -130,4 +130,8 @@
     <string name="delete">Delete</string>
     <string name="no_downloads">No downloaded lessons yet. Use the download button on a video, a playlist or a channel.</string>
     <string name="download_failed">Download failed — tap to retry</string>
+    <string name="title_language">Video titles</string>
+    <string name="title_original">Original</string>
+    <string name="title_french">Français</string>
+    <string name="title_english">English</string>
 </resources>

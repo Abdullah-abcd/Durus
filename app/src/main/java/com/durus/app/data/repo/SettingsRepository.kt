@@ -23,6 +23,8 @@ class SettingsRepository(private val kv: KvDao) {
         val clipEnd: ClipEnd = ClipEnd.STOP,
         /** Folder picked by the user for downloads (null = Download/Durus). */
         val downloadFolder: String? = null,
+        /** Language of video titles: null = original, "fr" or "en". */
+        val titleLanguage: String? = null,
     )
 
     private val _settings = MutableStateFlow(load())
@@ -36,6 +38,9 @@ class SettingsRepository(private val kv: KvDao) {
         subtitles = kv.get("subtitles") != "0",
         subtitleLanguage = kv.get("subtitle_language"),
         downloadFolder = kv.get("download_folder")?.takeIf { it.isNotEmpty() },
+        // First start: titles in the phone's language when it is French or English.
+        titleLanguage = (kv.get("title_language") ?: java.util.Locale.getDefault().language.takeIf { it == "fr" || it == "en" } ?: "")
+            .takeIf { it.isNotEmpty() },
         clipEnd = runCatching { ClipEnd.valueOf(kv.get("clip_end") ?: "STOP") }.getOrDefault(ClipEnd.STOP),
         theme = runCatching { ThemeMode.valueOf(kv.get("theme") ?: "SYSTEM") }.getOrDefault(ThemeMode.SYSTEM),
     )
@@ -46,6 +51,11 @@ class SettingsRepository(private val kv: KvDao) {
     fun setSubtitleLanguage(lang: String) =
         update { kv.put("subtitle_language", lang); it.copy(subtitleLanguage = lang, subtitles = true) }
     fun setClipEnd(c: ClipEnd) = update { kv.put("clip_end", c.name); it.copy(clipEnd = c) }
+    fun setTitleLanguage(lang: String?) = update {
+        kv.put("title_language", lang.orEmpty())
+        com.durus.app.data.translate.TitleTranslator.setLanguage(lang)
+        it.copy(titleLanguage = lang)
+    }
     fun setDownloadFolder(uri: String?) =
         update { if (uri == null) kv.put("download_folder", "") else kv.put("download_folder", uri); it.copy(downloadFolder = uri) }
     fun setTheme(t: ThemeMode) = update { kv.put("theme", t.name); it.copy(theme = t) }

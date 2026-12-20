@@ -40,6 +40,10 @@ class NewPipeEngine : StreamEngine {
 
     override fun resolve(videoId: String, mediaItem: MediaItem, attempt: Int): StreamEngine.Resolved {
         val safe = attempt >= 2
+        // Subtitle list asked in parallel, so it does not slow the start of the video.
+        val subtitleTracks = if (attempt == 0) java.util.concurrent.CompletableFuture.supplyAsync {
+            com.durus.app.core.AppGraph.subtitles.tracks(videoId)
+        } else null
         // A retry always asks YouTube again (links may have expired); otherwise reuse a prefetch.
         val info = (if (attempt == 0) cached(videoId) else null) ?: fetch(videoId)
 
@@ -83,7 +87,10 @@ class NewPipeEngine : StreamEngine {
             throw IllegalStateException("No playable stream for $videoId")
         }
 
-        if (attempt == 0) sources += subtitleSources(info)
+        if (attempt == 0) {
+            val own = runCatching { subtitleTracks?.get(6, java.util.concurrent.TimeUnit.SECONDS) }.getOrNull().orEmpty()
+            sources += if (own.isNotEmpty()) ownSubtitleSources(own) else subtitleSources(info)
+        }
         val source = if (sources.size == 1) sources[0]
         else MergingMediaSource(true, true, *sources.toTypedArray())
         return StreamEngine.Resolved(source, info.duration)
@@ -127,6 +134,32 @@ class NewPipeEngine : StreamEngine {
                 .setLabel(label)
                 .build()
             // A subtitle that fails to load must never stop the video.
+            androidx.media3.exoplayer.source.SingleSampleMediaSource.Factory(factory)
+                .setTreatLoadErrorsAsEndOfStream(true)
+                .createMediaSource(config, androidx.media3.common.C.TIME_UNSET)
+        }
+    }
+
+    /** Same labels as below, from the Android player's subtitle links (the ones that work). */
+    private fun ownSubtitleSources(all: List<com.durus.app.data.source.SubtitleSource.Track>): List<MediaSource> {
+        val src = com.durus.app.core.AppGraph.subtitles
+        val original = src.original(all) ?: return emptyList()
+        val tracks = ArrayList<Triple<String, String, String>>()
+        tracks += Triple(original.vtt(), original.lang, "${displayName(original.lang)} · original")
+        all.filter { !it.auto && it !== original && it.lang != original.lang }.distinctBy { it.lang }.forEach {
+            tracks += Triple(it.vtt(), it.lang, displayName(it.lang))
+        }
+        listOf("fr", "en").filter { t -> t != original.lang && tracks.none { it.second == t } }.forEach { t ->
+            tracks += Triple(original.vtt(t), t, "${displayName(t)} · auto")
+        }
+        val factory = androidx.media3.datasource.DefaultHttpDataSource.Factory()
+            .setUserAgent(com.durus.app.core.Http.USER_AGENT)
+        return tracks.map { (url, language, label) ->
+            val config = MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse(url))
+                .setMimeType(androidx.media3.common.MimeTypes.TEXT_VTT)
+                .setLanguage(language)
+                .setLabel(label)
+                .build()
             androidx.media3.exoplayer.source.SingleSampleMediaSource.Factory(factory)
                 .setTreatLoadErrorsAsEndOfStream(true)
                 .createMediaSource(config, androidx.media3.common.C.TIME_UNSET)

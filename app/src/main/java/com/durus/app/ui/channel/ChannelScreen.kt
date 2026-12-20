@@ -92,7 +92,7 @@ fun ChannelScreen(
                     VideoRow(v.title, v.channelName, v.thumbnail, progress[v.videoId], v.durationSec, date = v.publishedAt,
                         highlighted = v.videoId == playingId,
                         watchLater = "wl:${v.videoId}" in keys, onWatchLater = { toggleWatchLater(v) },
-                        menu = com.durus.app.ui.components.videoMenu(v)) {
+                        item = v) {
                         play.playList("ch:${channel.id ?: channel.url}", channel.name, state.videos, i)
                     }
                 }

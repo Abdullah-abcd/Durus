@@ -1,6 +1,11 @@
-• New logo: the open book is the "u" of Durus
-• Downloads: one video (player button or long press), a whole playlist or channel (button at the top)
-• A download = sound + picture + subtitles, filed in Download/Durus/scholar/channel
-• Settings: choose the download folder
-• My list: Downloaded section, grouped by scholar
-• Without internet, the app shows your downloaded lessons (with search) and plays them with no data
+• Stability: downloads no longer crash the app (the cause of crashes that came back at every start)
+• If the app crashes, a report is saved in Download/Durus (readable with the Files app)
+• Titles translated into French or English, new videos included (Settings > Video titles)
+• YouTube subtitles fixed (original, French, English)
+• Player: double tap left/right = −15 s / +15 s, hold = 2× speed while held
+• Speed button: 1× → 1.5× → 1.75× → 2×
+• Long press on any video: download, watch later, share
+• Home: Downloaded section, pull down to refresh, icons reordered
+• Gold dot at the end of the progress bar of started videos
+• New logo: the "u" is a real open book
+• Before installing an update, the app checks that no newer one exists

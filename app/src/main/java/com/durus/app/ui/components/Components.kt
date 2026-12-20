@@ -81,12 +81,35 @@ fun Thumbnail(
             )
         }
         if (progress != null && progress > 0.01f) {
-            Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color(0x66FFFFFF))) {
-                Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(3.dp).background(Accent))
+            // Gold bar with a dot at its end: easy to spot from afar, and shows exactly where you stopped.
+            androidx.compose.foundation.Canvas(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(10.dp)) {
+                val y = size.height - 2.dp.toPx()
+                val bar = 3.dp.toPx()
+                val end = size.width * progress.coerceIn(0f, 1f)
+                val r = 4.5.dp.toPx()
+                drawLine(Color(0x88FFFFFF), androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), bar)
+                drawLine(Accent, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(end, y), bar)
+                val dot = androidx.compose.ui.geometry.Offset(end.coerceIn(r, size.width - r), y - 0.5f)
+                drawCircle(Color(0xCC000000), r + 1.dp.toPx(), dot)
+                drawCircle(Accent, r, dot)
             }
         }
         overlay()
     }
+}
+
+/**
+ * A video title in the language chosen in Settings (original, French, English).
+ * Shows the original until the translation arrives. Keeps a "12. " numbering in front.
+ */
+@Composable
+fun rememberTitle(original: String): String {
+    val lang by com.durus.app.data.translate.TitleTranslator.language.collectAsStateWithLifecycle()
+    val map by com.durus.app.data.translate.TitleTranslator.translations.collectAsStateWithLifecycle()
+    val number = androidx.compose.runtime.remember(original) { Regex("^\\d+\\. ").find(original)?.value.orEmpty() }
+    val core = original.removePrefix(number)
+    androidx.compose.runtime.LaunchedEffect(core, lang) { if (lang != null) com.durus.app.data.translate.TitleTranslator.request(core) }
+    return if (lang == null) original else number + (map[core] ?: core)
 }
 
 /** Big one-tap "Watch later" button drawn on a thumbnail. */
@@ -134,8 +157,12 @@ fun VideoCard(
     onWatchLater: () -> Unit = {},
     date: Long = 0,
     menu: List<MenuAction> = emptyList(),
+    /** The video itself: adds download / watch later / share to the long-press menu. */
+    item: com.durus.app.data.model.QueueItem? = null,
     onClick: () -> Unit,
 ) {
+    val menu = if (item != null) menu + videoMenu(item) else menu
+    val title = rememberTitle(title)
     var menuOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     Column(
         Modifier.width(width).combinedClickable(
@@ -246,10 +273,19 @@ fun Modifier.sectionBottom(color: Color) = this.padding(horizontal = 8.dp)
 fun SubscribeButton(subscribed: Boolean, onClick: () -> Unit) {
     val pad = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 0.dp)
     val mod = Modifier.padding(start = 12.dp).height(32.dp).widthIn(min = 96.dp)
+    // Text centred exactly in the button (the default line height pushed it down).
+    val style = androidx.compose.ui.text.TextStyle(
+        fontSize = 12.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold,
+        platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+        lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+            androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
+            androidx.compose.ui.text.style.LineHeightStyle.Trim.Both,
+        ),
+    )
     if (subscribed) androidx.compose.material3.OutlinedButton(onClick = onClick, contentPadding = pad, modifier = mod) {
-        Text(stringResource(R.string.subscribed), fontSize = 12.sp)
+        Text(stringResource(R.string.subscribed), style = style, maxLines = 1)
     } else androidx.compose.material3.Button(onClick = onClick, contentPadding = pad, modifier = mod) {
-        Text(stringResource(R.string.subscribe), fontSize = 12.sp)
+        Text(stringResource(R.string.subscribe), style = style, maxLines = 1)
     }
 }
 
@@ -275,10 +311,12 @@ fun VideoRow(
     onWatchLater: () -> Unit = {},
     date: Long = 0,
     menu: List<MenuAction> = emptyList(),
+    item: com.durus.app.data.model.QueueItem? = null,
     onClick: () -> Unit,
 ) {
+    val menu = if (item != null) menu + videoMenu(item) else menu
+    val title = rememberTitle(title)
     var menuOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    LongPressMenu(menuOpen, menu) { menuOpen = false }
     Row(
         Modifier.fillMaxWidth()
             .background(if (highlighted) Accent.copy(alpha = 0.14f) else Color.Transparent)
@@ -286,6 +324,7 @@ fun VideoRow(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        LongPressMenu(menuOpen, menu) { menuOpen = false }
         Thumbnail(thumbnail, progress, durationSec, Modifier.width(150.dp)) {
             if (watchLater != null) WatchLaterBadge(watchLater, onWatchLater)
         }
@@ -340,7 +379,7 @@ fun MiniPlayer(state: Playback.UiState, onOpen: () -> Unit) {
         AsyncImage(model = item.thumbnail, contentDescription = null, contentScale = ContentScale.Crop,
             modifier = Modifier.width(80.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(6.dp)))
         Column(Modifier.weight(1f)) {
-            Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp,
+            Text(rememberTitle(item.title), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp,
                 fontWeight = FontWeight.Medium)
             Text(ctx.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
