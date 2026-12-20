@@ -146,6 +146,14 @@ Clips: NewPipeSource.channelShorts (Shorts tab) for subscriptions + most active 
 every 12 h per channel, kv shorts:<id>); ClipsRanker (subscriptions, watched channels/topics, freshness,
 hourly shuffle). What's new popup only appears from the 2nd version after v20 (first run stores version).
 
+## Done in v23 (1.0.23)
+Freeze/ANR fix: SQLite WAL + subtitle language kept in SettingsRepository (no main-thread kv reads in
+Playback). Engine cache (StreamInfo 30 min, 20 entries) + Playback prefetches the next item of the list.
+Clips: autoplay when returning, mini player hidden on Clips tab, right-side actions (channel avatar,
+like, share, restart), always-visible Slider seek bar, subscribe with spacing. No phone notifications for
+new videos anymore (update notifications kept): bell with badge on Home -> InboxScreen (kv inbox_seen).
+Idea noted: prefer clips showing a scholar's face (needs on-device face detection, with the blur feature).
+
 ## Next (in order)
 3. Downloads: settings folder picker (SAF), folder Durus/Downloads/<scholar>/<channel>/, single video,
    whole playlist, whole channel; Downloads section + offline mode showing only downloaded videos.
