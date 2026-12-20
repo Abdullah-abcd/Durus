@@ -170,7 +170,9 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
         bottomBar = {
             val showsRequested = with(Playback) { playback.showsRequested() }
             if (screen != Screen.Player) Column {
-                if (playback.playing != null) MiniPlayer(playback) { nav.open(Screen.Player) }
+                val clipOnScreen = screen == Screen.Clips &&
+                    playback.playing?.key == com.durus.app.data.repo.LibraryRepository.SHORTS
+                if (playback.playing != null && !clipOnScreen) MiniPlayer(playback) { nav.open(Screen.Player) }
                 BottomTabs(nav)
             } else if (!showsRequested && playback.playing != null) {
                 // A new video is loading or failed: what you were listening to stays here, separately.
@@ -194,6 +196,7 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
                 Screen.MyList -> MyListScreen(nav, play)
                 is Screen.TopicPage -> TopicScreen(screen.topic, nav, play)
                 Screen.Clips -> com.durus.app.ui.clips.ClipsScreen(nav)
+                Screen.Inbox -> com.durus.app.ui.inbox.InboxScreen(nav, play)
             }
           }
         }

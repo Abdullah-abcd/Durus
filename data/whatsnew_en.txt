@@ -1,3 +1,4 @@
-• Clips now come straight from the channels' Shorts tabs
-• Clips ordered for you: subscriptions, channels and subjects you watch, new ones
-• Update notification: one tap starts the install
+• Fixed a freeze/crash
+• Clips: easy seek bar, restart, like, share, channel picture
+• Clips: the next one is prepared in advance and playback resumes when you come back
+• Bell on Home: new videos of your subscriptions, no phone notifications

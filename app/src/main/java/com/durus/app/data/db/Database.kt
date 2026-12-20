@@ -9,7 +9,7 @@ import android.database.sqlite.SQLiteOpenHelper
  * so existing users keep their progress after an update.
  */
 class Database(context: Context) {
-    val sql: SQLiteDatabase = Helper(context).writableDatabase
+    val sql: SQLiteDatabase = Helper(context).apply { setWriteAheadLoggingEnabled(true) }.writableDatabase
 
     private class Helper(context: Context) : SQLiteOpenHelper(context, "durus.db", null, VERSION) {
         override fun onCreate(db: SQLiteDatabase) {

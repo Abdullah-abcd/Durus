@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
@@ -109,6 +110,8 @@ fun HomeScreen(
         favorites.filter { it.kind == Favorite.Kind.CHANNEL }.mapTo(HashSet()) { it.ref }
     }
     var subscriptionVideos by remember { mutableStateOf<List<Video>>(emptyList()) }
+    var inboxSeen by remember { mutableStateOf(Long.MAX_VALUE) }
+    LaunchedEffect(Unit) { inboxSeen = withContext(Dispatchers.IO) { AppGraph.kv.get("inbox_seen")?.toLongOrNull() ?: 0L } }
     LaunchedEffect(subscriptions, rows) {
         subscriptionVideos = withContext(Dispatchers.IO) { AppGraph.catalog.subscriptionVideos(subscriptions) }
     }
@@ -120,6 +123,8 @@ fun HomeScreen(
                 onRefresh = { vm.refresh() },
                 onSearch = { nav.open(Screen.Search) },
                 onSettings = { nav.open(Screen.Settings) },
+                onInbox = { nav.open(Screen.Inbox) },
+                newCount = subscriptionVideos.count { it.publishedAt > inboxSeen },
             )
         }
 
@@ -268,6 +273,8 @@ private fun Header(
     onRefresh: () -> Unit,
     onSearch: () -> Unit,
     onSettings: () -> Unit,
+    onInbox: () -> Unit,
+    newCount: Int,
 ) {
     Row(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp),
@@ -286,6 +293,13 @@ private fun Header(
             IconButton(onClick = onRefresh) {
                 Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.refresh))
             }
+        }
+        IconButton(onClick = onInbox) {
+            androidx.compose.material3.BadgedBox(badge = {
+                if (newCount > 0) androidx.compose.material3.Badge(containerColor = MaterialTheme.colorScheme.primary) {
+                    Text(if (newCount > 99) "99+" else newCount.toString())
+                }
+            }) { Icon(Icons.Filled.Notifications, contentDescription = stringResource(R.string.inbox)) }
         }
         IconButton(onClick = onSearch) { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search)) }
         IconButton(onClick = onSettings) {

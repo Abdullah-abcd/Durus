@@ -40,7 +40,8 @@ class NewPipeEngine : StreamEngine {
 
     override fun resolve(videoId: String, mediaItem: MediaItem, attempt: Int): StreamEngine.Resolved {
         val safe = attempt >= 2
-        val info = StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$videoId")
+        // A retry always asks YouTube again (links may have expired); otherwise reuse a prefetch.
+        val info = (if (attempt == 0) cached(videoId) else null) ?: fetch(videoId)
 
         val live = info.streamType == StreamType.LIVE_STREAM || info.streamType == StreamType.AUDIO_LIVE_STREAM
         if (live && !info.hlsUrl.isNullOrEmpty()) {
@@ -159,6 +160,26 @@ class NewPipeEngine : StreamEngine {
 
     private companion object {
         const val MAX_HEIGHT = 720
+        const val CACHE_MS = 30 * 60 * 1000L
+    }
+
+    /** Recently fetched video details (YouTube links stay valid for a few hours). */
+    private val cache = object : LinkedHashMap<String, Pair<Long, StreamInfo>>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pair<Long, StreamInfo>>?) = size > 20
+    }
+
+    private fun cached(videoId: String): StreamInfo? = synchronized(cache) {
+        cache[videoId]?.takeIf { System.currentTimeMillis() - it.first < CACHE_MS }?.second
+    }
+
+    private fun fetch(videoId: String): StreamInfo {
+        val info = StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$videoId")
+        synchronized(cache) { cache[videoId] = System.currentTimeMillis() to info }
+        return info
+    }
+
+    override fun prefetch(videoId: String) {
+        if (cached(videoId) == null) fetch(videoId)
     }
 
     /** Up to 720p, preferring codecs that every phone decodes in hardware. */

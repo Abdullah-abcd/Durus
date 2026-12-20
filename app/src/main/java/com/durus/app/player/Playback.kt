@@ -156,8 +156,7 @@ object Playback {
     /** Picks a subtitle language (remembered for the next videos). */
     fun selectSubtitle(track: SubtitleTrack) {
         val p = player ?: return
-        settings.setSubtitles(true)
-        track.language?.let { AppGraph.kv.put("subtitle_language", it) }
+        track.language?.let { settings.setSubtitleLanguage(it) } ?: settings.setSubtitles(true)
         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
             .setOverrideForType(androidx.media3.common.TrackSelectionOverride(track.group, 0))
@@ -182,7 +181,7 @@ object Playback {
         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !foreground || settings.current.audioOnly)
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !settings.current.subtitles)
-            .setPreferredTextLanguages(*listOfNotNull(AppGraph.kv.get("subtitle_language"), phone, "en", "ar").toTypedArray())
+            .setPreferredTextLanguages(*listOfNotNull(settings.current.subtitleLanguage, phone, "en", "ar").toTypedArray())
             .clearOverridesOfType(C.TRACK_TYPE_TEXT)
             .build()
     }
@@ -224,6 +223,7 @@ object Playback {
                 applyVideoPolicy()
                 p.playWhenReady = true
                 _state.update { it.copy(loading = false, playing = it.context) }
+                ctx.items.getOrNull(ctx.index + 1)?.let { next -> launch(Dispatchers.IO) { engine.prefetch(next.videoId) } }
                 launch(Dispatchers.IO) { skipper.load(item.videoId, settings.current.sponsorBlock) }
             } catch (e: CancellationException) {
                 throw e

@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.CircularProgressIndicator
@@ -105,6 +107,10 @@ private fun ClipsPager(clips: List<Video>, nav: Navigator) {
         val ctx = state.context
         if (ctx?.key == LibraryRepository.SHORTS && ctx.index != pager.currentPage) pager.animateScrollToPage(ctx.index)
     }
+    // Coming back to the tab: the clip plays again by itself.
+    LaunchedEffect(Unit) {
+        if (Playback.state.value.playing?.key == LibraryRepository.SHORTS) Playback.player?.play()
+    }
     // Leaving the tab pauses the clip (like other apps).
     DisposableEffect(Unit) {
         onDispose { if (Playback.state.value.playing?.key == LibraryRepository.SHORTS) Playback.player?.pause() }
@@ -134,26 +140,99 @@ private fun ClipsPager(clips: List<Video>, nav: Navigator) {
                 )
             }
             if (state.loading && state.context?.index == page) CircularProgressIndicator(Modifier.align(Alignment.Center))
-            // Title, channel and Subscribe over a dark gradient at the bottom.
             val channel = channels.firstOrNull { it.id == v.channelId }
-            Column(
-                Modifier.align(Alignment.BottomStart).fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC000000))))
-                    .padding(16.dp)
-            ) {
-                Text(v.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 3)
-                Spacer(Modifier.padding(top = 6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(v.channelName, color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp, maxLines = 1,
-                        modifier = Modifier.weight(1f, fill = false).clickable {
-                            channel?.let { nav.open(Screen.ChannelPage(it)) }
-                        })
-                    if (channel != null) {
-                        val fav = com.durus.app.data.model.Favorite.channel(channel)
-                        SubscribeButton(favorites.any { it.key == fav.key }) { AppGraph.library.toggleFavorite(fav) }
-                    }
-                }
-            }
+            ClipOverlay(v, channel, playingHere, favorites, nav)
         }
     }
+}
+
+/** Everything drawn over a clip: actions on the right, title/channel at the bottom, an easy seek bar. */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.ClipOverlay(
+    v: Video,
+    channel: com.durus.app.data.model.Channel?,
+    playingHere: Boolean,
+    favorites: List<com.durus.app.data.model.Favorite>,
+    nav: Navigator,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val item = v.toQueueItem()
+    val liked = favorites.any { it.key == "v:${v.id}" }
+    var avatar by remember(channel?.url) { mutableStateOf(channel?.avatar) }
+    LaunchedEffect(channel?.url) { if (avatar == null && channel != null) avatar = AppGraph.catalog.avatarOf(channel) }
+
+    // Right side: channel picture, like, share, restart (big targets, easy to reach).
+    Column(
+        Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 110.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(18.dp)
+    ) {
+        if (channel != null) Box(Modifier.clickable { nav.open(Screen.ChannelPage(channel)) }) {
+            com.durus.app.ui.components.Avatar(avatar, 46.dp)
+        }
+        ClipAction(if (liked) androidx.compose.material.icons.Icons.Filled.Favorite else androidx.compose.material.icons.Icons.Filled.FavoriteBorder,
+            tint = if (liked) com.durus.app.ui.theme.Accent else Color.White) {
+            AppGraph.library.toggleFavorite(com.durus.app.data.model.Favorite.video(item))
+        }
+        ClipAction(androidx.compose.material.icons.Icons.Filled.Share) {
+            com.durus.app.ui.components.shareVideo(context, v.id, v.title)
+        }
+        ClipAction(androidx.compose.material.icons.Icons.Filled.Replay) { Playback.player?.seekTo(0) }
+    }
+
+    // Bottom: title, channel + Subscribe, then the seek bar.
+    Column(
+        Modifier.align(Alignment.BottomStart).fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xD9000000))))
+            .padding(start = 16.dp, end = 72.dp, top = 24.dp)
+    ) {
+        Text(v.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 2)
+        Spacer(Modifier.padding(top = 8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(v.channelName, color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp, maxLines = 1,
+                modifier = Modifier.weight(1f, fill = false).clickable { channel?.let { nav.open(Screen.ChannelPage(it)) } })
+            if (channel != null) {
+                val fav = com.durus.app.data.model.Favorite.channel(channel)
+                SubscribeButton(favorites.any { it.key == fav.key }) { AppGraph.library.toggleFavorite(fav) }
+            }
+        }
+        Spacer(Modifier.padding(top = 4.dp))
+        if (playingHere) SeekBar() else Spacer(Modifier.padding(top = 24.dp))
+    }
+}
+
+@Composable
+private fun ClipAction(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color = Color.White, onClick: () -> Unit) {
+    Box(
+        Modifier.size(48.dp).background(Color(0x66000000), androidx.compose.foundation.shape.CircleShape).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) { androidx.compose.material3.Icon(icon, contentDescription = null, tint = tint) }
+}
+
+/** Always-visible seek bar with a big touch area: drag anywhere on it, it follows your finger. */
+@Composable
+private fun SeekBar() {
+    var position by remember { mutableStateOf(0f) }
+    var duration by remember { mutableStateOf(1f) }
+    var dragging by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            val p = Playback.player
+            if (p != null && !dragging) {
+                duration = p.duration.takeIf { it > 0 }?.toFloat() ?: 1f
+                position = p.currentPosition.toFloat().coerceIn(0f, duration)
+            }
+            kotlinx.coroutines.delay(200)
+        }
+    }
+    androidx.compose.material3.Slider(
+        value = position, valueRange = 0f..duration,
+        onValueChange = { dragging = true; position = it },
+        onValueChangeFinished = { Playback.player?.seekTo(position.toLong()); dragging = false },
+        colors = androidx.compose.material3.SliderDefaults.colors(
+            thumbColor = com.durus.app.ui.theme.Accent, activeTrackColor = com.durus.app.ui.theme.Accent,
+            inactiveTrackColor = Color.White.copy(alpha = 0.3f)
+        ),
+        modifier = Modifier.fillMaxWidth().height(40.dp)
+    )
 }

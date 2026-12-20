@@ -101,4 +101,6 @@
     <string name="no_clips">Pas encore de vidéos courtes. Actualise l\'accueil.</string>
     <string name="search_scholar">Chercher un savant</string>
     <string name="whats_new">Nouveautés</string>
+    <string name="inbox">Notifications</string>
+    <string name="inbox_empty">Abonne-toi à des chaînes pour voir leurs nouvelles vidéos ici.</string>
 </resources>

@@ -1,3 +1,4 @@
-• Courts : les vidéos courtes viennent maintenant directement de l'onglet Shorts des chaînes
-• Courts dans un ordre fait pour toi : abonnements, chaînes et sujets que tu regardes, nouveautés
-• Notification de mise à jour : un appui lance l'installation
+• Plantage corrigé (l'app se figeait parfois)
+• Courts : barre facile pour avancer/reculer, bouton recommencer, j'aime, partager, icône de la chaîne
+• Courts : le suivant est préparé à l'avance, et ça reprend tout seul quand tu reviens
+• Cloche sur l'accueil : les nouvelles vidéos de tes abonnements, sans notifications sur le téléphone

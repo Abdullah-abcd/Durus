@@ -101,4 +101,6 @@
     <string name="no_clips">لا توجد مقاطع قصيرة بعد. حدّث الصفحة الرئيسية.</string>
     <string name="search_scholar">ابحث عن عالم</string>
     <string name="whats_new">الجديد</string>
+    <string name="inbox">الإشعارات</string>
+    <string name="inbox_empty">اشترك في قنوات لترى مقاطعها الجديدة هنا.</string>
 </resources>

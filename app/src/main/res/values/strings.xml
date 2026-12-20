@@ -102,4 +102,6 @@
     <string name="no_clips">No clips yet. Refresh the home page.</string>
     <string name="search_scholar">Search a scholar</string>
     <string name="whats_new">What\'s new</string>
+    <string name="inbox">Notifications</string>
+    <string name="inbox_empty">Subscribe to channels to see their new videos here.</string>
 </resources>

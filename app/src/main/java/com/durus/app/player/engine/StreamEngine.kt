@@ -15,6 +15,9 @@ interface StreamEngine {
     /** Blocking network call: run it off the main thread. */
     /** attempt 0 = best quality, 1 = without subtitles, 2 = safe mode (simplest formats). */
     fun resolve(videoId: String, mediaItem: MediaItem, attempt: Int = 0): Resolved
+
+    /** Prepares a video in advance (the next clip or episode), so it starts at once. */
+    fun prefetch(videoId: String) {}
 }
 
 /** Tries each engine in order until one works. */
@@ -31,5 +34,9 @@ class FallbackEngine(private val engines: List<StreamEngine>) : StreamEngine {
             }
         }
         throw last ?: IllegalStateException("No engine")
+    }
+
+    override fun prefetch(videoId: String) {
+        engines.firstOrNull()?.let { runCatching { it.prefetch(videoId) } }
     }
 }

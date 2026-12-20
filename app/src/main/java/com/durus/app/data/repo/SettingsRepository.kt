@@ -17,6 +17,7 @@ class SettingsRepository(private val kv: KvDao) {
         val gender: Gender = Gender.UNSET,
         val theme: ThemeMode = ThemeMode.SYSTEM,
         val subtitles: Boolean = true,
+        val subtitleLanguage: String? = null,
     )
 
     private val _settings = MutableStateFlow(load())
@@ -28,12 +29,15 @@ class SettingsRepository(private val kv: KvDao) {
         sponsorBlock = kv.get("sponsorblock") != "0",
         gender = runCatching { Gender.valueOf(kv.get("gender") ?: "UNSET") }.getOrDefault(Gender.UNSET),
         subtitles = kv.get("subtitles") != "0",
+        subtitleLanguage = kv.get("subtitle_language"),
         theme = runCatching { ThemeMode.valueOf(kv.get("theme") ?: "SYSTEM") }.getOrDefault(ThemeMode.SYSTEM),
     )
 
     fun setAudioOnly(on: Boolean) = update { kv.put("audio_only", if (on) "1" else "0"); it.copy(audioOnly = on) }
     fun setSponsorBlock(on: Boolean) = update { kv.put("sponsorblock", if (on) "1" else "0"); it.copy(sponsorBlock = on) }
     fun setSubtitles(on: Boolean) = update { kv.put("subtitles", if (on) "1" else "0"); it.copy(subtitles = on) }
+    fun setSubtitleLanguage(lang: String) =
+        update { kv.put("subtitle_language", lang); it.copy(subtitleLanguage = lang, subtitles = true) }
     fun setTheme(t: ThemeMode) = update { kv.put("theme", t.name); it.copy(theme = t) }
     fun setGender(g: Gender) = update { kv.put("gender", g.name); it.copy(gender = g) }
 

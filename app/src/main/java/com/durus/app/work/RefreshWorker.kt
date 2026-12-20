@@ -22,13 +22,7 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         val now = System.currentTimeMillis()
         runCatching { AppGraph.catalog.refresh() }
 
-        val lastNotified = kv.get("notified_at")?.toLongOrNull()
-        kv.put("notified_at", now.toString())
-        if (lastNotified != null) {
-            val subs = AppGraph.library.subscribedChannelUrls()
-            val fresh = AppGraph.catalog.subscriptionVideos(subs, 20).filter { it.publishedAt > lastNotified }
-            Notifier.newVideos(applicationContext, fresh)
-        }
+        // New videos are shown inside the app (bell on Home), never as phone notifications.
 
         Updater.check()?.let { u ->
             if (kv.get("update_notified") != u.versionCode.toString()) {

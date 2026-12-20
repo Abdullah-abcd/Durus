@@ -17,6 +17,7 @@ sealed interface Screen {
     data object MyList : Screen
     data class TopicPage(val topic: com.durus.app.data.model.Topic) : Screen
     data object Clips : Screen
+    data object Inbox : Screen
 
     companion object {
         /** Bottom bar tabs. */
