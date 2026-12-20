@@ -154,6 +154,16 @@ like, share, restart), always-visible Slider seek bar, subscribe with spacing. N
 new videos anymore (update notifications kept): bell with badge on Home -> InboxScreen (kv inbox_seen).
 Idea noted: prefer clips showing a scholar's face (needs on-device face detection, with the blur feature).
 
+## Done in v24 (1.0.24)
+OPEN BUG: app crashed in background (clip paused, switched app) and then crashed at every launch until
+"clear storage" (cause unknown). Added CrashReporter: uncaught-exception file + Android ANR exit info,
+shown at next launch with a Share button (owner sends the report); crash-loop self-repair (2 quick
+crashes: delete cached whitelist, videos table, shorts queue). Clips: ClipsViewModel keeps the list
+stable (the reshuffle caused wrong title/channel after coming back), black background + no thumbnail
+behind the playing clip, slim custom seek bar (tap/drag, start = exactly 0), restart button removed,
+scholar portrait with gold ring (CatalogRepository.scholarOf) -> bottom sheet with his channels,
+clips replay once then go next.
+
 ## Next (in order)
 3. Downloads: settings folder picker (SAF), folder Durus/Downloads/<scholar>/<channel>/, single video,
    whole playlist, whole channel; Downloads section + offline mode showing only downloaded videos.
