@@ -31,9 +31,9 @@ maintenance effort: the only acceptable action is tapping "Install" on an in-app
 
 ## Status
 - [x] V1 code written (all files in this repo).
-- [ ] First push to GitHub — blocked until the Claude GitHub App has access to the repo
-      (github.com/apps/claude/installations/select_target → Durus).
-- [ ] Owner creates secret `DURUS_KEY_PASSWORD` (Settings > Secrets and variables > Actions).
+- [x] First push to GitHub (2026-12-20).
+- [ ] Owner creates secret `DURUS_KEY_PASSWORD`. Direct link (always give owners direct links):
+      https://github.com/Abdullah-abcd/Durus/settings/secrets/actions/new
 - [ ] First CI build. Never compiled yet: expect a few fixes. Build report is pushed to branch
       `ci-report` (status.txt + build.log) — fetch it to read errors.
 - [ ] Owner installs the first APK from Releases; then in-app updates.
