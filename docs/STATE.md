@@ -94,6 +94,15 @@ Compact SubscribeButton (channel screen + player), short ages ("3 j") via MetaLi
 soft rounded blocks (sectionTop/sectionBottom). Whitelist = cleaned BatchShuyukh list (345 channels,
 with avatars, 2 official).
 
+## Done in v14 (1.0.14)
+Playback broke in v13 (most videos): subtitle tracks merged into the source; a failing subtitle
+download failed the whole video. Fix: setTreatLoadErrorsAsEndOfStream(true) + automatic retry without
+subtitles (Playback.withoutSubtitles). NOT yet confirmed by owner on device.
+Long-press menus (Continue, Watch later, Favorites: remove / share). SubscribeButton fixed size with
+margin. Channel bar falls back to channelId when the channel is not whitelisted. "Playlist: ..." chip
+in player when playing from a playlist (detecting playlists of a single video is not feasible cheaply).
+Update: banner explains the app will close; UpdatedReceiver (MY_PACKAGE_REPLACED) notifies "up to date, tap to reopen".
+
 ## Next (in order)
 3. Downloads: settings folder picker (SAF), folder Durus/Downloads/<scholar>/<channel>/, single video,
    whole playlist, whole channel; Downloads section + offline mode showing only downloaded videos.
