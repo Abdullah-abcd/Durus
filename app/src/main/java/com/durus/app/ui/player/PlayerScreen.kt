@@ -64,6 +64,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import com.durus.app.ui.components.toggleWatchLater
@@ -147,9 +148,11 @@ fun PlayerScreen(nav: Navigator) {
                     }
                 },
                 update = { view ->
-                    if (view.player !== sessionPlayer) view.player = sessionPlayer
-                    // No controls while loading or after an error: only the clear message below.
-                    view.useController = !state.loading && state.error == null
+                    // The video area only ever shows the video opened here, never the previous one.
+                    val mine = with(Playback) { state.showsRequested() }
+                    val wanted = if (mine) sessionPlayer else null
+                    if (view.player !== wanted) view.player = wanted
+                    view.useController = mine && !state.loading && state.error == null
                     if (!view.useController) view.hideController()
                     view.defaultArtwork = artwork
                 },
@@ -235,12 +238,26 @@ private fun ChannelBar(item: QueueItem, nav: Navigator, fromPlaylist: Boolean) {
 /** "This video is part of a playlist" (found automatically), shown under the channel. */
 @Composable
 private fun PlaylistSuggestion(item: QueueItem, channel: com.durus.app.data.model.Channel, nav: Navigator) {
-    val playlist by androidx.compose.runtime.produceState<com.durus.app.data.model.PlaylistRef?>(null, item.videoId) {
+    val state by Playback.state.collectAsStateWithLifecycle()
+    val started = with(Playback) { state.showsRequested() } && !state.loading
+    var searching by remember(item.videoId) { mutableStateOf(true) }
+    val playlist by androidx.compose.runtime.produceState<com.durus.app.data.model.PlaylistRef?>(null, item.videoId, started) {
+        if (!started) return@produceState // the video first, the rest afterwards
         value = AppGraph.catalog.playlistOf(item, channel)
+        searching = false
+    }
+    if (searching) {
+        Row(Modifier.padding(horizontal = 20.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.looking_for_playlist), fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        return
     }
     val p = playlist ?: return
     AssistChip(
-        onClick = { nav.open(Screen.PlaylistPage(p, channel.name)) },
+        onClick = { nav.open(Screen.PlaylistPage(p, channel.name, highlight = item.videoId)) },
         label = { Text(stringResource(R.string.part_of_playlist, p.name), maxLines = 1) },
         leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null, tint = com.durus.app.ui.theme.Accent) },
         modifier = Modifier.padding(horizontal = 16.dp)

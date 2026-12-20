@@ -72,6 +72,22 @@ class VideoDao(private val db: SQLiteDatabase) {
         )
     }
 
+    /** Removes videos of channels that left the list (history and favorites are kept). */
+    fun deleteOtherChannels(keep: Collection<String>) {
+        if (keep.isEmpty()) return
+        val wanted = keep.toHashSet()
+        val all = db.rawQuery("SELECT DISTINCT channel_id FROM videos", null).use { c ->
+            buildList { while (c.moveToNext()) add(c.getString(0)) }
+        }
+        db.beginTransaction()
+        try {
+            all.filter { it !in wanted }.forEach { db.delete("videos", "channel_id = ?", arrayOf(it)) }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun search(text: String, limit: Int = 100): List<Video> =
         query(
             "SELECT * FROM videos WHERE title LIKE ? OR channel_name LIKE ? ORDER BY published DESC LIMIT $limit",

@@ -8,7 +8,7 @@ import com.durus.app.data.model.PlaylistRef
 sealed interface Screen {
     data object Home : Screen
     data class ChannelPage(val channel: Channel) : Screen
-    data class PlaylistPage(val ref: PlaylistRef, val channelName: String) : Screen
+    data class PlaylistPage(val ref: PlaylistRef, val channelName: String, val highlight: String? = null) : Screen
     data class ScholarPage(val name: String) : Screen
     data object Player : Screen
     data object Settings : Screen

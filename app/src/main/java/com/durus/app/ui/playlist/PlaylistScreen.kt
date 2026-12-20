@@ -40,6 +40,7 @@ fun PlaylistScreen(
     channelName: String,
     nav: Navigator,
     play: PlayActions,
+    highlight: String? = null,
     vm: PlaylistViewModel = viewModel(key = "playlist:" + ref.url) { PlaylistViewModel(ref, channelName) },
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -48,6 +49,14 @@ fun PlaylistScreen(
     val progress by vm.progress.collectAsStateWithLifecycle()
     val title = state.name.ifBlank { ref.name }
     val keys = rememberLibraryKeys()
+    val playback by com.durus.app.player.Playback.state.collectAsStateWithLifecycle()
+    // The video being watched (or the one you came from) is highlighted in gold, like on YouTube.
+    val current = playback.playing?.current?.videoId ?: highlight ?: saved?.current?.videoId
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val currentIndex = state.items.indexOfFirst { it.videoId == current }
+    androidx.compose.runtime.LaunchedEffect(currentIndex >= 0) {
+        if (currentIndex >= 0) listState.scrollToItem(currentIndex)
+    }
 
     Column(Modifier.fillMaxSize()) {
         TopBar(title, nav::back, actions = { FavoriteButton(favorites.any { it.key == vm.key }, vm::toggleFavorite) })
@@ -65,11 +74,11 @@ fun PlaylistScreen(
             CenteredMessage(stringResource(R.string.error_loading), stringResource(R.string.retry), vm::load)
             return@Column
         }
-        LazyColumn(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState) {
             itemsIndexed(state.items, key = { i, v -> "$i-${v.videoId}" }) { i, v ->
                 VideoRow(
                     "${i + 1}. ${v.title}", v.channelName, v.thumbnail, progress[v.videoId], v.durationSec, date = v.publishedAt,
-                    highlighted = saved?.index == i,
+                    highlighted = v.videoId == current,
                     watchLater = "wl:${v.videoId}" in keys, onWatchLater = { toggleWatchLater(v) },
                 ) { play.playList(vm.key, title, state.items, i) }
             }

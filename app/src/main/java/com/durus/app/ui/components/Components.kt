@@ -299,7 +299,7 @@ fun Avatar(url: String?, size: Dp = 32.dp) {
 
 @Composable
 fun MiniPlayer(state: Playback.UiState, onOpen: () -> Unit) {
-    val ctx = state.context ?: return
+    val ctx = state.playing ?: return
     val item = ctx.current ?: return
     Row(
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).clickable(onClick = onOpen)
@@ -315,7 +315,7 @@ fun MiniPlayer(state: Playback.UiState, onOpen: () -> Unit) {
             Text(ctx.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (state.loading) {
+        if (state.loading && state.playing == state.context) {
             CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
         } else {
             IconButton(onClick = { Playback.togglePlay() }) {

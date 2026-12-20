@@ -36,7 +36,10 @@ import kotlinx.coroutines.withContext
  */
 object Playback {
     data class UiState(
+        /** What the user opened (shown in the player screen). */
         val context: QueueContext? = null,
+        /** What is really loaded in the player. Differs from [context] while a new video loads or fails. */
+        val playing: QueueContext? = null,
         val isPlaying: Boolean = false,
         val loading: Boolean = false,
         val error: String? = null,
@@ -166,9 +169,8 @@ object Playback {
         if (!isRetry) { retried = false; withoutSubtitles = false }
         loadJob?.cancel()
         save()
-        // Stop the previous video now: the play button must never resume it behind the new one.
-        p.stop()
-        p.clearMediaItems()
+        // The previous video keeps playing (mini player) until the new one is ready:
+        // the video starts as fast as possible and a failure never cuts what you were listening to.
         _state.update { it.copy(loading = true, error = null) }
         val mediaItem = MediaItem.Builder()
             .setMediaId(item.videoId)
@@ -194,7 +196,7 @@ object Playback {
                 p.prepare()
                 applyVideoPolicy()
                 p.playWhenReady = true
-                _state.update { it.copy(loading = false) }
+                _state.update { it.copy(loading = false, playing = it.context) }
                 launch(Dispatchers.IO) { skipper.load(item.videoId, settings.current.sponsorBlock) }
             } catch (e: CancellationException) {
                 throw e
@@ -227,7 +229,7 @@ object Playback {
     }
 
     private fun onEnded() {
-        val ctx = _state.value.context ?: return
+        val ctx = _state.value.playing ?: return
         val item = ctx.current ?: return
         val dur = player?.duration?.takeIf { it > 0 } ?: (item.durationSec * 1000)
         if (ctx.index < ctx.items.lastIndex) {
@@ -235,7 +237,7 @@ object Playback {
             next()
         } else {
             val done = ctx.copy(finished = true, positionMs = dur, durationMs = dur, updatedAt = now())
-            _state.update { it.copy(context = done) }
+            _state.update { it.copy(playing = done, context = if (it.context?.key == done.key) done else it.context) }
             library.save(item.videoId, dur, dur, done)
         }
     }
@@ -252,13 +254,16 @@ object Playback {
 
     fun save() {
         val p = player ?: return
-        val ctx = _state.value.context ?: return
+        val ctx = _state.value.playing ?: return
         val item = ctx.current ?: return
         if (p.currentMediaItem?.mediaId != item.videoId) return
         val pos = p.currentPosition
         val dur = p.duration.takeIf { it > 0 } ?: (item.durationSec * 1000)
         val updated = ctx.copy(positionMs = pos, durationMs = dur, updatedAt = now())
-        _state.update { it.copy(context = updated) }
+        _state.update {
+            val same = it.context?.key == updated.key && it.context.index == updated.index
+            it.copy(playing = updated, context = if (same) updated else it.context)
+        }
         library.save(item.videoId, pos, dur, updated)
     }
 
@@ -279,6 +284,10 @@ object Playback {
     }
 
     private fun now() = System.currentTimeMillis()
+
+    /** True when the player really holds the video shown in the player screen. */
+    fun UiState.showsRequested(): Boolean =
+        playing != null && playing.key == context?.key && playing.index == context.index
 
     /** Notification / lock screen "next" and "previous" follow our list. */
     private class QueueForwardingPlayer(exo: ExoPlayer) : ForwardingPlayer(exo) {

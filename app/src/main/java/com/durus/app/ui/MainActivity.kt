@@ -149,9 +149,13 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
+            val showsRequested = with(Playback) { playback.showsRequested() }
             if (screen != Screen.Player) Column {
-                if (playback.context != null) MiniPlayer(playback) { nav.open(Screen.Player) }
+                if (playback.playing != null) MiniPlayer(playback) { nav.open(Screen.Player) }
                 BottomTabs(nav)
+            } else if (!showsRequested && playback.playing != null) {
+                // A new video is loading or failed: what you were listening to stays here, separately.
+                MiniPlayer(playback) { }
             }
         }
     ) { padding ->
@@ -162,7 +166,7 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
             when (screen) {
                 Screen.Home -> HomeScreen(nav, play, home)
                 is Screen.ChannelPage -> ChannelScreen(screen.channel, nav, play)
-                is Screen.PlaylistPage -> PlaylistScreen(screen.ref, screen.channelName, nav, play)
+                is Screen.PlaylistPage -> PlaylistScreen(screen.ref, screen.channelName, nav, play, screen.highlight)
                 is Screen.ScholarPage -> ScholarScreen(screen.name, nav, play)
                 Screen.Player -> PlayerScreen(nav)
                 Screen.Settings -> SettingsScreen(nav)

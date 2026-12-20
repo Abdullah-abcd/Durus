@@ -81,6 +81,7 @@ class CatalogRepository(
     private suspend fun doRefresh(): Int = coroutineScope {
         whitelist.refresh()
         _channels.value = withCache(whitelist.load())
+        videoDao.deleteOtherChannels(_channels.value.mapNotNull { it.id })
         val now = System.currentTimeMillis()
         // Skip channels checked a few minutes ago: a second tap on "refresh" is instant.
         val due = _channels.value.filter { ch ->
