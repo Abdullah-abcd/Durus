@@ -78,8 +78,16 @@ Channel icons fetched lazily (ensureAvatars) and cached; channels sorted officia
 Whitelist re-copied from BatchShuyukh (1523 channels, with video_count).
 Opening shared links directly in Durus needs our own verified domain (GitHub Pages) — later.
 
+## Done in v12 (1.0.12)
+Themes black/gold and white/gold (Settings > Appearance, default = like the phone). Official badge
+(gold 8-point star, ic_official) for channels flagged official. Publish date under videos
+(QueueItem now has channelId + publishedAt). Video counts on channels. Channel bar + Subscribe under
+the player. Refresh skips channels checked < 10 min ago, one refresh at a time (Mutex).
+RefreshWorker every 30 min: refresh, notify new videos of subscriptions, notify app updates.
+Update install: confirm screen handed to the visible activity + notification (fixes random failures).
+Topics are keyword-based (stopgap): to be replaced by AI/transcript classification later.
+
 ## Next (in order)
-1. New-video notifications for subscribed channels (WorkManager, hourly).
 2. Subtitles in player (StreamInfo.subtitles, side-loaded VTT) + dual subtitles groundwork.
 3. Downloads: settings folder picker (SAF), folder Durus/Downloads/<scholar>/<channel>/, single video,
    whole playlist, whole channel; Downloads section + offline mode showing only downloaded videos.
