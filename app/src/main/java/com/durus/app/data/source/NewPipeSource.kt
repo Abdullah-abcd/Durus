@@ -81,13 +81,17 @@ class NewPipeSource {
     /** Title and channel of a single video (for links shared from outside). */
     fun videoItem(videoId: String): QueueItem {
         val info = org.schabi.newpipe.extractor.stream.StreamInfo.getInfo(yt, "https://www.youtube.com/watch?v=$videoId")
-        return QueueItem(videoId, info.name, info.uploaderName.orEmpty(), info.duration)
+        val channelId = info.uploaderUrl?.substringAfter("/channel/", "")?.takeIf { it.startsWith("UC") }.orEmpty()
+        return QueueItem(videoId, info.name, info.uploaderName.orEmpty(), info.duration, channelId,
+            info.uploadDate?.offsetDateTime()?.toInstant()?.toEpochMilli() ?: 0L)
     }
 
     private fun StreamInfoItem.toQueueItem(fallbackChannel: String): QueueItem? {
         val id = videoIdFromUrl(url) ?: return null
+        val channelId = uploaderUrl?.substringAfter("/channel/", "")?.takeIf { it.startsWith("UC") }.orEmpty()
+        val published = uploadDate?.offsetDateTime()?.toInstant()?.toEpochMilli() ?: 0L
         return QueueItem(id, name, uploaderName?.takeIf { it.isNotBlank() } ?: fallbackChannel,
-            duration.coerceAtLeast(0))
+            duration.coerceAtLeast(0), channelId, published)
     }
 
     private fun bestImage(images: List<Image>?): String? =

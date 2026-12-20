@@ -26,6 +26,9 @@ import java.io.File
 object Updater {
     data class Update(val versionCode: Int, val versionName: String, val apkUrl: String)
 
+    /** Android's "Install?" screen waiting to be shown; the activity shows it as soon as it is visible. */
+    val pendingConfirm = kotlinx.coroutines.flow.MutableStateFlow<Intent?>(null)
+
     suspend fun check(): Update? = withContext(Dispatchers.IO) {
         try {
             val json = JSONObject(
@@ -100,8 +103,11 @@ class InstallReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                // Starting an activity from here can be blocked by Android when the app is in the
+                // background: hand it to the visible activity, and also offer it as a notification.
                 IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)?.let {
-                    context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    Updater.pendingConfirm.value = it
+                    com.durus.app.work.Notifier.confirmInstall(context, Intent(it))
                 }
             }
             PackageInstaller.STATUS_SUCCESS -> Unit

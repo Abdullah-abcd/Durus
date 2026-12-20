@@ -61,6 +61,10 @@ class LibraryRepository(
     }
 
     // ---- favorites ----
+    /** Read straight from the database (usable from background jobs). */
+    fun subscribedChannelUrls(): Set<String> =
+        favoriteDao.all().filter { it.kind == Favorite.Kind.CHANNEL }.mapTo(HashSet()) { it.ref }
+
     fun isFavorite(key: String): Boolean = _favorites.value.any { it.key == key }
 
     fun toggleFavorite(f: Favorite) {

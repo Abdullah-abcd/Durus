@@ -33,6 +33,7 @@ import com.durus.app.R
 import com.durus.app.core.AppGraph
 import com.durus.app.data.model.Channel
 import com.durus.app.ui.components.Avatar
+import com.durus.app.ui.components.OfficialBadge
 import com.durus.app.ui.components.SectionTitle
 import com.durus.app.ui.components.TopBar
 import com.durus.app.ui.components.VideoRow
@@ -63,7 +64,7 @@ fun ScholarScreen(name: String, nav: Navigator, play: PlayActions) {
             if (videos.isNotEmpty()) {
                 item { SectionTitle(stringResource(R.string.latest_videos)) }
                 items(videos, key = { "v" + it.id }) { v ->
-                    VideoRow(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec) {
+                    VideoRow(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt) {
                         scope.launch { play.playVideo(v) }
                     }
                 }
@@ -84,10 +85,10 @@ private fun ChannelRow(ch: Channel, onClick: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(ch.name, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (ch.official) Icon(Icons.Filled.Verified, contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 4.dp))
+                if (ch.official) OfficialBadge()
             }
             val extra = listOfNotNull(
+                ch.videoCount.takeIf { it > 0 }?.let { stringResource(R.string.videos_count, it.toInt()) },
                 ch.subtitleLanguages.takeIf { it.isNotEmpty() }?.joinToString(" ") { it.uppercase() }?.let { "CC $it" },
                 ch.createdAt?.take(4),
             ).joinToString(" · ")

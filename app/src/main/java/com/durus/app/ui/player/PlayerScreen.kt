@@ -50,6 +50,18 @@ import com.durus.app.data.model.Favorite
 import com.durus.app.player.Playback
 import com.durus.app.ui.components.FavoriteButton
 import com.durus.app.ui.components.shareVideo
+import com.durus.app.ui.components.withDate
+import com.durus.app.ui.components.Avatar
+import com.durus.app.ui.components.OfficialBadge
+import com.durus.app.data.model.QueueItem
+import com.durus.app.ui.navigation.Screen
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import com.durus.app.ui.components.toggleWatchLater
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.WatchLater
@@ -137,8 +149,10 @@ fun PlayerScreen(nav: Navigator) {
         if (cur != null) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                 Text(cur.title, fontSize = 17.sp, fontWeight = FontWeight.Bold, lineHeight = 22.sp)
-                Text(cur.channelName, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(withDate(cur.channelName, cur.publishedAt), fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            ChannelBar(cur, nav)
         }
 
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -151,10 +165,43 @@ fun PlayerScreen(nav: Navigator) {
                 stringResource(R.string.episode, ctx.index + 1, ctx.items.size))
             LazyColumn(Modifier.fillMaxSize(), state = listState) {
                 itemsIndexed(ctx.items, key = { i, v -> "$i-${v.videoId}" }) { i, v ->
-                    VideoRow("${i + 1}. ${v.title}", v.channelName, v.thumbnail, progress[v.videoId], v.durationSec,
+                    VideoRow("${i + 1}. ${v.title}", v.channelName, v.thumbnail, progress[v.videoId], v.durationSec, date = v.publishedAt,
                         highlighted = i == ctx.index) { Playback.jumpTo(i) }
                 }
             }
         }
+    }
+}
+
+/** Channel of the current video with a Subscribe button, like under a YouTube video. */
+@Composable
+private fun ChannelBar(item: QueueItem, nav: Navigator) {
+    val channels by AppGraph.catalog.channels.collectAsStateWithLifecycle()
+    val favorites by AppGraph.library.favorites.collectAsStateWithLifecycle()
+    val channel = remember(item, channels) { AppGraph.catalog.channelOf(item) } ?: return
+    LaunchedEffect(channel.url) { AppGraph.catalog.ensureAvatars(listOf(channel)) }
+    val fav = Favorite.channel(channel)
+    val subscribed = favorites.any { it.key == fav.key }
+    Row(
+        Modifier.fillMaxWidth().clickable { nav.open(Screen.ChannelPage(channel)) }
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Avatar(channel.avatar, 36.dp)
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(channel.name, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1,
+                    modifier = Modifier.weight(1f, fill = false))
+                if (channel.official) OfficialBadge()
+            }
+            if (channel.videoCount > 0) Text(stringResource(R.string.videos_count, channel.videoCount.toInt()),
+                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        val pad = PaddingValues(horizontal = 14.dp, vertical = 0.dp)
+        if (subscribed) OutlinedButton(onClick = { AppGraph.library.toggleFavorite(fav) }, contentPadding = pad,
+            modifier = Modifier.height(34.dp)) { Text(stringResource(R.string.subscribed), fontSize = 13.sp) }
+        else Button(onClick = { AppGraph.library.toggleFavorite(fav) }, contentPadding = pad,
+            modifier = Modifier.height(34.dp)) { Text(stringResource(R.string.subscribe), fontSize = 13.sp) }
     }
 }

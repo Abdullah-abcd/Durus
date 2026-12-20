@@ -25,6 +25,7 @@ import com.durus.app.BuildConfig
 import com.durus.app.R
 import com.durus.app.core.AppGraph
 import com.durus.app.data.repo.SettingsRepository.Gender
+import com.durus.app.data.repo.SettingsRepository.ThemeMode
 import com.durus.app.player.Playback
 import com.durus.app.ui.components.SectionTitle
 import com.durus.app.ui.components.TopBar
@@ -43,6 +44,21 @@ fun SettingsScreen(nav: Navigator) {
                 s.audioOnly) { Playback.setAudioOnly(it) }
             SwitchRow(stringResource(R.string.setting_sponsorblock), stringResource(R.string.setting_sponsorblock_desc),
                 s.sponsorBlock) { repo.setSponsorBlock(it) }
+
+            SectionTitle(stringResource(R.string.setting_theme))
+            listOf(
+                ThemeMode.SYSTEM to R.string.theme_system,
+                ThemeMode.DARK to R.string.theme_dark,
+                ThemeMode.LIGHT to R.string.theme_light,
+            ).forEach { (t, label) ->
+                Row(
+                    Modifier.fillMaxWidth().clickable { repo.setTheme(t) }.padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(selected = s.theme == t, onClick = { repo.setTheme(t) })
+                    Text(stringResource(label))
+                }
+            }
 
             SectionTitle(stringResource(R.string.setting_gender))
             Text(stringResource(R.string.setting_gender_desc), fontSize = 13.sp,

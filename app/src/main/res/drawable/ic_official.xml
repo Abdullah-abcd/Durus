@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Official channel: a gold eight-pointed star (Islamic geometry) with a check mark -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp" android:height="18dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFC9A227" android:pathData="M5,5h14v14h-14z"/>
+    <path android:fillColor="#FFC9A227" android:pathData="M12,2.1L21.9,12L12,21.9L2.1,12z"/>
+    <path android:fillColor="#FF1A1405"
+        android:pathData="M10.6,15.6l-3.2,-3.2l1.3,-1.3l1.9,1.9l4.7,-4.7l1.3,1.3z"/>
+</vector>

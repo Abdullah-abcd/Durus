@@ -68,7 +68,7 @@ fun PlaylistScreen(
         LazyColumn(Modifier.fillMaxSize()) {
             itemsIndexed(state.items, key = { i, v -> "$i-${v.videoId}" }) { i, v ->
                 VideoRow(
-                    "${i + 1}. ${v.title}", v.channelName, v.thumbnail, progress[v.videoId], v.durationSec,
+                    "${i + 1}. ${v.title}", v.channelName, v.thumbnail, progress[v.videoId], v.durationSec, date = v.publishedAt,
                     highlighted = saved?.index == i,
                     watchLater = "wl:${v.videoId}" in keys, onWatchLater = { toggleWatchLater(v) },
                 ) { play.playList(vm.key, title, state.items, i) }

@@ -44,7 +44,7 @@ fun TopicScreen(topic: Topic, nav: Navigator, play: PlayActions) {
         if (list != null && list.isEmpty()) CenteredMessage(stringResource(R.string.no_results))
         LazyColumn(Modifier.fillMaxSize()) {
             items(list.orEmpty(), key = { it.id }) { v ->
-                VideoRow(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec,
+                VideoRow(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt,
                     watchLater = "wl:${v.id}" in keys, onWatchLater = { toggleWatchLater(v.toQueueItem()) }) {
                     scope.launch { play.playVideo(v) }
                 }

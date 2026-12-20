@@ -61,6 +61,8 @@ import com.durus.app.ui.mylist.MyListScreen
 import com.durus.app.ui.scholars.ScholarsScreen
 import com.durus.app.ui.topic.TopicScreen
 import kotlinx.coroutines.launch
+import androidx.lifecycle.repeatOnLifecycle
+import com.durus.app.update.Updater
 import com.google.common.util.concurrent.ListenableFuture
 
 class MainActivity : ComponentActivity() {
@@ -79,7 +81,20 @@ class MainActivity : ComponentActivity() {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         play = PlayActions(nav)
-        setContent { DurusTheme { DurusRoot(nav, play) } }
+        setContent {
+            val settings by AppGraph.settings.settings.collectAsStateWithLifecycle()
+            DurusTheme(settings.theme) { DurusRoot(nav, play) }
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                Updater.pendingConfirm.collect { confirm ->
+                    if (confirm != null) {
+                        Updater.pendingConfirm.value = null
+                        runCatching { startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    }
+                }
+            }
+        }
         handleLink(intent)
     }
 

@@ -68,7 +68,7 @@ fun SearchScreen(nav: Navigator, play: PlayActions) {
         if (query.isNotBlank() && results.isEmpty()) CenteredMessage(stringResource(R.string.no_results))
         LazyColumn(Modifier.fillMaxSize()) {
             items(results, key = { it.id }) { v ->
-                VideoRow(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec) {
+                VideoRow(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt) {
                     scope.launch { play.playVideo(v) }
                 }
             }

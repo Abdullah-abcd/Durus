@@ -34,6 +34,7 @@ import com.durus.app.R
 import com.durus.app.data.model.Channel
 import com.durus.app.data.model.PlaylistRef
 import com.durus.app.ui.components.Avatar
+import com.durus.app.ui.components.OfficialBadge
 import com.durus.app.ui.components.CenteredMessage
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
@@ -69,6 +70,7 @@ fun ChannelScreen(
                 else Button(onClick = vm::toggleFavorite) { Text(stringResource(R.string.subscribe)) }
             },
             leading = { Avatar(state.avatar) },
+            badge = { if (channel.official) OfficialBadge() },
         )
         TabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
             Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.videos)) })
@@ -81,7 +83,7 @@ fun ChannelScreen(
         LazyColumn(Modifier.fillMaxSize()) {
             if (tab == 0) {
                 itemsIndexed(state.videos, key = { i, v -> "$i-${v.videoId}" }) { i, v ->
-                    VideoRow(v.title, v.channelName, v.thumbnail, progress[v.videoId], v.durationSec,
+                    VideoRow(v.title, v.channelName, v.thumbnail, progress[v.videoId], v.durationSec, date = v.publishedAt,
                         watchLater = "wl:${v.videoId}" in keys, onWatchLater = { toggleWatchLater(v) }) {
                         play.playList("ch:${channel.id ?: channel.url}", channel.name, state.videos, i)
                     }

@@ -8,12 +8,14 @@ import kotlinx.coroutines.flow.asStateFlow
 /** User preferences, saved on the phone. */
 class SettingsRepository(private val kv: KvDao) {
     enum class Gender { UNSET, MALE, FEMALE }
+    enum class ThemeMode { SYSTEM, DARK, LIGHT }
 
     data class Settings(
         val audioOnly: Boolean = false,
         val sponsorBlock: Boolean = true,
         /** Used later by face blurring: a man sees women's faces hidden, a woman sees men's hidden. */
         val gender: Gender = Gender.UNSET,
+        val theme: ThemeMode = ThemeMode.SYSTEM,
     )
 
     private val _settings = MutableStateFlow(load())
@@ -24,10 +26,12 @@ class SettingsRepository(private val kv: KvDao) {
         audioOnly = kv.get("audio_only") == "1",
         sponsorBlock = kv.get("sponsorblock") != "0",
         gender = runCatching { Gender.valueOf(kv.get("gender") ?: "UNSET") }.getOrDefault(Gender.UNSET),
+        theme = runCatching { ThemeMode.valueOf(kv.get("theme") ?: "SYSTEM") }.getOrDefault(ThemeMode.SYSTEM),
     )
 
     fun setAudioOnly(on: Boolean) = update { kv.put("audio_only", if (on) "1" else "0"); it.copy(audioOnly = on) }
     fun setSponsorBlock(on: Boolean) = update { kv.put("sponsorblock", if (on) "1" else "0"); it.copy(sponsorBlock = on) }
+    fun setTheme(t: ThemeMode) = update { kv.put("theme", t.name); it.copy(theme = t) }
     fun setGender(g: Gender) = update { kv.put("gender", g.name); it.copy(gender = g) }
 
     private inline fun update(change: (Settings) -> Settings) {

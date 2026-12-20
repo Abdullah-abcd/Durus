@@ -36,7 +36,7 @@ data class Video(
 ) {
     val thumbnail: String get() = thumbnailFor(id)
 
-    fun toQueueItem() = QueueItem(id, title, channelName, durationSec)
+    fun toQueueItem() = QueueItem(id, title, channelName, durationSec, channelId, publishedAt)
 }
 
 data class PlaylistRef(
@@ -52,15 +52,19 @@ data class QueueItem(
     val title: String,
     val channelName: String,
     val durationSec: Long = 0,
+    val channelId: String = "",
+    val publishedAt: Long = 0,
 ) {
     val thumbnail: String get() = thumbnailFor(videoId)
 
     fun toJson() = JSONObject()
         .put("v", videoId).put("t", title).put("c", channelName).put("d", durationSec)
+        .put("ci", channelId).put("p", publishedAt)
 
     companion object {
         fun fromJson(o: JSONObject) = QueueItem(
-            o.getString("v"), o.optString("t"), o.optString("c"), o.optLong("d")
+            o.getString("v"), o.optString("t"), o.optString("c"), o.optLong("d"),
+            o.optString("ci"), o.optLong("p"),
         )
     }
 }

@@ -12,5 +12,7 @@ class DurusApp : Application() {
         super.onCreate()
         NewPipe.init(Http.Downloader, Localization("en", "GB"), ContentCountry("GB"))
         AppGraph.init(this)
+        com.durus.app.work.Notifier.createChannels(this)
+        com.durus.app.work.RefreshWorker.schedule(this)
     }
 }

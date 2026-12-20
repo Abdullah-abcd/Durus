@@ -75,4 +75,12 @@
     <string name="topic_hereafter">الموت والآخرة</string>
     <string name="topic_women">المرأة</string>
     <string name="topic_youth">الشباب</string>
+    <string name="videos_count">%1$d مقطع</string>
+    <string name="setting_theme">المظهر</string>
+    <string name="theme_system">مثل الهاتف</string>
+    <string name="theme_dark">أسود وذهبي</string>
+    <string name="theme_light">أبيض وذهبي</string>
+    <string name="notif_channel_videos">مقاطع جديدة</string>
+    <string name="notif_channel_updates">تحديثات التطبيق</string>
+    <string name="notif_update_text">اضغط لتثبيت الإصدار الجديد من دروس.</string>
 </resources>

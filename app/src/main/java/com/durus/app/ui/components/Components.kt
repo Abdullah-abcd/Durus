@@ -125,6 +125,7 @@ fun VideoCard(
     width: Dp = 230.dp,
     watchLater: Boolean? = null,
     onWatchLater: () -> Unit = {},
+    date: Long = 0,
     onClick: () -> Unit,
 ) {
     Column(Modifier.width(width).clickable(onClick = onClick)) {
@@ -134,9 +135,25 @@ fun VideoCard(
         Spacer(Modifier.height(6.dp))
         Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 14.sp,
             fontWeight = FontWeight.Medium, lineHeight = 18.sp)
-        Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp,
+        Text(withDate(subtitle, date), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+/** "Channel · 3 days ago" (localized by Android). */
+fun withDate(subtitle: String, date: Long): String =
+    if (date <= 0) subtitle
+    else subtitle + " · " + android.text.format.DateUtils.getRelativeTimeSpanString(
+        date, System.currentTimeMillis(), android.text.format.DateUtils.DAY_IN_MILLIS
+    )
+
+/** Mark of a real official channel (scholar's own channel, institution, government). */
+@Composable
+fun OfficialBadge(modifier: Modifier = Modifier) {
+    Icon(
+        androidx.compose.ui.res.painterResource(R.drawable.ic_official),
+        contentDescription = null, tint = Color.Unspecified, modifier = modifier.padding(start = 4.dp).size(16.dp)
+    )
 }
 
 /** A full-width row used in lists (channel page, playlist page, player queue). */
@@ -150,11 +167,12 @@ fun VideoRow(
     highlighted: Boolean = false,
     watchLater: Boolean? = null,
     onWatchLater: () -> Unit = {},
+    date: Long = 0,
     onClick: () -> Unit,
 ) {
     Row(
         Modifier.fillMaxWidth()
-            .background(if (highlighted) Color(0x22D9B45B) else Color.Transparent)
+            .background(if (highlighted) Accent.copy(alpha = 0.14f) else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -166,7 +184,7 @@ fun VideoRow(
         Column(Modifier.weight(1f)) {
             Text(title, maxLines = 3, overflow = TextOverflow.Ellipsis, fontSize = 14.sp,
                 fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Medium)
-            Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp,
+            Text(withDate(subtitle, date), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -175,9 +193,12 @@ fun VideoRow(
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier, trailing: @Composable (() -> Unit)? = null) {
     Row(
-        modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 18.dp, bottom = 8.dp),
+        modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 22.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        // Small gold mark: makes sections easy to spot without clutter.
+        Box(Modifier.size(width = 3.dp, height = 18.dp).background(Accent, RoundedCornerShape(2.dp)))
+        Spacer(Modifier.width(10.dp))
         Text(text, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f),
             maxLines = 1, overflow = TextOverflow.Ellipsis)
         trailing?.invoke()
@@ -232,14 +253,23 @@ fun formatDuration(ms: Long): String {
 }
 
 @Composable
-fun TopBar(title: String, onBack: () -> Unit, actions: @Composable () -> Unit = {}, leading: @Composable (() -> Unit)? = null) {
+fun TopBar(
+    title: String,
+    onBack: () -> Unit,
+    actions: @Composable () -> Unit = {},
+    leading: @Composable (() -> Unit)? = null,
+    badge: @Composable () -> Unit = {},
+) {
     Row(Modifier.fillMaxWidth().padding(end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
         }
         leading?.let { it(); Spacer(Modifier.width(10.dp)) }
-        Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f))
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false))
+            badge()
+        }
         actions()
     }
 }

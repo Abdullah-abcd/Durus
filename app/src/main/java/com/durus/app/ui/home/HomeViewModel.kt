@@ -36,11 +36,12 @@ class HomeViewModel(private val app: Application) : AndroidViewModel(app) {
         if (refreshing.value) return
         viewModelScope.launch {
             refreshing.value = true
+            // Check the app update first: no need to wait for all channels.
+            launch { update.value = Updater.check() }
             try {
                 val added = catalog.refresh()
                 if (added > 0) message.value = app.getString(R.string.new_videos, added)
                 else if (!auto) message.value = app.getString(R.string.up_to_date)
-                if (!auto) update.value = Updater.check()
             } catch (e: Exception) {
                 if (!auto) message.value = app.getString(R.string.error_loading)
             } finally {

@@ -75,4 +75,12 @@
     <string name="topic_hereafter">Mort et au-delà</string>
     <string name="topic_women">Femmes</string>
     <string name="topic_youth">Jeunes</string>
+    <string name="videos_count">%1$d vidéos</string>
+    <string name="setting_theme">Apparence</string>
+    <string name="theme_system">Comme le téléphone</string>
+    <string name="theme_dark">Noir et or</string>
+    <string name="theme_light">Blanc et or</string>
+    <string name="notif_channel_videos">Nouvelles vidéos</string>
+    <string name="notif_channel_updates">Mises à jour de l\'app</string>
+    <string name="notif_update_text">Appuie pour installer la nouvelle version de Durus.</string>
 </resources>

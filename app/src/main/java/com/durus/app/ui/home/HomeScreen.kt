@@ -159,7 +159,7 @@ fun HomeScreen(nav: Navigator, play: PlayActions, vm: HomeViewModel = viewModel(
             item { SectionTitle(stringResource(R.string.from_subscriptions)) }
             item {
                 HorizontalRow(subscriptionVideos, key = { "s" + it.id }) { v ->
-                    VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec,
+                    VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt,
                         watchLater = "wl:${v.id}" in keys, onWatchLater = { toggleWatchLater(v.toQueueItem()) }) { playVideo(v) }
                 }
             }
@@ -189,7 +189,7 @@ fun HomeScreen(nav: Navigator, play: PlayActions, vm: HomeViewModel = viewModel(
             item { SectionTitle(stringResource(R.string.latest)) }
             item {
                 HorizontalRow(latest, key = { "l" + it.id }) { v ->
-                    VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec,
+                    VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt,
                         watchLater = "wl:${v.id}" in keys, onWatchLater = { toggleWatchLater(v.toQueueItem()) }) { playVideo(v) }
                 }
             }
@@ -342,7 +342,7 @@ private fun LazyListScope.scholarRows(
         }
         item(key = "r" + row.title) {
             HorizontalRow(row.videos, key = { it.id }) { v ->
-                VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, width = 200.dp,
+                VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt, width = 200.dp,
                     watchLater = "wl:${v.id}" in keys, onWatchLater = { toggleWatchLater(v.toQueueItem()) }) {
                     playVideo(v)
                 }

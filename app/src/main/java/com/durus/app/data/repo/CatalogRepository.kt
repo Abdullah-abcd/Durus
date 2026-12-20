@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicInteger
@@ -71,11 +72,20 @@ class CatalogRepository(
 
     /** Returns the number of new videos. */
     suspend fun refresh(): Int = withContext(Dispatchers.IO) {
+        refreshing.withLock { doRefresh() }
+    }
+
+    /** One refresh at a time (manual button and background job never overlap). */
+    private val refreshing = kotlinx.coroutines.sync.Mutex()
+
+    private suspend fun doRefresh(): Int = coroutineScope {
         whitelist.refresh()
         _channels.value = withCache(whitelist.load())
         val now = System.currentTimeMillis()
+        // Skip channels checked a few minutes ago: a second tap on "refresh" is instant.
         val due = _channels.value.filter { ch ->
-            ch.id != null && (ch.active || now - (kv.get("rss:${ch.id}")?.toLongOrNull() ?: 0L) > WEEK_MS)
+            val last = ch.id?.let { kv.get("rss:$it")?.toLongOrNull() } ?: 0L
+            ch.id != null && now - last > FRESH_MS && (ch.active || now - last > WEEK_MS)
         }
         val done = AtomicInteger(0)
         val limit = Semaphore(8)
@@ -115,6 +125,11 @@ class CatalogRepository(
     }
 
     fun channelByUrl(url: String): Channel? = _channels.value.firstOrNull { it.url == url }
+
+    /** The whitelisted channel of a video, if known. */
+    fun channelOf(item: com.durus.app.data.model.QueueItem): Channel? =
+        _channels.value.firstOrNull { item.channelId.isNotEmpty() && it.id == item.channelId }
+            ?: _channels.value.firstOrNull { it.name == item.channelName }
 
     /** Official channels first, then the ones with the most videos. */
     private val byImportance = compareByDescending<Channel> { it.official }.thenByDescending { it.videoCount }
@@ -161,6 +176,7 @@ class CatalogRepository(
 
     companion object {
         private const val WEEK_MS = 7L * 24 * 3600 * 1000
+        private const val FRESH_MS = 10L * 60 * 1000
         private val CHANNEL_ID = Regex("""/channel/(UC[A-Za-z0-9_-]{22})""")
     }
 }
