@@ -23,15 +23,29 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
-import com.durus.app.data.Store
+import com.durus.app.core.AppGraph
 import com.durus.app.player.Playback
 import com.durus.app.player.PlaybackService
+import com.durus.app.ui.channel.ChannelScreen
+import com.durus.app.ui.components.MiniPlayer
+import com.durus.app.ui.home.HomeScreen
+import com.durus.app.ui.home.HomeViewModel
+import com.durus.app.ui.navigation.Navigator
+import com.durus.app.ui.navigation.PlayActions
+import com.durus.app.ui.navigation.Screen
+import com.durus.app.ui.player.PlayerScreen
+import com.durus.app.ui.playlist.PlaylistScreen
+import com.durus.app.ui.scholar.ScholarScreen
+import com.durus.app.ui.search.SearchScreen
+import com.durus.app.ui.settings.SettingsScreen
+import com.durus.app.ui.theme.DurusTheme
 import com.google.common.util.concurrent.ListenableFuture
 
 class MainActivity : ComponentActivity() {
-    private val vm: AppViewModel by viewModels()
+    private val nav: Navigator by viewModels()
     private var controller: ListenableFuture<MediaController>? = null
 
     private val notificationPermission =
@@ -40,11 +54,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (Build.VERSION.SDK_INT >= 33 && Store.getString("asked_notifications") == null) {
-            Store.putString("asked_notifications", "1")
+        if (Build.VERSION.SDK_INT >= 33 && AppGraph.kv.get("asked_notifications") == null) {
+            AppGraph.kv.put("asked_notifications", "1")
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
-        setContent { DurusTheme { DurusRoot(vm) } }
+        val play = PlayActions(nav)
+        setContent { DurusTheme { DurusRoot(nav, play) } }
     }
 
     override fun onStart() {
@@ -65,37 +80,36 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun DurusRoot(vm: AppViewModel) {
+private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = viewModel()) {
     val playback by Playback.state.collectAsStateWithLifecycle()
-    val message by vm.message.collectAsStateWithLifecycle()
+    val message by home.message.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    val screen = vm.backStack.last()
+    val screen = nav.current
 
     LaunchedEffect(message) {
         message?.let {
             snackbar.showSnackbar(it)
-            vm.message.value = null
+            home.message.value = null
         }
     }
-
-    BackHandler(enabled = vm.backStack.size > 1) { vm.back() }
+    BackHandler(enabled = nav.canGoBack) { nav.back() }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            if (screen != AppViewModel.Screen.Player && playback.context != null) {
-                MiniPlayer(playback) { vm.open(AppViewModel.Screen.Player) }
-            }
+            if (screen != Screen.Player && playback.context != null) MiniPlayer(playback) { nav.open(Screen.Player) }
         }
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (screen) {
-                AppViewModel.Screen.Home -> HomeScreen(vm)
-                is AppViewModel.Screen.ChannelPage -> ChannelScreen(vm, screen.channel)
-                is AppViewModel.Screen.PlaylistPage -> PlaylistScreen(vm, screen.ref)
-                is AppViewModel.Screen.ScholarPage -> ScholarScreen(vm, screen.name)
-                AppViewModel.Screen.Player -> PlayerScreen(vm)
+                Screen.Home -> HomeScreen(nav, play, home)
+                is Screen.ChannelPage -> ChannelScreen(screen.channel, nav, play)
+                is Screen.PlaylistPage -> PlaylistScreen(screen.ref, screen.channelName, nav, play)
+                is Screen.ScholarPage -> ScholarScreen(screen.name, nav, play)
+                Screen.Player -> PlayerScreen(nav)
+                Screen.Settings -> SettingsScreen(nav)
+                Screen.Search -> SearchScreen(nav, play)
             }
         }
     }
