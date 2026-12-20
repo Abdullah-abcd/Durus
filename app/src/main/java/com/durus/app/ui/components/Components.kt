@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+
 package com.durus.app.ui.components
 
 import androidx.compose.foundation.background
@@ -38,6 +40,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.durus.app.player.Playback
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.material.icons.filled.WatchLater
 import androidx.compose.material.icons.outlined.WatchLater
@@ -127,9 +132,17 @@ fun VideoCard(
     watchLater: Boolean? = null,
     onWatchLater: () -> Unit = {},
     date: Long = 0,
+    menu: List<Pair<String, () -> Unit>> = emptyList(),
     onClick: () -> Unit,
 ) {
-    Column(Modifier.width(width).clickable(onClick = onClick)) {
+    var menuOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    Column(
+        Modifier.width(width).combinedClickable(
+            onClick = onClick,
+            onLongClick = if (menu.isNotEmpty()) ({ menuOpen = true }) else null,
+        )
+    ) {
+        LongPressMenu(menuOpen, menu) { menuOpen = false }
         Thumbnail(thumbnail, progress, durationSec, Modifier.fillMaxWidth()) {
             if (watchLater != null) WatchLaterBadge(watchLater, onWatchLater)
         }
@@ -137,6 +150,19 @@ fun VideoCard(
         Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 14.sp,
             fontWeight = FontWeight.Medium, lineHeight = 18.sp)
         MetaLine(subtitle, date)
+    }
+}
+
+/** The small menu opened by a long press (remove from a list, share...). */
+@Composable
+fun LongPressMenu(open: Boolean, items: List<Pair<String, () -> Unit>>, onDismiss: () -> Unit) {
+    androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = onDismiss) {
+        items.forEach { (label, action) ->
+            androidx.compose.material3.DropdownMenuItem(
+                text = { Text(label) },
+                onClick = { onDismiss(); action() },
+            )
+        }
     }
 }
 
@@ -183,7 +209,7 @@ fun Modifier.sectionBottom(color: Color) = this.padding(horizontal = 8.dp)
 @Composable
 fun SubscribeButton(subscribed: Boolean, onClick: () -> Unit) {
     val pad = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 0.dp)
-    val mod = Modifier.height(32.dp)
+    val mod = Modifier.padding(start = 12.dp).height(32.dp).widthIn(min = 96.dp)
     if (subscribed) androidx.compose.material3.OutlinedButton(onClick = onClick, contentPadding = pad, modifier = mod) {
         Text(stringResource(R.string.subscribed), fontSize = 12.sp)
     } else androidx.compose.material3.Button(onClick = onClick, contentPadding = pad, modifier = mod) {

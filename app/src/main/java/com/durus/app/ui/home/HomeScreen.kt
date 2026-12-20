@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.durus.app.data.model.Topic
 import com.durus.app.ui.components.rememberLibraryKeys
+import com.durus.app.ui.components.shareVideo
 import com.durus.app.ui.components.sectionBottom
 import com.durus.app.ui.components.sectionColor
 import com.durus.app.ui.components.sectionTop
@@ -120,7 +121,7 @@ fun HomeScreen(nav: Navigator, play: PlayActions, vm: HomeViewModel = viewModel(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        if (updating) stringResource(R.string.update_downloading)
+                        if (updating) stringResource(R.string.update_restart_notice)
                         else stringResource(R.string.update_available, u.versionName),
                         modifier = Modifier.weight(1f), fontSize = 14.sp
                     )
@@ -140,7 +141,12 @@ fun HomeScreen(nav: Navigator, play: PlayActions, vm: HomeViewModel = viewModel(
                     val sub = if (ctx.items.size > 1)
                         ctx.title + " · " + stringResource(R.string.episode, ctx.index + 1, ctx.items.size)
                     else cur.channelName
-                    VideoCard(cur.title, sub, cur.thumbnail, frac, onClick = { play.resume(ctx) })
+                    VideoCard(cur.title, sub, cur.thumbnail, frac,
+                        menu = listOf(
+                            stringResource(R.string.remove_from_continue) to { vm.removeFromContinue(ctx.key) },
+                            stringResource(R.string.share) to { shareVideo(context, cur.videoId, cur.title) },
+                        ),
+                        onClick = { play.resume(ctx) })
                 }
             }
         }
@@ -151,7 +157,11 @@ fun HomeScreen(nav: Navigator, play: PlayActions, vm: HomeViewModel = viewModel(
             item {
                 HorizontalRow(watchLater, key = { it.key }) { fav ->
                     VideoCard(fav.title, fav.subtitle, fav.thumbnail, progress[fav.ref],
-                        watchLater = true, onWatchLater = { AppGraph.library.toggleFavorite(fav) }) {
+                        watchLater = true, onWatchLater = { AppGraph.library.toggleFavorite(fav) },
+                        menu = listOf(
+                            stringResource(R.string.remove_watch_later) to { AppGraph.library.toggleFavorite(fav) },
+                            stringResource(R.string.share) to { shareVideo(context, fav.ref, fav.title) },
+                        )) {
                         scope.launch { play.playSingle(QueueItem(fav.ref, fav.title, fav.subtitle)) }
                     }
                 }
@@ -173,7 +183,9 @@ fun HomeScreen(nav: Navigator, play: PlayActions, vm: HomeViewModel = viewModel(
             item { SectionTitle(stringResource(R.string.favorites), boxed = true) }
             item {
                 HorizontalRow(pinned, key = { it.key }) { fav ->
-                    FavoriteCard(fav, progress[fav.ref]) {
+                    FavoriteCard(fav, progress[fav.ref], listOf(
+                        stringResource(R.string.remove_favorite) to { AppGraph.library.toggleFavorite(fav) },
+                    )) {
                         when (fav.kind) {
                             Favorite.Kind.VIDEO -> scope.launch {
                                 play.playSingle(QueueItem(fav.ref, fav.title, fav.subtitle))
@@ -270,7 +282,7 @@ private fun <T> HorizontalRow(items: List<T>, key: (T) -> Any, content: @Composa
 }
 
 @Composable
-private fun FavoriteCard(fav: Favorite, progress: Float?, onClick: () -> Unit) {
+private fun FavoriteCard(fav: Favorite, progress: Float?, menu: List<Pair<String, () -> Unit>>, onClick: () -> Unit) {
     when (fav.kind) {
         Favorite.Kind.CHANNEL -> Column(
             Modifier.width(110.dp).clickable(onClick = onClick),
@@ -281,12 +293,12 @@ private fun FavoriteCard(fav: Favorite, progress: Float?, onClick: () -> Unit) {
             Text(fav.title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 13.sp)
         }
         Favorite.Kind.PLAYLIST -> Box {
-            VideoCard(fav.title, fav.subtitle, fav.thumbnail, null, onClick = onClick)
+            VideoCard(fav.title, fav.subtitle, fav.thumbnail, null, menu = menu, onClick = onClick)
             Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null,
                 modifier = Modifier.padding(8.dp).background(MaterialTheme.colorScheme.background, RoundedCornerShape(6.dp)))
         }
         Favorite.Kind.VIDEO, Favorite.Kind.WATCH_LATER ->
-            VideoCard(fav.title, fav.subtitle, fav.thumbnail, progress, onClick = onClick)
+            VideoCard(fav.title, fav.subtitle, fav.thumbnail, progress, menu = menu, onClick = onClick)
     }
 }
 

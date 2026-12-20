@@ -36,6 +36,11 @@ object Notifier {
         show(context, UPDATES, 1002, context.getString(R.string.update_available, versionName),
             context.getString(R.string.notif_update_text), openApp(context, null))
 
+    /** Shown right after an update: the app closed to install, this says all went well. */
+    fun updated(context: Context) =
+        show(context, UPDATES, 1004, context.getString(R.string.notif_updated),
+            context.getString(R.string.notif_updated_text), openApp(context, null))
+
     /** Android needs one tap to confirm the install: this notification is that tap. */
     fun confirmInstall(context: Context, confirm: Intent) {
         val pi = PendingIntent.getActivity(context, 1003, confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),

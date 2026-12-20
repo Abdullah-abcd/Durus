@@ -89,4 +89,9 @@
     <string name="age_months">%1$d mois</string>
     <string name="age_years">%1$d an</string>
     <string name="subtitles">Sous-titres</string>
+    <string name="remove_from_continue">Retirer de Continuer</string>
+    <string name="open_playlist">Playlist : %1$s</string>
+    <string name="update_restart_notice">Installation… Durus va se fermer un instant : rouvre-la depuis la notification.</string>
+    <string name="notif_updated">Durus est à jour ✓</string>
+    <string name="notif_updated_text">Appuie pour rouvrir Durus.</string>
 </resources>

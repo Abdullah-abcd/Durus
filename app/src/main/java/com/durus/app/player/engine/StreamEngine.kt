@@ -13,18 +13,18 @@ interface StreamEngine {
     class Resolved(val source: MediaSource, val durationSec: Long)
 
     /** Blocking network call: run it off the main thread. */
-    fun resolve(videoId: String, mediaItem: MediaItem): Resolved
+    fun resolve(videoId: String, mediaItem: MediaItem, withoutSubtitles: Boolean = false): Resolved
 }
 
 /** Tries each engine in order until one works. */
 class FallbackEngine(private val engines: List<StreamEngine>) : StreamEngine {
     override val name = "fallback"
 
-    override fun resolve(videoId: String, mediaItem: MediaItem): StreamEngine.Resolved {
+    override fun resolve(videoId: String, mediaItem: MediaItem, withoutSubtitles: Boolean): StreamEngine.Resolved {
         var last: Exception? = null
         for (engine in engines) {
             try {
-                return engine.resolve(videoId, mediaItem)
+                return engine.resolve(videoId, mediaItem, withoutSubtitles)
             } catch (e: Exception) {
                 last = e
             }

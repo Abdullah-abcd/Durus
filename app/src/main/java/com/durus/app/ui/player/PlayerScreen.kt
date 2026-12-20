@@ -51,6 +51,8 @@ import com.durus.app.player.Playback
 import com.durus.app.ui.components.FavoriteButton
 import com.durus.app.ui.components.shareVideo
 import com.durus.app.ui.components.MetaLine
+import androidx.compose.material3.AssistChip
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import com.durus.app.ui.components.SubscribeButton
 import com.durus.app.ui.components.Avatar
 import com.durus.app.ui.components.OfficialBadge
@@ -167,6 +169,18 @@ fun PlayerScreen(nav: Navigator) {
                 MetaLine(cur.channelName, cur.publishedAt)
             }
             ChannelBar(cur, nav)
+            if (ctx != null && ctx.key.startsWith("pl:")) {
+                AssistChip(
+                    onClick = {
+                        nav.open(Screen.PlaylistPage(
+                            com.durus.app.data.model.PlaylistRef(ctx.key.removePrefix("pl:"), ctx.title, null, ctx.items.size.toLong()),
+                            cur.channelName))
+                    },
+                    label = { Text(stringResource(R.string.open_playlist, ctx.title), maxLines = 1) },
+                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null) },
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+            }
         }
 
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -196,7 +210,12 @@ fun PlayerScreen(nav: Navigator) {
 private fun ChannelBar(item: QueueItem, nav: Navigator) {
     val channels by AppGraph.catalog.channels.collectAsStateWithLifecycle()
     val favorites by AppGraph.library.favorites.collectAsStateWithLifecycle()
-    val channel = remember(item, channels) { AppGraph.catalog.channelOf(item) } ?: return
+    val channel = remember(item, channels) {
+        AppGraph.catalog.channelOf(item) ?: item.channelId.takeIf { it.isNotEmpty() }?.let {
+            com.durus.app.data.model.Channel("https://www.youtube.com/channel/$it", item.channelName, false,
+                emptyList(), null, emptyList(), id = it)
+        }
+    } ?: return
     LaunchedEffect(channel.url) { AppGraph.catalog.ensureAvatars(listOf(channel)) }
     val fav = Favorite.channel(channel)
     val subscribed = favorites.any { it.key == fav.key }

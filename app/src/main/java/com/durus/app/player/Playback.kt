@@ -61,6 +61,8 @@ object Playback {
     private var loadJob: Job? = null
     private var tickJob: Job? = null
     private var retried = false
+    /** Set after a failure: the next try loads the video without subtitle tracks. */
+    private var withoutSubtitles = false
     private var foreground = true
 
     fun attach(exo: ExoPlayer): Player {
@@ -161,7 +163,7 @@ object Playback {
         val p = player ?: return
         val ctx = _state.value.context ?: return
         val item = ctx.current ?: return
-        if (!isRetry) retried = false
+        if (!isRetry) { retried = false; withoutSubtitles = false }
         loadJob?.cancel()
         _state.update { it.copy(loading = true, error = null) }
         val mediaItem = MediaItem.Builder()
@@ -182,7 +184,8 @@ object Playback {
                         if (dur > 0 && pos < dur * 0.95) pos else 0L
                     } ?: 0L
                 }
-                val resolved = withContext(Dispatchers.IO) { engine.resolve(item.videoId, mediaItem) }
+                val noSubs = withoutSubtitles
+                val resolved = withContext(Dispatchers.IO) { engine.resolve(item.videoId, mediaItem, noSubs) }
                 p.setMediaSource(resolved.source, start)
                 p.prepare()
                 applyVideoPolicy()
@@ -211,6 +214,7 @@ object Playback {
             // Stream links expire after a few hours: fetch fresh ones once, from the same second.
             if (!retried) {
                 retried = true
+                withoutSubtitles = true
                 loadCurrent(currentPosition(), isRetry = true)
             } else {
                 _state.update { it.copy(loading = false, error = error.errorCodeName) }

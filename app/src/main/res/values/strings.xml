@@ -90,4 +90,9 @@
     <string name="age_months">%1$dmo</string>
     <string name="age_years">%1$dy</string>
     <string name="subtitles">Subtitles</string>
+    <string name="remove_from_continue">Remove from Continue watching</string>
+    <string name="open_playlist">Playlist: %1$s</string>
+    <string name="update_restart_notice">Installing… Durus will close for a moment: reopen it from the notification.</string>
+    <string name="notif_updated">Durus is up to date ✓</string>
+    <string name="notif_updated_text">Tap to reopen Durus.</string>
 </resources>
