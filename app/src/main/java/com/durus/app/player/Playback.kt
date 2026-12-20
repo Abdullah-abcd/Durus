@@ -133,6 +133,11 @@ object Playback {
         applyVideoPolicy()
     }
 
+    fun setSubtitles(on: Boolean) {
+        settings.setSubtitles(on)
+        applyVideoPolicy()
+    }
+
     /** When the app is in the background, stop downloading the image: sound only, less data. */
     fun setForeground(isForeground: Boolean) {
         foreground = isForeground
@@ -142,8 +147,11 @@ object Playback {
 
     private fun applyVideoPolicy() {
         val p = player ?: return
+        val phone = java.util.Locale.getDefault().language
         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !foreground || settings.current.audioOnly)
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !settings.current.subtitles)
+            .setPreferredTextLanguages(phone, "en", "ar")
             .build()
     }
 

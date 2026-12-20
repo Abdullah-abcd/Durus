@@ -33,6 +33,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.durus.app.data.model.Topic
 import com.durus.app.ui.components.rememberLibraryKeys
+import com.durus.app.ui.components.sectionBottom
+import com.durus.app.ui.components.sectionColor
+import com.durus.app.ui.components.sectionTop
 import com.durus.app.ui.components.toggleWatchLater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -129,7 +132,7 @@ fun HomeScreen(nav: Navigator, play: PlayActions, vm: HomeViewModel = viewModel(
         }
 
         if (continueList.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.continue_watching)) }
+            item { SectionTitle(stringResource(R.string.continue_watching), boxed = true) }
             item {
                 HorizontalRow(continueList, key = { it.key }) { ctx ->
                     val cur = ctx.current ?: return@HorizontalRow
@@ -144,7 +147,7 @@ fun HomeScreen(nav: Navigator, play: PlayActions, vm: HomeViewModel = viewModel(
 
         val watchLater = favorites.filter { it.kind == Favorite.Kind.WATCH_LATER }
         if (watchLater.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.watch_later)) { SeeAll { nav.selectTab(Screen.MyList) } } }
+            item { SectionTitle(stringResource(R.string.watch_later), boxed = true) { SeeAll { nav.selectTab(Screen.MyList) } } }
             item {
                 HorizontalRow(watchLater, key = { it.key }) { fav ->
                     VideoCard(fav.title, fav.subtitle, fav.thumbnail, progress[fav.ref],
@@ -156,7 +159,7 @@ fun HomeScreen(nav: Navigator, play: PlayActions, vm: HomeViewModel = viewModel(
         }
 
         if (subscriptionVideos.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.from_subscriptions)) }
+            item { SectionTitle(stringResource(R.string.from_subscriptions), boxed = true) }
             item {
                 HorizontalRow(subscriptionVideos, key = { "s" + it.id }) { v ->
                     VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt,
@@ -167,7 +170,7 @@ fun HomeScreen(nav: Navigator, play: PlayActions, vm: HomeViewModel = viewModel(
 
         val pinned = favorites.filter { it.kind == Favorite.Kind.VIDEO || it.kind == Favorite.Kind.PLAYLIST }
         if (pinned.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.favorites)) }
+            item { SectionTitle(stringResource(R.string.favorites), boxed = true) }
             item {
                 HorizontalRow(pinned, key = { it.key }) { fav ->
                     FavoriteCard(fav, progress[fav.ref]) {
@@ -186,7 +189,7 @@ fun HomeScreen(nav: Navigator, play: PlayActions, vm: HomeViewModel = viewModel(
         }
 
         if (latest.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.latest)) }
+            item { SectionTitle(stringResource(R.string.latest), boxed = true) }
             item {
                 HorizontalRow(latest, key = { "l" + it.id }) { v ->
                     VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt,
@@ -196,16 +199,16 @@ fun HomeScreen(nav: Navigator, play: PlayActions, vm: HomeViewModel = viewModel(
         }
 
         if (rows.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.scholars)) { SeeAll { nav.selectTab(Screen.Scholars) } } }
+            item { SectionTitle(stringResource(R.string.scholars), boxed = true) { SeeAll { nav.selectTab(Screen.Scholars) } } }
             item {
                 val top = rows.filter { !it.haram }.take(20)
                 LaunchedEffect(top.size) { AppGraph.catalog.ensureAvatars(top.map { AppGraph.catalog.mainChannel(it) }) }
                 HorizontalRow(top, key = { "a" + it.title }) { row -> ScholarBubble(row) { openRow(row) } }
             }
         }
-        item { SectionTitle(stringResource(R.string.sciences)) }
+        item { SectionTitle(stringResource(R.string.sciences), boxed = true) }
         item { TopicChips(Topic.entries.filter { it.isScience }) { nav.open(Screen.TopicPage(it)) } }
-        item { SectionTitle(stringResource(R.string.subjects)) }
+        item { SectionTitle(stringResource(R.string.subjects), boxed = true) }
         item { TopicChips(Topic.entries.filter { !it.isScience }) { nav.open(Screen.TopicPage(it)) } }
 
         if (channels.isEmpty() && !refreshing) {
@@ -258,7 +261,10 @@ private fun Header(
 
 @Composable
 private fun <T> HorizontalRow(items: List<T>, key: (T) -> Any, content: @Composable (T) -> Unit) {
-    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyRow(
+        Modifier.fillMaxWidth().sectionBottom(sectionColor()),
+        contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         items(items, key = key) { content(it) }
     }
 }
@@ -305,7 +311,10 @@ private fun ScholarBubble(row: CatalogRepository.Row, onClick: () -> Unit) {
 
 @Composable
 fun TopicChips(topics: List<Topic>, onClick: (Topic) -> Unit) {
-    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyRow(
+        Modifier.fillMaxWidth().sectionBottom(sectionColor()),
+        contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         items(topics, key = { it.name }) { t ->
             AssistChip(onClick = { onClick(t) }, label = { Text(stringResource(t.label)) })
         }
@@ -322,8 +331,8 @@ private fun LazyListScope.scholarRows(
     rows.forEach { row ->
         item(key = "h" + row.title) {
             Row(
-                Modifier.fillMaxWidth().clickable { openRow(row) }
-                    .padding(start = 16.dp, end = 8.dp, top = 20.dp, bottom = 8.dp),
+                Modifier.sectionTop(sectionColor()).fillMaxWidth().clickable { openRow(row) }
+                    .padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Avatar(row.channels.firstNotNullOfOrNull { it.avatar })

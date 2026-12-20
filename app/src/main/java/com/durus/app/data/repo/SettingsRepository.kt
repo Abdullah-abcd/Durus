@@ -16,6 +16,7 @@ class SettingsRepository(private val kv: KvDao) {
         /** Used later by face blurring: a man sees women's faces hidden, a woman sees men's hidden. */
         val gender: Gender = Gender.UNSET,
         val theme: ThemeMode = ThemeMode.SYSTEM,
+        val subtitles: Boolean = true,
     )
 
     private val _settings = MutableStateFlow(load())
@@ -26,11 +27,13 @@ class SettingsRepository(private val kv: KvDao) {
         audioOnly = kv.get("audio_only") == "1",
         sponsorBlock = kv.get("sponsorblock") != "0",
         gender = runCatching { Gender.valueOf(kv.get("gender") ?: "UNSET") }.getOrDefault(Gender.UNSET),
+        subtitles = kv.get("subtitles") != "0",
         theme = runCatching { ThemeMode.valueOf(kv.get("theme") ?: "SYSTEM") }.getOrDefault(ThemeMode.SYSTEM),
     )
 
     fun setAudioOnly(on: Boolean) = update { kv.put("audio_only", if (on) "1" else "0"); it.copy(audioOnly = on) }
     fun setSponsorBlock(on: Boolean) = update { kv.put("sponsorblock", if (on) "1" else "0"); it.copy(sponsorBlock = on) }
+    fun setSubtitles(on: Boolean) = update { kv.put("subtitles", if (on) "1" else "0"); it.copy(subtitles = on) }
     fun setTheme(t: ThemeMode) = update { kv.put("theme", t.name); it.copy(theme = t) }
     fun setGender(g: Gender) = update { kv.put("gender", g.name); it.copy(gender = g) }
 

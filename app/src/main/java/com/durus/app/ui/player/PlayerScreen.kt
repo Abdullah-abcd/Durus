@@ -50,7 +50,8 @@ import com.durus.app.data.model.Favorite
 import com.durus.app.player.Playback
 import com.durus.app.ui.components.FavoriteButton
 import com.durus.app.ui.components.shareVideo
-import com.durus.app.ui.components.withDate
+import com.durus.app.ui.components.MetaLine
+import com.durus.app.ui.components.SubscribeButton
 import com.durus.app.ui.components.Avatar
 import com.durus.app.ui.components.OfficialBadge
 import com.durus.app.data.model.QueueItem
@@ -126,6 +127,20 @@ fun PlayerScreen(nav: Navigator) {
                         setShowPreviousButton(true)
                         setShowSubtitleButton(true)
                         keepScreenOn = true
+                        // Big, bold, readable subtitles (Arabic is too thin by default).
+                        subtitleView?.apply {
+                            setApplyEmbeddedStyles(false)
+                            setApplyEmbeddedFontSizes(false)
+                            setFractionalTextSize(0.075f)
+                            setBottomPaddingFraction(0.06f)
+                            setStyle(
+                                androidx.media3.ui.CaptionStyleCompat(
+                                    android.graphics.Color.WHITE, 0xB3000000.toInt(), android.graphics.Color.TRANSPARENT,
+                                    androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_NONE, android.graphics.Color.BLACK,
+                                    android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+                                )
+                            )
+                        }
                     }
                 },
                 update = { view ->
@@ -149,8 +164,7 @@ fun PlayerScreen(nav: Navigator) {
         if (cur != null) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                 Text(cur.title, fontSize = 17.sp, fontWeight = FontWeight.Bold, lineHeight = 22.sp)
-                Text(withDate(cur.channelName, cur.publishedAt), fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                MetaLine(cur.channelName, cur.publishedAt)
             }
             ChannelBar(cur, nav)
         }
@@ -158,6 +172,10 @@ fun PlayerScreen(nav: Navigator) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.audio_only), modifier = Modifier.weight(1f), fontSize = 14.sp)
             Switch(checked = settings.audioOnly, onCheckedChange = { Playback.setAudioOnly(it) })
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.subtitles), modifier = Modifier.weight(1f), fontSize = 14.sp)
+            Switch(checked = settings.subtitles, onCheckedChange = { Playback.setSubtitles(it) })
         }
 
         if (ctx != null && ctx.items.size > 1) {
@@ -198,10 +216,6 @@ private fun ChannelBar(item: QueueItem, nav: Navigator) {
             if (channel.videoCount > 0) Text(stringResource(R.string.videos_count, channel.videoCount.toInt()),
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        val pad = PaddingValues(horizontal = 14.dp, vertical = 0.dp)
-        if (subscribed) OutlinedButton(onClick = { AppGraph.library.toggleFavorite(fav) }, contentPadding = pad,
-            modifier = Modifier.height(34.dp)) { Text(stringResource(R.string.subscribed), fontSize = 13.sp) }
-        else Button(onClick = { AppGraph.library.toggleFavorite(fav) }, contentPadding = pad,
-            modifier = Modifier.height(34.dp)) { Text(stringResource(R.string.subscribe), fontSize = 13.sp) }
+        SubscribeButton(subscribed) { AppGraph.library.toggleFavorite(fav) }
     }
 }

@@ -84,4 +84,10 @@
     <string name="notif_channel_videos">New videos</string>
     <string name="notif_channel_updates">App updates</string>
     <string name="notif_update_text">Tap to install the new version of Durus.</string>
+    <string name="age_today">today</string>
+    <string name="age_days">%1$dd</string>
+    <string name="age_weeks">%1$dw</string>
+    <string name="age_months">%1$dmo</string>
+    <string name="age_years">%1$dy</string>
+    <string name="subtitles">Subtitles</string>
 </resources>

@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.durus.app.player.Playback
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.material.icons.filled.WatchLater
 import androidx.compose.material.icons.outlined.WatchLater
 import androidx.compose.runtime.getValue
@@ -135,17 +136,60 @@ fun VideoCard(
         Spacer(Modifier.height(6.dp))
         Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 14.sp,
             fontWeight = FontWeight.Medium, lineHeight = 18.sp)
-        Text(withDate(subtitle, date), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        MetaLine(subtitle, date)
     }
 }
 
-/** "Channel · 3 days ago" (localized by Android). */
-fun withDate(subtitle: String, date: Long): String =
-    if (date <= 0) subtitle
-    else subtitle + " · " + android.text.format.DateUtils.getRelativeTimeSpanString(
-        date, System.currentTimeMillis(), android.text.format.DateUtils.DAY_IN_MILLIS
-    )
+/** Short age of a video: "today", "3 d", "2 w", "5 mo", "1 y" (always fits, in every language). */
+@Composable
+fun shortAge(date: Long): String {
+    if (date <= 0) return ""
+    val days = ((System.currentTimeMillis() - date) / 86_400_000L).coerceAtLeast(0)
+    return when {
+        days < 1 -> stringResource(R.string.age_today)
+        days < 7 -> stringResource(R.string.age_days, days.toInt())
+        days < 30 -> stringResource(R.string.age_weeks, (days / 7).toInt())
+        days < 365 -> stringResource(R.string.age_months, (days / 30).toInt())
+        else -> stringResource(R.string.age_years, (days / 365).toInt())
+    }
+}
+
+/** Channel name (shortened if needed) + age that is always visible. */
+@Composable
+fun MetaLine(subtitle: String, date: Long) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f, fill = false))
+        val age = shortAge(date)
+        if (age.isNotEmpty()) Text(" · $age", maxLines = 1, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Background of a home section: a soft rounded block, slightly different from the page. */
+@Composable
+fun sectionColor(): Color {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    return if (dark) Color(0xFF161613) else Color(0xFFF1EBDD)
+}
+
+fun Modifier.sectionTop(color: Color) = this.padding(start = 8.dp, end = 8.dp, top = 10.dp)
+    .background(color, RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
+
+fun Modifier.sectionBottom(color: Color) = this.padding(horizontal = 8.dp)
+    .background(color, RoundedCornerShape(bottomStart = 18.dp, bottomEnd = 18.dp))
+    .padding(bottom = 14.dp)
+
+/** Subscribe / Subscribed: visible but compact. */
+@Composable
+fun SubscribeButton(subscribed: Boolean, onClick: () -> Unit) {
+    val pad = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 0.dp)
+    val mod = Modifier.height(32.dp)
+    if (subscribed) androidx.compose.material3.OutlinedButton(onClick = onClick, contentPadding = pad, modifier = mod) {
+        Text(stringResource(R.string.subscribed), fontSize = 12.sp)
+    } else androidx.compose.material3.Button(onClick = onClick, contentPadding = pad, modifier = mod) {
+        Text(stringResource(R.string.subscribe), fontSize = 12.sp)
+    }
+}
 
 /** Mark of a real official channel (scholar's own channel, institution, government). */
 @Composable
@@ -184,16 +228,21 @@ fun VideoRow(
         Column(Modifier.weight(1f)) {
             Text(title, maxLines = 3, overflow = TextOverflow.Ellipsis, fontSize = 14.sp,
                 fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Medium)
-            Text(withDate(subtitle, date), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            MetaLine(subtitle, date)
         }
     }
 }
 
 @Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier, trailing: @Composable (() -> Unit)? = null) {
+fun SectionTitle(
+    text: String,
+    modifier: Modifier = Modifier,
+    boxed: Boolean = false,
+    trailing: @Composable (() -> Unit)? = null,
+) {
+    val box = if (boxed) Modifier.sectionTop(sectionColor()) else Modifier.padding(top = 12.dp)
     Row(
-        modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 22.dp, bottom = 10.dp),
+        modifier.then(box).fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Small gold mark: makes sections easy to spot without clutter.

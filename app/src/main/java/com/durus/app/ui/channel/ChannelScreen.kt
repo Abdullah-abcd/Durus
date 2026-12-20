@@ -35,6 +35,7 @@ import com.durus.app.data.model.Channel
 import com.durus.app.data.model.PlaylistRef
 import com.durus.app.ui.components.Avatar
 import com.durus.app.ui.components.OfficialBadge
+import com.durus.app.ui.components.SubscribeButton
 import com.durus.app.ui.components.CenteredMessage
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
@@ -64,11 +65,7 @@ fun ChannelScreen(
     Column(Modifier.fillMaxSize()) {
         TopBar(
             channel.name, nav::back,
-            actions = {
-                val subscribed = favorites.any { it.key == vm.favoriteKey }
-                if (subscribed) OutlinedButton(onClick = vm::toggleFavorite) { Text(stringResource(R.string.subscribed)) }
-                else Button(onClick = vm::toggleFavorite) { Text(stringResource(R.string.subscribe)) }
-            },
+            actions = { SubscribeButton(favorites.any { it.key == vm.favoriteKey }, vm::toggleFavorite) },
             leading = { Avatar(state.avatar) },
             badge = { if (channel.official) OfficialBadge() },
         )

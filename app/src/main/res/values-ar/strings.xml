@@ -83,4 +83,10 @@
     <string name="notif_channel_videos">مقاطع جديدة</string>
     <string name="notif_channel_updates">تحديثات التطبيق</string>
     <string name="notif_update_text">اضغط لتثبيت الإصدار الجديد من دروس.</string>
+    <string name="age_today">اليوم</string>
+    <string name="age_days">%1$d ي</string>
+    <string name="age_weeks">%1$d أ</string>
+    <string name="age_months">%1$d ش</string>
+    <string name="age_years">%1$d س</string>
+    <string name="subtitles">الترجمة</string>
 </resources>
