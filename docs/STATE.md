@@ -53,6 +53,12 @@ maintenance effort: the only acceptable action is tapping "Install" on an in-app
       re-copy when it grows (or automate later with a token).
 - [x] Home grouped by scholar (dedicated_to, else single scholar, else "Several scholars"),
       Haram imams' rows last and excluded from "Latest lessons". Scholar page lists his channels.
+- [ ] BatchShuyukh list problem (2026-12-20): ~half of "valide" channels are homonyms accepted on
+      name alone (rule effective=max(rate,0.5) when the channel name contains a scholar's name),
+      e.g. "الفنان حسين الشيخ" (artist) under Imam Housayn Al ash-Cheikh (group C), random people
+      under 'Oubayd Al-Jabiri and Ahmad An-Najmi (group A). Owner sends a fix prompt to the other
+      chat; do NOT edit that repo from here. Also asked them: avatar URL + real official/subtitle data.
+      Then re-copy output/whitelist.json and read an "avatar" field in Whitelist.parse.
 - [x] Refresh: active channels every time, inactive ones weekly (kv "rss:<id>"), progress shown.
 - [ ] Replace test channels with the real list (see docs/channel-research-prompt.md).
 
