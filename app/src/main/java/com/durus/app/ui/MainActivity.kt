@@ -91,6 +91,7 @@ class MainActivity : ComponentActivity() {
                     if (confirm != null) {
                         Updater.pendingConfirm.value = null
                         runCatching { startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                        androidx.core.app.NotificationManagerCompat.from(this@MainActivity).cancel(1003)
                     }
                 }
             }
@@ -117,10 +118,12 @@ class MainActivity : ComponentActivity() {
             this, SessionToken(this, ComponentName(this, PlaybackService::class.java))
         ).buildAsync()
         Playback.setForeground(true)
+        com.durus.app.core.AppVisibility.foreground = true
     }
 
     override fun onStop() {
         Playback.setForeground(false)
+        com.durus.app.core.AppVisibility.foreground = false
         controller?.let { MediaController.releaseFuture(it) }
         controller = null
         super.onStop()
@@ -152,7 +155,10 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
             }
         }
     ) { padding ->
+        val saved = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
         Box(Modifier.fillMaxSize().padding(padding)) {
+          // Keeps each screen's state (search text, scroll position...) when coming back to it.
+          saved.SaveableStateProvider("${nav.backStack.size}:${screen.hashCode()}") {
             when (screen) {
                 Screen.Home -> HomeScreen(nav, play, home)
                 is Screen.ChannelPage -> ChannelScreen(screen.channel, nav, play)
@@ -165,6 +171,7 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
                 Screen.MyList -> MyListScreen(nav, play)
                 is Screen.TopicPage -> TopicScreen(screen.topic, nav, play)
             }
+          }
         }
     }
 }

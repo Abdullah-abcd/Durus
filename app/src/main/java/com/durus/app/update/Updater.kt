@@ -57,14 +57,28 @@ object Updater {
         )
     }
 
-    suspend fun downloadAndInstall(context: Context, update: Update) {
+    suspend fun downloadAndInstall(context: Context, update: Update, onProgress: (Float) -> Unit = {}) {
         val file = withContext(Dispatchers.IO) {
             val dir = File(context.cacheDir, "updates").apply { mkdirs() }
             val out = File(dir, "durus.apk")
             val request = okhttp3.Request.Builder().url(update.apkUrl).build()
             Http.client.newCall(request).execute().use { resp ->
                 if (!resp.isSuccessful) throw java.io.IOException("HTTP ${resp.code}")
-                resp.body!!.byteStream().use { input -> out.outputStream().use { input.copyTo(it) } }
+                val body = resp.body!!
+                val total = body.contentLength().takeIf { it > 0 } ?: -1L
+                body.byteStream().use { input ->
+                    out.outputStream().use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        var done = 0L
+                        while (true) {
+                            val n = input.read(buffer)
+                            if (n < 0) break
+                            output.write(buffer, 0, n)
+                            done += n
+                            if (total > 0) onProgress(done.toFloat() / total)
+                        }
+                    }
+                }
             }
             out
         }
@@ -107,7 +121,10 @@ class InstallReceiver : BroadcastReceiver() {
                 // background: hand it to the visible activity, and also offer it as a notification.
                 IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)?.let {
                     Updater.pendingConfirm.value = it
-                    com.durus.app.work.Notifier.confirmInstall(context, Intent(it))
+                    // Only when the app is not visible; otherwise Android's install screen appears directly.
+                    if (!com.durus.app.core.AppVisibility.foreground) {
+                        com.durus.app.work.Notifier.confirmInstall(context, Intent(it))
+                    }
                 }
             }
             PackageInstaller.STATUS_SUCCESS -> Unit

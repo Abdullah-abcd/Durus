@@ -86,6 +86,21 @@ class NewPipeSource {
             info.uploadDate?.offsetDateTime()?.toInstant()?.toEpochMilli() ?: 0L)
     }
 
+    /** Whether a playlist contains a video (reads at most [maxPages] pages of 100). */
+    fun playlistContains(url: String, videoId: String, maxPages: Int = 5): Boolean {
+        val info = PlaylistInfo.getInfo(yt, url)
+        if (info.relatedItems.any { videoIdFromUrl(it.url) == videoId }) return true
+        var next = info.nextPage
+        var pages = 1
+        while (next != null && Page.isValid(next) && pages < maxPages) {
+            val more = PlaylistInfo.getMoreItems(yt, url, next)
+            if (more.items.any { videoIdFromUrl(it.url) == videoId }) return true
+            next = more.nextPage
+            pages++
+        }
+        return false
+    }
+
     private fun StreamInfoItem.toQueueItem(fallbackChannel: String): QueueItem? {
         val id = videoIdFromUrl(url) ?: return null
         val channelId = uploaderUrl?.substringAfter("/channel/", "")?.takeIf { it.startsWith("UC") }.orEmpty()

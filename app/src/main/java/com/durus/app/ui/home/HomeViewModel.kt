@@ -26,6 +26,7 @@ class HomeViewModel(private val app: Application) : AndroidViewModel(app) {
     val message = MutableStateFlow<String?>(null)
     val update = MutableStateFlow<Updater.Update?>(null)
     val updating = MutableStateFlow(false)
+    val updateProgress = MutableStateFlow(0f)
 
     init {
         refresh(auto = true)
@@ -62,7 +63,7 @@ class HomeViewModel(private val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             updating.value = true
             try {
-                Updater.downloadAndInstall(context, u)
+                Updater.downloadAndInstall(context, u) { updateProgress.value = it }
             } catch (e: Exception) {
                 message.value = app.getString(R.string.error_loading)
             } finally {

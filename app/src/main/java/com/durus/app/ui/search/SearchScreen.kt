@@ -9,6 +9,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.History
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import com.durus.app.ui.components.rememberLibraryKeys
+import com.durus.app.ui.components.toggleWatchLater
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -43,15 +51,22 @@ import kotlinx.coroutines.withContext
 @Composable
 fun SearchScreen(nav: Navigator, play: PlayActions) {
     var query by rememberSaveable { mutableStateOf("") }
-    var results by remember { mutableStateOf<List<Video>>(emptyList()) }
+    var results by remember { mutableStateOf<List<Video>?>(null) }
+    var history by remember { mutableStateOf(emptyList<String>()) }
+    val catalog = AppGraph.catalog
+    val keys = rememberLibraryKeys()
     val progress by AppGraph.library.progress.collectAsStateWithLifecycle()
     val focus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    LaunchedEffect(Unit) {
+        history = withContext(Dispatchers.IO) { catalog.searchHistory() }
+        if (query.isEmpty()) focus.requestFocus()
+    }
     LaunchedEffect(query) {
+        if (query.isBlank()) { results = null; return@LaunchedEffect }
         delay(250) // wait for the user to stop typing
-        results = withContext(Dispatchers.IO) { AppGraph.catalog.search(query) }
+        results = withContext(Dispatchers.Default) { catalog.search(query) }
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -62,14 +77,44 @@ fun SearchScreen(nav: Navigator, play: PlayActions) {
             OutlinedTextField(
                 value = query, onValueChange = { query = it }, singleLine = true,
                 placeholder = { androidx.compose.material3.Text(stringResource(R.string.search_hint)) },
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+                trailingIcon = {
+                    if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
+                        Icon(Icons.Filled.Close, contentDescription = null)
+                    }
+                },
                 modifier = Modifier.weight(1f).focusRequester(focus)
             )
         }
-        if (query.isNotBlank() && results.isEmpty()) CenteredMessage(stringResource(R.string.no_results))
-        LazyColumn(Modifier.fillMaxSize()) {
-            items(results, key = { it.id }) { v ->
-                VideoRow(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt) {
-                    scope.launch { play.playVideo(v) }
+        val list = results
+        when {
+            list == null -> LazyColumn(Modifier.fillMaxSize()) {
+                items(history, key = { it }) { h ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { query = h }.padding(start = 20.dp, end = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Filled.History, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.width(16.dp))
+                        androidx.compose.material3.Text(h, modifier = Modifier.weight(1f))
+                        IconButton(onClick = {
+                            scope.launch {
+                                history = withContext(Dispatchers.IO) { catalog.removeFromHistory(h); catalog.searchHistory() }
+                            }
+                        }) { Icon(Icons.Filled.Close, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                }
+            }
+            list.isEmpty() -> CenteredMessage(stringResource(R.string.no_results))
+            else -> LazyColumn(Modifier.fillMaxSize()) {
+                items(list, key = { it.id }) { v ->
+                    VideoRow(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt,
+                        watchLater = "wl:${v.id}" in keys, onWatchLater = { toggleWatchLater(v.toQueueItem()) }) {
+                        scope.launch {
+                            withContext(Dispatchers.IO) { catalog.addToHistory(query) }
+                            play.playVideo(v)
+                        }
+                    }
                 }
             }
         }

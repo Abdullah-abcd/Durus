@@ -66,7 +66,18 @@ class NewPipeEngine : StreamEngine {
                 return StreamEngine.Resolved(ProgressiveMediaSource.Factory(progressiveFactory).createMediaSource(item), info.duration)
             }
         }
-        if (sources.isEmpty()) throw IllegalStateException("No playable stream for $videoId")
+        if (sources.isEmpty()) {
+            // Recent live recordings sometimes only offer a DASH or HLS manifest.
+            info.dashMpdUrl?.takeIf { it.isNotEmpty() }?.let { url ->
+                val item = mediaItem.buildUpon().setUri(url).build()
+                return StreamEngine.Resolved(DashMediaSource.Factory(dashFactory).createMediaSource(item), info.duration)
+            }
+            info.hlsUrl?.takeIf { it.isNotEmpty() }?.let { url ->
+                val item = mediaItem.buildUpon().setUri(url).build()
+                return StreamEngine.Resolved(HlsMediaSource.Factory(hlsFactory).createMediaSource(item), info.duration)
+            }
+            throw IllegalStateException("No playable stream for $videoId")
+        }
 
         if (!withoutSubtitles) sources += subtitleSources(info)
         val source = if (sources.size == 1) sources[0]

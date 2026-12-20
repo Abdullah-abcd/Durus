@@ -94,4 +94,5 @@
     <string name="update_restart_notice">جارٍ التثبيت… سيُغلق التطبيق لحظة: أعد فتحه من الإشعار.</string>
     <string name="notif_updated">تم تحديث دروس ✓</string>
     <string name="notif_updated_text">اضغط لإعادة فتح دروس.</string>
+    <string name="part_of_playlist">ضمن قائمة: %1$s</string>
 </resources>

@@ -34,6 +34,9 @@ import androidx.compose.runtime.setValue
 import com.durus.app.data.model.Topic
 import com.durus.app.ui.components.rememberLibraryKeys
 import com.durus.app.ui.components.shareVideo
+import com.durus.app.ui.components.MenuAction
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.Delete
 import com.durus.app.ui.components.sectionBottom
 import com.durus.app.ui.components.sectionColor
 import com.durus.app.ui.components.sectionTop
@@ -87,6 +90,7 @@ fun HomeScreen(nav: Navigator, play: PlayActions, vm: HomeViewModel = viewModel(
     val refreshProgress by vm.refreshProgress.collectAsStateWithLifecycle()
     val update by vm.update.collectAsStateWithLifecycle()
     val updating by vm.updating.collectAsStateWithLifecycle()
+    val updateProgress by vm.updateProgress.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val playVideo: (Video) -> Unit = { v -> scope.launch { play.playVideo(v) } }
@@ -120,11 +124,19 @@ fun HomeScreen(nav: Navigator, play: PlayActions, vm: HomeViewModel = viewModel(
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        if (updating) stringResource(R.string.update_restart_notice)
-                        else stringResource(R.string.update_available, u.versionName),
-                        modifier = Modifier.weight(1f), fontSize = 14.sp
-                    )
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            if (updating) stringResource(R.string.update_restart_notice)
+                            else stringResource(R.string.update_available, u.versionName),
+                            fontSize = 14.sp
+                        )
+                        if (updating) {
+                            Spacer(Modifier.height(8.dp))
+                            androidx.compose.material3.LinearProgressIndicator(
+                                progress = { updateProgress }, modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
                     if (!updating) Button(onClick = { vm.installUpdate(context) }) {
                         Text(stringResource(R.string.update_install))
                     }
@@ -143,8 +155,8 @@ fun HomeScreen(nav: Navigator, play: PlayActions, vm: HomeViewModel = viewModel(
                     else cur.channelName
                     VideoCard(cur.title, sub, cur.thumbnail, frac,
                         menu = listOf(
-                            stringResource(R.string.remove_from_continue) to { vm.removeFromContinue(ctx.key) },
-                            stringResource(R.string.share) to { shareVideo(context, cur.videoId, cur.title) },
+                            MenuAction(Icons.Outlined.Delete, stringResource(R.string.remove_from_continue)) { vm.removeFromContinue(ctx.key) },
+                            MenuAction(Icons.Filled.Share, stringResource(R.string.share)) { shareVideo(context, cur.videoId, cur.title) },
                         ),
                         onClick = { play.resume(ctx) })
                 }
@@ -159,8 +171,8 @@ fun HomeScreen(nav: Navigator, play: PlayActions, vm: HomeViewModel = viewModel(
                     VideoCard(fav.title, fav.subtitle, fav.thumbnail, progress[fav.ref],
                         watchLater = true, onWatchLater = { AppGraph.library.toggleFavorite(fav) },
                         menu = listOf(
-                            stringResource(R.string.remove_watch_later) to { AppGraph.library.toggleFavorite(fav) },
-                            stringResource(R.string.share) to { shareVideo(context, fav.ref, fav.title) },
+                            MenuAction(Icons.Outlined.Delete, stringResource(R.string.remove_watch_later)) { AppGraph.library.toggleFavorite(fav) },
+                            MenuAction(Icons.Filled.Share, stringResource(R.string.share)) { shareVideo(context, fav.ref, fav.title) },
                         )) {
                         scope.launch { play.playSingle(QueueItem(fav.ref, fav.title, fav.subtitle)) }
                     }
@@ -184,7 +196,7 @@ fun HomeScreen(nav: Navigator, play: PlayActions, vm: HomeViewModel = viewModel(
             item {
                 HorizontalRow(pinned, key = { it.key }) { fav ->
                     FavoriteCard(fav, progress[fav.ref], listOf(
-                        stringResource(R.string.remove_favorite) to { AppGraph.library.toggleFavorite(fav) },
+                        MenuAction(Icons.Outlined.Delete, stringResource(R.string.remove_favorite)) { AppGraph.library.toggleFavorite(fav) },
                     )) {
                         when (fav.kind) {
                             Favorite.Kind.VIDEO -> scope.launch {
@@ -282,7 +294,7 @@ private fun <T> HorizontalRow(items: List<T>, key: (T) -> Any, content: @Composa
 }
 
 @Composable
-private fun FavoriteCard(fav: Favorite, progress: Float?, menu: List<Pair<String, () -> Unit>>, onClick: () -> Unit) {
+private fun FavoriteCard(fav: Favorite, progress: Float?, menu: List<MenuAction>, onClick: () -> Unit) {
     when (fav.kind) {
         Favorite.Kind.CHANNEL -> Column(
             Modifier.width(110.dp).clickable(onClick = onClick),

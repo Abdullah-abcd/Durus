@@ -165,6 +165,10 @@ object Playback {
         val item = ctx.current ?: return
         if (!isRetry) { retried = false; withoutSubtitles = false }
         loadJob?.cancel()
+        save()
+        // Stop the previous video now: the play button must never resume it behind the new one.
+        p.stop()
+        p.clearMediaItems()
         _state.update { it.copy(loading = true, error = null) }
         val mediaItem = MediaItem.Builder()
             .setMediaId(item.videoId)

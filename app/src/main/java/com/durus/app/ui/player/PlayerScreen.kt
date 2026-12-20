@@ -52,6 +52,7 @@ import com.durus.app.ui.components.FavoriteButton
 import com.durus.app.ui.components.shareVideo
 import com.durus.app.ui.components.MetaLine
 import androidx.compose.material3.AssistChip
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import com.durus.app.ui.components.SubscribeButton
 import com.durus.app.ui.components.Avatar
@@ -147,6 +148,9 @@ fun PlayerScreen(nav: Navigator) {
                 },
                 update = { view ->
                     if (view.player !== sessionPlayer) view.player = sessionPlayer
+                    // No controls while loading or after an error: only the clear message below.
+                    view.useController = !state.loading && state.error == null
+                    if (!view.useController) view.hideController()
                     view.defaultArtwork = artwork
                 },
                 onRelease = { view -> view.player = null },
@@ -154,9 +158,16 @@ fun PlayerScreen(nav: Navigator) {
             )
             if (state.loading) CircularProgressIndicator(Modifier.align(Alignment.Center))
             if (state.error != null) {
-                Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(stringResource(R.string.playback_error), color = Color.White)
-                    TextButton(onClick = { ctx?.let { c -> Playback.play(c, c.index, c.positionMs) } }) {
+                Column(
+                    Modifier.fillMaxSize().background(Color.Black).padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
+                ) {
+                    Text(stringResource(R.string.playback_error), color = Color.White, fontSize = 15.sp)
+                    Spacer(Modifier.height(12.dp))
+                    Button(onClick = { ctx?.let { c -> Playback.play(c, c.index, c.positionMs) } }) {
+                        Icon(Icons.Filled.Refresh, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.retry))
                     }
                 }
@@ -168,7 +179,7 @@ fun PlayerScreen(nav: Navigator) {
                 Text(cur.title, fontSize = 17.sp, fontWeight = FontWeight.Bold, lineHeight = 22.sp)
                 MetaLine(cur.channelName, cur.publishedAt)
             }
-            ChannelBar(cur, nav)
+            ChannelBar(cur, nav, fromPlaylist = ctx?.key?.startsWith("pl:") == true)
             if (ctx != null && ctx.key.startsWith("pl:")) {
                 AssistChip(
                     onClick = {
@@ -207,16 +218,42 @@ fun PlayerScreen(nav: Navigator) {
 
 /** Channel of the current video with a Subscribe button, like under a YouTube video. */
 @Composable
-private fun ChannelBar(item: QueueItem, nav: Navigator) {
+private fun ChannelBar(item: QueueItem, nav: Navigator, fromPlaylist: Boolean) {
     val channels by AppGraph.catalog.channels.collectAsStateWithLifecycle()
     val favorites by AppGraph.library.favorites.collectAsStateWithLifecycle()
-    val channel = remember(item, channels) {
-        AppGraph.catalog.channelOf(item) ?: item.channelId.takeIf { it.isNotEmpty() }?.let {
-            com.durus.app.data.model.Channel("https://www.youtube.com/channel/$it", item.channelName, false,
-                emptyList(), null, emptyList(), id = it)
-        }
-    } ?: return
-    LaunchedEffect(channel.url) { AppGraph.catalog.ensureAvatars(listOf(channel)) }
+    val channel by androidx.compose.runtime.produceState(AppGraph.catalog.channelOf(item), item.videoId, channels) {
+        if (value == null) value = AppGraph.catalog.resolveChannel(item)
+    }
+    val ch = channel ?: return
+    val avatar by androidx.compose.runtime.produceState(ch.avatar, ch.url) {
+        if (value == null) value = AppGraph.catalog.avatarOf(ch)
+    }
+    ChannelBarContent(ch, avatar, favorites, nav)
+    if (!fromPlaylist) PlaylistSuggestion(item, ch, nav)
+}
+
+/** "This video is part of a playlist" (found automatically), shown under the channel. */
+@Composable
+private fun PlaylistSuggestion(item: QueueItem, channel: com.durus.app.data.model.Channel, nav: Navigator) {
+    val playlist by androidx.compose.runtime.produceState<com.durus.app.data.model.PlaylistRef?>(null, item.videoId) {
+        value = AppGraph.catalog.playlistOf(item, channel)
+    }
+    val p = playlist ?: return
+    AssistChip(
+        onClick = { nav.open(Screen.PlaylistPage(p, channel.name)) },
+        label = { Text(stringResource(R.string.part_of_playlist, p.name), maxLines = 1) },
+        leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null, tint = com.durus.app.ui.theme.Accent) },
+        modifier = Modifier.padding(horizontal = 16.dp)
+    )
+}
+
+@Composable
+private fun ChannelBarContent(
+    channel: com.durus.app.data.model.Channel,
+    avatar: String?,
+    favorites: List<Favorite>,
+    nav: Navigator,
+) {
     val fav = Favorite.channel(channel)
     val subscribed = favorites.any { it.key == fav.key }
     Row(
@@ -224,7 +261,7 @@ private fun ChannelBar(item: QueueItem, nav: Navigator) {
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Avatar(channel.avatar, 36.dp)
+        Avatar(avatar, 36.dp)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

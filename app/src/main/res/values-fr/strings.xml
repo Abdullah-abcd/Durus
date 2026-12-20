@@ -94,4 +94,5 @@
     <string name="update_restart_notice">Installation… Durus va se fermer un instant : rouvre-la depuis la notification.</string>
     <string name="notif_updated">Durus est à jour ✓</string>
     <string name="notif_updated_text">Appuie pour rouvrir Durus.</string>
+    <string name="part_of_playlist">Dans la playlist : %1$s</string>
 </resources>

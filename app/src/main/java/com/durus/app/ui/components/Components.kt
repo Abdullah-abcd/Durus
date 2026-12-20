@@ -132,7 +132,7 @@ fun VideoCard(
     watchLater: Boolean? = null,
     onWatchLater: () -> Unit = {},
     date: Long = 0,
-    menu: List<Pair<String, () -> Unit>> = emptyList(),
+    menu: List<MenuAction> = emptyList(),
     onClick: () -> Unit,
 ) {
     var menuOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -153,14 +153,23 @@ fun VideoCard(
     }
 }
 
-/** The small menu opened by a long press (remove from a list, share...). */
+/** One entry of a long-press menu. */
+class MenuAction(val icon: androidx.compose.ui.graphics.vector.ImageVector, val label: String, val onClick: () -> Unit)
+
+/** The small menu opened by a long press (remove from a list, share...): rounded, with gold icons. */
 @Composable
-fun LongPressMenu(open: Boolean, items: List<Pair<String, () -> Unit>>, onDismiss: () -> Unit) {
-    androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = onDismiss) {
-        items.forEach { (label, action) ->
+fun LongPressMenu(open: Boolean, items: List<MenuAction>, onDismiss: () -> Unit) {
+    androidx.compose.material3.DropdownMenu(
+        expanded = open, onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(16.dp),
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
+        items.forEach { a ->
             androidx.compose.material3.DropdownMenuItem(
-                text = { Text(label) },
-                onClick = { onDismiss(); action() },
+                text = { Text(a.label, fontSize = 15.sp) },
+                leadingIcon = { Icon(a.icon, contentDescription = null, tint = Accent) },
+                onClick = { onDismiss(); a.onClick() },
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 18.dp, vertical = 4.dp),
             )
         }
     }

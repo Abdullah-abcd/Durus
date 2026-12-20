@@ -115,6 +115,7 @@ class CatalogRepository(
     }
 
     private fun rebuildRows() {
+        index = null
         val chs = _channels.value.filter { it.id != null }
         // Quran recitations of the Haram imams have their own rows, not in "Latest lessons".
         _latest.value = videoDao.latest(40, chs.filter { !it.isHaramImam }.map { it.id!! })
@@ -125,6 +126,52 @@ class CatalogRepository(
     }
 
     fun channelByUrl(url: String): Channel? = _channels.value.firstOrNull { it.url == url }
+
+    /**
+     * Channel of any video, even outside the list: uses the id we know, or asks YouTube once.
+     * Blocking network call on IO.
+     */
+    suspend fun resolveChannel(item: com.durus.app.data.model.QueueItem): Channel? = withContext(Dispatchers.IO) {
+        val id = item.channelId.ifEmpty { runCatching { newPipe.videoItem(item.videoId).channelId }.getOrDefault("") }
+        if (id.isEmpty()) return@withContext null
+        _channels.value.firstOrNull { it.id == id }
+            ?: Channel("https://www.youtube.com/channel/$id", item.channelName, false, emptyList(), null, emptyList(), id = id)
+    }
+
+    /**
+     * Finds a playlist of the channel that contains this video, so it can be suggested under it.
+     * Checks the playlists whose name looks most like the video title first. Result cached.
+     */
+    suspend fun playlistOf(item: com.durus.app.data.model.QueueItem, channel: Channel): com.durus.app.data.model.PlaylistRef? =
+        withContext(Dispatchers.IO) {
+            val cacheKey = "plof:${item.videoId}"
+            kv.get(cacheKey)?.let { cached ->
+                if (cached == "-") return@withContext null
+                val (url, name) = cached.split('\t', limit = 2)
+                return@withContext com.durus.app.data.model.PlaylistRef(url, name, null, 0)
+            }
+            val found = runCatching {
+                val playlists = newPipe.channelPlaylists(channel, null).items
+                val words = com.durus.app.data.search.TextNorm.tokens(item.title)
+                    .map(com.durus.app.data.search.TextNorm::stem).filter { it.length >= 3 && !it.all(Char::isDigit) }.toSet()
+                val ranked = playlists.map { p ->
+                    p to com.durus.app.data.search.TextNorm.tokens(p.name)
+                        .map(com.durus.app.data.search.TextNorm::stem).count { it in words }
+                }.sortedByDescending { it.second }
+                val candidates = ranked.filter { it.second > 0 }.take(6).map { it.first }
+                    .ifEmpty { ranked.take(3).map { it.first } }
+                candidates.firstOrNull { newPipe.playlistContains(it.url, item.videoId) }
+            }.getOrNull()
+            kv.put(cacheKey, found?.let { it.url + "\t" + it.name } ?: "-")
+            found
+        }
+
+    /** Picture of a channel (cached forever once fetched). */
+    suspend fun avatarOf(channel: Channel): String? = withContext(Dispatchers.IO) {
+        channel.avatar ?: channelDao.get(channel.url)?.avatar ?: runCatching {
+            newPipe.channelHeader(channel.url).also { rememberHeader(channel, it) }.avatar
+        }.getOrNull()
+    }
 
     /** The whitelisted channel of a video, if known. */
     fun channelOf(item: com.durus.app.data.model.QueueItem): Channel? =
@@ -164,7 +211,32 @@ class CatalogRepository(
         }
     }
 
-    fun search(text: String): List<Video> = if (text.isBlank()) emptyList() else videoDao.search(text.trim())
+    @Volatile private var index: com.durus.app.data.search.SearchIndex? = null
+
+    /** Search only within the channels of the list (built once, rebuilt after each refresh). */
+    fun search(text: String): List<Video> {
+        if (text.isBlank()) return emptyList()
+        val idx = index ?: com.durus.app.data.search.SearchIndex(
+            videoDao.latest(20_000, _channels.value.mapNotNull { it.id })
+        ).also { index = it }
+        return idx.search(text)
+    }
+
+    // ---- search history (only searches that found something) ----
+    fun searchHistory(): List<String> =
+        kv.get("search_history")?.let { org.json.JSONArray(it) }?.let { a -> (0 until a.length()).map { a.getString(it) } }
+            .orEmpty()
+
+    fun addToHistory(query: String) {
+        val q = query.trim()
+        if (q.isEmpty()) return
+        val list = (listOf(q) + searchHistory().filter { !it.equals(q, ignoreCase = true) }).take(15)
+        kv.put("search_history", org.json.JSONArray(list).toString())
+    }
+
+    fun removeFromHistory(query: String) {
+        kv.put("search_history", org.json.JSONArray(searchHistory().filter { it != query }).toString())
+    }
 
     /** Called when a channel page is opened: remembers its avatar for the lists. */
     fun rememberHeader(channel: Channel, header: NewPipeSource.ChannelHeader) {
