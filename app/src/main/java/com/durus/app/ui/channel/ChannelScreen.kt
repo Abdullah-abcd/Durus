@@ -68,7 +68,13 @@ fun ChannelScreen(
     Column(Modifier.fillMaxSize()) {
         TopBar(
             channel.name, nav::back,
-            actions = { SubscribeButton(favorites.any { it.key == vm.favoriteKey }, vm::toggleFavorite) },
+            actions = {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                com.durus.app.ui.components.DownloadAllButton {
+                    vm.allVideos { com.durus.app.ui.components.downloadAll(context, it) }
+                }
+                SubscribeButton(favorites.any { it.key == vm.favoriteKey }, vm::toggleFavorite)
+            },
             leading = { Avatar(state.avatar) },
             badge = { if (channel.official) OfficialBadge() },
         )
@@ -85,7 +91,8 @@ fun ChannelScreen(
                 itemsIndexed(state.videos, key = { i, v -> "$i-${v.videoId}" }) { i, v ->
                     VideoRow(v.title, v.channelName, v.thumbnail, progress[v.videoId], v.durationSec, date = v.publishedAt,
                         highlighted = v.videoId == playingId,
-                        watchLater = "wl:${v.videoId}" in keys, onWatchLater = { toggleWatchLater(v) }) {
+                        watchLater = "wl:${v.videoId}" in keys, onWatchLater = { toggleWatchLater(v) },
+                        menu = com.durus.app.ui.components.videoMenu(v)) {
                         play.playList("ch:${channel.id ?: channel.url}", channel.name, state.videos, i)
                     }
                 }

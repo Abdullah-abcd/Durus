@@ -177,6 +177,20 @@ Header wordmark (gold book + serif "Durus" + دروس), ic_clips tab icon, subsc
 picture in clips, scholarOf only when the title names him or the channel is official+dedicated (a wrong
 name was shown on a Quran recitation), medallion falls back to the official dedicated channel picture.
 
+## Done in v28 (1.0.28) — downloads + offline
+- Logo: the first "u" of "Durus" is a drawn open book (Canvas), دروس under it (HomeScreen Wordmark).
+- DB v4 table downloads; data/model/Download.kt; DownloadDao; data/download/DownloadStorage.kt writes
+  <folder>/<scholar>/<channel>/<title> [id].m4a/.jpg/.vtt — default MediaStore Download/Durus/..., or a
+  folder picked in Settings (SAF tree, persisted permission; settings.downloadFolder).
+- work/DownloadWorker.kt: WorkManager unique "downloads", foreground dataSync notification, one at a
+  time, sound fetched in 4 MB ranges through YoutubeHttpDataSource; NewPipeSource.downloadInfo picks the
+  progressive m4a + original VTT. DownloadRepository (StateFlow, enqueue/delete/local).
+- Playback plays the local file when complete (Playback.localSource) → works offline, no data.
+- UI: DownloadButton in player bar, long-press "Download" on channel/playlist rows (videoMenu),
+  "Download all" on playlist + channel (ChannelViewModel.allVideos loads every page), Downloads section
+  in My List grouped by scholar, core/NetworkState → OfflineHome (only downloads + local search).
+- Not yet: download in video (only audio+image+subs, by design), pause/cancel per item.
+
 ## Planned design: compilations (owner asked)
 Format (data/compilations.json in this repo, served like the whitelist): [{id, title, keywords[],
 segments:[{v: videoId, s: startSec, e: endSec, label?}]}]. Produced offline by the owner's other Claude
@@ -186,9 +200,7 @@ via a link that carries the small JSON. Claude/ChatGPT round trip without API co
 and opens the user's app; result comes back via Android share sheet (SEND intent) into Durus.
 
 ## Next (in order)
-3. Downloads: settings folder picker (SAF), folder Durus/Downloads/<scholar>/<channel>/, single video,
-   whole playlist, whole channel; Downloads section + offline mode showing only downloaded videos.
-4. yt-dlp fallback engine. 5. Face blur via VideoOverlay (uses settings.gender).
+3. Compilations player (format above) once data/compilations.json exists. 4. yt-dlp fallback engine. 5. Face blur via VideoOverlay (uses settings.gender).
 
 ## Roadmap
 - V1 (MVP): scholars, up to date, no ads, background audio, Continue, resume position, one-tap updates.

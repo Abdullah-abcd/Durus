@@ -117,4 +117,17 @@
     <string name="clip_end_next">At the end: next clip</string>
     <string name="clip_end_repeat">At the end: repeat</string>
     <string name="no_playlist_found">Not part of a playlist</string>
+    <string name="downloads">Downloads</string>
+    <string name="downloading">Downloading…</string>
+    <string name="download">Download</string>
+    <string name="download_all">Download all</string>
+    <string name="downloaded">Downloaded</string>
+    <string name="download_queued">Added to downloads</string>
+    <string name="offline_banner">Offline: your downloaded lessons</string>
+    <string name="download_folder">Download folder</string>
+    <string name="default_folder">Download/Durus (default)</string>
+    <string name="choose_folder">Choose a folder</string>
+    <string name="delete">Delete</string>
+    <string name="no_downloads">No downloaded lessons yet. Use the download button on a video, a playlist or a channel.</string>
+    <string name="download_failed">Download failed — tap to retry</string>
 </resources>

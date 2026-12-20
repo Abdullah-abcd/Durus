@@ -1,0 +1,27 @@
+package com.durus.app.data.model
+
+/** A lesson saved on the phone (sound + picture + subtitles) to listen without internet. */
+data class Download(
+    val videoId: String,
+    val title: String,
+    val channelId: String,
+    val channelName: String,
+    val scholar: String?,
+    val durationSec: Long,
+    val publishedAt: Long,
+    /** content:// addresses of the saved files. */
+    val audioUri: String? = null,
+    val thumbUri: String? = null,
+    val subsUri: String? = null,
+    val bytesDone: Long = 0,
+    val bytesTotal: Long = 0,
+    val status: Status = Status.QUEUED,
+    val addedAt: Long = System.currentTimeMillis(),
+) {
+    enum class Status { QUEUED, DOWNLOADING, DONE, FAILED }
+
+    val progress: Float get() = if (bytesTotal > 0) (bytesDone.toFloat() / bytesTotal).coerceIn(0f, 1f) else 0f
+    val thumbnail: String get() = thumbUri ?: thumbnailFor(videoId)
+
+    fun toQueueItem() = QueueItem(videoId, title, channelName, durationSec, channelId, publishedAt)
+}

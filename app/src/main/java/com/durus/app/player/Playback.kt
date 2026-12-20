@@ -220,7 +220,9 @@ object Playback {
                     } ?: 0L
                 }
                 val tryNumber = attempt
-                val resolved = withContext(Dispatchers.IO) { engine.resolve(item.videoId, mediaItem, tryNumber) }
+                val local = withContext(Dispatchers.IO) { AppGraph.downloads.local(item.videoId) }
+                val resolved = if (local != null) localSource(local, mediaItem)
+                    else withContext(Dispatchers.IO) { engine.resolve(item.videoId, mediaItem, tryNumber) }
                 p.setMediaSource(resolved.source, start)
                 p.prepare()
                 applyVideoPolicy()
@@ -327,6 +329,22 @@ object Playback {
     }
 
     private fun now() = System.currentTimeMillis()
+
+    /** A downloaded lesson: its saved sound file (+ saved subtitles). */
+    private fun localSource(d: com.durus.app.data.model.Download, mediaItem: MediaItem): StreamEngine.Resolved {
+        val factory = androidx.media3.datasource.DefaultDataSource.Factory(AppGraph.app)
+        val item = mediaItem.buildUpon().setUri(d.audioUri).build()
+        val audio = androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(factory).createMediaSource(item)
+        val subs = d.subsUri?.let { uri ->
+            androidx.media3.exoplayer.source.SingleSampleMediaSource.Factory(factory).setTreatLoadErrorsAsEndOfStream(true)
+                .createMediaSource(
+                    MediaItem.SubtitleConfiguration.Builder(Uri.parse(uri)).setMimeType(androidx.media3.common.MimeTypes.TEXT_VTT)
+                        .setLabel("original").build(), C.TIME_UNSET
+                )
+        }
+        val source = if (subs == null) audio else androidx.media3.exoplayer.source.MergingMediaSource(true, true, audio, subs)
+        return StreamEngine.Resolved(source, d.durationSec)
+    }
 
     /** True when the player really holds the video shown in the player screen. */
     fun UiState.showsRequested(): Boolean =

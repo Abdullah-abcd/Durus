@@ -15,11 +15,14 @@ import com.durus.app.ui.MainActivity
 object Notifier {
     private const val NEW_VIDEOS = "new_videos"
     private const val UPDATES = "updates"
+    const val DOWNLOADS = "downloads"
 
     fun createChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(NEW_VIDEOS,
             context.getString(R.string.notif_channel_videos), NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel(DOWNLOADS,
+            context.getString(R.string.downloads), NotificationManager.IMPORTANCE_LOW))
         nm.createNotificationChannel(NotificationChannel(UPDATES,
             context.getString(R.string.notif_channel_updates), NotificationManager.IMPORTANCE_HIGH))
     }

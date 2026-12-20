@@ -87,6 +87,11 @@ fun HomeScreen(
     vm: HomeViewModel = viewModel(),
     listState: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
 ) {
+    val online by com.durus.app.core.NetworkState.online.collectAsStateWithLifecycle()
+    if (!online) {
+        com.durus.app.ui.downloads.OfflineHome(play)
+        return
+    }
     val rows by vm.rows.collectAsStateWithLifecycle()
     val latest by vm.latest.collectAsStateWithLifecycle()
     val channels by vm.channels.collectAsStateWithLifecycle()
@@ -408,17 +413,41 @@ private fun LazyListScope.scholarRows(
     }
 }
 
-/** The Durus logo: a gold open book, "Durus" in a classic serif, and دروس underneath. */
+/**
+ * The Durus logo: the first "u" of the word is an open book, so mark and name are one piece.
+ * دروس ("lessons") sits underneath.
+ */
 @Composable
 private fun Wordmark() {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_launcher_foreground), contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(40.dp))
-        Column {
-            Text("Durus", fontSize = 24.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.5.sp,
-                fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, color = MaterialTheme.colorScheme.primary,
-                lineHeight = 24.sp)
-            Text("دروس", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f), lineHeight = 13.sp)
+    val gold = MaterialTheme.colorScheme.primary
+    val style = androidx.compose.ui.text.TextStyle(
+        fontSize = 26.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp,
+        fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, color = gold,
+    )
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text("D", style = style)
+            androidx.compose.foundation.Canvas(Modifier.padding(horizontal = 1.dp, vertical = 5.dp).size(19.dp, 15.dp)) {
+                val w = size.width
+                val h = size.height
+                val cx = w / 2
+                // Two pages rising from the spine: an open book that reads as a "u".
+                val left = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(cx, h); quadraticTo(cx * 0.55f, h * 0.55f, 0f, h * 0.08f)
+                    lineTo(0f, h * 0.28f); quadraticTo(cx * 0.5f, h * 0.7f, cx - 1.2f, h)
+                    close()
+                }
+                val right = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(cx, h); quadraticTo(w - cx * 0.55f, h * 0.55f, w, h * 0.08f)
+                    lineTo(w, h * 0.28f); quadraticTo(w - cx * 0.5f, h * 0.7f, cx + 1.2f, h)
+                    close()
+                }
+                drawPath(left, gold)
+                drawPath(right, gold)
+                drawCircle(gold, radius = 1.6.dp.toPx(), center = androidx.compose.ui.geometry.Offset(cx, h * 0.25f))
+            }
+            Text("rus", style = style)
         }
+        Text("دروس", fontSize = 11.sp, color = gold.copy(alpha = 0.75f), lineHeight = 12.sp)
     }
 }

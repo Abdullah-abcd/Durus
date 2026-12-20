@@ -274,12 +274,15 @@ fun VideoRow(
     watchLater: Boolean? = null,
     onWatchLater: () -> Unit = {},
     date: Long = 0,
+    menu: List<MenuAction> = emptyList(),
     onClick: () -> Unit,
 ) {
+    var menuOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    LongPressMenu(menuOpen, menu) { menuOpen = false }
     Row(
         Modifier.fillMaxWidth()
             .background(if (highlighted) Accent.copy(alpha = 0.14f) else Color.Transparent)
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = if (menu.isNotEmpty()) ({ menuOpen = true }) else null)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

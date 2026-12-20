@@ -28,18 +28,26 @@ object AppGraph {
     lateinit var newPipe: NewPipeSource private set
     lateinit var sponsorBlock: SponsorBlockSource private set
     lateinit var kv: KvDao private set
+    lateinit var downloads: com.durus.app.data.repo.DownloadRepository private set
     lateinit var scholars: com.durus.app.data.source.ScholarDirectory private set
 
     /** Background scope for repositories (database and network work). */
     val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    lateinit var app: Context private set
+
     fun init(context: Context) {
+        app = context.applicationContext
+        NetworkState.init(app)
         val db = Database(context).sql
         kv = KvDao(db)
         newPipe = NewPipeSource()
         scholars = com.durus.app.data.source.ScholarDirectory(context)
         sponsorBlock = SponsorBlockSource()
         settings = SettingsRepository(kv)
+        downloads = com.durus.app.data.repo.DownloadRepository(
+            context, com.durus.app.data.db.DownloadDao(db), com.durus.app.data.download.DownloadStorage(context), io
+        )
         library = LibraryRepository(ProgressDao(db), ContextDao(db), FavoriteDao(db), io)
         catalog = CatalogRepository(
             WhitelistSource(context), RssSource(), newPipe, ChannelDao(db), VideoDao(db), kv, io,

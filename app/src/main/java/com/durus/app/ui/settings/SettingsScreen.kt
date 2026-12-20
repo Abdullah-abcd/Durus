@@ -60,6 +60,36 @@ fun SettingsScreen(nav: Navigator) {
                 }
             }
 
+            SectionTitle(stringResource(R.string.download_folder))
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val picker = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree()
+            ) { picked ->
+                if (picked != null) {
+                    // Keep the right to write there after a restart.
+                    context.contentResolver.takePersistableUriPermission(picked,
+                        android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                    repo.setDownloadFolder(picked.toString())
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().clickable { repo.setDownloadFolder(null) }.padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(selected = s.downloadFolder == null, onClick = { repo.setDownloadFolder(null) })
+                Text(stringResource(R.string.default_folder))
+            }
+            Row(
+                Modifier.fillMaxWidth().clickable { picker.launch(null) }.padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(selected = s.downloadFolder != null, onClick = { picker.launch(null) })
+                Text(
+                    s.downloadFolder?.let { android.net.Uri.decode(it).substringAfterLast(':').ifEmpty { "/" } }
+                        ?: stringResource(R.string.choose_folder)
+                )
+            }
+
             SectionTitle(stringResource(R.string.setting_gender))
             Text(stringResource(R.string.setting_gender_desc), fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))

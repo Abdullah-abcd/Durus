@@ -60,7 +60,11 @@ fun PlaylistScreen(
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(title, nav::back, actions = { FavoriteButton(favorites.any { it.key == vm.key }, vm::toggleFavorite) })
+        val context = androidx.compose.ui.platform.LocalContext.current
+        TopBar(title, nav::back, actions = {
+            com.durus.app.ui.components.DownloadAllButton { com.durus.app.ui.components.downloadAll(context, state.items) }
+            FavoriteButton(favorites.any { it.key == vm.key }, vm::toggleFavorite)
+        })
         saved?.let { s ->
             Button(onClick = { play.resume(s) }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Icon(Icons.Filled.PlayArrow, contentDescription = null)
@@ -80,6 +84,7 @@ fun PlaylistScreen(
                 VideoRow(
                     "${i + 1}. ${v.title}", v.channelName, v.thumbnail, progress[v.videoId], v.durationSec, date = v.publishedAt,
                     highlighted = v.videoId == current,
+                    menu = com.durus.app.ui.components.videoMenu(v),
                     watchLater = "wl:${v.videoId}" in keys, onWatchLater = { toggleWatchLater(v) },
                 ) { play.playList(vm.key, title, state.items, i) }
             }

@@ -21,6 +21,8 @@ class SettingsRepository(private val kv: KvDao) {
         val subtitles: Boolean = true,
         val subtitleLanguage: String? = null,
         val clipEnd: ClipEnd = ClipEnd.STOP,
+        /** Folder picked by the user for downloads (null = Download/Durus). */
+        val downloadFolder: String? = null,
     )
 
     private val _settings = MutableStateFlow(load())
@@ -33,6 +35,7 @@ class SettingsRepository(private val kv: KvDao) {
         gender = runCatching { Gender.valueOf(kv.get("gender") ?: "UNSET") }.getOrDefault(Gender.UNSET),
         subtitles = kv.get("subtitles") != "0",
         subtitleLanguage = kv.get("subtitle_language"),
+        downloadFolder = kv.get("download_folder")?.takeIf { it.isNotEmpty() },
         clipEnd = runCatching { ClipEnd.valueOf(kv.get("clip_end") ?: "STOP") }.getOrDefault(ClipEnd.STOP),
         theme = runCatching { ThemeMode.valueOf(kv.get("theme") ?: "SYSTEM") }.getOrDefault(ThemeMode.SYSTEM),
     )
@@ -43,6 +46,8 @@ class SettingsRepository(private val kv: KvDao) {
     fun setSubtitleLanguage(lang: String) =
         update { kv.put("subtitle_language", lang); it.copy(subtitleLanguage = lang, subtitles = true) }
     fun setClipEnd(c: ClipEnd) = update { kv.put("clip_end", c.name); it.copy(clipEnd = c) }
+    fun setDownloadFolder(uri: String?) =
+        update { if (uri == null) kv.put("download_folder", "") else kv.put("download_folder", uri); it.copy(downloadFolder = uri) }
     fun setTheme(t: ThemeMode) = update { kv.put("theme", t.name); it.copy(theme = t) }
     fun setGender(g: Gender) = update { kv.put("gender", g.name); it.copy(gender = g) }
 

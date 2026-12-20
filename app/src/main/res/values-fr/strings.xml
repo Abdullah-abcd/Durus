@@ -116,4 +116,17 @@
     <string name="clip_end_next">À la fin : court suivant</string>
     <string name="clip_end_repeat">À la fin : répéter</string>
     <string name="no_playlist_found">Dans aucune playlist</string>
+    <string name="downloads">Téléchargés</string>
+    <string name="downloading">Téléchargement…</string>
+    <string name="download">Télécharger</string>
+    <string name="download_all">Tout télécharger</string>
+    <string name="downloaded">Téléchargé</string>
+    <string name="download_queued">Ajouté aux téléchargements</string>
+    <string name="offline_banner">Hors ligne : tes cours téléchargés</string>
+    <string name="download_folder">Dossier des téléchargements</string>
+    <string name="default_folder">Téléchargements/Durus (par défaut)</string>
+    <string name="choose_folder">Choisir un dossier</string>
+    <string name="delete">Supprimer</string>
+    <string name="no_downloads">Aucun cours téléchargé. Utilise le bouton de téléchargement sur une vidéo, une playlist ou une chaîne.</string>
+    <string name="download_failed">Échec — appuie pour réessayer</string>
 </resources>

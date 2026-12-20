@@ -1,3 +1,6 @@
-• Nouveau logo Durus et nouvelle icône pour l'onglet Courts
-• Courts : bouton « S'abonner » clair sous l'icône de la chaîne
-• Le savant n'est affiché que s'il est confirmé (nommé dans le titre ou chaîne officielle) : plus d'erreur de nom
+• Nouveau logo : le livre ouvert forme le « u » de Durus
+• Téléchargements : une vidéo (bouton dans le lecteur ou appui long), une playlist ou une chaîne entière (bouton en haut)
+• Téléchargé = son + image + sous-titres, rangé dans Téléchargements/Durus/savant/chaîne
+• Réglages : choisis le dossier des téléchargements
+• Ma liste : section Téléchargés, rangée par savant
+• Sans internet, l'app affiche tes cours téléchargés (avec recherche) et les lit sans données

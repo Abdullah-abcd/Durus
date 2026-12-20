@@ -48,10 +48,17 @@ class Database(context: Context) {
             if (from < 3) {
                 db.execSQL("ALTER TABLE videos ADD COLUMN short INTEGER NOT NULL DEFAULT 0")
             }
+            if (from < 4) {
+                db.execSQL(
+                    "CREATE TABLE downloads (video_id TEXT PRIMARY KEY, title TEXT, channel_id TEXT, channel_name TEXT, " +
+                        "scholar TEXT, duration INTEGER, published INTEGER, audio TEXT, thumb TEXT, subs TEXT, " +
+                        "size INTEGER, done INTEGER, total INTEGER, status TEXT, added INTEGER)"
+                )
+            }
         }
     }
 
     companion object {
-        const val VERSION = 3
+        const val VERSION = 4
     }
 }

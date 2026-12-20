@@ -116,4 +116,17 @@
     <string name="clip_end_next">في النهاية: المقطع التالي</string>
     <string name="clip_end_repeat">في النهاية: إعادة</string>
     <string name="no_playlist_found">ليس ضمن قائمة تشغيل</string>
+    <string name="downloads">التنزيلات</string>
+    <string name="downloading">جارٍ التنزيل…</string>
+    <string name="download">تنزيل</string>
+    <string name="download_all">تنزيل الكل</string>
+    <string name="downloaded">تم التنزيل</string>
+    <string name="download_queued">أضيف إلى التنزيلات</string>
+    <string name="offline_banner">دون اتصال: دروسك المنزّلة</string>
+    <string name="download_folder">مجلد التنزيلات</string>
+    <string name="default_folder">التنزيلات/Durus (افتراضي)</string>
+    <string name="choose_folder">اختر مجلدًا</string>
+    <string name="delete">حذف</string>
+    <string name="no_downloads">لا توجد دروس منزّلة بعد. استخدم زر التنزيل على مقطع أو قائمة أو قناة.</string>
+    <string name="download_failed">فشل التنزيل — اضغط لإعادة المحاولة</string>
 </resources>

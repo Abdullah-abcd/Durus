@@ -62,6 +62,23 @@ class ChannelViewModel(val channel: Channel) : ViewModel() {
         _state.update { it.copy(videos = it.videos + v.items, videosNext = v.next) }
     }
 
+    /** Every video of the channel (all pages), for "download all". */
+    fun allVideos(onReady: (List<com.durus.app.data.model.QueueItem>) -> Unit) {
+        viewModelScope.launch {
+            val all = withContext(Dispatchers.IO) {
+                val list = _state.value.videos.toMutableList()
+                var page = _state.value.videosNext
+                while (page != null) {
+                    val r = runCatching { source.channelVideos(channel, page) }.getOrNull() ?: break
+                    list += r.items
+                    page = r.next
+                }
+                list.distinctBy { it.videoId }
+            }
+            onReady(all)
+        }
+    }
+
     fun morePlaylists() = loadMore(_state.value.playlistsNext) { page ->
         val p = source.channelPlaylists(channel, page)
         _state.update { it.copy(playlists = it.playlists + p.items, playlistsNext = p.next) }

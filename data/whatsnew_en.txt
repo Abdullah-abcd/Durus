@@ -1,3 +1,6 @@
-• New Durus logo and new Clips tab icon
-• Clips: clear "Subscribe" button under the channel picture
-• The scholar is shown only when confirmed (named in the title or official channel): no wrong names
+• New logo: the open book is the "u" of Durus
+• Downloads: one video (player button or long press), a whole playlist or channel (button at the top)
+• A download = sound + picture + subtitles, filed in Download/Durus/scholar/channel
+• Settings: choose the download folder
+• My list: Downloaded section, grouped by scholar
+• Without internet, the app shows your downloaded lessons (with search) and plays them with no data

@@ -34,6 +34,7 @@ import com.durus.app.ui.components.VideoRow
 import com.durus.app.ui.navigation.Navigator
 import com.durus.app.ui.navigation.PlayActions
 import com.durus.app.ui.navigation.Screen
+import com.durus.app.ui.downloads.downloadsSection
 import kotlinx.coroutines.launch
 
 /** "My list" tab: watch later, liked videos, saved playlists, subscriptions. */
@@ -44,13 +45,15 @@ fun MyListScreen(nav: Navigator, play: PlayActions) {
     val progress by AppGraph.library.progress.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val byKind = favorites.groupBy { it.kind }
+    val downloads by AppGraph.downloads.downloads.collectAsStateWithLifecycle()
+    val playingId = com.durus.app.ui.components.rememberPlayingId()
 
     LazyColumn(Modifier.fillMaxSize().scrollbar(listState), state = listState) {
         item {
             Text(stringResource(R.string.my_list), fontSize = 24.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(16.dp))
         }
-        if (favorites.isEmpty()) item { CenteredMessage(stringResource(R.string.empty_list)) }
+        if (favorites.isEmpty() && downloads.isEmpty()) item { CenteredMessage(stringResource(R.string.empty_list)) }
         listOf(
             Favorite.Kind.WATCH_LATER to R.string.watch_later,
             Favorite.Kind.VIDEO to R.string.liked_videos,
@@ -84,5 +87,6 @@ fun MyListScreen(nav: Navigator, play: PlayActions) {
                 }
             }
         }
+        downloadsSection(downloads, play, playingId, progress, showTitle = true)
     }
 }

@@ -3,6 +3,7 @@ package com.durus.app.data.db
 import android.content.ContentValues
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import com.durus.app.data.model.Download
 import com.durus.app.data.model.Favorite
 import com.durus.app.data.model.QueueContext
 import com.durus.app.data.model.Video
@@ -221,5 +222,41 @@ class KvDao(private val db: SQLiteDatabase) {
     fun put(key: String, value: String) {
         db.insertWithOnConflict("kv", null, ContentValues().apply { put("k", key); put("v", value) },
             SQLiteDatabase.CONFLICT_REPLACE)
+    }
+}
+
+class DownloadDao(private val db: SQLiteDatabase) {
+    fun put(d: Download) {
+        db.insertWithOnConflict("downloads", null, ContentValues().apply {
+            put("video_id", d.videoId); put("title", d.title); put("channel_id", d.channelId)
+            put("channel_name", d.channelName); put("scholar", d.scholar); put("duration", d.durationSec)
+            put("published", d.publishedAt); put("audio", d.audioUri); put("thumb", d.thumbUri); put("subs", d.subsUri)
+            put("done", d.bytesDone); put("total", d.bytesTotal); put("status", d.status.name); put("added", d.addedAt)
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    fun get(videoId: String): Download? = query("SELECT * FROM downloads WHERE video_id = ?", arrayOf(videoId)).firstOrNull()
+    fun all(): List<Download> = query("SELECT * FROM downloads ORDER BY added DESC", emptyArray())
+    fun next(): Download? = query(
+        "SELECT * FROM downloads WHERE status IN ('QUEUED','DOWNLOADING') ORDER BY added LIMIT 1", emptyArray()
+    ).firstOrNull()
+
+    fun delete(videoId: String) {
+        db.delete("downloads", "video_id = ?", arrayOf(videoId))
+    }
+
+    private fun query(sql: String, args: Array<String>): List<Download> = db.rawQuery(sql, args).use { c ->
+        buildList {
+            while (c.moveToNext()) add(
+                Download(
+                    videoId = c.str("video_id")!!, title = c.str("title").orEmpty(), channelId = c.str("channel_id").orEmpty(),
+                    channelName = c.str("channel_name").orEmpty(), scholar = c.str("scholar"), durationSec = c.long("duration"),
+                    publishedAt = c.long("published"), audioUri = c.str("audio"), thumbUri = c.str("thumb"), subsUri = c.str("subs"),
+                    bytesDone = c.long("done"), bytesTotal = c.long("total"),
+                    status = runCatching { Download.Status.valueOf(c.str("status")!!) }.getOrDefault(Download.Status.FAILED),
+                    addedAt = c.long("added"),
+                )
+            )
+        }
     }
 }

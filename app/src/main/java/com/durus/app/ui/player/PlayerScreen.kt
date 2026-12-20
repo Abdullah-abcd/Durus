@@ -127,7 +127,7 @@ fun PlayerScreen(nav: Navigator) {
                     Icon(if ("wl:${cur.videoId}" in keys) Icons.Filled.WatchLater else Icons.Outlined.WatchLater,
                         contentDescription = stringResource(R.string.watch_later))
                 }
-                FavoriteButton(fav.key in keys) { AppGraph.library.toggleFavorite(fav) }
+                com.durus.app.ui.components.DownloadButton(cur)
                 IconButton(onClick = { shareVideo(context, cur.videoId, cur.title) }) {
                     Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.share))
                 }
