@@ -59,6 +59,8 @@ object Updater {
             }
             out
         }
+        // Stop the lesson first: installing over an app that is playing can make the installer hang.
+        withContext(Dispatchers.Main) { com.durus.app.player.Playback.player?.pause() }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
         context.startActivity(
             Intent(Intent.ACTION_VIEW)
