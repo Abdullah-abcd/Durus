@@ -87,8 +87,14 @@ RefreshWorker every 30 min: refresh, notify new videos of subscriptions, notify 
 Update install: confirm screen handed to the visible activity + notification (fixes random failures).
 Topics are keyword-based (stopgap): to be replaced by AI/transcript classification later.
 
+## Done in v13 (1.0.13)
+Subtitles: human tracks first, automatic only for languages without one (max 6), big bold style
+(CaptionStyleCompat, 7.5% size), default language = phone > en > ar, on/off switch in player.
+Compact SubscribeButton (channel screen + player), short ages ("3 j") via MetaLine, home sections in
+soft rounded blocks (sectionTop/sectionBottom). Whitelist = cleaned BatchShuyukh list (345 channels,
+with avatars, 2 official).
+
 ## Next (in order)
-2. Subtitles in player (StreamInfo.subtitles, side-loaded VTT) + dual subtitles groundwork.
 3. Downloads: settings folder picker (SAF), folder Durus/Downloads/<scholar>/<channel>/, single video,
    whole playlist, whole channel; Downloads section + offline mode showing only downloaded videos.
 4. yt-dlp fallback engine. 5. Face blur via VideoOverlay (uses settings.gender).
