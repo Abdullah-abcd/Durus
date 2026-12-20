@@ -35,7 +35,7 @@ class NewPipeSource {
     }
 
     private fun tab(url: String, filter: String): ListLinkHandler? {
-        if (url !in tabCache) channelHeader(url)
+        if (!tabCache.containsKey(url)) channelHeader(url)
         return tabCache[url]?.get(filter)
     }
 
