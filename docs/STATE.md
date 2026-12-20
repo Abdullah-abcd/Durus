@@ -114,6 +114,14 @@ channel playlists by title similarity, checks up to 6, cached in kv plof:<id>). 
 icons. Update: download progress bar, install notification only when app is in background.
 Owner reported failing video: https://youtu.be/mo7TSY0ySdM (Tafsir Ibn Kathir 245) — fix unverified.
 
+## Done in v16 (1.0.16)
+Playback.UiState.playing (what the player holds) vs context (what the screen shows): the old video keeps
+playing until the new one is ready; on failure it stays in the mini player (also shown on the player
+screen), the video area shows only the new video's loading/error. Playlist suggestion runs only after
+the video started, with a "looking for a playlist" indicator. Playlist page highlights (gold) and
+scrolls to the playing video / the video you came from (PlaylistPage.highlight). Videos of channels that
+left the whitelist are deleted from the feed at refresh.
+
 ## Next (in order)
 3. Downloads: settings folder picker (SAF), folder Durus/Downloads/<scholar>/<channel>/, single video,
    whole playlist, whole channel; Downloads section + offline mode showing only downloaded videos.
