@@ -153,4 +153,7 @@
     <string name="setting_reopen">Se rouvrir après une mise à jour</string>
     <string name="setting_reopen_desc">Durus revient tout seul après avoir installé une mise à jour (Android demande « afficher par-dessus les autres applis »)</string>
     <string name="translated">Traduit</string>
+    <string name="speed_choose">Vitesses du bouton</string>
+    <string name="setting_skip_buttons">Boutons −15 s / +15 s</string>
+    <string name="setting_skip_buttons_desc">Les afficher sur la vidéo (le double appui à gauche ou à droite fait pareil)</string>
 </resources>

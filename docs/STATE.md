@@ -228,6 +228,22 @@ name was shown on a Quran recitation), medallion falls back to the official dedi
 - TitleText: tiny Translate icon after translated titles. Launcher: black background, gold gradient
   book-u + 8-point star; ic_launcher_monochrome; Wordmark gets the star too.
 
+## IN PROGRESS (v35, pushed untested — check ci-report first)
+Owner requests (2026-12-20), done in code, build not yet verified:
+- ui/player/PlayerControls.kt: own controls (Media3 controller off): time bar flush at bottom edge,
+  CC + speed + full screen bottom-right, play/pause center, auto-hide 3 s while playing.
+- Speed button long press = choose cycle speeds (1.25/1.5/1.75/2, settings.speedSteps, kv speed_steps).
+- −15/+15 buttons off by default, Settings switch (settings.skipButtons). Media3 gear removed.
+- Player top bar: like (restored, was lost in v29) + share visible; "⋮" = download, watch later, report.
+- Long-press menu: watch later removed; full title (and original if translated) shown on top of the menu.
+TODO next:
+- BUG "app goes back to v31 after installing v34" (app closes by itself while used, reopens as v31).
+  Unknown cause. Ideas: stale PackageInstaller session / old confirm notification 1003. Plan: at start,
+  abandon packageInstaller.mySessions + cancel notif 1003; before install check
+  getPackageArchiveInfo(apk).longVersionCode > current; send Telemetry "version changed X→Y" with
+  installer package (getInstallSourceInfo) at each version change to learn who installs v31.
+- Inbox was empty on 2026-12-20 (no crash reports received yet) — verify ntfy sending works.
+
 ## Planned design: compilations (owner asked)
 Format (data/compilations.json in this repo, served like the whitelist): [{id, title, keywords[],
 segments:[{v: videoId, s: startSec, e: endSec, label?}]}]. Produced offline by the owner's other Claude

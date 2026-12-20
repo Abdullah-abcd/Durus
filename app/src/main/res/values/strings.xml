@@ -154,4 +154,7 @@
     <string name="setting_reopen">Reopen after an update</string>
     <string name="setting_reopen_desc">Durus comes back by itself after installing an update (Android asks for "display over other apps")</string>
     <string name="translated">Translated</string>
+    <string name="speed_choose">Speeds for the button</string>
+    <string name="setting_skip_buttons">−15 s / +15 s buttons</string>
+    <string name="setting_skip_buttons_desc">Show them on the video (double tap left or right does the same)</string>
 </resources>

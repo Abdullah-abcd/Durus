@@ -153,4 +153,7 @@
     <string name="setting_reopen">إعادة الفتح بعد التحديث</string>
     <string name="setting_reopen_desc">يعود Durus تلقائيًا بعد تثبيت التحديث (يطلب أندرويد إذن «الظهور فوق التطبيقات»)</string>
     <string name="translated">مترجم</string>
+    <string name="speed_choose">سرعات الزر</string>
+    <string name="setting_skip_buttons">أزرار −15 ث / +15 ث</string>
+    <string name="setting_skip_buttons_desc">إظهارها على المقطع (النقر المزدوج يمينًا أو يسارًا يفعل ذلك)</string>
 </resources>

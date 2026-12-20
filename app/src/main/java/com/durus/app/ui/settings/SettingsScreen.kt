@@ -43,6 +43,8 @@ fun SettingsScreen(nav: Navigator) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             SwitchRow(stringResource(R.string.setting_audio_only), stringResource(R.string.setting_audio_only_desc),
                 s.audioOnly) { Playback.setAudioOnly(it) }
+            SwitchRow(stringResource(R.string.setting_skip_buttons), stringResource(R.string.setting_skip_buttons_desc),
+                s.skipButtons) { repo.setSkipButtons(it) }
             SwitchRow(stringResource(R.string.setting_sponsorblock), stringResource(R.string.setting_sponsorblock_desc),
                 s.sponsorBlock) { repo.setSponsorBlock(it) }
 

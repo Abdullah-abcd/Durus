@@ -192,7 +192,7 @@ fun VideoCard(
             onLongClick = if (menu.isNotEmpty()) ({ menuOpen = true }) else null,
         )
     ) {
-        LongPressMenu(menuOpen, menu) { menuOpen = false }
+        LongPressMenu(menuOpen, menu, header = original) { menuOpen = false }
         Thumbnail(thumbnail, progress, durationSec, Modifier.fillMaxWidth()) {
             if (watchLater != null) WatchLaterBadge(watchLater, onWatchLater)
         }
@@ -233,12 +233,23 @@ class MenuAction(val icon: androidx.compose.ui.graphics.vector.ImageVector, val 
 
 /** The small menu opened by a long press (remove from a list, share...): rounded, with gold icons. */
 @Composable
-fun LongPressMenu(open: Boolean, items: List<MenuAction>, onDismiss: () -> Unit) {
+fun LongPressMenu(open: Boolean, items: List<MenuAction>, header: String? = null, onDismiss: () -> Unit) {
     androidx.compose.material3.DropdownMenu(
         expanded = open, onDismissRequest = onDismiss,
         shape = RoundedCornerShape(16.dp),
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
+        // Long titles are cut in lists: the long press shows the whole title on top of the menu
+        // (and the original one under it when it was translated).
+        if (header != null) {
+            val shown = rememberTitle(header)
+            Column(Modifier.widthIn(max = 300.dp).padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 8.dp)) {
+                Text(shown, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 20.sp)
+                if (shown != header) Text(header, fontSize = 13.sp, lineHeight = 18.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+            }
+            androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = 12.dp))
+        }
         items.forEach { a ->
             androidx.compose.material3.DropdownMenuItem(
                 text = { Text(a.label, fontSize = 15.sp) },
@@ -345,7 +356,7 @@ fun VideoRow(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        LongPressMenu(menuOpen, menu) { menuOpen = false }
+        LongPressMenu(menuOpen, menu, header = original) { menuOpen = false }
         Thumbnail(thumbnail, progress, durationSec, Modifier.width(150.dp)) {
             if (watchLater != null) WatchLaterBadge(watchLater, onWatchLater)
         }

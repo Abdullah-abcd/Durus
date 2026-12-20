@@ -25,6 +25,10 @@ class SettingsRepository(private val kv: KvDao) {
         val downloadFolder: String? = null,
         /** Language of video titles: null = original, "fr" or "en". */
         val titleLanguage: String? = null,
+        /** Speeds the speed button cycles through (after 1×). */
+        val speedSteps: List<Float> = listOf(1.5f, 1.75f, 2f),
+        /** −15 s / +15 s buttons on the video (off: double tap does it). */
+        val skipButtons: Boolean = false,
     )
 
     private val _settings = MutableStateFlow(load())
@@ -38,6 +42,9 @@ class SettingsRepository(private val kv: KvDao) {
         subtitles = kv.get("subtitles") != "0",
         subtitleLanguage = kv.get("subtitle_language"),
         downloadFolder = kv.get("download_folder")?.takeIf { it.isNotEmpty() },
+        speedSteps = kv.get("speed_steps")?.split(',')?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.isNotEmpty() }
+            ?: listOf(1.5f, 1.75f, 2f),
+        skipButtons = kv.get("skip_buttons") == "1",
         // First start: titles in the phone's language when it is French or English.
         titleLanguage = (kv.get("title_language") ?: java.util.Locale.getDefault().language.takeIf { it == "fr" || it == "en" } ?: "")
             .takeIf { it.isNotEmpty() },
@@ -51,6 +58,8 @@ class SettingsRepository(private val kv: KvDao) {
     fun setSubtitleLanguage(lang: String) =
         update { kv.put("subtitle_language", lang); it.copy(subtitleLanguage = lang, subtitles = true) }
     fun setClipEnd(c: ClipEnd) = update { kv.put("clip_end", c.name); it.copy(clipEnd = c) }
+    fun setSpeedSteps(steps: List<Float>) = update { kv.put("speed_steps", steps.sorted().joinToString(",")); it.copy(speedSteps = steps.sorted()) }
+    fun setSkipButtons(on: Boolean) = update { kv.put("skip_buttons", if (on) "1" else "0"); it.copy(skipButtons = on) }
     fun setTitleLanguage(lang: String?) = update {
         kv.put("title_language", lang.orEmpty())
         com.durus.app.data.translate.TitleTranslator.setLanguage(lang)

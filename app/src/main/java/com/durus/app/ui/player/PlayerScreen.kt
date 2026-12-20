@@ -2,6 +2,7 @@
 
 package com.durus.app.ui.player
 
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.outlined.Flag
@@ -95,7 +96,8 @@ fun PlayerScreen(nav: Navigator) {
     val ctx = state.context
     val cur = ctx?.current
     val listState = rememberLazyListState()
-    var controlsVisible by remember { mutableStateOf(false) }
+    var controlsVisible by remember { mutableStateOf(true) }
+    var controlsTouched by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     // Short message in the middle of the video: "+15 s", "−15 s", "2×".
     var gestureHint by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(gestureHint) {
@@ -139,15 +141,17 @@ fun PlayerScreen(nav: Navigator) {
                         contentDescription = stringResource(R.string.audio_only),
                         tint = if (settings.audioOnly) com.durus.app.ui.theme.Accent else MaterialTheme.colorScheme.onSurface)
                 }
-                IconButton(onClick = { toggleWatchLater(cur) }) {
-                    Icon(if ("wl:${cur.videoId}" in keys) Icons.Filled.WatchLater else Icons.Outlined.WatchLater,
-                        contentDescription = stringResource(R.string.watch_later))
+                // While watching: like and share at hand; download / watch later / report in "⋮".
+                FavoriteButton(fav.key in keys) { AppGraph.library.toggleFavorite(fav) }
+                IconButton(onClick = { shareVideo(context, cur.videoId, cur.title) }) {
+                    Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.share))
                 }
-                com.durus.app.ui.components.DownloadButton(cur)
+                val later = "wl:${cur.videoId}" in keys
                 com.durus.app.ui.components.MoreMenu(listOf(
-                    com.durus.app.ui.components.MenuAction(Icons.Filled.Share, stringResource(R.string.share)) {
-                        shareVideo(context, cur.videoId, cur.title)
-                    },
+                    com.durus.app.ui.components.MenuAction(Icons.Outlined.Download,
+                        stringResource(R.string.download)) { com.durus.app.ui.components.downloadAll(context, listOf(cur)) },
+                    com.durus.app.ui.components.MenuAction(Icons.Outlined.WatchLater,
+                        stringResource(if (later) R.string.remove_watch_later else R.string.watch_later)) { toggleWatchLater(cur) },
                     com.durus.app.ui.components.MenuAction(androidx.compose.material.icons.Icons.Outlined.Flag,
                         stringResource(R.string.report)) {
                         com.durus.app.ui.report.Reports.ask(com.durus.app.ui.report.ReportTarget(
@@ -173,7 +177,8 @@ fun PlayerScreen(nav: Navigator) {
                         val detector = android.view.GestureDetector(c, object : android.view.GestureDetector.SimpleOnGestureListener() {
                             override fun onDown(e: android.view.MotionEvent) = true
                             override fun onSingleTapConfirmed(e: android.view.MotionEvent): Boolean {
-                                if (useController) { if (isControllerFullyVisible) hideController() else showController() }
+                                controlsVisible = !controlsVisible
+                                controlsTouched++
                                 return true
                             }
                             override fun onDoubleTap(e: android.view.MotionEvent): Boolean {
@@ -200,10 +205,7 @@ fun PlayerScreen(nav: Navigator) {
                             }
                             true
                         }
-                        setShowSubtitleButton(false) // replaced by our CC button (long press = language)
-                        setControllerVisibilityListener(androidx.media3.ui.PlayerView.ControllerVisibilityListener { v ->
-                            controlsVisible = v == android.view.View.VISIBLE
-                        })
+                        useController = false // our own controls: ui/player/PlayerControls.kt
                         keepScreenOn = true
                         // Big, bold, readable subtitles (Arabic is too thin by default).
                         subtitleView?.apply {
@@ -226,23 +228,24 @@ fun PlayerScreen(nav: Navigator) {
                     val mine = with(Playback) { state.showsRequested() }
                     val wanted = if (mine) sessionPlayer else null
                     if (view.player !== wanted) view.player = wanted
-                    view.useController = mine && !state.loading && state.error == null
-                    if (!view.useController) view.hideController()
                     view.defaultArtwork = artwork
                 },
                 onRelease = { view -> view.player = null },
                 modifier = Modifier.fillMaxSize()
             )
-            if (controlsVisible && with(Playback) { state.showsRequested() }) {
-                Row(Modifier.align(Alignment.TopEnd), verticalAlignment = Alignment.CenterVertically) {
-                    SpeedButton()
-                    CcButton(settings.subtitles, Modifier)
-                    IconButton(onClick = { Playback.setFullscreen(context, !fullscreen) }) {
-                        Icon(if (fullscreen) androidx.compose.material.icons.Icons.Filled.FullscreenExit else androidx.compose.material.icons.Icons.Filled.Fullscreen,
-                            contentDescription = stringResource(R.string.fullscreen), tint = Color.White)
-                    }
-                }
+            val ready = with(Playback) { state.showsRequested() } && !state.loading && state.error == null
+            // Controls hide by themselves after 3 s while the video plays; they stay while paused.
+            LaunchedEffect(controlsVisible, controlsTouched, state.isPlaying) {
+                if (controlsVisible && state.isPlaying) { kotlinx.coroutines.delay(3_000); controlsVisible = false }
             }
+            PlayerControls(
+                visible = controlsVisible && ready,
+                fullscreen = fullscreen,
+                subtitlesOn = settings.subtitles,
+                onFullscreen = { Playback.setFullscreen(context, !fullscreen) },
+                onActivity = { controlsTouched++ },
+                cc = { CcButton(settings.subtitles, Modifier) },
+            )
             gestureHint?.let { hint ->
                 Text(hint, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.align(Alignment.Center)
@@ -409,25 +412,6 @@ private fun FullscreenEffect(fullscreen: Boolean, asked: Boolean) {
             Playback.fullscreen.value = false
             activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
-    }
-}
-
-/** Speed: one tap moves 1× → 1.5× → 1.75× → 2× → 1×. */
-@Composable
-private fun SpeedButton() {
-    val speed by Playback.speed.collectAsStateWithLifecycle()
-    val label = if (speed == 1f) "1×" else speed.toString().removeSuffix(".0") + "×"
-    Box(
-        Modifier.padding(6.dp).height(32.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-            .background(if (speed == 1f) Color(0x66000000) else com.durus.app.ui.theme.Accent)
-            .clickable {
-                val steps = listOf(1f, 1.5f, 1.75f, 2f)
-                Playback.setSpeed(steps[(steps.indexOf(speed) + 1).mod(steps.size)])
-            }
-            .padding(horizontal = 12.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(label, color = if (speed == 1f) Color.White else Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
 }
 

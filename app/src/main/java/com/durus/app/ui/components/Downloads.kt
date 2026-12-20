@@ -65,16 +65,12 @@ fun DownloadAllButton(onClick: () -> Unit) {
     IconButton(onClick = onClick) { Icon(Icons.Outlined.Download, stringResource(R.string.download_all)) }
 }
 
-/** Long-press menu of a video: download, watch later, share. */
+/** Long-press menu of a video: download, share, report (watch later is the badge on the picture). */
 @Composable
 fun videoMenu(item: QueueItem): List<MenuAction> {
     val context = LocalContext.current
-    val keys = rememberLibraryKeys()
-    val later = "wl:${item.videoId}" in keys
     return listOf(
         MenuAction(Icons.Outlined.Download, stringResource(R.string.download)) { downloadAll(context, listOf(item)) },
-        MenuAction(Icons.Outlined.WatchLater,
-            stringResource(if (later) R.string.remove_watch_later else R.string.watch_later)) { toggleWatchLater(item) },
         MenuAction(Icons.Filled.Share, stringResource(R.string.share)) {
             shareVideo(context, item.videoId, item.title)
         },
