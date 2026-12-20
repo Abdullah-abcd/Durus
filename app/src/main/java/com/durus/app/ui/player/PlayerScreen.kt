@@ -2,6 +2,8 @@
 
 package com.durus.app.ui.player
 
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.outlined.Flag
 import android.graphics.drawable.Drawable
 import android.view.ViewGroup
@@ -236,7 +238,7 @@ fun PlayerScreen(nav: Navigator) {
                     SpeedButton()
                     CcButton(settings.subtitles, Modifier)
                     IconButton(onClick = { Playback.setFullscreen(context, !fullscreen) }) {
-                        Icon(if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
+                        Icon(if (fullscreen) androidx.compose.material.icons.Icons.Filled.FullscreenExit else androidx.compose.material.icons.Icons.Filled.Fullscreen,
                             contentDescription = stringResource(R.string.fullscreen), tint = Color.White)
                     }
                 }
