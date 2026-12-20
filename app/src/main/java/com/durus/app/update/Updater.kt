@@ -60,12 +60,32 @@ object Updater {
         )
     }
 
+    private fun apkFile(context: Context, code: Int) = File(File(context.cacheDir, "updates").apply { mkdirs() }, "durus-$code.apk")
+
+    /**
+     * Downloads the new version in the background as soon as it is found, so that "Install" is instant.
+     * Older downloaded versions are deleted.
+     */
+    suspend fun prefetch(context: Context, update: Update) = withContext(Dispatchers.IO) {
+        runCatching { download(context, update) {} }
+    }
+
     suspend fun downloadAndInstall(context: Context, requested: Update, onProgress: (Float) -> Unit = {}) {
         // A newer version may have been published since the banner appeared: take the newest.
         val update = check()?.takeIf { it.versionCode >= requested.versionCode } ?: requested
-        val file = withContext(Dispatchers.IO) {
-            val dir = File(context.cacheDir, "updates").apply { mkdirs() }
-            val out = File(dir, "durus.apk")
+        val file = withContext(Dispatchers.IO) { download(context, update, onProgress) }
+        onProgress(1f)
+        // Stop the lesson first: the app is closed and replaced during the install.
+        withContext(Dispatchers.Main) { Playback.player?.pause() }
+        withContext(Dispatchers.IO) { installWithSession(context, file) }
+    }
+
+    private fun download(context: Context, update: Update, onProgress: (Float) -> Unit): File {
+        val final = apkFile(context, update.versionCode)
+        final.parentFile?.listFiles()?.filter { it != final }?.forEach { it.delete() }
+        if (final.exists() && final.length() > 0) return final
+        val file = run {
+            val out = File(final.path + ".part")
             val request = okhttp3.Request.Builder().url(update.apkUrl).build()
             Http.client.newCall(request).execute().use { resp ->
                 if (!resp.isSuccessful) throw java.io.IOException("HTTP ${resp.code}")
@@ -87,9 +107,8 @@ object Updater {
             }
             out
         }
-        // Stop the lesson first: the app is closed and replaced during the install.
-        withContext(Dispatchers.Main) { Playback.player?.pause() }
-        withContext(Dispatchers.IO) { installWithSession(context, file) }
+        if (!file.renameTo(final)) throw java.io.IOException("Cannot save the update")
+        return final
     }
 
     private fun installWithSession(context: Context, apk: File) {

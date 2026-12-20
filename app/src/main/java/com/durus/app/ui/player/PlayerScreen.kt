@@ -2,6 +2,7 @@
 
 package com.durus.app.ui.player
 
+import androidx.compose.material.icons.outlined.Flag
 import android.graphics.drawable.Drawable
 import android.view.ViewGroup
 import androidx.compose.foundation.background
@@ -112,8 +113,16 @@ fun PlayerScreen(nav: Navigator) {
         if (ctx != null && ctx.items.size > 1) listState.animateScrollToItem(ctx.index.coerceAtLeast(0))
     }
 
+    // Full screen: the button, or simply turning the phone sideways.
+    val fullscreenAsked by Playback.fullscreen.collectAsStateWithLifecycle()
+    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
+        android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val fullscreen = fullscreenAsked || landscape
+    FullscreenEffect(fullscreen, fullscreenAsked)
+    androidx.activity.compose.BackHandler(enabled = fullscreen) { Playback.setFullscreen(context, false) }
+
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (!fullscreen) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = nav::back) {
                 Icon(Icons.Filled.KeyboardArrowDown, contentDescription = stringResource(R.string.back))
             }
@@ -133,13 +142,20 @@ fun PlayerScreen(nav: Navigator) {
                         contentDescription = stringResource(R.string.watch_later))
                 }
                 com.durus.app.ui.components.DownloadButton(cur)
-                IconButton(onClick = { shareVideo(context, cur.videoId, cur.title) }) {
-                    Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.share))
-                }
+                com.durus.app.ui.components.MoreMenu(listOf(
+                    com.durus.app.ui.components.MenuAction(Icons.Filled.Share, stringResource(R.string.share)) {
+                        shareVideo(context, cur.videoId, cur.title)
+                    },
+                    com.durus.app.ui.components.MenuAction(androidx.compose.material.icons.Icons.Outlined.Flag,
+                        stringResource(R.string.report)) {
+                        com.durus.app.ui.report.Reports.ask(com.durus.app.ui.report.ReportTarget(
+                            com.durus.app.ui.report.ReportTarget.Kind.VIDEO, cur.videoId, cur.title))
+                    },
+                ))
             }
         }
 
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)) {
+        Box((if (fullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(16f / 9f)).background(Color.Black)) {
             val sessionPlayer = Playback.sessionPlayer
             AndroidView(
                 factory = { c ->
@@ -179,7 +195,6 @@ fun PlayerScreen(nav: Navigator) {
                                 heldSpeed?.let { player?.setPlaybackSpeed(it) }
                                 if (heldSpeed != null) gestureHint = null
                                 heldSpeed = null
-                                if (ev.actionMasked == android.view.MotionEvent.ACTION_UP) v.performClick()
                             }
                             true
                         }
@@ -220,6 +235,10 @@ fun PlayerScreen(nav: Navigator) {
                 Row(Modifier.align(Alignment.TopEnd), verticalAlignment = Alignment.CenterVertically) {
                     SpeedButton()
                     CcButton(settings.subtitles, Modifier)
+                    IconButton(onClick = { Playback.setFullscreen(context, !fullscreen) }) {
+                        Icon(if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
+                            contentDescription = stringResource(R.string.fullscreen), tint = Color.White)
+                    }
                 }
             }
             gestureHint?.let { hint ->
@@ -248,6 +267,7 @@ fun PlayerScreen(nav: Navigator) {
             }
         }
 
+        if (fullscreen) return@Column
         if (cur != null) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                 Text(com.durus.app.ui.components.rememberTitle(cur.title), fontSize = 17.sp, fontWeight = FontWeight.Bold, lineHeight = 22.sp)
@@ -366,6 +386,30 @@ private fun ChannelBarContent(
  * CC button over the video, like YouTube: tap = subtitles on/off, long press = choose the language
  * (original, other human-made tracks, French/English translations).
  */
+/** Hides the status and navigation bars while the video fills the screen. */
+@Composable
+private fun FullscreenEffect(fullscreen: Boolean, asked: Boolean) {
+    val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity ?: return
+    LaunchedEffect(fullscreen) {
+        val bars = androidx.core.view.WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+        if (fullscreen) {
+            bars.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            bars.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        } else {
+            bars.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        }
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            // Leaving the player always gives the normal screen back.
+            androidx.core.view.WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+                .show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            Playback.fullscreen.value = false
+            activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
+}
+
 /** Speed: one tap moves 1× → 1.5× → 1.75× → 2× → 1×. */
 @Composable
 private fun SpeedButton() {

@@ -157,6 +157,7 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
     }
     WhatsNewDialog()
     CrashReportDialog()
+    com.durus.app.ui.report.ReportDialogHost()
     BackHandler(enabled = nav.canGoBack || nav.tab != Screen.Home || homeScrolled) {
         when {
             nav.canGoBack -> nav.back()
@@ -251,25 +252,14 @@ private fun WhatsNewDialog() {
 /** "Durus stopped last time": share the technical report (to send it to the developer). */
 @Composable
 private fun CrashReportDialog() {
+    // Crash and freeze reports are now sent automatically (see core/Telemetry), no question asked.
     val context = androidx.compose.ui.platform.LocalContext.current
-    var report by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
-        report = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            com.durus.app.core.CrashReporter.pendingReport(context)
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.durus.app.core.CrashReporter.pendingReport(context)?.let { report ->
+                val kind = if (report.startsWith("CRASH")) "crash" else "anr"
+                com.durus.app.core.Telemetry.send(kind, com.durus.app.core.Telemetry.shorten(report))
+            }
         }
     }
-    val r = report ?: return
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = { report = null },
-        title = { Text(stringResource(R.string.crash_title)) },
-        text = { Text(stringResource(R.string.crash_text)) },
-        confirmButton = {
-            androidx.compose.material3.TextButton(onClick = {
-                report = null
-                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, r)
-                context.startActivity(Intent.createChooser(send, null))
-            }) { Text(stringResource(R.string.share)) }
-        },
-        dismissButton = { androidx.compose.material3.TextButton(onClick = { report = null }) { Text(stringResource(R.string.close)) } },
-    )
 }

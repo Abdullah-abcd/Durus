@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.WatchLater
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -76,6 +77,11 @@ fun videoMenu(item: QueueItem): List<MenuAction> {
             stringResource(if (later) R.string.remove_watch_later else R.string.watch_later)) { toggleWatchLater(item) },
         MenuAction(Icons.Filled.Share, stringResource(R.string.share)) {
             shareVideo(context, item.videoId, item.title)
+        },
+        MenuAction(Icons.Outlined.Flag, stringResource(R.string.report)) {
+            com.durus.app.ui.report.Reports.ask(
+                com.durus.app.ui.report.ReportTarget(com.durus.app.ui.report.ReportTarget.Kind.VIDEO, item.videoId, item.title)
+            )
         },
     )
 }

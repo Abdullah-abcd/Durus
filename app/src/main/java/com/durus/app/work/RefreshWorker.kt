@@ -25,6 +25,7 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         // New videos are shown inside the app (bell on Home), never as phone notifications.
 
         Updater.check()?.let { u ->
+            Updater.prefetch(applicationContext, u)
             if (kv.get("update_notified") != u.versionCode.toString()) {
                 kv.put("update_notified", u.versionCode.toString())
                 Notifier.updateAvailable(applicationContext, u.versionName)

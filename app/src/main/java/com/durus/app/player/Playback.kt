@@ -56,6 +56,16 @@ object Playback {
     var sessionPlayer: Player? = null
         private set
 
+    /** Video fills the screen, sideways. */
+    val fullscreen = kotlinx.coroutines.flow.MutableStateFlow(false)
+    fun setFullscreen(context: android.content.Context, on: Boolean) {
+        fullscreen.value = on
+        (context as? android.app.Activity)?.requestedOrientation =
+            if (on) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            // Leaving full screen puts the phone upright, even if it was turned sideways.
+            else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+    }
+
     /** Chosen speed (the 2× of a long press is temporary and not stored here). */
     val speed = kotlinx.coroutines.flow.MutableStateFlow(1f)
     fun setSpeed(value: Float) {

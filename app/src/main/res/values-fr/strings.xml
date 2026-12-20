@@ -133,4 +133,24 @@
     <string name="title_original">Original</string>
     <string name="title_french">Français</string>
     <string name="title_english">English</string>
+    <string name="fullscreen">Plein écran</string>
+    <string name="report">Signaler</string>
+    <string name="report_title">Signaler</string>
+    <string name="report_send">Envoyer</string>
+    <string name="report_thanks">Merci, le signalement est envoyé</string>
+    <string name="report_comment">Détails (facultatif)</string>
+    <string name="report_not_lesson">Ce n\'est pas un cours</string>
+    <string name="report_music">Contient de la musique</string>
+    <string name="report_inappropriate">Contenu inapproprié</string>
+    <string name="report_wrong_scholar">Mauvais savant indiqué</string>
+    <string name="report_broken">Ne se lance pas</string>
+    <string name="report_other">Autre</string>
+    <string name="report_not_scholar">Pas un vrai savant / pas fiable</string>
+    <string name="report_not_official">Marquée officielle mais ne l\'est pas</string>
+    <string name="report_wrong_photo">Mauvaise photo</string>
+    <string name="report_wrong_info">Informations fausses</string>
+    <string name="more">Plus</string>
+    <string name="setting_reopen">Se rouvrir après une mise à jour</string>
+    <string name="setting_reopen_desc">Durus revient tout seul après avoir installé une mise à jour (Android demande « afficher par-dessus les autres applis »)</string>
+    <string name="translated">Traduit</string>
 </resources>

@@ -133,4 +133,24 @@
     <string name="title_original">الأصلي</string>
     <string name="title_french">Français</string>
     <string name="title_english">English</string>
+    <string name="fullscreen">ملء الشاشة</string>
+    <string name="report">إبلاغ</string>
+    <string name="report_title">إبلاغ</string>
+    <string name="report_send">إرسال</string>
+    <string name="report_thanks">شكرًا، تم إرسال البلاغ</string>
+    <string name="report_comment">تفاصيل (اختياري)</string>
+    <string name="report_not_lesson">ليس درسًا</string>
+    <string name="report_music">فيه موسيقى</string>
+    <string name="report_inappropriate">محتوى غير لائق</string>
+    <string name="report_wrong_scholar">نُسب إلى عالم خطأ</string>
+    <string name="report_broken">لا يعمل</string>
+    <string name="report_other">أخرى</string>
+    <string name="report_not_scholar">ليس عالمًا / غير موثوق</string>
+    <string name="report_not_official">موسومة رسمية وليست كذلك</string>
+    <string name="report_wrong_photo">صورة خاطئة</string>
+    <string name="report_wrong_info">معلومات خاطئة</string>
+    <string name="more">المزيد</string>
+    <string name="setting_reopen">إعادة الفتح بعد التحديث</string>
+    <string name="setting_reopen_desc">يعود Durus تلقائيًا بعد تثبيت التحديث (يطلب أندرويد إذن «الظهور فوق التطبيقات»)</string>
+    <string name="translated">مترجم</string>
 </resources>

@@ -134,4 +134,24 @@
     <string name="title_original">Original</string>
     <string name="title_french">Français</string>
     <string name="title_english">English</string>
+    <string name="fullscreen">Full screen</string>
+    <string name="report">Report</string>
+    <string name="report_title">Report</string>
+    <string name="report_send">Send</string>
+    <string name="report_thanks">Thank you, the report was sent</string>
+    <string name="report_comment">Details (optional)</string>
+    <string name="report_not_lesson">Not a lesson</string>
+    <string name="report_music">Contains music</string>
+    <string name="report_inappropriate">Inappropriate content</string>
+    <string name="report_wrong_scholar">Wrong scholar shown</string>
+    <string name="report_broken">Does not play</string>
+    <string name="report_other">Other</string>
+    <string name="report_not_scholar">Not a real scholar / not reliable</string>
+    <string name="report_not_official">Marked official but is not</string>
+    <string name="report_wrong_photo">Wrong photo</string>
+    <string name="report_wrong_info">Wrong information</string>
+    <string name="more">More</string>
+    <string name="setting_reopen">Reopen after an update</string>
+    <string name="setting_reopen_desc">Durus comes back by itself after installing an update (Android asks for "display over other apps")</string>
+    <string name="translated">Translated</string>
 </resources>

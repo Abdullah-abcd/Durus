@@ -139,6 +139,7 @@ fun HomeScreen(
 
         update?.let { u ->
             item {
+                LaunchedEffect(u.versionCode) { vm.prefetchUpdate(context) }
                 Row(
                     Modifier.fillMaxWidth().padding(16.dp)
                         .background(MaterialTheme.colorScheme.secondary, RoundedCornerShape(12.dp))
@@ -482,6 +483,18 @@ private fun Wordmark() {
                     }
                     drawPath(page, gold)
                 }
+                // Small star of light rising from the open book (same as the app icon).
+                val star = androidx.compose.ui.graphics.Path().apply {
+                    val cx = w / 2; val cy = h * 0.29f; val r = w * 0.13f
+                    for (i in 0 until 16) {
+                        val a = Math.PI / 2 + i * Math.PI / 8
+                        val rr = if (i % 2 == 0) r else r * 0.62f
+                        val x = cx + (rr * Math.cos(a)).toFloat(); val y = cy - (rr * Math.sin(a)).toFloat()
+                        if (i == 0) moveTo(x, y) else lineTo(x, y)
+                    }
+                    close()
+                }
+                drawPath(star, gold)
             }
             Text("rus", style = style, modifier = Modifier.alignByBaseline())
         }

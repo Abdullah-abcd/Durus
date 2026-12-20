@@ -119,6 +119,20 @@ fun SettingsScreen(nav: Navigator) {
                 }
             }
 
+            // Lets Android reopen Durus by itself right after an update.
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                var canReopen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(android.provider.Settings.canDrawOverlays(ctx)) }
+                androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+                    canReopen = android.provider.Settings.canDrawOverlays(ctx)
+                    onPauseOrDispose { }
+                }
+                SwitchRow(stringResource(R.string.setting_reopen), stringResource(R.string.setting_reopen_desc), canReopen) {
+                    ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        android.net.Uri.parse("package:" + ctx.packageName)))
+                }
+            }
+
             SectionTitle(stringResource(R.string.about))
             Text(stringResource(R.string.version, BuildConfig.VERSION_NAME),
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))

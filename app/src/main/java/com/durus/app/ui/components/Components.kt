@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
@@ -112,6 +114,25 @@ fun rememberTitle(original: String): String {
     return if (lang == null) original else number + (map[core] ?: core)
 }
 
+/** Title in the chosen language; a tiny "translated" mark at its end when it was translated. */
+@Composable
+fun TitleText(original: String, maxLines: Int, fontWeight: FontWeight, lineHeight: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified) {
+    val shown = rememberTitle(original)
+    val translated = shown != original
+    val text = androidx.compose.ui.text.buildAnnotatedString {
+        append(shown)
+        if (translated) { append(" "); appendInlineContent("tr", "[tr]") }
+    }
+    val inline = if (!translated) emptyMap() else mapOf("tr" to androidx.compose.foundation.text.InlineTextContent(
+        androidx.compose.ui.text.Placeholder(12.sp, 12.sp, androidx.compose.ui.text.PlaceholderVerticalAlign.TextCenter)
+    ) {
+        Icon(Icons.Filled.Translate, contentDescription = stringResource(R.string.translated),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), modifier = Modifier.fillMaxSize())
+    })
+    Text(text, inlineContent = inline, maxLines = maxLines, overflow = TextOverflow.Ellipsis, fontSize = 14.sp,
+        fontWeight = fontWeight, lineHeight = lineHeight)
+}
+
 /** Big one-tap "Watch later" button drawn on a thumbnail. */
 @Composable
 fun androidx.compose.foundation.layout.BoxScope.WatchLaterBadge(added: Boolean, onClick: () -> Unit) {
@@ -162,7 +183,7 @@ fun VideoCard(
     onClick: () -> Unit,
 ) {
     val menu = if (item != null) menu + videoMenu(item) else menu
-    val title = rememberTitle(title)
+    val original = title
     var menuOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     Column(
         Modifier.width(width).combinedClickable(
@@ -175,8 +196,7 @@ fun VideoCard(
             if (watchLater != null) WatchLaterBadge(watchLater, onWatchLater)
         }
         Spacer(Modifier.height(6.dp))
-        Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 14.sp,
-            fontWeight = FontWeight.Medium, lineHeight = 18.sp)
+        TitleText(original, maxLines = 2, fontWeight = FontWeight.Medium, lineHeight = 18.sp)
         MetaLine(subtitle, date)
     }
 }
@@ -315,7 +335,7 @@ fun VideoRow(
     onClick: () -> Unit,
 ) {
     val menu = if (item != null) menu + videoMenu(item) else menu
-    val title = rememberTitle(title)
+    val original = title
     var menuOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth()
@@ -330,8 +350,7 @@ fun VideoRow(
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, maxLines = 3, overflow = TextOverflow.Ellipsis, fontSize = 14.sp,
-                fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Medium)
+            TitleText(original, maxLines = 3, fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Medium)
             MetaLine(subtitle, date)
         }
     }
@@ -424,6 +443,18 @@ fun TopBar(
             badge()
         }
         actions()
+    }
+}
+
+/** "⋮" button opening a small menu (report, share...): takes no room on screen. */
+@Composable
+fun MoreMenu(items: List<MenuAction>) {
+    var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.foundation.layout.Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more))
+        }
+        LongPressMenu(open, items) { open = false }
     }
 }
 

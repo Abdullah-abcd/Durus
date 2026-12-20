@@ -61,6 +61,12 @@ class HomeViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Downloads the update in the background as soon as it is known. */
+    fun prefetchUpdate(context: Context) {
+        val u = update.value ?: return
+        viewModelScope.launch { Updater.prefetch(context.applicationContext, u) }
+    }
+
     fun removeFromContinue(key: String) = library.removeFromContinue(key)
 
     fun installUpdate(context: Context) {

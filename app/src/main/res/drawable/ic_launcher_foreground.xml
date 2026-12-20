@@ -1,12 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- An open book: lessons / knowledge -->
+<!-- Durus: an open book whose pages form a "u", with a small star of light rising from it. Gold on black. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFE8D9A8"
-        android:pathData="M54,40 C46,35 37,34 30,35 L30,72 C37,71 46,72 54,77 Z"/>
-    <path android:fillColor="#FFF5ECCF"
-        android:pathData="M54,40 C62,35 71,34 78,35 L78,72 C71,71 62,72 54,77 Z"/>
-    <path android:fillColor="#FF0F3D2E"
-        android:pathData="M53,40 L55,40 L55,77 L53,77 Z"/>
+    <path android:pathData="M25.38,48.00 Q25.38,79.20 54.00,79.20 L54.00,72.80 Q27.00,73.60 27.00,48.00 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="54" android:startY="48" android:endX="54" android:endY="80"
+                android:startColor="#FF8A6A1A" android:endColor="#FF5E4710" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M27.00,35.20 Q27.00,73.60 52.92,73.60 L52.92,62.40 Q40.50,62.40 40.50,38.40 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="54" android:startY="35" android:endX="54" android:endY="74"
+                android:startColor="#FFF3D77A" android:endColor="#FFB8901F" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M82.62,48.00 Q82.62,79.20 54.00,79.20 L54.00,72.80 Q81.00,73.60 81.00,48.00 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="54" android:startY="48" android:endX="54" android:endY="80"
+                android:startColor="#FF8A6A1A" android:endColor="#FF5E4710" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M81.00,35.20 Q81.00,73.60 55.08,73.60 L55.08,62.40 Q67.50,62.40 67.50,38.40 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="54" android:startY="35" android:endX="54" android:endY="74"
+                android:startColor="#FFF3D77A" android:endColor="#FFB8901F" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M54.00,40.40 L52.29,43.48 L48.91,42.51 L49.88,45.89 L46.80,47.60 L49.88,49.31 L48.91,52.69 L52.29,51.72 L54.00,54.80 L55.71,51.72 L59.09,52.69 L58.12,49.31 L61.20,47.60 L58.12,45.89 L59.09,42.51 L55.71,43.48 Z" android:fillColor="#FFF6DC86" />
 </vector>

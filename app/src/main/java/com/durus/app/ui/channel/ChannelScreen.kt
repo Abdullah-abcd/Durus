@@ -1,5 +1,6 @@
 package com.durus.app.ui.channel
 
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -74,6 +75,13 @@ fun ChannelScreen(
                     vm.allVideos { com.durus.app.ui.components.downloadAll(context, it) }
                 }
                 SubscribeButton(favorites.any { it.key == vm.favoriteKey }, vm::toggleFavorite)
+                com.durus.app.ui.components.MoreMenu(listOf(
+                    com.durus.app.ui.components.MenuAction(androidx.compose.material.icons.Icons.Outlined.Flag,
+                        stringResource(R.string.report)) {
+                        com.durus.app.ui.report.Reports.ask(com.durus.app.ui.report.ReportTarget(
+                            com.durus.app.ui.report.ReportTarget.Kind.CHANNEL, channel.id ?: channel.url, channel.name))
+                    },
+                ))
             },
             leading = { Avatar(state.avatar) },
             badge = { if (channel.official) OfficialBadge() },

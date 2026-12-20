@@ -1,5 +1,6 @@
 package com.durus.app.ui.scholar
 
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -58,7 +59,15 @@ fun ScholarScreen(name: String, nav: Navigator, play: PlayActions) {
     LaunchedEffect(name) { catalog.ensureAvatars(channels) }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(name, nav::back)
+        TopBar(name, nav::back, actions = {
+            com.durus.app.ui.components.MoreMenu(listOf(
+                com.durus.app.ui.components.MenuAction(androidx.compose.material.icons.Icons.Outlined.Flag,
+                    androidx.compose.ui.res.stringResource(R.string.report)) {
+                    com.durus.app.ui.report.Reports.ask(com.durus.app.ui.report.ReportTarget(
+                        com.durus.app.ui.report.ReportTarget.Kind.SCHOLAR, name, name))
+                },
+            ))
+        })
         LazyColumn(Modifier.fillMaxSize().scrollbar(listState), state = listState) {
             item { SectionTitle(stringResource(R.string.channels_count, channels.size)) }
             items(channels, key = { "c" + it.url }) { ch ->

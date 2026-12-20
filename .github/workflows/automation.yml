@@ -1,0 +1,72 @@
+# Runs every hour, with nobody needed:
+#  1. collects crash reports, user reports and diagnostics sent by the app (ntfy.sh topic)
+#     into the "inbox" branch (reports.jsonl), where Claude reads them;
+#  2. copies yt-dlp's up-to-date YouTube client list into data/innertube_clients.json,
+#     which the app downloads (keeps subtitles working when YouTube changes).
+name: automation
+on:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: automation
+jobs:
+  inbox:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Collect messages
+        run: |
+          git config user.name "durus-bot"
+          git config user.email "durus-bot@users.noreply.github.com"
+          curl -sf "https://ntfy.sh/durus-inbox-02de390d56c4/json?poll=1&since=13h" > /tmp/new.jsonl || true
+          if git fetch -q origin inbox; then git checkout -q -B inbox origin/inbox; else git checkout -q --orphan inbox; git rm -rfq .; fi
+          python3 - <<'PY'
+          import json, os
+          path = "reports.jsonl"
+          seen, lines = set(), []
+          if os.path.exists(path):
+              for l in open(path, encoding="utf-8"):
+                  if l.strip():
+                      lines.append(l.rstrip("\n")); seen.add(json.loads(l)["id"])
+          added = 0
+          for l in open("/tmp/new.jsonl", encoding="utf-8"):
+              try:
+                  m = json.loads(l)
+              except ValueError:
+                  continue
+              if m.get("event") != "message" or m["id"] in seen:
+                  continue
+              lines.append(json.dumps({"id": m["id"], "time": m["time"], "title": m.get("title", ""),
+                                       "message": m.get("message", "")}, ensure_ascii=False))
+              seen.add(m["id"]); added += 1
+          open(path, "w", encoding="utf-8").write("\n".join(lines[-5000:]) + "\n")
+          print("new messages:", added)
+          PY
+          git add reports.jsonl
+          git diff --cached --quiet || (git commit -qm "inbox" && git push -q origin inbox)
+  clients:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Refresh YouTube client list from yt-dlp
+        run: |
+          pip install -q -U yt-dlp
+          python3 scripts/dump_clients.py > /tmp/clients.json
+          python3 -c "import json;d=json.load(open('/tmp/clients.json'));assert len(d['clients'])>=2"
+          if ! cmp -s <(python3 -c "import json;print(json.dumps(json.load(open('/tmp/clients.json'))['clients'],sort_keys=True))") \
+                      <(python3 -c "import json;print(json.dumps(json.load(open('data/innertube_clients.json'))['clients'],sort_keys=True))"); then
+            cp /tmp/clients.json data/innertube_clients.json
+            git config user.name "durus-bot"
+            git config user.email "durus-bot@users.noreply.github.com"
+            git add data/innertube_clients.json
+            git commit -qm "Update YouTube clients from yt-dlp [skip ci]"
+            git push -q origin HEAD:main
+          fi
