@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="continue_watching">متابعة المشاهدة</string>
+    <string name="latest">أحدث الدروس</string>
+    <string name="refresh">تحديث</string>
+    <string name="videos">المقاطع</string>
+    <string name="playlists">قوائم التشغيل</string>
+    <string name="load_more">المزيد</string>
+    <string name="audio_only">صوت فقط</string>
+    <string name="up_next">في هذه القائمة</string>
+    <string name="update_available">يتوفر تحديث (الإصدار %1$s)</string>
+    <string name="update_install">تثبيت</string>
+    <string name="update_downloading">جارٍ تنزيل التحديث…</string>
+    <string name="allow_install">اسمح لتطبيق دروس بتثبيت التحديثات، ثم اضغط تثبيت مرة أخرى.</string>
+    <string name="error_loading">تعذّر التحميل. تحقق من الاتصال.</string>
+    <string name="playback_error">تعذّر تشغيل هذا المقطع.</string>
+    <string name="new_videos">%1$d مقاطع جديدة</string>
+    <string name="up_to_date">كل شيء محدّث</string>
+    <string name="no_channels">لا توجد قنوات بعد.</string>
+    <string name="episode">%1$d / %2$d</string>
+    <string name="back">رجوع</string>
+    <string name="retry">إعادة المحاولة</string>
+</resources>

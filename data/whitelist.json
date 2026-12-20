@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "note": "Test list. Non-official channels created on or after 2022-11-30 are ignored by the app. Replace with the full list from the research prompt.",
+  "channels": [
+    {
+      "url": "https://www.youtube.com/channel/UCSUPenSZsdPxdSwLffaZP2A",
+      "name": "The Guided Path",
+      "official": false,
+      "scholars": ["Ibn Baz", "Ibn Uthaymin", "Salih al-Fawzan"],
+      "created_at": null,
+      "subtitle_languages": ["en"]
+    },
+    {
+      "url": "https://www.youtube.com/@Scholarly_Subtitles",
+      "name": "Scholarly Subtitles",
+      "official": false,
+      "scholars": ["Abdurrazzaq al-Badr", "Sulayman ar-Ruhayli"],
+      "created_at": null,
+      "subtitle_languages": ["en"]
+    },
+    {
+      "url": "https://www.youtube.com/c/AbdurRahmanMeda",
+      "name": "AbdurRahman.org",
+      "official": false,
+      "scholars": ["Ibn Baz", "Ibn Uthaymin", "Salih al-Fawzan"],
+      "created_at": null,
+      "subtitle_languages": ["en"]
+    },
+    {
+      "url": "https://www.youtube.com/channel/UC_-bzxJ67Jib2JAFY72RBlg",
+      "name": "Scholars' statements (EN)",
+      "official": false,
+      "scholars": ["Abdurrazzaq al-Badr", "Sulayman ar-Ruhayli"],
+      "created_at": null,
+      "subtitle_languages": ["en"]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="continue_watching">Continuer</string>
+    <string name="latest">Derniers cours</string>
+    <string name="refresh">Mettre à jour</string>
+    <string name="videos">Vidéos</string>
+    <string name="playlists">Playlists</string>
+    <string name="load_more">Voir plus</string>
+    <string name="audio_only">Audio seulement</string>
+    <string name="up_next">Dans cette liste</string>
+    <string name="update_available">Mise à jour disponible (version %1$s)</string>
+    <string name="update_install">Installer</string>
+    <string name="update_downloading">Téléchargement de la mise à jour…</string>
+    <string name="allow_install">Autorise Durus à installer les mises à jour, puis appuie de nouveau sur Installer.</string>
+    <string name="error_loading">Chargement impossible. Vérifie ta connexion.</string>
+    <string name="playback_error">Impossible de lire cette vidéo.</string>
+    <string name="new_videos">%1$d nouvelles vidéos</string>
+    <string name="up_to_date">Tout est à jour</string>
+    <string name="no_channels">Aucune chaîne pour l\'instant.</string>
+    <string name="episode">%1$d / %2$d</string>
+    <string name="back">Retour</string>
+    <string name="retry">Réessayer</string>
+</resources>

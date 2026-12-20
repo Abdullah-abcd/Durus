@@ -1,0 +1,120 @@
+@file:androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
+
+package com.durus.app.ui
+
+import android.view.ViewGroup
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.ui.PlayerView
+import com.durus.app.R
+import com.durus.app.player.Playback
+
+@Composable
+fun PlayerScreen(vm: AppViewModel) {
+    val state by Playback.state.collectAsStateWithLifecycle()
+    val progress by vm.progress.collectAsStateWithLifecycle()
+    val ctx = state.context
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(ctx?.key, ctx?.index) {
+        if (ctx != null && ctx.items.size > 1) listState.animateScrollToItem(ctx.index.coerceAtLeast(0))
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = vm::back) {
+                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = stringResource(R.string.back))
+            }
+            Text(ctx?.title.orEmpty(), maxLines = 1, fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        }
+
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)) {
+            val sessionPlayer = Playback.sessionPlayer
+            AndroidView(
+                factory = { context ->
+                    PlayerView(context).apply {
+                        layoutParams = ViewGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+                        )
+                        setShowNextButton(true)
+                        setShowPreviousButton(true)
+                        setShowSubtitleButton(true)
+                        keepScreenOn = true
+                    }
+                },
+                update = { view -> if (view.player !== sessionPlayer) view.player = sessionPlayer },
+                onRelease = { view -> view.player = null },
+                modifier = Modifier.fillMaxSize()
+            )
+            if (state.loading) CircularProgressIndicator(Modifier.align(Alignment.Center))
+            state.error?.let {
+                Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(stringResource(R.string.playback_error), color = Color.White)
+                    TextButton(onClick = { ctx?.let { c -> Playback.play(c, c.index, c.positionMs) } }) {
+                        Text(stringResource(R.string.retry))
+                    }
+                }
+            }
+        }
+
+        val cur = ctx?.current
+        if (cur != null) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Text(cur.title, fontSize = 17.sp, fontWeight = FontWeight.Bold, lineHeight = 22.sp)
+                Text(cur.channelName, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(stringResource(R.string.audio_only), modifier = Modifier.weight(1f), fontSize = 14.sp)
+            Switch(checked = state.audioOnly, onCheckedChange = { Playback.setAudioOnly(it) })
+        }
+
+        if (ctx != null && ctx.items.size > 1) {
+            SectionTitle(stringResource(R.string.up_next) + " · " +
+                stringResource(R.string.episode, ctx.index + 1, ctx.items.size))
+            LazyColumn(Modifier.fillMaxSize(), state = listState) {
+                itemsIndexed(ctx.items, key = { i, v -> "$i-${v.videoId}" }) { i, v ->
+                    VideoRow(
+                        "${i + 1}. ${v.title}", v.channelName, v.thumbnail, progress[v.videoId], v.durationSec,
+                        highlighted = i == ctx.index
+                    ) { Playback.jumpTo(i) }
+                }
+            }
+        }
+    }
+}

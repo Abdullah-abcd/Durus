@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Durus</string>
+    <string name="continue_watching">Continue watching</string>
+    <string name="latest">Latest lessons</string>
+    <string name="refresh">Refresh</string>
+    <string name="videos">Videos</string>
+    <string name="playlists">Playlists</string>
+    <string name="load_more">Load more</string>
+    <string name="audio_only">Audio only</string>
+    <string name="up_next">In this list</string>
+    <string name="update_available">Update available (version %1$s)</string>
+    <string name="update_install">Install</string>
+    <string name="update_downloading">Downloading update…</string>
+    <string name="allow_install">Allow Durus to install updates, then tap Install again.</string>
+    <string name="error_loading">Couldn\'t load. Check your connection.</string>
+    <string name="playback_error">Couldn\'t play this video.</string>
+    <string name="new_videos">%1$d new videos</string>
+    <string name="up_to_date">Up to date</string>
+    <string name="no_channels">No channels yet.</string>
+    <string name="episode">%1$d / %2$d</string>
+    <string name="back">Back</string>
+    <string name="retry">Retry</string>
+</resources>

@@ -1,0 +1,105 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+// Set by the GitHub workflow: -PversionCode=<run number> -PghRepo=<owner/repo>
+val appVersionCode = (findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
+val ghRepo = (findProperty("ghRepo") as String?) ?: "OWNER/durus"
+
+android {
+    namespace = "com.durus.app"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "com.durus.app"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = appVersionCode
+        versionName = "1.0.$appVersionCode"
+        buildConfigField("String", "GITHUB_REPO", "\"$ghRepo\"")
+    }
+
+    // The signing key is created by the GitHub workflow and protected by the
+    // DURUS_KEY_PASSWORD repository secret. The password is never stored in the code.
+    val keyPassword: String? = System.getenv("DURUS_KEY_PASSWORD")
+    val keyFile = file("durus.jks")
+    signingConfigs {
+        create("release") {
+            if (keyPassword != null && keyFile.exists()) {
+                storeFile = keyFile
+                storePassword = keyPassword
+                keyAlias = "durus"
+                this.keyPassword = keyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = if (keyPassword != null && keyFile.exists())
+                signingConfigs.getByName("release") else signingConfigs.getByName("debug")
+        }
+    }
+
+    sourceSets["main"].assets.srcDir("$rootDir/data")
+
+    compileOptions {
+        isCoreLibraryDesugaringEnabled = true
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
+    packaging {
+        resources.excludes += setOf(
+            "META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*",
+            "META-INF/*.kotlin_module", "META-INF/versions/**"
+        )
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
+dependencies {
+    // YouTube engine (same as NewPipe). Version kept up to date by the GitHub workflow.
+    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.27.1")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.4")
+
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
+
+    implementation(platform("androidx.compose:compose-bom:2024.12.01"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-extended")
+
+    implementation("androidx.media3:media3-exoplayer:1.5.1")
+    implementation("androidx.media3:media3-exoplayer-dash:1.5.1")
+    implementation("androidx.media3:media3-exoplayer-hls:1.5.1")
+    implementation("androidx.media3:media3-session:1.5.1")
+    implementation("androidx.media3:media3-ui:1.5.1")
+
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.9.0")
+}
