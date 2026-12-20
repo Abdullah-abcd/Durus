@@ -1,4 +1,4 @@
-package com.durus.app.data
+package com.durus.app.data.model
 
 import org.json.JSONArray
 import org.json.JSONObject
@@ -95,3 +95,35 @@ fun thumbnailFor(videoId: String) = "https://i.ytimg.com/vi/$videoId/hqdefault.j
 private val VIDEO_ID = Regex("""(?:v=|youtu\.be/|/shorts/|/live/|/embed/)([A-Za-z0-9_-]{11})""")
 
 fun videoIdFromUrl(url: String): String? = VIDEO_ID.find(url)?.groupValues?.get(1)
+
+/** Something the user pinned to the home screen: a video, a playlist or a channel. */
+data class Favorite(
+    val key: String,
+    val kind: Kind,
+    val title: String,
+    val subtitle: String,
+    val thumbnail: String?,
+    /** For VIDEO: the video id. For PLAYLIST and CHANNEL: the URL. */
+    val ref: String,
+    val count: Long = 0,
+    val addedAt: Long = System.currentTimeMillis(),
+) {
+    enum class Kind { VIDEO, PLAYLIST, CHANNEL }
+
+    companion object {
+        fun video(item: QueueItem) = Favorite(
+            "v:${item.videoId}", Kind.VIDEO, item.title, item.channelName, item.thumbnail, item.videoId
+        )
+
+        fun playlist(p: PlaylistRef, channelName: String) = Favorite(
+            "pl:${p.url}", Kind.PLAYLIST, p.name, channelName, p.thumbnail, p.url, p.count
+        )
+
+        fun channel(c: Channel) = Favorite(
+            "ch:${c.url}", Kind.CHANNEL, c.name, c.dedicatedTo ?: "", c.avatar, c.url
+        )
+    }
+}
+
+/** A part of a video to skip automatically (sponsor, intro...). Times in ms. */
+data class Segment(val startMs: Long, val endMs: Long, val category: String)

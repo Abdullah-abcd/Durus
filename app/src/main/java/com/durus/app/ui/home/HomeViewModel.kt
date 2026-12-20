@@ -1,0 +1,72 @@
+package com.durus.app.ui.home
+
+import android.app.Application
+import android.content.Context
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.durus.app.R
+import com.durus.app.core.AppGraph
+import com.durus.app.update.Updater
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+
+class HomeViewModel(private val app: Application) : AndroidViewModel(app) {
+    private val catalog = AppGraph.catalog
+    private val library = AppGraph.library
+
+    val rows = catalog.rows
+    val latest = catalog.latest
+    val channels = catalog.channels
+    val refreshProgress = catalog.refreshProgress
+    val continueWatching = library.continueWatching
+    val favorites = library.favorites
+    val progress = library.progress
+
+    val refreshing = MutableStateFlow(false)
+    val message = MutableStateFlow<String?>(null)
+    val update = MutableStateFlow<Updater.Update?>(null)
+    val updating = MutableStateFlow(false)
+
+    init {
+        refresh(auto = true)
+        viewModelScope.launch { update.value = Updater.check() }
+    }
+
+    fun refresh(auto: Boolean = false) {
+        if (refreshing.value) return
+        viewModelScope.launch {
+            refreshing.value = true
+            try {
+                val added = catalog.refresh()
+                if (added > 0) message.value = app.getString(R.string.new_videos, added)
+                else if (!auto) message.value = app.getString(R.string.up_to_date)
+                if (!auto) update.value = Updater.check()
+            } catch (e: Exception) {
+                if (!auto) message.value = app.getString(R.string.error_loading)
+            } finally {
+                refreshing.value = false
+            }
+        }
+    }
+
+    fun removeFromContinue(key: String) = library.removeFromContinue(key)
+
+    fun installUpdate(context: Context) {
+        val u = update.value ?: return
+        if (!Updater.canInstall(context)) {
+            message.value = app.getString(R.string.allow_install)
+            Updater.openInstallPermission(context)
+            return
+        }
+        viewModelScope.launch {
+            updating.value = true
+            try {
+                Updater.downloadAndInstall(context, u)
+            } catch (e: Exception) {
+                message.value = app.getString(R.string.error_loading)
+            } finally {
+                updating.value = false
+            }
+        }
+    }
+}

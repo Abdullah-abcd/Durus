@@ -1,0 +1,88 @@
+package com.durus.app.ui.settings
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.durus.app.BuildConfig
+import com.durus.app.R
+import com.durus.app.core.AppGraph
+import com.durus.app.data.repo.SettingsRepository.Gender
+import com.durus.app.player.Playback
+import com.durus.app.ui.components.SectionTitle
+import com.durus.app.ui.components.TopBar
+import com.durus.app.ui.navigation.Navigator
+
+@Composable
+fun SettingsScreen(nav: Navigator) {
+    val repo = AppGraph.settings
+    val s by repo.settings.collectAsStateWithLifecycle()
+    val uri = LocalUriHandler.current
+
+    Column(Modifier.fillMaxSize()) {
+        TopBar(stringResource(R.string.settings), nav::back)
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            SwitchRow(stringResource(R.string.setting_audio_only), stringResource(R.string.setting_audio_only_desc),
+                s.audioOnly) { Playback.setAudioOnly(it) }
+            SwitchRow(stringResource(R.string.setting_sponsorblock), stringResource(R.string.setting_sponsorblock_desc),
+                s.sponsorBlock) { repo.setSponsorBlock(it) }
+
+            SectionTitle(stringResource(R.string.setting_gender))
+            Text(stringResource(R.string.setting_gender_desc), fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
+            listOf(
+                Gender.MALE to R.string.gender_male,
+                Gender.FEMALE to R.string.gender_female,
+                Gender.UNSET to R.string.gender_unset,
+            ).forEach { (g, label) ->
+                Row(
+                    Modifier.fillMaxWidth().clickable { repo.setGender(g) }.padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(selected = s.gender == g, onClick = { repo.setGender(g) })
+                    Text(stringResource(label))
+                }
+            }
+
+            SectionTitle(stringResource(R.string.about))
+            Text(stringResource(R.string.version, BuildConfig.VERSION_NAME),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            Text(
+                stringResource(R.string.source_code), color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable { uri.openUri("https://github.com/${BuildConfig.GITHUB_REPO}") }
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SwitchRow(title: String, description: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 16.sp)
+            Text(description, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}

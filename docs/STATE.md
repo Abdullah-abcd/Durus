@@ -62,6 +62,20 @@ maintenance effort: the only acceptable action is tapping "Install" on an in-app
 - [x] Refresh: active channels every time, inactive ones weekly (kv "rss:<id>"), progress shown.
 - [ ] Replace test channels with the real list (see docs/channel-research-prompt.md).
 
+## WORK IN PROGRESS (branch `refactor-v7`, not merged, not compiled yet)
+Clean-architecture refactor (see docs/ARCHITECTURE.md) + favorites + settings + SponsorBlock + search.
+Done on the branch: core/AppGraph, data/db (Database v2 + DAOs), data/source (Rss, NewPipe, Whitelist,
+SponsorBlock), data/repo (Catalog, Library, Settings), player/engine (StreamEngine, FallbackEngine,
+NewPipeEngine), player/SegmentSkipper, new Playback, ui/navigation (Navigator, PlayActions),
+ui/components, ui/home, ui/channel, ui/playlist, ui/scholar, ui/settings, ui/search.
+TODO to finish:
+1. ui/player/PlayerScreen.kt (old one deleted): port the v6 player screen; audio switch reads
+   AppGraph.settings.settings; favorite button for current video (Favorite.video(item)).
+2. ui/MainActivity.kt: rewrite with `val nav: Navigator by viewModels()`, PlayActions(nav),
+   `when(nav.current)` over all Screen cases, mini player, snackbar from HomeViewModel.message.
+3. Check imports (ui.theme.*, ui.components.*), then merge into main, push, read ci-report, fix.
+Token budget: owner is short on tokens. Work in few, large, careful steps; do NOT spawn agents.
+
 ## Roadmap
 - V1 (MVP): scholars, up to date, no ads, background audio, Continue, resume position, one-tap updates.
 - V1.1: yt-dlp fallback that self-updates (youtubedl-android) when NewPipe breaks; new-video

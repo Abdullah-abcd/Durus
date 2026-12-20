@@ -1,0 +1,96 @@
+package com.durus.app.ui.scholar
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.durus.app.R
+import com.durus.app.core.AppGraph
+import com.durus.app.data.model.Channel
+import com.durus.app.ui.components.Avatar
+import com.durus.app.ui.components.SectionTitle
+import com.durus.app.ui.components.TopBar
+import com.durus.app.ui.components.VideoRow
+import com.durus.app.ui.navigation.Navigator
+import com.durus.app.ui.navigation.PlayActions
+import com.durus.app.ui.navigation.Screen
+import kotlinx.coroutines.launch
+
+/** A scholar's page: all his channels, then his latest videos. */
+@Composable
+fun ScholarScreen(name: String, nav: Navigator, play: PlayActions) {
+    val catalog = AppGraph.catalog
+    val rows by catalog.rows.collectAsStateWithLifecycle()
+    val allChannels by catalog.channels.collectAsStateWithLifecycle()
+    val progress by AppGraph.library.progress.collectAsStateWithLifecycle()
+    val channels = remember(name, allChannels) { catalog.channelsOf(name) }
+    val videos = rows.firstOrNull { it.title == name }?.videos.orEmpty()
+    val scope = rememberCoroutineScope()
+
+    Column(Modifier.fillMaxSize()) {
+        TopBar(name, nav::back)
+        LazyColumn(Modifier.fillMaxSize()) {
+            item { SectionTitle(stringResource(R.string.channels_count, channels.size)) }
+            items(channels, key = { "c" + it.url }) { ch ->
+                ChannelRow(ch) { nav.open(Screen.ChannelPage(ch)) }
+            }
+            if (videos.isNotEmpty()) {
+                item { SectionTitle(stringResource(R.string.latest_videos)) }
+                items(videos, key = { "v" + it.id }) { v ->
+                    VideoRow(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec) {
+                        scope.launch { play.playVideo(v) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChannelRow(ch: Channel, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Avatar(ch.avatar, 40.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(ch.name, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (ch.official) Icon(Icons.Filled.Verified, contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 4.dp))
+            }
+            val extra = listOfNotNull(
+                ch.subtitleLanguages.takeIf { it.isNotEmpty() }?.joinToString(" ") { it.uppercase() }?.let { "CC $it" },
+                ch.createdAt?.take(4),
+            ).joinToString(" · ")
+            if (extra.isNotEmpty()) Text(extra, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(Icons.Filled.ChevronRight, contentDescription = null)
+    }
+}

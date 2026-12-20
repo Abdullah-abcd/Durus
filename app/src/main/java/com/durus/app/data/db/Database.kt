@@ -1,0 +1,54 @@
+package com.durus.app.data.db
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+
+/**
+ * The local database. Each schema change = a new version + a migration step below,
+ * so existing users keep their progress after an update.
+ */
+class Database(context: Context) {
+    val sql: SQLiteDatabase = Helper(context).writableDatabase
+
+    private class Helper(context: Context) : SQLiteOpenHelper(context, "durus.db", null, VERSION) {
+        override fun onCreate(db: SQLiteDatabase) {
+            migrate(db, 0)
+        }
+
+        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+            migrate(db, oldVersion)
+        }
+
+        private fun migrate(db: SQLiteDatabase, from: Int) {
+            if (from < 1) {
+                db.execSQL("CREATE TABLE channels (url TEXT PRIMARY KEY, id TEXT, name TEXT, avatar TEXT)")
+                db.execSQL(
+                    "CREATE TABLE videos (id TEXT PRIMARY KEY, title TEXT, channel_id TEXT, " +
+                        "channel_name TEXT, published INTEGER, duration INTEGER)"
+                )
+                db.execSQL("CREATE INDEX videos_channel ON videos(channel_id, published)")
+                db.execSQL(
+                    "CREATE TABLE progress (video_id TEXT PRIMARY KEY, position INTEGER, " +
+                        "duration INTEGER, updated INTEGER)"
+                )
+                db.execSQL(
+                    "CREATE TABLE contexts (key TEXT PRIMARY KEY, title TEXT, items TEXT, idx INTEGER, " +
+                        "position INTEGER, duration INTEGER, updated INTEGER, finished INTEGER)"
+                )
+                db.execSQL("CREATE TABLE kv (k TEXT PRIMARY KEY, v TEXT)")
+            }
+            if (from < 2) {
+                db.execSQL(
+                    "CREATE TABLE favorites (key TEXT PRIMARY KEY, kind TEXT, title TEXT, subtitle TEXT, " +
+                        "thumbnail TEXT, ref TEXT, count INTEGER, added INTEGER)"
+                )
+                db.execSQL("CREATE INDEX videos_published ON videos(published)")
+            }
+        }
+    }
+
+    companion object {
+        const val VERSION = 2
+    }
+}

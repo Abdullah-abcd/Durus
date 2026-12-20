@@ -23,4 +23,23 @@
     <string name="several_scholars">Plusieurs savants</string>
     <string name="channels_count">%1$d chaînes</string>
     <string name="latest_videos">Dernières vidéos</string>
+    <string name="favorites">Mes favoris</string>
+    <string name="add_favorite">Ajouter aux favoris</string>
+    <string name="remove_favorite">Retirer des favoris</string>
+    <string name="settings">Réglages</string>
+    <string name="search">Rechercher</string>
+    <string name="search_hint">Chercher un cours ou une chaîne</string>
+    <string name="no_results">Aucun résultat</string>
+    <string name="setting_audio_only">Audio seulement par défaut</string>
+    <string name="setting_audio_only_desc">Les cours démarrent en son seul (moins de données).</string>
+    <string name="setting_sponsorblock">Sauter les sponsors et les intros</string>
+    <string name="setting_sponsorblock_desc">Utilise les données de SponsorBlock (sponsor.ajay.app, CC BY-NC-SA 4.0).</string>
+    <string name="setting_gender">Je suis</string>
+    <string name="gender_unset">Non indiqué</string>
+    <string name="gender_male">Un homme</string>
+    <string name="gender_female">Une femme</string>
+    <string name="setting_gender_desc">Servira bientôt à flouter les visages de l\'autre sexe dans les vidéos hors savants.</string>
+    <string name="about">À propos</string>
+    <string name="version">Version %1$s</string>
+    <string name="source_code">Code source (GPL-3.0)</string>
 </resources>

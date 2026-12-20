@@ -1,0 +1,262 @@
+package com.durus.app.ui.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.durus.app.BuildConfig
+import com.durus.app.R
+import com.durus.app.core.AppGraph
+import com.durus.app.data.model.Favorite
+import com.durus.app.data.model.PlaylistRef
+import com.durus.app.data.model.QueueItem
+import com.durus.app.data.model.Video
+import com.durus.app.data.repo.CatalogRepository
+import com.durus.app.ui.components.Avatar
+import com.durus.app.ui.components.SectionTitle
+import com.durus.app.ui.components.VideoCard
+import com.durus.app.ui.navigation.Navigator
+import com.durus.app.ui.navigation.PlayActions
+import com.durus.app.ui.navigation.Screen
+import kotlinx.coroutines.launch
+
+@Composable
+fun HomeScreen(nav: Navigator, play: PlayActions, vm: HomeViewModel = viewModel()) {
+    val rows by vm.rows.collectAsStateWithLifecycle()
+    val latest by vm.latest.collectAsStateWithLifecycle()
+    val channels by vm.channels.collectAsStateWithLifecycle()
+    val continueList by vm.continueWatching.collectAsStateWithLifecycle()
+    val favorites by vm.favorites.collectAsStateWithLifecycle()
+    val progress by vm.progress.collectAsStateWithLifecycle()
+    val refreshing by vm.refreshing.collectAsStateWithLifecycle()
+    val refreshProgress by vm.refreshProgress.collectAsStateWithLifecycle()
+    val update by vm.update.collectAsStateWithLifecycle()
+    val updating by vm.updating.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val playVideo: (Video) -> Unit = { v -> scope.launch { play.playVideo(v) } }
+
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        item {
+            Header(
+                refreshing = refreshing, progress = refreshProgress,
+                onRefresh = { vm.refresh() },
+                onSearch = { nav.open(Screen.Search) },
+                onSettings = { nav.open(Screen.Settings) },
+            )
+        }
+
+        update?.let { u ->
+            item {
+                Row(
+                    Modifier.fillMaxWidth().padding(16.dp)
+                        .background(MaterialTheme.colorScheme.secondary, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        if (updating) stringResource(R.string.update_downloading)
+                        else stringResource(R.string.update_available, u.versionName),
+                        modifier = Modifier.weight(1f), fontSize = 14.sp
+                    )
+                    if (!updating) Button(onClick = { vm.installUpdate(context) }) {
+                        Text(stringResource(R.string.update_install))
+                    }
+                }
+            }
+        }
+
+        if (continueList.isNotEmpty()) {
+            item { SectionTitle(stringResource(R.string.continue_watching)) }
+            item {
+                HorizontalRow(continueList, key = { it.key }) { ctx ->
+                    val cur = ctx.current ?: return@HorizontalRow
+                    val frac = if (ctx.durationMs > 0) ctx.positionMs.toFloat() / ctx.durationMs else progress[cur.videoId]
+                    val sub = if (ctx.items.size > 1)
+                        ctx.title + " · " + stringResource(R.string.episode, ctx.index + 1, ctx.items.size)
+                    else cur.channelName
+                    VideoCard(cur.title, sub, cur.thumbnail, frac, onClick = { play.resume(ctx) })
+                }
+            }
+        }
+
+        if (favorites.isNotEmpty()) {
+            item { SectionTitle(stringResource(R.string.favorites)) }
+            item {
+                HorizontalRow(favorites, key = { it.key }) { fav ->
+                    FavoriteCard(fav, progress[fav.ref]) {
+                        when (fav.kind) {
+                            Favorite.Kind.VIDEO -> scope.launch {
+                                play.playSingle(QueueItem(fav.ref, fav.title, fav.subtitle))
+                            }
+                            Favorite.Kind.PLAYLIST -> nav.open(
+                                Screen.PlaylistPage(PlaylistRef(fav.ref, fav.title, fav.thumbnail, fav.count), fav.subtitle)
+                            )
+                            Favorite.Kind.CHANNEL -> AppGraph.catalog.channelByUrl(fav.ref)?.let {
+                                nav.open(Screen.ChannelPage(it))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (latest.isNotEmpty()) {
+            item { SectionTitle(stringResource(R.string.latest)) }
+            item {
+                HorizontalRow(latest, key = { "l" + it.id }) { v ->
+                    VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec) { playVideo(v) }
+                }
+            }
+        }
+
+        if (channels.isEmpty() && !refreshing) {
+            item {
+                Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.no_channels), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+
+        scholarRows(rows, progress, playVideo) { row ->
+            if (row.channels.size == 1) nav.open(Screen.ChannelPage(row.channels[0]))
+            else nav.open(Screen.ScholarPage(row.title))
+        }
+        item { Spacer(Modifier.height(16.dp)) }
+    }
+}
+
+@Composable
+private fun Header(
+    refreshing: Boolean,
+    progress: Pair<Int, Int>?,
+    onRefresh: () -> Unit,
+    onSearch: () -> Unit,
+    onSettings: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(stringResource(R.string.app_name), fontSize = 26.sp, fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary)
+        Text(" v" + BuildConfig.VERSION_NAME, fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        progress?.let { (done, total) ->
+            Text("$done / $total", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (refreshing) {
+            CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)
+        } else {
+            IconButton(onClick = onRefresh) {
+                Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.refresh))
+            }
+        }
+        IconButton(onClick = onSearch) { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search)) }
+        IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings)) }
+    }
+}
+
+@Composable
+private fun <T> HorizontalRow(items: List<T>, key: (T) -> Any, content: @Composable (T) -> Unit) {
+    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        items(items, key = key) { content(it) }
+    }
+}
+
+@Composable
+private fun FavoriteCard(fav: Favorite, progress: Float?, onClick: () -> Unit) {
+    when (fav.kind) {
+        Favorite.Kind.CHANNEL -> Column(
+            Modifier.width(110.dp).clickable(onClick = onClick),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Avatar(fav.thumbnail, 72.dp)
+            Spacer(Modifier.height(6.dp))
+            Text(fav.title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 13.sp)
+        }
+        Favorite.Kind.PLAYLIST -> Box {
+            VideoCard(fav.title, fav.subtitle, fav.thumbnail, null, onClick = onClick)
+            Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null,
+                modifier = Modifier.padding(8.dp).background(MaterialTheme.colorScheme.background, RoundedCornerShape(6.dp)))
+        }
+        Favorite.Kind.VIDEO -> VideoCard(fav.title, fav.subtitle, fav.thumbnail, progress, onClick = onClick)
+    }
+}
+
+private fun LazyListScope.scholarRows(
+    rows: List<CatalogRepository.Row>,
+    progress: Map<String, Float>,
+    playVideo: (Video) -> Unit,
+    openRow: (CatalogRepository.Row) -> Unit,
+) {
+    rows.forEach { row ->
+        item(key = "h" + row.title) {
+            Row(
+                Modifier.fillMaxWidth().clickable { openRow(row) }
+                    .padding(start = 16.dp, end = 8.dp, top = 20.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Avatar(row.channels.firstNotNullOfOrNull { it.avatar })
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(row.title, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis)
+                    Text(
+                        if (row.channels.size == 1) row.channels[0].name
+                        else stringResource(R.string.channels_count, row.channels.size),
+                        fontSize = 12.sp, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Icon(Icons.Filled.ChevronRight, contentDescription = null)
+            }
+        }
+        item(key = "r" + row.title) {
+            HorizontalRow(row.videos, key = { it.id }) { v ->
+                VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, width = 200.dp) {
+                    playVideo(v)
+                }
+            }
+        }
+    }
+}

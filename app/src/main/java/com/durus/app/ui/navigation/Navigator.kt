@@ -1,0 +1,33 @@
+package com.durus.app.ui.navigation
+
+import androidx.compose.runtime.mutableStateListOf
+import androidx.lifecycle.ViewModel
+import com.durus.app.data.model.Channel
+import com.durus.app.data.model.PlaylistRef
+
+sealed interface Screen {
+    data object Home : Screen
+    data class ChannelPage(val channel: Channel) : Screen
+    data class PlaylistPage(val ref: PlaylistRef, val channelName: String) : Screen
+    data class ScholarPage(val name: String) : Screen
+    data object Player : Screen
+    data object Settings : Screen
+    data object Search : Screen
+}
+
+/** The back stack. The only place that knows which screen is shown. */
+class Navigator : ViewModel() {
+    val backStack = mutableStateListOf<Screen>(Screen.Home)
+    val current: Screen get() = backStack.last()
+    val canGoBack: Boolean get() = backStack.size > 1
+
+    fun open(screen: Screen) {
+        if (current == screen) return
+        if (screen == Screen.Player) backStack.remove(Screen.Player)
+        backStack.add(screen)
+    }
+
+    fun back() {
+        if (canGoBack) backStack.removeAt(backStack.lastIndex)
+    }
+}

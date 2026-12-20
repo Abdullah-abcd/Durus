@@ -23,4 +23,23 @@
     <string name="several_scholars">عدة علماء</string>
     <string name="channels_count">%1$d قنوات</string>
     <string name="latest_videos">أحدث المقاطع</string>
+    <string name="favorites">المفضلة</string>
+    <string name="add_favorite">أضف إلى المفضلة</string>
+    <string name="remove_favorite">احذف من المفضلة</string>
+    <string name="settings">الإعدادات</string>
+    <string name="search">بحث</string>
+    <string name="search_hint">ابحث عن درس أو قناة</string>
+    <string name="no_results">لا توجد نتائج</string>
+    <string name="setting_audio_only">صوت فقط افتراضيًا</string>
+    <string name="setting_audio_only_desc">تبدأ الدروس بالصوت فقط (لتوفير البيانات).</string>
+    <string name="setting_sponsorblock">تخطي الإعلانات المدمجة والمقدمات</string>
+    <string name="setting_sponsorblock_desc">يستخدم بيانات SponsorBlock (sponsor.ajay.app، CC BY-NC-SA 4.0).</string>
+    <string name="setting_gender">أنا</string>
+    <string name="gender_unset">غير محدد</string>
+    <string name="gender_male">رجل</string>
+    <string name="gender_female">امرأة</string>
+    <string name="setting_gender_desc">سيُستخدم لاحقًا لإخفاء وجوه الجنس الآخر في المقاطع غير العلمية.</string>
+    <string name="about">حول التطبيق</string>
+    <string name="version">الإصدار %1$s</string>
+    <string name="source_code">الشيفرة المصدرية (GPL-3.0)</string>
 </resources>

@@ -1,0 +1,47 @@
+package com.durus.app.core
+
+import android.content.Context
+import com.durus.app.R
+import com.durus.app.data.db.ChannelDao
+import com.durus.app.data.db.ContextDao
+import com.durus.app.data.db.Database
+import com.durus.app.data.db.FavoriteDao
+import com.durus.app.data.db.KvDao
+import com.durus.app.data.db.ProgressDao
+import com.durus.app.data.db.VideoDao
+import com.durus.app.data.repo.CatalogRepository
+import com.durus.app.data.repo.LibraryRepository
+import com.durus.app.data.repo.SettingsRepository
+import com.durus.app.data.source.NewPipeSource
+import com.durus.app.data.source.RssSource
+import com.durus.app.data.source.SponsorBlockSource
+import com.durus.app.data.source.WhitelistSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+
+/** Creates and holds the single instance of everything (simple manual dependency injection). */
+object AppGraph {
+    lateinit var settings: SettingsRepository private set
+    lateinit var library: LibraryRepository private set
+    lateinit var catalog: CatalogRepository private set
+    lateinit var newPipe: NewPipeSource private set
+    lateinit var sponsorBlock: SponsorBlockSource private set
+    lateinit var kv: KvDao private set
+
+    /** Background scope for repositories (database and network work). */
+    val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    fun init(context: Context) {
+        val db = Database(context).sql
+        kv = KvDao(db)
+        newPipe = NewPipeSource()
+        sponsorBlock = SponsorBlockSource()
+        settings = SettingsRepository(kv)
+        library = LibraryRepository(ProgressDao(db), ContextDao(db), FavoriteDao(db), io)
+        catalog = CatalogRepository(
+            WhitelistSource(context), RssSource(), newPipe, ChannelDao(db), VideoDao(db), kv, io,
+            context.getString(R.string.several_scholars),
+        )
+    }
+}

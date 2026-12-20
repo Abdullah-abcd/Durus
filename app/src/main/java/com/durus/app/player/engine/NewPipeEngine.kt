@@ -1,6 +1,6 @@
 @file:androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
 
-package com.durus.app.player
+package com.durus.app.player.engine
 
 import android.net.Uri
 import androidx.media3.common.MediaItem
@@ -28,8 +28,8 @@ import java.io.ByteArrayInputStream
  * Turns a YouTube video id into something ExoPlayer can play, without ads.
  * Same approach as NewPipe: separate video and audio streams, each wrapped in a DASH manifest.
  */
-object StreamResolver {
-    const val MAX_HEIGHT = 720
+class NewPipeEngine : StreamEngine {
+    override val name = "NewPipe"
 
     private val dashFactory get() = YoutubeHttpDataSource.Factory()
         .setRangeParameterEnabled(true).setRnParameterEnabled(true)
@@ -38,27 +38,24 @@ object StreamResolver {
     private val hlsFactory get() = YoutubeHttpDataSource.Factory()
         .setRangeParameterEnabled(false).setRnParameterEnabled(false)
 
-    class Resolved(val source: MediaSource, val durationSec: Long)
-
-    /** Blocking network call: run it off the main thread. */
-    fun resolve(videoId: String, audioOnly: Boolean, mediaItem: MediaItem): Resolved {
+    override fun resolve(videoId: String, mediaItem: MediaItem): StreamEngine.Resolved {
         val info = StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$videoId")
 
         val live = info.streamType == StreamType.LIVE_STREAM || info.streamType == StreamType.AUDIO_LIVE_STREAM
         if (live && !info.hlsUrl.isNullOrEmpty()) {
             val item = mediaItem.buildUpon().setUri(info.hlsUrl).build()
-            return Resolved(HlsMediaSource.Factory(hlsFactory).createMediaSource(item), 0)
+            return StreamEngine.Resolved(HlsMediaSource.Factory(hlsFactory).createMediaSource(item), 0)
         }
 
         val sources = ArrayList<MediaSource>()
-        if (!audioOnly) pickVideo(info.videoOnlyStreams)?.let { v ->
+        pickVideo(info.videoOnlyStreams)?.let { v ->
             buildAdaptive(v, info, mediaItem)?.let { sources += it }
         }
         pickAudio(info.audioStreams)?.let { a ->
             buildAdaptive(a, info, mediaItem)?.let { sources += it }
         }
 
-        if (sources.isEmpty() || (!audioOnly && sources.size == 1)) {
+        if (sources.size < 2) {
             // Fallback: classic stream with sound and image together.
             val muxed = info.videoStreams
                 .filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
@@ -66,14 +63,14 @@ object StreamResolver {
                 .maxByOrNull { it.height }
             if (muxed != null) {
                 val item = mediaItem.buildUpon().setUri(muxed.content).build()
-                return Resolved(ProgressiveMediaSource.Factory(progressiveFactory).createMediaSource(item), info.duration)
+                return StreamEngine.Resolved(ProgressiveMediaSource.Factory(progressiveFactory).createMediaSource(item), info.duration)
             }
         }
         if (sources.isEmpty()) throw IllegalStateException("No playable stream for $videoId")
 
         val source = if (sources.size == 1) sources[0]
         else MergingMediaSource(true, true, *sources.toTypedArray())
-        return Resolved(source, info.duration)
+        return StreamEngine.Resolved(source, info.duration)
     }
 
     private fun buildAdaptive(stream: Stream, info: StreamInfo, mediaItem: MediaItem): MediaSource? {
@@ -93,6 +90,10 @@ object StreamResolver {
         val item = mediaItem.buildUpon().setUri(stream.content).build()
         return DashMediaSource.Factory(DefaultDashChunkSource.Factory(factory), factory)
             .createMediaSource(parsed, item)
+    }
+
+    private companion object {
+        const val MAX_HEIGHT = 720
     }
 
     /** Up to 720p, preferring codecs that every phone decodes in hardware. */

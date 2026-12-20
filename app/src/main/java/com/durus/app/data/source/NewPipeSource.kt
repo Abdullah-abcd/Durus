@@ -1,0 +1,89 @@
+package com.durus.app.data.source
+
+import com.durus.app.data.model.Channel
+import com.durus.app.data.model.PlaylistRef
+import com.durus.app.data.model.QueueItem
+import com.durus.app.data.model.videoIdFromUrl
+import org.schabi.newpipe.extractor.Image
+import org.schabi.newpipe.extractor.InfoItem
+import org.schabi.newpipe.extractor.Page
+import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.channel.ChannelInfo
+import org.schabi.newpipe.extractor.channel.tabs.ChannelTabInfo
+import org.schabi.newpipe.extractor.channel.tabs.ChannelTabs
+import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler
+import org.schabi.newpipe.extractor.playlist.PlaylistInfo
+import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
+import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import java.util.concurrent.ConcurrentHashMap
+
+/** Channel pages and playlists via NewPipe Extractor. All calls are blocking: use from IO. */
+class NewPipeSource {
+    private val yt get() = ServiceList.YouTube
+
+    data class ChannelHeader(val id: String, val name: String, val avatar: String?)
+    data class PageResult<T>(val items: List<T>, val next: Page?)
+    data class PlaylistData(val name: String, val items: List<QueueItem>)
+
+    private val tabCache = ConcurrentHashMap<String, Map<String, ListLinkHandler>>()
+
+    /** Opens the channel once; returns its header (id, avatar) and caches its tabs. */
+    fun channelHeader(url: String): ChannelHeader {
+        val info = ChannelInfo.getInfo(yt, url)
+        tabCache[url] = info.tabs.associateBy { it.contentFilters.firstOrNull().orEmpty() }
+        return ChannelHeader(info.id, info.name, bestImage(info.avatars))
+    }
+
+    private fun tab(url: String, filter: String): ListLinkHandler? {
+        if (url !in tabCache) channelHeader(url)
+        return tabCache[url]?.get(filter)
+    }
+
+    fun channelVideos(channel: Channel, page: Page?): PageResult<QueueItem> {
+        val handler = tab(channel.url, ChannelTabs.VIDEOS) ?: return PageResult(emptyList(), null)
+        val (items, next) = loadTab(handler, page)
+        return PageResult(items.filterIsInstance<StreamInfoItem>().mapNotNull { it.toQueueItem(channel.name) }, next)
+    }
+
+    fun channelPlaylists(channel: Channel, page: Page?): PageResult<PlaylistRef> {
+        val handler = tab(channel.url, ChannelTabs.PLAYLISTS) ?: return PageResult(emptyList(), null)
+        val (items, next) = loadTab(handler, page)
+        return PageResult(items.filterIsInstance<PlaylistInfoItem>().map {
+            PlaylistRef(it.url, it.name, bestImage(it.thumbnails), it.streamCount)
+        }, next)
+    }
+
+    private fun loadTab(handler: ListLinkHandler, page: Page?): Pair<List<InfoItem>, Page?> =
+        if (page == null) {
+            val info = ChannelTabInfo.getInfo(yt, handler)
+            info.relatedItems to info.nextPage
+        } else {
+            val more = ChannelTabInfo.getMoreItems(yt, handler, page)
+            more.items to more.nextPage
+        }
+
+    /** Loads a whole playlist (up to [max] videos) so "next episode" always works. */
+    fun playlist(url: String, max: Int = 1000, onProgress: (PlaylistData) -> Unit = {}): PlaylistData {
+        val info = PlaylistInfo.getInfo(yt, url)
+        val uploader = info.uploaderName.orEmpty()
+        val items = info.relatedItems.mapNotNull { it.toQueueItem(uploader) }.toMutableList()
+        onProgress(PlaylistData(info.name, items.toList()))
+        var next = info.nextPage
+        while (next != null && Page.isValid(next) && items.size < max) {
+            val more = PlaylistInfo.getMoreItems(yt, url, next)
+            items += more.items.mapNotNull { it.toQueueItem(uploader) }
+            onProgress(PlaylistData(info.name, items.toList()))
+            next = more.nextPage
+        }
+        return PlaylistData(info.name, items)
+    }
+
+    private fun StreamInfoItem.toQueueItem(fallbackChannel: String): QueueItem? {
+        val id = videoIdFromUrl(url) ?: return null
+        return QueueItem(id, name, uploaderName?.takeIf { it.isNotBlank() } ?: fallbackChannel,
+            duration.coerceAtLeast(0))
+    }
+
+    private fun bestImage(images: List<Image>?): String? =
+        images?.maxByOrNull { it.height }?.url ?: images?.firstOrNull()?.url
+}

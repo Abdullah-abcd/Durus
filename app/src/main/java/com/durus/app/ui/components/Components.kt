@@ -1,4 +1,4 @@
-package com.durus.app.ui
+package com.durus.app.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -38,6 +38,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.durus.app.player.Playback
+import com.durus.app.ui.theme.Accent
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.stringResource
+import com.durus.app.R
 
 @Composable
 fun Thumbnail(url: String?, progress: Float?, durationSec: Long, modifier: Modifier = Modifier) {
@@ -170,4 +177,44 @@ fun formatDuration(ms: Long): String {
     val m = (total % 3600) / 60
     val s = total % 60
     return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
+}
+
+@Composable
+fun TopBar(title: String, onBack: () -> Unit, actions: @Composable () -> Unit = {}, leading: @Composable (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().padding(end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+        }
+        leading?.let { it(); Spacer(Modifier.width(10.dp)) }
+        Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f))
+        actions()
+    }
+}
+
+@Composable
+fun FavoriteButton(isFavorite: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(
+            if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+            contentDescription = stringResource(if (isFavorite) R.string.remove_favorite else R.string.add_favorite),
+            tint = if (isFavorite) Accent else MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+@Composable
+fun MoreButton(loading: Boolean, onClick: () -> Unit) {
+    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+        if (loading) CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.dp)
+        else TextButton(onClick = onClick) { Text(stringResource(R.string.load_more)) }
+    }
+}
+
+@Composable
+fun CenteredMessage(text: String, action: String? = null, onAction: () -> Unit = {}) {
+    Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (action != null) TextButton(onClick = onAction) { Text(action) }
+    }
 }

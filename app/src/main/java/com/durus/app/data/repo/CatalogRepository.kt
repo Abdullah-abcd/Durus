@@ -1,0 +1,142 @@
+package com.durus.app.data.repo
+
+import com.durus.app.data.db.ChannelDao
+import com.durus.app.data.db.KvDao
+import com.durus.app.data.db.VideoDao
+import com.durus.app.data.model.Channel
+import com.durus.app.data.model.Video
+import com.durus.app.data.source.NewPipeSource
+import com.durus.app.data.source.RssSource
+import com.durus.app.data.source.WhitelistSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * The catalog: allowed channels, their videos, and the home rows (one per scholar).
+ * Refresh = whitelist from GitHub + RSS of active channels (inactive ones weekly).
+ */
+class CatalogRepository(
+    private val whitelist: WhitelistSource,
+    private val rss: RssSource,
+    private val newPipe: NewPipeSource,
+    private val channelDao: ChannelDao,
+    private val videoDao: VideoDao,
+    private val kv: KvDao,
+    private val io: CoroutineScope,
+    private val severalScholarsLabel: String,
+) {
+    /** One home row: a scholar (or "several scholars"), his channels, their latest videos. */
+    data class Row(val title: String, val channels: List<Channel>, val videos: List<Video>, val haram: Boolean)
+
+    private val _channels = MutableStateFlow<List<Channel>>(emptyList())
+    val channels: StateFlow<List<Channel>> = _channels.asStateFlow()
+
+    private val _rows = MutableStateFlow<List<Row>>(emptyList())
+    val rows: StateFlow<List<Row>> = _rows.asStateFlow()
+
+    private val _latest = MutableStateFlow<List<Video>>(emptyList())
+    val latest: StateFlow<List<Video>> = _latest.asStateFlow()
+
+    /** done / total while refreshing, null otherwise. */
+    private val _progress = MutableStateFlow<Pair<Int, Int>?>(null)
+    val refreshProgress: StateFlow<Pair<Int, Int>?> = _progress.asStateFlow()
+
+    init {
+        io.launch {
+            _channels.value = withCache(whitelist.load())
+            rebuildRows()
+        }
+    }
+
+    /** Adds ids/avatars we already know to the whitelist entries. */
+    private fun withCache(list: List<Channel>): List<Channel> {
+        val cache = channelDao.all()
+        return list.map { ch ->
+            val row = cache[ch.url]
+            ch.copy(id = ch.id ?: row?.id ?: CHANNEL_ID.find(ch.url)?.groupValues?.get(1),
+                avatar = ch.avatar ?: row?.avatar)
+        }
+    }
+
+    /** Returns the number of new videos. */
+    suspend fun refresh(): Int = withContext(Dispatchers.IO) {
+        whitelist.refresh()
+        _channels.value = withCache(whitelist.load())
+        val now = System.currentTimeMillis()
+        val due = _channels.value.filter { ch ->
+            ch.id != null && (ch.active || now - (kv.get("rss:${ch.id}")?.toLongOrNull() ?: 0L) > WEEK_MS)
+        }
+        val done = AtomicInteger(0)
+        val limit = Semaphore(8)
+        val added = try {
+            coroutineScope {
+                due.map { ch ->
+                    async {
+                        limit.withPermit {
+                            val n = runCatching {
+                                val count = videoDao.upsert(rss.latest(ch.id!!, ch.name))
+                                kv.put("rss:${ch.id}", now.toString())
+                                count
+                            }.getOrDefault(0)
+                            val d = done.incrementAndGet()
+                            _progress.value = d to due.size
+                            if (d % 100 == 0) rebuildRows() // first launch: show rows as they arrive
+                            n
+                        }
+                    }
+                }.awaitAll().sum()
+            }
+        } finally {
+            _progress.value = null
+        }
+        rebuildRows()
+        added
+    }
+
+    private fun rebuildRows() {
+        val chs = _channels.value.filter { it.id != null }
+        // Quran recitations of the Haram imams have their own rows, not in "Latest lessons".
+        _latest.value = videoDao.latest(40, chs.filter { !it.isHaramImam }.map { it.id!! })
+        _rows.value = chs.groupBy { it.scholarGroup ?: severalScholarsLabel }
+            .map { (name, list) -> Row(name, list, videoDao.latest(20, list.map { it.id!! }), list.all { it.isHaramImam }) }
+            .filter { it.videos.isNotEmpty() }
+            .sortedWith(compareBy<Row> { it.haram }.thenByDescending { it.videos.firstOrNull()?.publishedAt ?: 0L })
+    }
+
+    fun channelByUrl(url: String): Channel? = _channels.value.firstOrNull { it.url == url }
+
+    /** Channels dedicated to a scholar first, then channels where he also appears. */
+    fun channelsOf(scholar: String): List<Channel> {
+        val all = _channels.value
+        val dedicated = all.filter { it.scholarGroup == scholar }
+        val appears = all.filter { it.scholarGroup != scholar && scholar in it.scholars }
+        return if (dedicated.isEmpty() && appears.isEmpty()) all.filter { it.scholarGroup == null }
+        else dedicated + appears
+    }
+
+    fun search(text: String): List<Video> = if (text.isBlank()) emptyList() else videoDao.search(text.trim())
+
+    /** Called when a channel page is opened: remembers its avatar for the lists. */
+    fun rememberHeader(channel: Channel, header: NewPipeSource.ChannelHeader) {
+        channelDao.put(channel.url, ChannelDao.Row(channel.id ?: header.id, header.name, header.avatar))
+        if (channel.avatar == null && header.avatar != null) {
+            _channels.value = _channels.value.map { if (it.url == channel.url) it.copy(avatar = header.avatar) else it }
+        }
+    }
+
+    companion object {
+        private const val WEEK_MS = 7L * 24 * 3600 * 1000
+        private val CHANNEL_ID = Regex("""/channel/(UC[A-Za-z0-9_-]{22})""")
+    }
+}

@@ -1,4 +1,4 @@
-package com.durus.app.net
+package com.durus.app.core
 
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody

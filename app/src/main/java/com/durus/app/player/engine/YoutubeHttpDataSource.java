@@ -7,7 +7,7 @@
  * Apache License, Version 2.0.
  */
 
-package com.durus.app.player;
+package com.durus.app.player.engine;
 
 import static androidx.media3.datasource.DefaultHttpDataSource.DEFAULT_CONNECT_TIMEOUT_MILLIS;
 import static androidx.media3.datasource.DefaultHttpDataSource.DEFAULT_READ_TIMEOUT_MILLIS;
@@ -43,7 +43,7 @@ import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Sets;
 import com.google.common.net.HttpHeaders;
 
-import com.durus.app.net.Http;
+import com.durus.app.core.Http;
 
 import java.io.IOException;
 import java.io.InputStream;
