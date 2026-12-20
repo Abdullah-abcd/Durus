@@ -169,13 +169,13 @@ class CatalogRepository(
 
     /** The scholar speaking in a video: the channel's scholar, or the one named in the title. */
     fun scholarOf(v: Video, channel: Channel?): String? {
-        channel?.scholarGroup?.let { return it }
-        val candidates = channel?.scholars.orEmpty()
-        if (candidates.isEmpty()) return null
+        // Never guess: a wrong name would teach people the wrong voice.
         val title = com.durus.app.data.search.TextNorm.normalize(v.title)
-        return candidates.firstOrNull { name ->
+        val named = (channel?.scholars.orEmpty() + listOfNotNull(channel?.dedicatedTo)).distinct().firstOrNull { name ->
             scholarNames(name).any { it.length >= 6 && title.contains(com.durus.app.data.search.TextNorm.normalize(it)) }
         }
+        if (named != null) return named
+        return if (channel != null && channel.official && !channel.isHaramImam) channel.dedicatedTo else null
     }
 
     /** All spellings of a scholar's name (set by AppGraph). */

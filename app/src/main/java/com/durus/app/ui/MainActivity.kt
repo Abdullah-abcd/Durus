@@ -49,7 +49,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -210,7 +210,7 @@ private fun BottomTabs(nav: Navigator) {
     NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
         listOf(
             Triple(Screen.Home, Icons.Filled.Home, R.string.home),
-            Triple(Screen.Clips, Icons.Filled.Bolt, R.string.clips),
+            Triple(Screen.Clips, androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_clips), R.string.clips),
             Triple(Screen.Scholars, Icons.Filled.People, R.string.scholars),
             Triple(Screen.MyList, Icons.AutoMirrored.Filled.List, R.string.my_list),
         ).forEach { (tab, icon, label) ->

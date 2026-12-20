@@ -280,8 +280,7 @@ private fun Header(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(stringResource(R.string.app_name), fontSize = 26.sp, fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary)
+        Wordmark()
         Text(" v" + BuildConfig.VERSION_NAME, fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
         progress?.let { (done, total) ->
@@ -405,6 +404,21 @@ private fun LazyListScope.scholarRows(
                     playVideo(v)
                 }
             }
+        }
+    }
+}
+
+/** The Durus logo: a gold open book, "Durus" in a classic serif, and دروس underneath. */
+@Composable
+private fun Wordmark() {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_launcher_foreground), contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(40.dp))
+        Column {
+            Text("Durus", fontSize = 24.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.5.sp,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, color = MaterialTheme.colorScheme.primary,
+                lineHeight = 24.sp)
+            Text("دروس", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f), lineHeight = 13.sp)
         }
     }
 }

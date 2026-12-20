@@ -71,7 +71,9 @@ fun ScholarMedallion(name: String, nav: Navigator, width: Dp = 38.dp, showName: 
                 .background(Brush.verticalGradient(listOf(Color(0xFF3A2E10), Color(0xFF1A1405)))),
             contentAlignment = Alignment.Center
         ) {
-            val photo = scholar?.photo
+            val photo = scholar?.photo ?: remember(name) {
+                AppGraph.catalog.channelsOf(name).firstOrNull { it.official && it.dedicatedTo == name }?.avatar
+            }
             if (photo != null) AsyncImage(model = photo, contentDescription = null, contentScale = ContentScale.Crop,
                 modifier = Modifier.matchParentSize())
             else Text(shortArabic(scholar?.nameAr ?: name), color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold,

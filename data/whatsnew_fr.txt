@@ -1,4 +1,3 @@
-• Courts : le savant qui parle dans un cadre en forme de porte de mosquée, appuie pour sa biographie
-• Courts : « + » sur l'icône de la chaîne pour s'abonner, barre plus longue
-• Courts : à la fin, arrêt + bouton relire (ou suivant / répéter, bouton sur le côté)
-• Sous une vidéo : « Dans aucune playlist » quand la recherche n'a rien trouvé
+• Nouveau logo Durus et nouvelle icône pour l'onglet Courts
+• Courts : bouton « S'abonner » clair sous l'icône de la chaîne
+• Le savant n'est affiché que s'il est confirmé (nommé dans le titre ou chaîne officielle) : plus d'erreur de nom

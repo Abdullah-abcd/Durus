@@ -225,19 +225,18 @@ private fun ChannelBubble(channel: com.durus.app.data.model.Channel, favorites: 
     LaunchedEffect(channel.url) { if (avatar == null) avatar = AppGraph.catalog.avatarOf(channel) }
     val fav = com.durus.app.data.model.Favorite.channel(channel)
     val subscribed = favorites.any { it.key == fav.key }
-    Box(Modifier.size(50.dp, 60.dp)) {
-        Box(Modifier.align(Alignment.TopCenter).clickable { nav.open(Screen.ChannelPage(channel)) }) {
-            com.durus.app.ui.components.Avatar(avatar, 48.dp)
-        }
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.clickable { nav.open(Screen.ChannelPage(channel)) }) { com.durus.app.ui.components.Avatar(avatar, 46.dp) }
+        Spacer(Modifier.height(4.dp))
         Box(
-            Modifier.align(Alignment.BottomCenter).size(24.dp)
-                .background(if (subscribed) Color.White else com.durus.app.ui.theme.Accent, androidx.compose.foundation.shape.CircleShape)
-                .clickable { AppGraph.library.toggleFavorite(fav) },
+            Modifier.height(22.dp)
+                .background(if (subscribed) Color(0x66000000) else com.durus.app.ui.theme.Accent, androidx.compose.foundation.shape.RoundedCornerShape(11.dp))
+                .clickable { AppGraph.library.toggleFavorite(fav) }
+                .padding(horizontal = 8.dp),
             contentAlignment = Alignment.Center
         ) {
-            androidx.compose.material3.Icon(if (subscribed) Icons.Filled.Check else Icons.Filled.Add,
-                contentDescription = stringResource(if (subscribed) R.string.subscribed else R.string.subscribe),
-                tint = if (subscribed) com.durus.app.ui.theme.Accent else Color.Black, modifier = Modifier.size(16.dp))
+            Text(stringResource(if (subscribed) R.string.subscribed else R.string.subscribe), fontSize = 10.sp,
+                fontWeight = FontWeight.Bold, color = if (subscribed) Color.White else Color.Black, maxLines = 1)
         }
     }
 }
