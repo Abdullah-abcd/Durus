@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DownloadDone
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -68,7 +69,7 @@ fun videoMenu(item: QueueItem): List<MenuAction> {
     val context = LocalContext.current
     return listOf(
         MenuAction(Icons.Outlined.Download, stringResource(R.string.download)) { downloadAll(context, listOf(item)) },
-        MenuAction(androidx.compose.material.icons.Icons.Filled.Share, stringResource(R.string.share)) {
+        MenuAction(Icons.Filled.Share, stringResource(R.string.share)) {
             shareVideo(context, item.videoId, item.title)
         },
     )
