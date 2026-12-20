@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.durus.app.R
+import com.durus.app.ui.components.scrollbar
 import com.durus.app.core.AppGraph
 import com.durus.app.data.model.Topic
 import com.durus.app.data.model.Video
@@ -32,6 +33,8 @@ import kotlinx.coroutines.withContext
 /** Lessons of one science (fiqh, tafsir...) or one subject (marriage, prayer...). */
 @Composable
 fun TopicScreen(topic: Topic, nav: Navigator, play: PlayActions) {
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val playingId = com.durus.app.ui.components.rememberPlayingId()
     var videos by remember { mutableStateOf<List<Video>?>(null) }
     val progress by AppGraph.library.progress.collectAsStateWithLifecycle()
     val keys = rememberLibraryKeys()
@@ -42,9 +45,10 @@ fun TopicScreen(topic: Topic, nav: Navigator, play: PlayActions) {
         TopBar(stringResource(topic.label), nav::back)
         val list = videos
         if (list != null && list.isEmpty()) CenteredMessage(stringResource(R.string.no_results))
-        LazyColumn(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize().scrollbar(listState), state = listState) {
             items(list.orEmpty(), key = { it.id }) { v ->
                 VideoRow(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt,
+                        highlighted = v.id == playingId,
                     watchLater = "wl:${v.id}" in keys, onWatchLater = { toggleWatchLater(v.toQueueItem()) }) {
                     scope.launch { play.playVideo(v) }
                 }

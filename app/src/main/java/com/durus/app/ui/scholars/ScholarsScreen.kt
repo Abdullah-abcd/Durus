@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.durus.app.R
+import com.durus.app.ui.components.scrollbar
 import com.durus.app.core.AppGraph
 import com.durus.app.ui.components.Avatar
 import com.durus.app.ui.navigation.Navigator
@@ -35,6 +36,7 @@ import com.durus.app.ui.navigation.Screen
 /** "Scholars" tab: every scholar, most recently active first. */
 @Composable
 fun ScholarsScreen(nav: Navigator) {
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val catalog = AppGraph.catalog
     val rows by catalog.rows.collectAsStateWithLifecycle()
     val channels by catalog.channels.collectAsStateWithLifecycle()
@@ -44,7 +46,7 @@ fun ScholarsScreen(nav: Navigator) {
     Column(Modifier.fillMaxSize()) {
         Text(stringResource(R.string.scholars), fontSize = 24.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(16.dp))
-        LazyColumn(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize().scrollbar(listState), state = listState) {
             items(rows, key = { it.title }) { row ->
                 val main = catalog.mainChannel(row)
                 Row(

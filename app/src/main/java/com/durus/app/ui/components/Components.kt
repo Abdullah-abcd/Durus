@@ -44,6 +44,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.material.icons.filled.WatchLater
 import androidx.compose.material.icons.outlined.WatchLater
 import androidx.compose.runtime.getValue
@@ -151,6 +152,32 @@ fun VideoCard(
             fontWeight = FontWeight.Medium, lineHeight = 18.sp)
         MetaLine(subtitle, date)
     }
+}
+
+/** Thin gold scroll bar: shows where you are in a long list and how long it is. */
+fun Modifier.scrollbar(state: androidx.compose.foundation.lazy.LazyListState): Modifier = drawWithContent {
+    drawContent()
+    val info = state.layoutInfo
+    val total = info.totalItemsCount
+    val visible = info.visibleItemsInfo
+    if (total == 0 || visible.isEmpty() || visible.size >= total) return@drawWithContent
+    val thumb = (size.height * visible.size / total).coerceAtLeast(36.dp.toPx())
+    val firstSize = visible.first().size.toFloat().coerceAtLeast(1f)
+    val position = state.firstVisibleItemIndex + state.firstVisibleItemScrollOffset / firstSize
+    val progress = (position / (total - visible.size).coerceAtLeast(1)).coerceIn(0f, 1f)
+    drawRoundRect(
+        color = Accent.copy(alpha = 0.7f),
+        topLeft = androidx.compose.ui.geometry.Offset(size.width - 5.dp.toPx(), progress * (size.height - thumb)),
+        size = androidx.compose.ui.geometry.Size(3.dp.toPx(), thumb),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()),
+    )
+}
+
+/** Id of the video loaded in the player (to highlight it in lists). */
+@Composable
+fun rememberPlayingId(): String? {
+    val s by Playback.state.collectAsStateWithLifecycle()
+    return s.playing?.current?.videoId
 }
 
 /** One entry of a long-press menu. */

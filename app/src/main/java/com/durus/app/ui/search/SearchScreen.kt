@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.durus.app.R
+import com.durus.app.ui.components.scrollbar
 import com.durus.app.core.AppGraph
 import com.durus.app.data.model.Video
 import com.durus.app.ui.components.CenteredMessage
@@ -50,6 +51,8 @@ import kotlinx.coroutines.withContext
 /** Searches the titles of all lessons already known by the app (works offline). */
 @Composable
 fun SearchScreen(nav: Navigator, play: PlayActions) {
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val playingId = com.durus.app.ui.components.rememberPlayingId()
     var query by rememberSaveable { mutableStateOf("") }
     var results by remember { mutableStateOf<List<Video>?>(null) }
     var history by remember { mutableStateOf(emptyList<String>()) }
@@ -88,7 +91,7 @@ fun SearchScreen(nav: Navigator, play: PlayActions) {
         }
         val list = results
         when {
-            list == null -> LazyColumn(Modifier.fillMaxSize()) {
+            list == null -> LazyColumn(Modifier.fillMaxSize().scrollbar(listState), state = listState) {
                 items(history, key = { it }) { h ->
                     Row(
                         Modifier.fillMaxWidth().clickable { query = h }.padding(start = 20.dp, end = 8.dp),
@@ -106,9 +109,10 @@ fun SearchScreen(nav: Navigator, play: PlayActions) {
                 }
             }
             list.isEmpty() -> CenteredMessage(stringResource(R.string.no_results))
-            else -> LazyColumn(Modifier.fillMaxSize()) {
+            else -> LazyColumn(Modifier.fillMaxSize().scrollbar(listState), state = listState) {
                 items(list, key = { it.id }) { v ->
                     VideoRow(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt,
+                        highlighted = v.id == playingId,
                         watchLater = "wl:${v.id}" in keys, onWatchLater = { toggleWatchLater(v.toQueueItem()) }) {
                         scope.launch {
                             withContext(Dispatchers.IO) { catalog.addToHistory(query) }

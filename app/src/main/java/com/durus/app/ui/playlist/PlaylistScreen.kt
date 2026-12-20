@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.durus.app.R
+import com.durus.app.ui.components.scrollbar
 import com.durus.app.data.model.PlaylistRef
 import com.durus.app.ui.components.CenteredMessage
 import com.durus.app.ui.components.FavoriteButton
@@ -74,7 +75,7 @@ fun PlaylistScreen(
             CenteredMessage(stringResource(R.string.error_loading), stringResource(R.string.retry), vm::load)
             return@Column
         }
-        LazyColumn(Modifier.fillMaxSize(), state = listState) {
+        LazyColumn(Modifier.fillMaxSize().scrollbar(listState), state = listState) {
             itemsIndexed(state.items, key = { i, v -> "$i-${v.videoId}" }) { i, v ->
                 VideoRow(
                     "${i + 1}. ${v.title}", v.channelName, v.thumbnail, progress[v.videoId], v.durationSec, date = v.publishedAt,

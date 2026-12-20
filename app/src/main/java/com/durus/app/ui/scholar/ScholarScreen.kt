@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.durus.app.R
+import com.durus.app.ui.components.scrollbar
 import com.durus.app.core.AppGraph
 import com.durus.app.data.model.Channel
 import com.durus.app.ui.components.Avatar
@@ -45,6 +46,8 @@ import kotlinx.coroutines.launch
 /** A scholar's page: all his channels, then his latest videos. */
 @Composable
 fun ScholarScreen(name: String, nav: Navigator, play: PlayActions) {
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val playingId = com.durus.app.ui.components.rememberPlayingId()
     val catalog = AppGraph.catalog
     val rows by catalog.rows.collectAsStateWithLifecycle()
     val allChannels by catalog.channels.collectAsStateWithLifecycle()
@@ -56,7 +59,7 @@ fun ScholarScreen(name: String, nav: Navigator, play: PlayActions) {
 
     Column(Modifier.fillMaxSize()) {
         TopBar(name, nav::back)
-        LazyColumn(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize().scrollbar(listState), state = listState) {
             item { SectionTitle(stringResource(R.string.channels_count, channels.size)) }
             items(channels, key = { "c" + it.url }) { ch ->
                 ChannelRow(ch) { nav.open(Screen.ChannelPage(ch)) }

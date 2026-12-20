@@ -45,6 +45,7 @@ import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
 import com.durus.app.R
+import com.durus.app.ui.components.scrollbar
 import com.durus.app.core.AppGraph
 import com.durus.app.data.model.Favorite
 import com.durus.app.player.Playback
@@ -53,6 +54,13 @@ import com.durus.app.ui.components.shareVideo
 import com.durus.app.ui.components.MetaLine
 import androidx.compose.material3.AssistChip
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.outlined.Headphones
+import androidx.compose.material.icons.filled.ClosedCaption
+import androidx.compose.material.icons.outlined.ClosedCaption
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import com.durus.app.ui.components.SubscribeButton
 import com.durus.app.ui.components.Avatar
@@ -84,6 +92,7 @@ fun PlayerScreen(nav: Navigator) {
     val ctx = state.context
     val cur = ctx?.current
     val listState = rememberLazyListState()
+    var controlsVisible by remember { mutableStateOf(false) }
 
     // Thumbnail shown in place of the video in "Audio only" mode.
     val context = LocalContext.current
@@ -108,6 +117,12 @@ fun PlayerScreen(nav: Navigator) {
             if (cur != null) {
                 val keys = favorites.mapTo(HashSet()) { it.key }
                 val fav = Favorite.video(cur)
+                // Listening mode: sound only, image off (saves data). Gold when on.
+                IconButton(onClick = { Playback.setAudioOnly(!settings.audioOnly) }) {
+                    Icon(if (settings.audioOnly) Icons.Filled.Headphones else Icons.Outlined.Headphones,
+                        contentDescription = stringResource(R.string.audio_only),
+                        tint = if (settings.audioOnly) com.durus.app.ui.theme.Accent else MaterialTheme.colorScheme.onSurface)
+                }
                 IconButton(onClick = { toggleWatchLater(cur) }) {
                     Icon(if ("wl:${cur.videoId}" in keys) Icons.Filled.WatchLater else Icons.Outlined.WatchLater,
                         contentDescription = stringResource(R.string.watch_later))
@@ -129,7 +144,10 @@ fun PlayerScreen(nav: Navigator) {
                         )
                         setShowNextButton(true)
                         setShowPreviousButton(true)
-                        setShowSubtitleButton(true)
+                        setShowSubtitleButton(false) // replaced by our CC button (long press = language)
+                        setControllerVisibilityListener(androidx.media3.ui.PlayerView.ControllerVisibilityListener { v ->
+                            controlsVisible = v == android.view.View.VISIBLE
+                        })
                         keepScreenOn = true
                         // Big, bold, readable subtitles (Arabic is too thin by default).
                         subtitleView?.apply {
@@ -159,6 +177,9 @@ fun PlayerScreen(nav: Navigator) {
                 onRelease = { view -> view.player = null },
                 modifier = Modifier.fillMaxSize()
             )
+            if (controlsVisible && with(Playback) { state.showsRequested() }) {
+                CcButton(settings.subtitles, Modifier.align(Alignment.TopEnd))
+            }
             if (state.loading) CircularProgressIndicator(Modifier.align(Alignment.Center))
             if (state.error != null) {
                 Column(
@@ -167,6 +188,8 @@ fun PlayerScreen(nav: Navigator) {
                     verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
                 ) {
                     Text(stringResource(R.string.playback_error), color = Color.White, fontSize = 15.sp)
+                    // Small technical code: helps to understand a failure when it is reported.
+                    Text(state.error.orEmpty(), color = Color.Gray, fontSize = 11.sp, maxLines = 2)
                     Spacer(Modifier.height(12.dp))
                     Button(onClick = { ctx?.let { c -> Playback.play(c, c.index, c.positionMs) } }) {
                         Icon(Icons.Filled.Refresh, contentDescription = null)
@@ -197,19 +220,11 @@ fun PlayerScreen(nav: Navigator) {
             }
         }
 
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.audio_only), modifier = Modifier.weight(1f), fontSize = 14.sp)
-            Switch(checked = settings.audioOnly, onCheckedChange = { Playback.setAudioOnly(it) })
-        }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.subtitles), modifier = Modifier.weight(1f), fontSize = 14.sp)
-            Switch(checked = settings.subtitles, onCheckedChange = { Playback.setSubtitles(it) })
-        }
 
         if (ctx != null && ctx.items.size > 1) {
             SectionTitle(stringResource(R.string.up_next) + " · " +
                 stringResource(R.string.episode, ctx.index + 1, ctx.items.size))
-            LazyColumn(Modifier.fillMaxSize(), state = listState) {
+            LazyColumn(Modifier.fillMaxSize().scrollbar(listState), state = listState) {
                 itemsIndexed(ctx.items, key = { i, v -> "$i-${v.videoId}" }) { i, v ->
                     VideoRow("${i + 1}. ${v.title}", v.channelName, v.thumbnail, progress[v.videoId], v.durationSec, date = v.publishedAt,
                         highlighted = i == ctx.index) { Playback.jumpTo(i) }
@@ -290,5 +305,43 @@ private fun ChannelBarContent(
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         SubscribeButton(subscribed) { AppGraph.library.toggleFavorite(fav) }
+    }
+}
+
+/**
+ * CC button over the video, like YouTube: tap = subtitles on/off, long press = choose the language
+ * (original, other human-made tracks, French/English translations).
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun CcButton(on: Boolean, modifier: Modifier) {
+    var menu by remember { mutableStateOf(false) }
+    Box(modifier.padding(6.dp)) {
+        Box(
+            Modifier.size(44.dp).clip(CircleShape).combinedClickable(
+                onClick = { Playback.setSubtitles(!on) },
+                onLongClick = { menu = true },
+            ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(if (on) Icons.Filled.ClosedCaption else Icons.Outlined.ClosedCaption,
+                contentDescription = stringResource(R.string.subtitles), tint = Color.White)
+        }
+        androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false },
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)) {
+            val tracks = remember(menu) { Playback.subtitleTracks() }
+            if (tracks.isEmpty()) androidx.compose.material3.DropdownMenuItem(
+                text = { Text(stringResource(R.string.no_subtitles)) }, onClick = { menu = false })
+            tracks.forEach { t ->
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(t.label, fontWeight = if (t.selected) FontWeight.Bold else FontWeight.Normal) },
+                    leadingIcon = {
+                        if (t.selected) Icon(Icons.Filled.ClosedCaption, contentDescription = null,
+                            tint = com.durus.app.ui.theme.Accent)
+                    },
+                    onClick = { menu = false; Playback.selectSubtitle(t) }
+                )
+            }
+        }
     }
 }

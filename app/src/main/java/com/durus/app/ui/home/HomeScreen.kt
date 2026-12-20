@@ -79,7 +79,12 @@ import com.durus.app.ui.navigation.Screen
 import kotlinx.coroutines.launch
 
 @Composable
-fun HomeScreen(nav: Navigator, play: PlayActions, vm: HomeViewModel = viewModel()) {
+fun HomeScreen(
+    nav: Navigator,
+    play: PlayActions,
+    vm: HomeViewModel = viewModel(),
+    listState: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
+) {
     val rows by vm.rows.collectAsStateWithLifecycle()
     val latest by vm.latest.collectAsStateWithLifecycle()
     val channels by vm.channels.collectAsStateWithLifecycle()
@@ -107,7 +112,7 @@ fun HomeScreen(nav: Navigator, play: PlayActions, vm: HomeViewModel = viewModel(
         subscriptionVideos = withContext(Dispatchers.IO) { AppGraph.catalog.subscriptionVideos(subscriptions) }
     }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             Header(
                 refreshing = refreshing, progress = refreshProgress,

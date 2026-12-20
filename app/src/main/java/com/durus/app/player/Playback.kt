@@ -63,9 +63,8 @@ object Playback {
     private var pending: (() -> Unit)? = null
     private var loadJob: Job? = null
     private var tickJob: Job? = null
-    private var retried = false
-    /** Set after a failure: the next try loads the video without subtitle tracks. */
-    private var withoutSubtitles = false
+    /** 0 = normal, 1 = without subtitles, 2 = safe mode. Goes up after each failure of the same video. */
+    private var attempt = 0
     private var foreground = true
 
     fun attach(exo: ExoPlayer): Player {
@@ -138,6 +137,33 @@ object Playback {
         applyVideoPolicy()
     }
 
+    class SubtitleTrack(
+        val label: String,
+        val language: String?,
+        val selected: Boolean,
+        internal val group: androidx.media3.common.TrackGroup,
+    )
+
+    /** Subtitle tracks of the current video, for the CC menu. */
+    fun subtitleTracks(): List<SubtitleTrack> {
+        val p = player ?: return emptyList()
+        return p.currentTracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }.map { g ->
+            val f = g.getTrackFormat(0)
+            SubtitleTrack(f.label ?: f.language ?: "?", f.language, g.isSelected, g.mediaTrackGroup)
+        }
+    }
+
+    /** Picks a subtitle language (remembered for the next videos). */
+    fun selectSubtitle(track: SubtitleTrack) {
+        val p = player ?: return
+        settings.setSubtitles(true)
+        track.language?.let { AppGraph.kv.put("subtitle_language", it) }
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+            .setOverrideForType(androidx.media3.common.TrackSelectionOverride(track.group, 0))
+            .build()
+    }
+
     fun setSubtitles(on: Boolean) {
         settings.setSubtitles(on)
         applyVideoPolicy()
@@ -156,7 +182,8 @@ object Playback {
         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !foreground || settings.current.audioOnly)
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !settings.current.subtitles)
-            .setPreferredTextLanguages(phone, "en", "ar")
+            .setPreferredTextLanguages(*listOfNotNull(AppGraph.kv.get("subtitle_language"), phone, "en", "ar").toTypedArray())
+            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
             .build()
     }
 
@@ -166,7 +193,7 @@ object Playback {
         val p = player ?: return
         val ctx = _state.value.context ?: return
         val item = ctx.current ?: return
-        if (!isRetry) { retried = false; withoutSubtitles = false }
+        if (!isRetry) attempt = 0
         loadJob?.cancel()
         save()
         // The previous video keeps playing (mini player) until the new one is ready:
@@ -190,8 +217,8 @@ object Playback {
                         if (dur > 0 && pos < dur * 0.95) pos else 0L
                     } ?: 0L
                 }
-                val noSubs = withoutSubtitles
-                val resolved = withContext(Dispatchers.IO) { engine.resolve(item.videoId, mediaItem, noSubs) }
+                val tryNumber = attempt
+                val resolved = withContext(Dispatchers.IO) { engine.resolve(item.videoId, mediaItem, tryNumber) }
                 p.setMediaSource(resolved.source, start)
                 p.prepare()
                 applyVideoPolicy()
@@ -201,7 +228,12 @@ object Playback {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(loading = false, error = e.message ?: e.javaClass.simpleName) }
+                if (attempt < 2) {
+                    attempt++
+                    loadCurrent(startMs, isRetry = true)
+                } else {
+                    _state.update { it.copy(loading = false, error = e.javaClass.simpleName + ": " + e.message?.take(80)) }
+                }
             }
         }
     }
@@ -218,9 +250,9 @@ object Playback {
 
         override fun onPlayerError(error: PlaybackException) {
             // Stream links expire after a few hours: fetch fresh ones once, from the same second.
-            if (!retried) {
-                retried = true
-                withoutSubtitles = true
+            // Links expire, some formats fail: try again automatically (without subtitles, then safe mode).
+            if (attempt < 2) {
+                attempt++
                 loadCurrent(currentPosition(), isRetry = true)
             } else {
                 _state.update { it.copy(loading = false, error = error.errorCodeName) }

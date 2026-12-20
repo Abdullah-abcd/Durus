@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.durus.app.R
+import com.durus.app.ui.components.scrollbar
 import com.durus.app.core.AppGraph
 import com.durus.app.data.model.Favorite
 import com.durus.app.data.model.PlaylistRef
@@ -38,12 +39,13 @@ import kotlinx.coroutines.launch
 /** "My list" tab: watch later, liked videos, saved playlists, subscriptions. */
 @Composable
 fun MyListScreen(nav: Navigator, play: PlayActions) {
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val favorites by AppGraph.library.favorites.collectAsStateWithLifecycle()
     val progress by AppGraph.library.progress.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val byKind = favorites.groupBy { it.kind }
 
-    LazyColumn(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize().scrollbar(listState), state = listState) {
         item {
             Text(stringResource(R.string.my_list), fontSize = 24.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(16.dp))

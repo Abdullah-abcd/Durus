@@ -143,7 +143,19 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
             home.message.value = null
         }
     }
-    BackHandler(enabled = nav.canGoBack) { nav.back() }
+    // Back: previous screen; from another tab: Home; on Home scrolled down: back to the top; then exit.
+    val homeList = androidx.compose.foundation.lazy.rememberLazyListState()
+    val backScope = androidx.compose.runtime.rememberCoroutineScope()
+    val homeScrolled by androidx.compose.runtime.remember {
+        androidx.compose.runtime.derivedStateOf { homeList.firstVisibleItemIndex > 0 || homeList.firstVisibleItemScrollOffset > 0 }
+    }
+    BackHandler(enabled = nav.canGoBack || nav.tab != Screen.Home || homeScrolled) {
+        when {
+            nav.canGoBack -> nav.back()
+            nav.tab != Screen.Home -> nav.selectTab(Screen.Home)
+            else -> backScope.launch { homeList.animateScrollToItem(0) }
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -164,7 +176,7 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
           // Keeps each screen's state (search text, scroll position...) when coming back to it.
           saved.SaveableStateProvider("${nav.backStack.size}:${screen.hashCode()}") {
             when (screen) {
-                Screen.Home -> HomeScreen(nav, play, home)
+                Screen.Home -> HomeScreen(nav, play, home, homeList)
                 is Screen.ChannelPage -> ChannelScreen(screen.channel, nav, play)
                 is Screen.PlaylistPage -> PlaylistScreen(screen.ref, screen.channelName, nav, play, screen.highlight)
                 is Screen.ScholarPage -> ScholarScreen(screen.name, nav, play)

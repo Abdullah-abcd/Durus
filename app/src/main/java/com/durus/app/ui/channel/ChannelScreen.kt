@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.durus.app.R
+import com.durus.app.ui.components.scrollbar
 import com.durus.app.data.model.Channel
 import com.durus.app.data.model.PlaylistRef
 import com.durus.app.ui.components.Avatar
@@ -57,6 +58,8 @@ fun ChannelScreen(
     vm: ChannelViewModel = viewModel(key = "channel:" + channel.url) { ChannelViewModel(channel) },
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val playingId = com.durus.app.ui.components.rememberPlayingId()
     val favorites by vm.favorites.collectAsStateWithLifecycle()
     val progress by vm.progress.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -77,10 +80,11 @@ fun ChannelScreen(
             CenteredMessage(stringResource(R.string.error_loading), stringResource(R.string.retry), vm::load)
             return@Column
         }
-        LazyColumn(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize().scrollbar(listState), state = listState) {
             if (tab == 0) {
                 itemsIndexed(state.videos, key = { i, v -> "$i-${v.videoId}" }) { i, v ->
                     VideoRow(v.title, v.channelName, v.thumbnail, progress[v.videoId], v.durationSec, date = v.publishedAt,
+                        highlighted = v.videoId == playingId,
                         watchLater = "wl:${v.videoId}" in keys, onWatchLater = { toggleWatchLater(v) }) {
                         play.playList("ch:${channel.id ?: channel.url}", channel.name, state.videos, i)
                     }

@@ -6,7 +6,7 @@
     <string name="videos">Vidéos</string>
     <string name="playlists">Playlists</string>
     <string name="load_more">Voir plus</string>
-    <string name="audio_only">Audio seulement</string>
+    <string name="audio_only">Mode écoute (son seul)</string>
     <string name="up_next">Dans cette liste</string>
     <string name="update_available">Mise à jour disponible (version %1$s)</string>
     <string name="update_install">Installer</string>
@@ -96,4 +96,5 @@
     <string name="notif_updated_text">Appuie pour rouvrir Durus.</string>
     <string name="part_of_playlist">Dans la playlist : %1$s</string>
     <string name="looking_for_playlist">Recherche d\'une playlist…</string>
+    <string name="no_subtitles">Pas de sous-titres pour cette vidéo</string>
 </resources>
