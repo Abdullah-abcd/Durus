@@ -122,6 +122,16 @@ the video started, with a "looking for a playlist" indicator. Playlist page high
 scrolls to the playing video / the video you came from (PlaylistPage.highlight). Videos of channels that
 left the whitelist are deleted from the feed at refresh.
 
+## Done in v17 (1.0.17)
+Retries: attempt 0 normal, 1 no subtitles, 2 safe mode (muxed progressive, else avc<=480); error screen
+shows a small technical code. Subtitles: original (spoken language) + other human tracks + YouTube
+translations fr/en (tlang=). Own CC button over the video (tap on/off, long press = language menu,
+choice remembered in kv subtitle_language); player's own subtitle button hidden. Listening mode =
+headphones icon in the player top bar (switch rows removed). Back: previous screen > Home tab >
+scroll Home to top > exit. Gold scroll bar (Modifier.scrollbar) on long lists. Playing video
+highlighted in search/topic/channel lists (rememberPlayingId).
+Owner: video https://youtu.be/mo7TSY0ySdM works alone but failed from a playlist (unverified fix).
+
 ## Next (in order)
 3. Downloads: settings folder picker (SAF), folder Durus/Downloads/<scholar>/<channel>/, single video,
    whole playlist, whole channel; Downloads section + offline mode showing only downloaded videos.
