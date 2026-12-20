@@ -32,11 +32,12 @@ maintenance effort: the only acceptable action is tapping "Install" on an in-app
 ## Status
 - [x] V1 code written (all files in this repo).
 - [x] First push to GitHub (2026-12-20).
-- [ ] Owner creates secret `DURUS_KEY_PASSWORD`. Direct link (always give owners direct links):
-      https://github.com/Abdullah-abcd/Durus/settings/secrets/actions/new
-- [ ] First CI build. Never compiled yet: expect a few fixes. Build report is pushed to branch
-      `ci-report` (status.txt + build.log) — fetch it to read errors.
-- [ ] Owner installs the first APK from Releases; then in-app updates.
+- [x] Secret `DURUS_KEY_PASSWORD` created (always give the owner direct links).
+- [x] First CI build succeeded (run 2, release v2, APK durus-1.0.2.apk). Signing key committed
+      encrypted by CI. Build report on branch `ci-report` (status.txt + build.log).
+      Harmless warnings: D8 "kotlin metadata" (Kotlin 2.4 newer than AGP 8.7's R8).
+- [ ] Owner installs the first APK: https://github.com/Abdullah-abcd/Durus/releases/download/v2/durus-1.0.2.apk
+      then tests: channels load, playback, background audio, Continue watching, update banner.
 - [ ] Replace test channels with the real list (see docs/channel-research-prompt.md).
 
 ## Roadmap
