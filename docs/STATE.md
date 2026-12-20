@@ -191,7 +191,7 @@ name was shown on a Quran recitation), medallion falls back to the official dedi
   in My List grouped by scholar, core/NetworkState → OfflineHome (only downloads + local search).
 - Not yet: download in video (only audio+image+subs, by design), pause/cancel per item.
 
-## Done in v30 (1.0.30) — crash fixes + owner requests
+## Done in v31 (1.0.31) — crash fixes + owner requests (run 30 failed: setter placement)
 - Crash loop cause (very likely): WorkManager foreground service for downloads (crash in
   SystemForegroundService kills the process, and WorkManager restarts the job at every launch).
   DownloadWorker no longer uses setForeground; resumable (bytesDone saved per 4 MB chunk, file reopened
