@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
@@ -288,7 +289,7 @@ private fun Header(
         }
         IconButton(onClick = onSearch) { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search)) }
         IconButton(onClick = onSettings) {
-            Icon(androidx.compose.material.icons.Icons.Filled.Settings, contentDescription = stringResource(R.string.settings))
+            Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings))
         }
     }
 }
