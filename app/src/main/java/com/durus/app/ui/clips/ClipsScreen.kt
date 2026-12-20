@@ -13,6 +13,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.pager.VerticalPager
@@ -170,14 +175,14 @@ private fun androidx.compose.foundation.layout.BoxScope.ClipOverlay(
         if (channel != null) Box(Modifier.clickable { nav.open(Screen.ChannelPage(channel)) }) {
             com.durus.app.ui.components.Avatar(avatar, 46.dp)
         }
-        ClipAction(if (liked) androidx.compose.material.icons.Icons.Filled.Favorite else androidx.compose.material.icons.Icons.Filled.FavoriteBorder,
+        ClipAction(if (liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
             tint = if (liked) com.durus.app.ui.theme.Accent else Color.White) {
             AppGraph.library.toggleFavorite(com.durus.app.data.model.Favorite.video(item))
         }
-        ClipAction(androidx.compose.material.icons.Icons.Filled.Share) {
+        ClipAction(Icons.Filled.Share) {
             com.durus.app.ui.components.shareVideo(context, v.id, v.title)
         }
-        ClipAction(androidx.compose.material.icons.Icons.Filled.Replay) { Playback.player?.seekTo(0) }
+        ClipAction(Icons.Filled.Replay) { Playback.player?.seekTo(0) }
     }
 
     // Bottom: title, channel + Subscribe, then the seek bar.
