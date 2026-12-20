@@ -103,4 +103,7 @@
     <string name="whats_new">Nouveautés</string>
     <string name="inbox">Notifications</string>
     <string name="inbox_empty">Abonne-toi à des chaînes pour voir leurs nouvelles vidéos ici.</string>
+    <string name="crash_title">Durus s\'est arrêté la dernière fois</string>
+    <string name="crash_text">Partager ce rapport aide à corriger le problème rapidement.</string>
+    <string name="close">Fermer</string>
 </resources>

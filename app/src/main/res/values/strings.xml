@@ -104,4 +104,7 @@
     <string name="whats_new">What\'s new</string>
     <string name="inbox">Notifications</string>
     <string name="inbox_empty">Subscribe to channels to see their new videos here.</string>
+    <string name="crash_title">Durus stopped last time</string>
+    <string name="crash_text">Sharing this report helps fix the problem quickly.</string>
+    <string name="close">Close</string>
 </resources>

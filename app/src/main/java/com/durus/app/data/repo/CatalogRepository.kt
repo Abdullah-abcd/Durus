@@ -167,6 +167,20 @@ class CatalogRepository(
             found
         }
 
+    /** The scholar speaking in a video: the channel's scholar, or the one named in the title. */
+    fun scholarOf(v: Video, channel: Channel?): String? {
+        channel?.scholarGroup?.let { return it }
+        val candidates = channel?.scholars.orEmpty()
+        if (candidates.isEmpty()) return null
+        val title = com.durus.app.data.search.TextNorm.normalize(v.title)
+        return candidates.firstOrNull { name ->
+            scholarNames(name).any { it.length >= 6 && title.contains(com.durus.app.data.search.TextNorm.normalize(it)) }
+        }
+    }
+
+    /** All spellings of a scholar's name (set by AppGraph). */
+    var scholarNames: (String) -> List<String> = { listOf(it) }
+
     /** Picture of a channel (cached forever once fetched). */
     suspend fun avatarOf(channel: Channel): String? = withContext(Dispatchers.IO) {
         channel.avatar ?: channelDao.get(channel.url)?.avatar ?: runCatching {

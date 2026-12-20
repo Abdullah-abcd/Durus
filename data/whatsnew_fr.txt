@@ -1,4 +1,4 @@
-• Plantage corrigé (l'app se figeait parfois)
-• Courts : barre facile pour avancer/reculer, bouton recommencer, j'aime, partager, icône de la chaîne
-• Courts : le suivant est préparé à l'avance, et ça reprend tout seul quand tu reviens
-• Cloche sur l'accueil : les nouvelles vidéos de tes abonnements, sans notifications sur le téléphone
+• Courts : la vidéo remplit l'écran sur fond noir, plus d'image figée en haut
+• Courts : l'ordre ne change plus quand tu reviens d'une chaîne
+• Courts : barre fine, photo du savant qui parle (appuie pour voir ses chaînes), relecture une seule fois
+• Si l'app s'arrête, elle te propose d'envoyer le rapport, et se répare toute seule si besoin

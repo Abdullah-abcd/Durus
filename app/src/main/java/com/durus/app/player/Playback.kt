@@ -65,6 +65,8 @@ object Playback {
     private var tickJob: Job? = null
     /** 0 = normal, 1 = without subtitles, 2 = safe mode. Goes up after each failure of the same video. */
     private var attempt = 0
+    /** Clips replay once, then the next one starts. */
+    private var replayedOnce = false
     private var foreground = true
 
     fun attach(exo: ExoPlayer): Player {
@@ -192,7 +194,7 @@ object Playback {
         val p = player ?: return
         val ctx = _state.value.context ?: return
         val item = ctx.current ?: return
-        if (!isRetry) attempt = 0
+        if (!isRetry) { attempt = 0; replayedOnce = false }
         loadJob?.cancel()
         save()
         // The previous video keeps playing (mini player) until the new one is ready:
@@ -262,6 +264,12 @@ object Playback {
 
     private fun onEnded() {
         val ctx = _state.value.playing ?: return
+        if (ctx.key == com.durus.app.data.repo.LibraryRepository.SHORTS && !replayedOnce) {
+            replayedOnce = true
+            player?.seekTo(0)
+            player?.play()
+            return
+        }
         val item = ctx.current ?: return
         val dur = player?.duration?.takeIf { it > 0 } ?: (item.durationSec * 1000)
         if (ctx.index < ctx.items.lastIndex) {

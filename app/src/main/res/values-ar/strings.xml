@@ -103,4 +103,7 @@
     <string name="whats_new">الجديد</string>
     <string name="inbox">الإشعارات</string>
     <string name="inbox_empty">اشترك في قنوات لترى مقاطعها الجديدة هنا.</string>
+    <string name="crash_title">توقف دروس في المرة السابقة</string>
+    <string name="crash_text">مشاركة هذا التقرير تساعد على إصلاح المشكلة بسرعة.</string>
+    <string name="close">إغلاق</string>
 </resources>

@@ -13,6 +13,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -63,30 +67,13 @@ import kotlinx.coroutines.withContext
 /** Clips tab: short videos of the listed channels, one per screen, swipe up for the next. */
 @Composable
 fun ClipsScreen(nav: Navigator) {
-    var clips by remember { mutableStateOf<List<Video>?>(null) }
-    LaunchedEffect(Unit) {
-        val catalog = AppGraph.catalog
-        val library = AppGraph.library
-        suspend fun ranked(): List<Video> = withContext(Dispatchers.IO) {
-            val subs = library.subscribedChannelUrls()
-            val subIds = catalog.channels.value.filter { it.url in subs }.mapNotNull { it.id }.toSet()
-            com.durus.app.data.repo.ClipsRanker(library.recentlyWatched(), subIds).rank(catalog.shorts())
-        }
-        val first = ranked()
-        if (first.isNotEmpty()) clips = first
-        // Then get more clips from the channels' Shorts tabs; new ones are added after the current ones.
-        val found = catalog.fetchShorts(library.subscribedChannelUrls())
-        val current = clips.orEmpty()
-        if (found > 0 || current.isEmpty()) {
-            val known = current.map { it.id }.toSet()
-            clips = current + ranked().filter { it.id !in known }
-        }
-    }
-    val list = clips
+    val vm: ClipsViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+    val list by vm.clips.collectAsStateWithLifecycle()
+    val clips = list
     when {
-        list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-        list.isEmpty() -> CenteredMessage(stringResource(R.string.no_clips))
-        else -> ClipsPager(list, nav)
+        clips == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        clips.isEmpty() -> CenteredMessage(stringResource(R.string.no_clips))
+        else -> ClipsPager(clips, nav)
     }
 }
 
@@ -125,7 +112,7 @@ private fun ClipsPager(clips: List<Video>, nav: Navigator) {
         val v = clips[page]
         val playingHere = state.playing?.key == LibraryRepository.SHORTS && state.playing?.index == page
         Box(Modifier.fillMaxSize()) {
-            AsyncImage(model = v.thumbnail, contentDescription = null, contentScale = ContentScale.Crop,
+            if (!playingHere) AsyncImage(model = v.thumbnail, contentDescription = null, contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize())
             if (playingHere) {
                 val sessionPlayer = Playback.sessionPlayer
@@ -135,7 +122,8 @@ private fun ClipsPager(clips: List<Video>, nav: Navigator) {
                             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                             useController = false
                             resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                            setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                            setShutterBackgroundColor(android.graphics.Color.BLACK)
+                            setBackgroundColor(android.graphics.Color.BLACK)
                             keepScreenOn = true
                         }
                     },
@@ -182,7 +170,6 @@ private fun androidx.compose.foundation.layout.BoxScope.ClipOverlay(
         ClipAction(Icons.Filled.Share) {
             com.durus.app.ui.components.shareVideo(context, v.id, v.title)
         }
-        ClipAction(Icons.Filled.Replay) { Playback.player?.seekTo(0) }
     }
 
     // Bottom: title, channel + Subscribe, then the seek bar.
@@ -201,8 +188,48 @@ private fun androidx.compose.foundation.layout.BoxScope.ClipOverlay(
                 SubscribeButton(favorites.any { it.key == fav.key }) { AppGraph.library.toggleFavorite(fav) }
             }
         }
-        Spacer(Modifier.padding(top = 4.dp))
-        if (playingHere) SeekBar() else Spacer(Modifier.padding(top = 24.dp))
+        Spacer(Modifier.padding(top = 6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { if (playingHere) SeekBar() else Spacer(Modifier.height(28.dp)) }
+            ScholarPortrait(v, channel, nav)
+        }
+        Spacer(Modifier.padding(bottom = 10.dp))
+    }
+}
+
+/**
+ * Round portrait of the scholar speaking (with a gold ring, so it is not mistaken for the channel).
+ * Tap: a sheet with his channels; closing it goes straight back to the clip.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun ScholarPortrait(v: Video, channel: com.durus.app.data.model.Channel?, nav: Navigator) {
+    val scholar = remember(v.id, channel) { AppGraph.catalog.scholarOf(v, channel) } ?: return
+    val portraitChannel = remember(scholar) { AppGraph.catalog.channelsOf(scholar).firstOrNull() }
+    var picture by remember(scholar) { mutableStateOf(portraitChannel?.avatar) }
+    LaunchedEffect(scholar) { if (picture == null && portraitChannel != null) picture = AppGraph.catalog.avatarOf(portraitChannel) }
+    var sheet by remember { mutableStateOf(false) }
+    Box(
+        Modifier.padding(start = 10.dp).size(44.dp)
+            .border(2.dp, com.durus.app.ui.theme.Accent, androidx.compose.foundation.shape.CircleShape)
+            .padding(3.dp).clickable { sheet = true }
+    ) { com.durus.app.ui.components.Avatar(picture, 38.dp) }
+    if (sheet) androidx.compose.material3.ModalBottomSheet(onDismissRequest = { sheet = false }) {
+        Text(scholar, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp))
+        Spacer(Modifier.height(8.dp))
+        AppGraph.catalog.channelsOf(scholar).take(12).forEach { ch ->
+            Row(
+                Modifier.fillMaxWidth().clickable { sheet = false; nav.open(Screen.ChannelPage(ch)) }
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                com.durus.app.ui.components.Avatar(ch.avatar, 36.dp)
+                Spacer(Modifier.width(12.dp))
+                Text(ch.name, fontSize = 15.sp, maxLines = 1)
+                if (ch.official) com.durus.app.ui.components.OfficialBadge()
+            }
+        }
+        Spacer(Modifier.height(24.dp))
     }
 }
 
@@ -214,30 +241,44 @@ private fun ClipAction(icon: androidx.compose.ui.graphics.vector.ImageVector, ti
     ) { androidx.compose.material3.Icon(icon, contentDescription = null, tint = tint) }
 }
 
-/** Always-visible seek bar with a big touch area: drag anywhere on it, it follows your finger. */
+/** Always-visible seek bar: thin line, small gold dot, large touch area; tap or drag anywhere. */
 @Composable
 private fun SeekBar() {
-    var position by remember { mutableStateOf(0f) }
-    var duration by remember { mutableStateOf(1f) }
-    var dragging by remember { mutableStateOf(false) }
+    var position by remember { mutableStateOf(0L) }
+    var duration by remember { mutableStateOf(1L) }
+    var drag by remember { mutableStateOf<Float?>(null) }
     LaunchedEffect(Unit) {
         while (true) {
-            val p = Playback.player
-            if (p != null && !dragging) {
-                duration = p.duration.takeIf { it > 0 }?.toFloat() ?: 1f
-                position = p.currentPosition.toFloat().coerceIn(0f, duration)
+            Playback.player?.let { p ->
+                duration = p.duration.takeIf { it > 0 } ?: 1L
+                position = p.currentPosition
             }
             kotlinx.coroutines.delay(200)
         }
     }
-    androidx.compose.material3.Slider(
-        value = position, valueRange = 0f..duration,
-        onValueChange = { dragging = true; position = it },
-        onValueChangeFinished = { Playback.player?.seekTo(position.toLong()); dragging = false },
-        colors = androidx.compose.material3.SliderDefaults.colors(
-            thumbColor = com.durus.app.ui.theme.Accent, activeTrackColor = com.durus.app.ui.theme.Accent,
-            inactiveTrackColor = Color.White.copy(alpha = 0.3f)
-        ),
-        modifier = Modifier.fillMaxWidth().height(40.dp)
-    )
+    val fraction = drag ?: (position.toFloat() / duration).coerceIn(0f, 1f)
+    fun seek(f: Float) = Playback.player?.seekTo((f.coerceIn(0f, 1f) * duration).toLong())
+    androidx.compose.foundation.Canvas(
+        Modifier.fillMaxWidth().height(28.dp)
+            .pointerInput(Unit) {
+                detectTapGestures { o -> seek(o.x / size.width) }
+            }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragStart = { o -> drag = o.x / size.width },
+                    onHorizontalDrag = { change, _ -> drag = (change.position.x / size.width).coerceIn(0f, 1f) },
+                    onDragEnd = { drag?.let { seek(if (it < 0.02f) 0f else it) }; drag = null },
+                    onDragCancel = { drag = null },
+                )
+            }
+    ) {
+        val y = size.height / 2
+        val stroke = 3.dp.toPx()
+        drawLine(Color.White.copy(alpha = 0.3f), androidx.compose.ui.geometry.Offset(0f, y),
+            androidx.compose.ui.geometry.Offset(size.width, y), stroke, androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(com.durus.app.ui.theme.Accent, androidx.compose.ui.geometry.Offset(0f, y),
+            androidx.compose.ui.geometry.Offset(size.width * fraction, y), stroke, androidx.compose.ui.graphics.StrokeCap.Round)
+        drawCircle(com.durus.app.ui.theme.Accent, radius = (if (drag != null) 8 else 6).dp.toPx(),
+            center = androidx.compose.ui.geometry.Offset(size.width * fraction, y))
+    }
 }

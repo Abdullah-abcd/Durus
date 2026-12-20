@@ -156,6 +156,7 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
         androidx.compose.runtime.derivedStateOf { homeList.firstVisibleItemIndex > 0 || homeList.firstVisibleItemScrollOffset > 0 }
     }
     WhatsNewDialog()
+    CrashReportDialog()
     BackHandler(enabled = nav.canGoBack || nav.tab != Screen.Home || homeScrolled) {
         when {
             nav.canGoBack -> nav.back()
@@ -244,5 +245,31 @@ private fun WhatsNewDialog() {
         title = { Text(stringResource(R.string.whats_new) + " · v" + com.durus.app.BuildConfig.VERSION_NAME) },
         text = { Text(t.trim()) },
         confirmButton = { androidx.compose.material3.TextButton(onClick = { text = null }) { Text("OK") } },
+    )
+}
+
+/** "Durus stopped last time": share the technical report (to send it to the developer). */
+@Composable
+private fun CrashReportDialog() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var report by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        report = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.durus.app.core.CrashReporter.pendingReport(context)
+        }
+    }
+    val r = report ?: return
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { report = null },
+        title = { Text(stringResource(R.string.crash_title)) },
+        text = { Text(stringResource(R.string.crash_text)) },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = {
+                report = null
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, r)
+                context.startActivity(Intent.createChooser(send, null))
+            }) { Text(stringResource(R.string.share)) }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { report = null }) { Text(stringResource(R.string.close)) } },
     )
 }

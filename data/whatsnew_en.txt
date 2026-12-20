@@ -1,4 +1,4 @@
-• Fixed a freeze/crash
-• Clips: easy seek bar, restart, like, share, channel picture
-• Clips: the next one is prepared in advance and playback resumes when you come back
-• Bell on Home: new videos of your subscriptions, no phone notifications
+• Clips fill the screen on black, no frozen picture on top
+• Clips keep their order when you come back from a channel
+• Clips: slim bar, picture of the scholar speaking (tap for his channels), replays once
+• If the app stops, it offers to send the report and repairs itself when needed

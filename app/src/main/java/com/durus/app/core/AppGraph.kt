@@ -44,6 +44,6 @@ object AppGraph {
         catalog = CatalogRepository(
             WhitelistSource(context), RssSource(), newPipe, ChannelDao(db), VideoDao(db), kv, io,
             context.getString(R.string.several_scholars),
-        )
+        ).also { it.scholarNames = scholars::spellings }
     }
 }
