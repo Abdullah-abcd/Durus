@@ -212,6 +212,22 @@ name was shown on a Quran recitation), medallion falls back to the official dedi
   SubscribeButton text centred (LineHeightStyle). Wordmark redrawn (pages = arms of the u, darker cover).
 - Updater.downloadAndInstall re-checks the latest release first.
 
+## Done in v33-34 — automation + owner requests
+- core/Telemetry: crash/ANR (auto at next start, no dialog), reports and diagnostics POSTed to ntfy.sh topic
+  durus-inbox-02de390d56c4. .github/workflows/automation.yml (hourly): copies them into branch `inbox`
+  (reports.jsonl) → READ IT at the start of each session: `git fetch origin inbox && git show origin/inbox:reports.jsonl`.
+- Same workflow: scripts/dump_clients.py copies yt-dlp's INNERTUBE_CLIENTS into data/innertube_clients.json.
+  SubtitleSource tries those clients (last good first), checks real VTT text, remembers the winner (kv
+  subs_client), sends a "diag" once a day when all fail. First run showed our hardcoded ANDROID 20.10.38
+  was stale (yt-dlp: 21.26.364) — probable cause of empty subtitles.
+- Report dialog (ui/report): VIDEO/CHANNEL/SCHOLAR with fixed reasons + optional text; MoreMenu "⋮" in
+  player (share+report), channel, scholar; "Report" in every video long-press menu.
+- Player: full screen (button + landscape), PlayerView.performClick removed (it toggled controls twice).
+- Updates: Updater.prefetch downloads the APK when found (RefreshWorker + home banner), install reuses it.
+  UpdatedReceiver reopens the app when SYSTEM_ALERT_WINDOW granted (Settings switch), else notification.
+- TitleText: tiny Translate icon after translated titles. Launcher: black background, gold gradient
+  book-u + 8-point star; ic_launcher_monochrome; Wordmark gets the star too.
+
 ## Planned design: compilations (owner asked)
 Format (data/compilations.json in this repo, served like the whitelist): [{id, title, keywords[],
 segments:[{v: videoId, s: startSec, e: endSec, label?}]}]. Produced offline by the owner's other Claude
@@ -221,7 +237,7 @@ via a link that carries the small JSON. Claude/ChatGPT round trip without API co
 and opens the user's app; result comes back via Android share sheet (SEND intent) into Durus.
 
 ## Next (in order)
-3. Channel sort: recent / popular / oldest (needs all pages + view counts). Compilations player once data/compilations.json exists. 4. yt-dlp fallback engine. 5. Face blur via VideoOverlay (uses settings.gender).
+3. Compilations player once data/compilations.json exists. 4. yt-dlp fallback engine. 5. Face blur via VideoOverlay (uses settings.gender).
 
 ## Roadmap
 - V1 (MVP): scholars, up to date, no ads, background audio, Continue, resume position, one-tap updates.

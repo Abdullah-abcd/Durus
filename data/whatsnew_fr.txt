@@ -1,11 +1,8 @@
-• Stabilité : les téléchargements ne font plus planter l'app (cause des plantages qui revenaient à chaque ouverture)
-• Si l'app plante, un rapport est enregistré dans Téléchargements/Durus (lisible avec l'app Fichiers)
-• Titres traduits en français ou en anglais, même pour les nouvelles vidéos (Réglages > Titres des vidéos)
-• Sous-titres YouTube réparés (original, français, anglais)
-• Lecteur : double appui à gauche/droite = −15 s / +15 s, appui long = vitesse 2× tant que tu restes appuyé
-• Bouton vitesse : 1× → 1,5× → 1,75× → 2×
-• Appui long sur n'importe quelle vidéo : télécharger, à regarder plus tard, partager
-• Accueil : section Téléchargés, tirer vers le bas pour actualiser, icônes remises dans l'ordre
-• Rond doré au bout de la barre de progression des vidéos commencées
-• Nouveau logo : le « u » est un vrai livre ouvert
-• Avant d'installer une mise à jour, l'app vérifie qu'il n'y en a pas une plus récente
+• Sous-titres : l'app suit maintenant toute seule les changements de YouTube (liste mise à jour chaque heure)
+• Plein écran : bouton dans le lecteur, ou tourne simplement le téléphone
+• Les boutons du lecteur ne réapparaissent plus tout seuls
+• Signaler une vidéo, une chaîne ou un savant (menu « ⋮ » ou appui long)
+• Les plantages sont envoyés automatiquement au développeur, sans rien faire
+• Mises à jour : téléchargées à l'avance, « Installer » est instantané. Réglages > « Se rouvrir après une mise à jour » pour que l'app revienne toute seule
+• Petit symbole « traduit » à la fin des titres traduits
+• Nouvelle icône noire et dorée

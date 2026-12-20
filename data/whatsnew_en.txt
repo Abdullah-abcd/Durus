@@ -1,11 +1,8 @@
-• Stability: downloads no longer crash the app (the cause of crashes that came back at every start)
-• If the app crashes, a report is saved in Download/Durus (readable with the Files app)
-• Titles translated into French or English, new videos included (Settings > Video titles)
-• YouTube subtitles fixed (original, French, English)
-• Player: double tap left/right = −15 s / +15 s, hold = 2× speed while held
-• Speed button: 1× → 1.5× → 1.75× → 2×
-• Long press on any video: download, watch later, share
-• Home: Downloaded section, pull down to refresh, icons reordered
-• Gold dot at the end of the progress bar of started videos
-• New logo: the "u" is a real open book
-• Before installing an update, the app checks that no newer one exists
+• Subtitles: the app now follows YouTube's changes by itself (list updated every hour)
+• Full screen: button in the player, or just turn the phone sideways
+• Player buttons no longer keep coming back by themselves
+• Report a video, a channel or a scholar ("⋮" menu or long press)
+• Crashes are sent to the developer automatically
+• Updates: downloaded in advance, "Install" is instant. Settings > "Reopen after an update" to have the app come back by itself
+• Small "translated" mark at the end of translated titles
+• New black and gold icon
