@@ -69,10 +69,20 @@ New features: favorites (videos, playlists, channels) on home, Settings screen (
 SponsorBlock on/off, gender for future face blur), SponsorBlock auto-skip, offline title search.
 Token budget: owner is short on tokens. Work in few careful steps, small edits, no agents.
 
+## Done in v11 (1.0.11)
+Bottom tabs (Home, Scholars, My list, Settings). Home: Continue, Watch later, From subscriptions,
+Favorites, Latest, Scholars bubbles (See all), Sciences and Subjects chips (keyword topics, Topic.kt),
+6 scholar rows + See all. One-tap Watch later badge on every thumbnail. Subscribe button on channels
+(Favorite.Kind.CHANNEL). Share button (youtu.be link). Durus offered for opening/sharing YouTube links.
+Channel icons fetched lazily (ensureAvatars) and cached; channels sorted official > video_count.
+Whitelist re-copied from BatchShuyukh (1523 channels, with video_count).
+Opening shared links directly in Durus needs our own verified domain (GitHub Pages) — later.
+
 ## Next (in order)
-1. New-video notifications (WorkManager, hourly, favorites + active channels).
+1. New-video notifications for subscribed channels (WorkManager, hourly).
 2. Subtitles in player (StreamInfo.subtitles, side-loaded VTT) + dual subtitles groundwork.
-3. Offline downloads (audio + thumbnail) and offline mode.
+3. Downloads: settings folder picker (SAF), folder Durus/Downloads/<scholar>/<channel>/, single video,
+   whole playlist, whole channel; Downloads section + offline mode showing only downloaded videos.
 4. yt-dlp fallback engine. 5. Face blur via VideoOverlay (uses settings.gender).
 
 ## Roadmap
