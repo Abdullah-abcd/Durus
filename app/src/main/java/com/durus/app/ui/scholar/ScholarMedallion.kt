@@ -62,7 +62,7 @@ val ArchShape = GenericShape { size, _ ->
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ScholarMedallion(name: String, nav: Navigator, width: Dp = 38.dp, showName: Boolean = true) {
+fun ScholarMedallion(name: String, nav: Navigator, width: Dp = 38.dp, showName: Boolean = true, nameColor: Color = Color.Unspecified) {
     val scholar = remember(name) { AppGraph.scholars.get(name) }
     var open by remember { mutableStateOf(false) }
     Row(Modifier.clickable { open = true }, verticalAlignment = Alignment.CenterVertically) {
@@ -81,7 +81,9 @@ fun ScholarMedallion(name: String, nav: Navigator, width: Dp = 38.dp, showName: 
         }
         if (showName) {
             Spacer(Modifier.width(8.dp))
-            Text(name.substringBefore(" ("), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            Text(com.durus.app.ui.components.scholarLabel(name),
+                color = if (nameColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else nameColor,
+                fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
     }
     if (open) ModalBottomSheet(onDismissRequest = { open = false }) { ScholarBio(name, nav) { open = false } }

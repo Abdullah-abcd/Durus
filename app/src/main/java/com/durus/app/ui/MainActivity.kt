@@ -84,7 +84,9 @@ class MainActivity : ComponentActivity() {
         play = PlayActions(nav)
         setContent {
             val settings by AppGraph.settings.settings.collectAsStateWithLifecycle()
-            DurusTheme(settings.theme) { DurusRoot(nav, play) }
+            DurusTheme(settings.theme) {
+                androidx.compose.runtime.CompositionLocalProvider(com.durus.app.ui.navigation.LocalNav provides nav) { DurusRoot(nav, play) }
+            }
         }
         lifecycleScope.launch {
             repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {

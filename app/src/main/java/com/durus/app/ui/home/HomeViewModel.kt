@@ -81,7 +81,13 @@ class HomeViewModel(private val app: Application) : AndroidViewModel(app) {
         updating.value = true
         viewModelScope.launch {
             try {
-                Updater.downloadAndInstall(context, u) { updateProgress.value = it }
+                val handed = Updater.downloadAndInstall(context, u) { updateProgress.value = it }
+                if (handed) {
+                    // Android installs for a few seconds (sometimes 15): keep the moving bar and the
+                    // "Durus will close and reopen" text until the app is replaced.
+                    updateProgress.value = -1f
+                    kotlinx.coroutines.delay(90_000)
+                }
             } catch (e: Exception) {
                 message.value = app.getString(R.string.error_loading)
             } finally {

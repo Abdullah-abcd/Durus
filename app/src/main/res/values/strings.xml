@@ -233,4 +233,10 @@
     <string name="replay">Replay</string>
     <string name="play_next">Watch after this one</string>
     <string name="added_next">Will play after this one</string>
+    <string name="setting_episode_buttons">Previous / next episode buttons</string>
+    <string name="setting_episode_buttons_desc">On the video, to change episode in a series</string>
+    <string name="reload_video">Reload the video</string>
+    <string name="scholar_prefix">Shaykh</string>
+    <string name="queued">In your queue</string>
+    <string name="series_watched">%1$d of %2$d watched</string>
 </resources>

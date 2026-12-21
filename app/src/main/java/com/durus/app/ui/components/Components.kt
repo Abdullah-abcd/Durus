@@ -192,7 +192,7 @@ fun VideoCard(
             onLongClick = if (menu.isNotEmpty()) ({ menuOpen = true }) else null,
         )
     ) {
-        LongPressMenu(menuOpen, menu, header = original) { menuOpen = false }
+        LongPressMenu(menuOpen, menu, header = original, onDismiss = { menuOpen = false }, scholar = if (menuOpen) item?.let { scholarFor(it) } else null)
         Thumbnail(thumbnail, progress, durationSec, Modifier.fillMaxWidth()) {
             if (watchLater != null) WatchLaterBadge(watchLater, onWatchLater)
         }
@@ -233,7 +233,11 @@ class MenuAction(val icon: androidx.compose.ui.graphics.vector.ImageVector, val 
 
 /** The small menu opened by a long press (remove from a list, share...): rounded, with gold icons. */
 @Composable
-fun LongPressMenu(open: Boolean, items: List<MenuAction>, header: String? = null, onDismiss: () -> Unit) {
+fun LongPressMenu(
+    open: Boolean, items: List<MenuAction>, header: String? = null, onDismiss: () -> Unit,
+    /** Shows the scholar's door (tap = biography) to check who speaks before watching. */
+    scholar: String? = null,
+) {
     androidx.compose.material3.DropdownMenu(
         expanded = open, onDismissRequest = onDismiss,
         shape = RoundedCornerShape(16.dp),
@@ -247,6 +251,10 @@ fun LongPressMenu(open: Boolean, items: List<MenuAction>, header: String? = null
                 Text(shown, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 20.sp)
                 if (shown != header) Text(header, fontSize = 13.sp, lineHeight = 18.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+            }
+            val nav = com.durus.app.ui.navigation.LocalNav.current
+            if (scholar != null && nav != null) Box(Modifier.padding(start = 18.dp, bottom = 8.dp)) {
+                com.durus.app.ui.scholar.ScholarMedallion(scholar, nav, width = 30.dp)
             }
             androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = 12.dp))
         }
@@ -356,7 +364,7 @@ fun VideoRow(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        LongPressMenu(menuOpen, menu, header = original) { menuOpen = false }
+        LongPressMenu(menuOpen, menu, header = original, onDismiss = { menuOpen = false }, scholar = if (menuOpen) item?.let { scholarFor(it) } else null)
         Thumbnail(thumbnail, progress, durationSec, Modifier.width(150.dp)) {
             if (watchLater != null) WatchLaterBadge(watchLater, onWatchLater)
         }
@@ -373,6 +381,8 @@ fun SectionTitle(
     text: String,
     modifier: Modifier = Modifier,
     boxed: Boolean = false,
+    /** A different title colour for the section of the moment (e.g. the Islamic season). */
+    color: Color = Color.Unspecified,
     trailing: @Composable (() -> Unit)? = null,
 ) {
     val box = if (boxed) Modifier.sectionTop(sectionColor()) else Modifier.padding(top = 12.dp)
@@ -383,7 +393,7 @@ fun SectionTitle(
         // Small gold mark: makes sections easy to spot without clutter.
         Box(Modifier.size(width = 3.dp, height = 18.dp).background(Accent, RoundedCornerShape(2.dp)))
         Spacer(Modifier.width(10.dp))
-        Text(text, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f),
+        Text(text, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), color = color,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
         trailing?.invoke()
     }
@@ -495,4 +505,23 @@ fun CenteredMessage(text: String, action: String? = null, onAction: () -> Unit =
         Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (action != null) TextButton(onClick = onAction) { Text(action) }
     }
+}
+
+/** "Cheikh 'Abd al-'Azîz Ibn Bâz" (French / English), or his Arabic name in Arabic. */
+@Composable
+fun scholarLabel(name: String): String {
+    if (java.util.Locale.getDefault().language == "ar") {
+        return androidx.compose.runtime.remember(name) { com.durus.app.core.AppGraph.scholars.get(name)?.nameAr } ?: name
+    }
+    return stringResource(R.string.scholar_prefix) + " " + name.substringBefore(" (").trim()
+}
+
+/** The scholar speaking in a video, when sure (named in the title, or his own channel). */
+fun scholarFor(item: com.durus.app.data.model.QueueItem): String? {
+    val catalog = com.durus.app.core.AppGraph.catalog
+    val channel = catalog.channels.value.firstOrNull { it.id == item.channelId } ?: return null
+    if (channel.isHaramImam) return null
+    return catalog.scholarOf(
+        com.durus.app.data.model.Video(item.videoId, item.title, item.channelId, item.channelName, item.publishedAt), channel)
+        ?.takeIf { com.durus.app.core.AppGraph.scholars.get(it) != null }
 }

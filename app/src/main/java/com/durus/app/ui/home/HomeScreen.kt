@@ -207,7 +207,7 @@ fun HomeScreen(
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            if (updating && updateProgress < 1f) stringResource(R.string.update_downloading)
+                            if (updating && updateProgress >= 0f && updateProgress < 1f) stringResource(R.string.update_downloading)
                             else if (updating) stringResource(R.string.update_restart_notice)
                             else stringResource(R.string.update_available, u.versionName),
                             fontSize = 14.sp
@@ -306,26 +306,33 @@ fun HomeScreen(
         startSeries?.let { (p, ch) ->
             item { SectionTitle(stringResource(R.string.start_series), boxed = true) }
             item {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    com.durus.app.ui.components.PlaylistThumbnail(p.thumbnail, p.count,
-                        com.durus.app.ui.components.isCourse(p.name, p.count), Modifier.width(170.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        com.durus.app.ui.components.TitleText(p.name, maxLines = 3, fontWeight = FontWeight.SemiBold)
-                        Text(ch, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                        if (p.count > 0) Text(stringResource(R.string.episodes, p.count.toInt()), fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        var starting by remember { mutableStateOf(false) }
-                        Button(onClick = {
-                            starting = true
-                            scope.launch {
-                                val items = withContext(Dispatchers.IO) { runCatching { AppGraph.newPipe.playlist(p.url).items }.getOrNull() }
-                                starting = false
-                                if (!items.isNullOrEmpty()) play.playList("pl:${p.url}", p.name, items, 0)
+                // Whole title on top (titles of courses are long), then picture, scholar, episodes, start.
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                    com.durus.app.ui.components.TitleText(p.name, maxLines = 4, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        com.durus.app.ui.components.PlaylistThumbnail(p.thumbnail, p.count,
+                            com.durus.app.ui.components.isCourse(p.name, p.count), Modifier.width(160.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            val scholar = remember(ch) { AppGraph.catalog.channels.value.firstOrNull { it.name == ch }?.dedicatedTo }
+                            if (scholar != null) Text(com.durus.app.ui.components.scholarLabel(scholar), fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold, color = com.durus.app.ui.theme.Accent, maxLines = 2)
+                            Text(ch, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            if (p.count > 0) Text(stringResource(R.string.episodes, p.count.toInt()), fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            var starting by remember { mutableStateOf(false) }
+                            Button(onClick = {
+                                starting = true
+                                scope.launch {
+                                    val items = withContext(Dispatchers.IO) { runCatching { AppGraph.newPipe.playlist(p.url).items }.getOrNull() }
+                                    starting = false
+                                    if (!items.isNullOrEmpty()) play.playList("pl:${p.url}", p.name, items, 0)
+                                }
+                            }, modifier = Modifier.padding(top = 6.dp)) {
+                                if (starting) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                                else Text(stringResource(R.string.start))
                             }
-                        }, modifier = Modifier.padding(top = 6.dp)) {
-                            if (starting) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-                            else Text(stringResource(R.string.start))
                         }
                     }
                 }

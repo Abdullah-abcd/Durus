@@ -25,6 +25,8 @@ import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
@@ -110,6 +112,11 @@ fun PlayerControls(
 
         Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+            // Optional (Settings): previous / next episode of the series.
+            val ctx = state.playing
+            if (settings.episodeButtons && ctx != null && ctx.items.size > 1) IconButton(
+                enabled = ctx.index > 0, onClick = { onActivity(); Playback.previous() },
+            ) { Icon(Icons.Filled.SkipPrevious, null, tint = Color.White, modifier = Modifier.size(32.dp)) }
             if (settings.skipButtons) RoundButton(R.drawable.ic_replay_15) {
                 onActivity(); player.seekTo((player.currentPosition - 15_000).coerceAtLeast(0))
             }
@@ -127,6 +134,9 @@ fun PlayerControls(
             if (settings.skipButtons) RoundButton(R.drawable.ic_forward_15) {
                 onActivity(); player.seekTo(player.currentPosition + 15_000)
             }
+            if (settings.episodeButtons && ctx != null && ctx.items.size > 1) IconButton(
+                enabled = ctx.index < ctx.items.lastIndex, onClick = { onActivity(); Playback.next() },
+            ) { Icon(Icons.Filled.SkipNext, null, tint = Color.White, modifier = Modifier.size(32.dp)) }
         }
 
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {

@@ -81,7 +81,11 @@ fun ClipsScreen(nav: Navigator) {
     var startPage by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(start, clips != null) {
         val v = start ?: return@LaunchedEffect
-        if (clips != null) { startPage = vm.bring(v); com.durus.app.ui.home.ClipsStart.request.value = null }
+        if (clips != null) {
+            val here = Playback.state.value.context?.takeIf { it.key == LibraryRepository.SHORTS }?.index ?: -1
+            startPage = vm.bring(v, here)
+            com.durus.app.ui.home.ClipsStart.request.value = null
+        }
     }
     when {
         clips == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -101,7 +105,7 @@ private fun ClipsPager(clips: List<Video>, nav: Navigator, startPage: Int?) {
     val favorites by AppGraph.library.favorites.collectAsStateWithLifecycle()
     val channels by AppGraph.catalog.channels.collectAsStateWithLifecycle()
     val pager = rememberPagerState { clips.size }
-    LaunchedEffect(startPage, clips.size) { startPage?.let { if (it < clips.size) pager.scrollToPage(it) } }
+    LaunchedEffect(startPage) { startPage?.let { if (it < clips.size) pager.scrollToPage(it) } }
     val queue = remember(clips) {
         QueueContext(LibraryRepository.SHORTS, "Clips", clips.map { it.toQueueItem() })
     }
@@ -149,7 +153,14 @@ private fun ClipsPager(clips: List<Video>, nav: Navigator, startPage: Int?) {
                     },
                     update = { it.player = sessionPlayer },
                     onRelease = { it.player = null },
-                    modifier = Modifier.fillMaxSize().clickable { Playback.togglePlay() }
+                    modifier = Modifier.fillMaxSize().pointerInput(Unit) {
+                        // Tap = pause/play; hold = 2× while held.
+                        detectTapGestures(
+                            onTap = { Playback.togglePlay() },
+                            onLongPress = { Playback.player?.setPlaybackSpeed(2f) },
+                            onPress = { tryAwaitRelease(); Playback.player?.setPlaybackSpeed(1f) },
+                        )
+                    }
                 )
             }
             if (state.loading && state.context?.index == page) CircularProgressIndicator(Modifier.align(Alignment.Center))
@@ -239,7 +250,7 @@ private fun androidx.compose.foundation.layout.BoxScope.ClipOverlay(
         val scholar = remember(v.id, channel) { AppGraph.catalog.scholarOf(v, channel) }
         if (scholar != null) {
             Spacer(Modifier.height(8.dp))
-            com.durus.app.ui.scholar.ScholarMedallion(scholar, nav)
+            com.durus.app.ui.scholar.ScholarMedallion(scholar, nav, nameColor = Color.White)
         }
         Spacer(Modifier.height(6.dp))
         if (playingHere) SeekBar() else Spacer(Modifier.height(28.dp))

@@ -36,12 +36,13 @@ class ClipsViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** A clip tapped on Home: put it in the list (first if new) and return its place. */
-    fun bring(video: Video): Int {
-        val current = _clips.value.orEmpty()
-        val i = current.indexOfFirst { it.id == video.id }
-        if (i >= 0) return i
-        _clips.value = listOf(video) + current
-        return 0
+    fun bring(video: Video, currentPage: Int): Int {
+        // Put it right after the clip on screen (never jump over hundreds of clips).
+        val list = _clips.value.orEmpty().filter { it.id != video.id }.toMutableList()
+        val at = (currentPage + 1).coerceAtMost(list.size)
+        list.add(at, video)
+        _clips.value = list
+        return at
     }
 
     init {

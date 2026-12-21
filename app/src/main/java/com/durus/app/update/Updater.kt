@@ -70,7 +70,8 @@ object Updater {
         runCatching { download(context, update) {} }
     }
 
-    suspend fun downloadAndInstall(context: Context, requested: Update, onProgress: (Float) -> Unit = {}) {
+    /** Returns true once the install was handed to Android (it then takes some seconds). */
+    suspend fun downloadAndInstall(context: Context, requested: Update, onProgress: (Float) -> Unit = {}): Boolean {
         // A newer version may have been published since the banner appeared: take the newest.
         onProgress(-1f)
         val update = check()?.takeIf { it.versionCode >= requested.versionCode } ?: requested
@@ -78,13 +79,14 @@ object Updater {
         val file = withContext(Dispatchers.IO) { download(context, update, onProgress) }
         // Never install an older or identical version (protects against stale files or sessions).
         val apkCode = withContext(Dispatchers.IO) { apkVersion(context, file) }
-        if (apkCode != null && apkCode <= BuildConfig.VERSION_CODE) { file.delete(); return }
+        if (apkCode != null && apkCode <= BuildConfig.VERSION_CODE) { file.delete(); return false }
         onProgress(1f)
         // Tell the user what happens next, then install.
         kotlinx.coroutines.delay(1_800)
         // Stop the lesson first: the app is closed and replaced during the install.
         withContext(Dispatchers.Main) { Playback.player?.pause() }
         withContext(Dispatchers.IO) { installWithSession(context, file) }
+        return true
     }
 
     private fun apkVersion(context: Context, apk: File): Long? = runCatching {

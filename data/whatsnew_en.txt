@@ -1,10 +1,9 @@
-• Always visual feedback: a spinner after a seek or a resume (the button no longer wrongly says "pause")
-• End of a video: darker picture, Replay, "Full lessons", and "Looking for the next episode…" when the series is found
-• Under the video: the series folds with a tap, then "To go further" (a series on the same subject first, then lessons of the same scholar and subject)
-• Long press on a video: "Watch after this one" (small queue)
-• Playlists in YouTube style (pile, number of episodes); complete courses have a gold frame and a "Course" mark
-• "Continue your series" shows "7/24" and a gold bar; new "Start a series" card
-• Universes: a complete series first in each row
-• Subjects and sciences as picture cards, order changing every day
-• Update at the very top of Home; no second tap on Install after the permission
-• Tap the current tab again to go back to the top; sharper clip pictures
+• Update: the bar keeps moving while Android installs (it can take 15 seconds)
+• Video page: everything scrolls as one; tap the title to unfold it; scholar's name in Latin letters with his door
+• Series bar staying on top: episode 5/34, how many watched, one gold dash per watched episode; tap to open/close the list, which moves to the current episode
+• "To go further": big pictures, a series first, videos arrive as you scroll
+• "In your queue" shown in the list; "Reload the video" in the ⋮ menu
+• Long press on a video: the scholar's door (biography) under the title
+• Clips: never at 1.5 speed; hold = 2×; a clip tapped on Home comes right after the current one
+• Settings option: previous / next episode buttons on the video
+• "Start a series": whole title on top, scholar's name; season title in gold

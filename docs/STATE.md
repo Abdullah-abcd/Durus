@@ -306,6 +306,25 @@ Ideas offered to the owner for long videos: link clips to their long lesson once
 - ShortCell: oar2 → maxres → hq fallback, zoom only for landscape pictures.
 - Update: install continues by itself after returning from the overlay permission screen.
 
+## Done in v49 (pushed; check ci-report)
+- Update: downloadAndInstall returns true when handed to Android; banner keeps indeterminate bar 90 s.
+- Player page = one LazyColumn (title foldable, channel bar, stickyHeader SeriesHeader with dashes of
+  watched episodes, queue list auto-scrolls to current, Playback.queuedIds label, recommendations as
+  big cards loading +6 at a time up to 60). ⋮ → Reload (Playback.reload public).
+- LocalNav (CompositionLocal) → LongPressMenu shows ScholarMedallion via scholarFor(item).
+- scholarLabel(name): "Cheikh/Shaykh <Latin name>" or Arabic name in Arabic UI; used in medallion.
+- Clips: speed 1× for SHORTS contexts, hold = 2×, ClipsViewModel.bring inserts after current page.
+- settings.episodeButtons (SkipPrevious/SkipNext in PlayerControls). SectionTitle(color=…).
+
+## NEXT (v50, owner asked 2026-12-21)
+- Quran area: "learn" chips (Tajwid, Arabic, Tafsir, memorisation) above the Quran row; Quran row
+  mixing several reciters; Friday: Surat al-Kahf recitations + scholars' khutbahs (newest) at the top.
+- Never use recitation channels (Haram imams / Quran channels; later a role from BatchShuyukh) in lessons,
+  hubs, topics, feed, recommendations.
+- Personalise every section (hubs, season row) by the scholars/channels and subjects the user watches.
+- My list: "My series" (in progress / completed, dashes) + achievements by domain; Anki-like heatmap of
+  days with watching (kv per-day seconds), no notifications. Owner idea to lock episodes per day: advise against.
+
 ## Planned design: compilations (owner asked)
 Format (data/compilations.json in this repo, served like the whitelist): [{id, title, keywords[],
 segments:[{v: videoId, s: startSec, e: endSec, label?}]}]. Produced offline by the owner's other Claude

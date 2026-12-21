@@ -57,3 +57,6 @@ class Navigator : ViewModel() {
 object TabReselect {
     val events = kotlinx.coroutines.flow.MutableSharedFlow<Screen>(extraBufferCapacity = 1)
 }
+
+/** The navigator, for small components deep in lists (e.g. the scholar door in a menu). */
+val LocalNav = androidx.compose.runtime.staticCompositionLocalOf<Navigator?> { null }

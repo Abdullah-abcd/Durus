@@ -194,7 +194,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.eventSection(
         if (videos.isEmpty()) return@item
         Column(Modifier.padding(top = 10.dp)) {
             // Same title style as every section (gold bar on the left).
-            com.durus.app.ui.components.SectionTitle(stringResource(eventName(up.event)), boxed = true) {
+            com.durus.app.ui.components.SectionTitle(stringResource(eventName(up.event)), boxed = true, color = Accent) {
                 androidx.compose.material3.TextButton(onClick = { nav.open(com.durus.app.ui.navigation.Screen.HubPage(hub)) }) {
                     Text(stringResource(R.string.see_all))
                 }

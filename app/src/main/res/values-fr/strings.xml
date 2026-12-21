@@ -232,4 +232,10 @@
     <string name="replay">Revoir</string>
     <string name="play_next">Regarder après celle-ci</string>
     <string name="added_next">Sera lue après celle-ci</string>
+    <string name="setting_episode_buttons">Boutons épisode précédent / suivant</string>
+    <string name="setting_episode_buttons_desc">Sur la vidéo, pour changer d’épisode dans une série</string>
+    <string name="reload_video">Recharger la vidéo</string>
+    <string name="scholar_prefix">Cheikh</string>
+    <string name="queued">Dans ta file d’attente</string>
+    <string name="series_watched">%1$d sur %2$d regardés</string>
 </resources>

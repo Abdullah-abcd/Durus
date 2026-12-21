@@ -1,7 +1,9 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @file:androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
 
 package com.durus.app.ui.player
 
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Download
@@ -152,6 +154,8 @@ fun PlayerScreen(nav: Navigator) {
                 com.durus.app.ui.components.MoreMenu(listOf(
                     com.durus.app.ui.components.MenuAction(Icons.Outlined.Download,
                         stringResource(R.string.download)) { com.durus.app.ui.components.downloadAll(context, listOf(cur)) },
+                    // A stuck video (no pause / play): reload it at the same second, without leaving.
+                    com.durus.app.ui.components.MenuAction(Icons.Filled.Refresh, stringResource(R.string.reload_video)) { Playback.reload() },
                     com.durus.app.ui.components.MenuAction(Icons.Outlined.WatchLater,
                         stringResource(if (later) R.string.remove_watch_later else R.string.watch_later)) { toggleWatchLater(cur) },
                     com.durus.app.ui.components.MenuAction(androidx.compose.material.icons.Icons.Outlined.Flag,
@@ -286,48 +290,92 @@ fun PlayerScreen(nav: Navigator) {
         }
 
         if (fullscreen) return@Column
-        if (cur != null) {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                Text(com.durus.app.ui.components.rememberTitle(cur.title), fontSize = 17.sp, fontWeight = FontWeight.Bold, lineHeight = 22.sp)
-                MetaLine(cur.channelName, cur.publishedAt)
-            }
-            ChannelBar(cur, nav, fromPlaylist = ctx?.key?.startsWith("pl:") == true)
-            if (ctx != null && ctx.key.startsWith("pl:")) {
-                AssistChip(
-                    onClick = {
-                        nav.open(Screen.PlaylistPage(
-                            com.durus.app.data.model.PlaylistRef(ctx.key.removePrefix("pl:"), ctx.title, null, ctx.items.size.toLong()),
-                            cur.channelName))
-                    },
-                    label = { Text(stringResource(R.string.open_playlist, ctx.title), maxLines = 1) },
-                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null) },
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
-            }
-        }
-
-
-        // Below the video: the series (can be folded), then a few related lessons (not endless).
-        var queueOpen by androidx.compose.runtime.saveable.rememberSaveable(ctx?.key) { mutableStateOf(true) }
+        // Everything under the video scrolls as one page (title, channel, series, suggestions):
+        // the long title or the channel never take the room of the list.
+        var queueOpen by androidx.compose.runtime.saveable.rememberSaveable(ctx?.key) { mutableStateOf(false) }
+        var titleOpen by remember(cur?.videoId) { mutableStateOf(false) }
         val recs = rememberRecommendations(cur, ctx)
+        var recShown by remember(cur?.videoId) { androidx.compose.runtime.mutableIntStateOf(6) }
+        val queued by Playback.queuedIds.collectAsStateWithLifecycle()
+        val series = ctx?.takeIf { it.items.size > 1 }
+        // Opening the series (or moving to another episode) brings the current one into view.
+        LaunchedEffect(series?.index, queueOpen) {
+            if (series != null && queueOpen) listState.animateScrollToItem(3 + (series.index - 1).coerceAtLeast(0))
+        }
         LazyColumn(Modifier.fillMaxSize().scrollbar(listState), state = listState) {
-            if (ctx != null && ctx.items.size > 1) {
-                item(key = "queue-head") {
-                    Row(Modifier.fillMaxWidth().clickable { queueOpen = !queueOpen }.padding(end = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f)) {
-                            SectionTitle(stringResource(R.string.up_next) + " · " +
-                                stringResource(R.string.episode, ctx.index + 1, ctx.items.size))
-                        }
-                        Icon(if (queueOpen) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null)
+            item(key = "title") {
+                if (cur != null) Column(Modifier.fillMaxWidth().clickable { titleOpen = !titleOpen }
+                    .padding(horizontal = 16.dp, vertical = 10.dp)) {
+                    Text(com.durus.app.ui.components.rememberTitle(cur.title), fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                        lineHeight = 22.sp, maxLines = if (titleOpen) 10 else 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    if (titleOpen && com.durus.app.ui.components.rememberTitle(cur.title) != cur.title)
+                        Text(cur.title, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                    MetaLine(cur.channelName, cur.publishedAt)
+                }
+            }
+            item(key = "channel") { if (cur != null) ChannelBar(cur, nav, fromPlaylist = ctx?.key?.startsWith("pl:") == true) }
+            if (series != null) {
+                stickyHeader(key = "series") {
+                    SeriesHeader(series, progress, queueOpen, onToggle = { queueOpen = !queueOpen }) {
+                        if (series.key.startsWith("pl:")) nav.open(Screen.PlaylistPage(
+                            com.durus.app.data.model.PlaylistRef(series.key.removePrefix("pl:"), series.title, null, series.items.size.toLong()),
+                            cur?.channelName.orEmpty(), highlight = cur?.videoId))
                     }
                 }
-                if (queueOpen) itemsIndexed(ctx.items, key = { i, v -> "$i-${v.videoId}" }) { i, v ->
-                    VideoRow("${i + 1}. ${v.title}", v.channelName, v.thumbnail, progress[v.videoId], v.durationSec, date = v.publishedAt,
-                        highlighted = i == ctx.index, item = v) { Playback.jumpTo(i) }
+                if (queueOpen) itemsIndexed(series.items, key = { i, v -> "$i-${v.videoId}" }) { i, v ->
+                    val extra = if (v.videoId in queued) " · " + stringResource(R.string.queued) else ""
+                    VideoRow("${i + 1}. ${v.title}", v.channelName + extra, v.thumbnail, progress[v.videoId], v.durationSec,
+                        date = v.publishedAt, highlighted = i == series.index, item = v) { Playback.jumpTo(i) }
                 }
             }
-            recommendations(recs, nav, progress)
+            recommendations(recs, recShown, nav, progress) { recShown += 6 }
+        }
+    }
+}
+
+/**
+ * The series bar (stays on top while its list scrolls): name, "episode 5 / 34 · 12 watched", one gold
+ * dash per episode already watched (in any order), the current one outlined. Tap = show / hide the list.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun SeriesHeader(
+    ctx: com.durus.app.data.model.QueueContext, progress: Map<String, Float>, open: Boolean,
+    onToggle: () -> Unit, onOpenPage: () -> Unit,
+) {
+    val watched = ctx.items.map { (progress[it.videoId] ?: 0f) >= 0.9f }
+    Column(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).clickable(onClick = onToggle)
+            .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null, tint = com.durus.app.ui.theme.Accent)
+            Spacer(Modifier.width(8.dp))
+            Text(com.durus.app.ui.components.rememberTitle(ctx.title), fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            if (ctx.key.startsWith("pl:")) IconButton(onClick = onOpenPage) {
+                Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(20.dp))
+            }
+            Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null)
+        }
+        Text(stringResource(R.string.episode, ctx.index + 1, ctx.items.size) + " · " +
+            stringResource(R.string.series_watched, watched.count { it }, ctx.items.size),
+            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 32.dp))
+        val gold = com.durus.app.ui.theme.Accent
+        val empty = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
+        val current = MaterialTheme.colorScheme.onSurface
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().padding(start = 32.dp, end = 8.dp, top = 6.dp).height(6.dp)) {
+            val n = watched.size
+            val gap = if (n > 60) 0f else 2.dp.toPx()
+            val w = (size.width - gap * (n - 1)) / n
+            watched.forEachIndexed { i, done ->
+                val x = i * (w + gap)
+                drawRoundRect(if (done) gold else empty, androidx.compose.ui.geometry.Offset(x, 0f),
+                    androidx.compose.ui.geometry.Size(w, size.height), androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()))
+                if (i == ctx.index) drawRoundRect(current, androidx.compose.ui.geometry.Offset(x, 0f),
+                    androidx.compose.ui.geometry.Size(w, size.height), androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+            }
         }
     }
 }
@@ -577,29 +625,54 @@ private fun rememberRecommendations(cur: QueueItem?, ctx: com.durus.app.data.mod
                 .sortedByDescending { com.durus.app.ui.components.isCourse(it.first.name, it.first.count) }
                 .take(2)
             val inQueue = ctx?.items?.map { it.videoId }?.toSet().orEmpty()
-            val sameChannel = if (cur.channelId.isNotEmpty()) AppGraph.catalog.channelLatest(cur.channelId, 8) else emptyList()
-            val sameTopic = topic?.let { AppGraph.catalog.topicVideos(it.keywords).take(40).shuffled(kotlin.random.Random(cur.videoId.hashCode())) }.orEmpty()
+            val sameChannel = if (cur.channelId.isNotEmpty()) AppGraph.catalog.channelLatest(cur.channelId, 20) else emptyList()
+            val sameTopic = topic?.let { AppGraph.catalog.topicVideos(it.keywords).take(80).shuffled(kotlin.random.Random(cur.videoId.hashCode())) }.orEmpty()
             val videos = (sameChannel.take(4) + sameTopic + sameChannel.drop(4))
-                .filter { !it.isShort && it.id != cur.videoId && it.id !in inQueue }.distinctBy { it.id }.take(10)
+                .filter { !it.isShort && it.id != cur.videoId && it.id !in inQueue }.distinctBy { it.id }.take(60)
             Recs(playlists, videos)
         }
     }
     return state.value
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.recommendations(recs: Recs?, nav: Navigator, progress: Map<String, Float>) {
+private fun androidx.compose.foundation.lazy.LazyListScope.recommendations(
+    recs: Recs?, shown: Int, nav: Navigator, progress: Map<String, Float>, onMore: () -> Unit,
+) {
     if (recs == null || (recs.playlists.isEmpty() && recs.videos.isEmpty())) return
-    item(key = "rec-title") { SectionTitle(stringResource(R.string.recommended)) }
-    recs.playlists.forEach { (p, ch) ->
+    item(key = "rec-title") { SectionTitle(stringResource(R.string.recommended), boxed = true) }
+    // Big pictures: this part is for discovering. A series first, then lessons; more appear as you go
+    // down, a few at a time (no endless wall).
+    recs.playlists.take(1).forEach { (p, ch) ->
         item(key = "rec-pl-${p.url}") {
-            com.durus.app.ui.components.PlaylistListRow(p, ch) { nav.open(Screen.PlaylistPage(p, ch)) }
+            Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                com.durus.app.ui.components.PlaylistCard(p.name, ch, p.thumbnail, p.count,
+                    width = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp - 32.dp) {
+                    nav.open(Screen.PlaylistPage(p, ch))
+                }
+            }
         }
     }
-    recs.videos.forEach { v ->
-        item(key = "rec-v-${v.id}") {
-            VideoRow(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt, item = v.toQueueItem()) {
-                Playback.play(com.durus.app.data.model.QueueContext("v:${v.id}", v.title, listOf(v.toQueueItem())))
+    val list = recs.videos.take(shown)
+    list.forEachIndexed { i, v ->
+        if (i == 4) recs.playlists.getOrNull(1)?.let { (p, ch) ->
+            item(key = "rec-pl2-${p.url}") {
+                com.durus.app.ui.components.PlaylistListRow(p, ch) { nav.open(Screen.PlaylistPage(p, ch)) }
             }
+        }
+        item(key = "rec-v-${v.id}") {
+            Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                com.durus.app.ui.components.VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec,
+                    width = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp - 32.dp,
+                    date = v.publishedAt, item = v.toQueueItem()) {
+                    Playback.play(com.durus.app.data.model.QueueContext("v:${v.id}", v.title, listOf(v.toQueueItem())))
+                }
+            }
+        }
+    }
+    if (recs.videos.size > shown) item(key = "rec-more-$shown") {
+        LaunchedEffect(shown) { kotlinx.coroutines.delay(400); onMore() }
+        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
         }
     }
 }

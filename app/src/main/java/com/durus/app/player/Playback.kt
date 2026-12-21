@@ -76,7 +76,7 @@ object Playback {
     )
     fun setSpeed(value: Float) {
         speed.value = value
-        player?.setPlaybackSpeed(value)
+        if (_state.value.playing?.key != com.durus.app.data.repo.LibraryRepository.SHORTS) player?.setPlaybackSpeed(value)
         AppGraph.io.launch { AppGraph.kv.put("speed", value.toString()) } // remembered after closing the app
     }
 
@@ -190,7 +190,7 @@ object Playback {
     }
 
     /** Loads the same video again at the same moment (after changing quality or audio). */
-    private fun reload() {
+    fun reload() {
         val ctx = _state.value.playing ?: return
         play(ctx, ctx.index, player?.currentPosition)
     }
@@ -222,6 +222,8 @@ object Playback {
         val p = player ?: return
         val ctx = _state.value.context ?: return
         val item = ctx.current ?: return
+        // The chosen speed is for lessons; clips always play at normal speed (hold = 2×).
+        p.setPlaybackSpeed(if (ctx.key == com.durus.app.data.repo.LibraryRepository.SHORTS) 1f else speed.value)
         if (!isRetry) attempt = 0
         loadJob?.cancel()
         save()
@@ -357,10 +359,13 @@ object Playback {
         val insertAt = ctx.index + 1 + queued.count { q -> ctx.items.drop(ctx.index + 1).any { it.videoId == q } }
         val items = ctx.items.toMutableList().apply { add(insertAt.coerceAtMost(size), item) }
         queued += item.videoId
+        queuedIds.value = queued.toSet()
         val updated = ctx.copy(items = items)
         _state.update { it.copy(context = updated, playing = if (it.playing?.key == ctx.key) updated else it.playing) }
     }
     private val queued = mutableListOf<String>()
+    /** Lessons the user put in the queue ("watch after this one"), shown with a label in the list. */
+    val queuedIds = MutableStateFlow<Set<String>>(emptySet())
 
     // ---------------------------------------------------------------- saving & ticking
 
