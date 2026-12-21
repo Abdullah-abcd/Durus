@@ -78,7 +78,10 @@ fun ScholarsScreen(nav: Navigator) {
                         Text(stringResource(R.string.channels_count, row.channels.size), fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Icon(Icons.Filled.ChevronRight, contentDescription = null)
+                    // The golden door with the scholar's face: a tap shows his biography.
+                    if (AppGraph.scholars.get(row.title) != null)
+                        com.durus.app.ui.scholar.ScholarMedallion(row.title, nav, width = 34.dp, showName = false)
+                    else Icon(Icons.Filled.ChevronRight, contentDescription = null)
                 }
             }
         }

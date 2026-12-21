@@ -75,19 +75,27 @@ fun ClipsScreen(nav: Navigator) {
     val vm: ClipsViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
     val list by vm.clips.collectAsStateWithLifecycle()
     val clips = list
+    // Opened from a clip on Home: that clip first.
+    val start by com.durus.app.ui.home.ClipsStart.request.collectAsStateWithLifecycle()
+    var startPage by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(start, clips != null) {
+        val v = start ?: return@LaunchedEffect
+        if (clips != null) { startPage = vm.bring(v); com.durus.app.ui.home.ClipsStart.request.value = null }
+    }
     when {
         clips == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         clips.isEmpty() -> CenteredMessage(stringResource(R.string.no_clips))
-        else -> ClipsPager(clips, nav)
+        else -> ClipsPager(clips, nav, startPage)
     }
 }
 
 @Composable
-private fun ClipsPager(clips: List<Video>, nav: Navigator) {
+private fun ClipsPager(clips: List<Video>, nav: Navigator, startPage: Int?) {
     val state by Playback.state.collectAsStateWithLifecycle()
     val favorites by AppGraph.library.favorites.collectAsStateWithLifecycle()
     val channels by AppGraph.catalog.channels.collectAsStateWithLifecycle()
     val pager = rememberPagerState { clips.size }
+    LaunchedEffect(startPage, clips.size) { startPage?.let { if (it < clips.size) pager.scrollToPage(it) } }
     val queue = remember(clips) {
         QueueContext(LibraryRepository.SHORTS, "Clips", clips.map { it.toQueueItem() })
     }

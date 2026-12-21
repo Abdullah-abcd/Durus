@@ -173,4 +173,39 @@
     <string name="downloads_delete_all">Delete all</string>
     <string name="quran_recitations">Quran and recitations</string>
     <string name="refreshing">Refreshing the videos…</string>
+    <string name="ev_ramadan">Ramadan</string>
+    <string name="ev_last_ten">The last ten nights</string>
+    <string name="ev_eid_fitr">Eid al-Fitr</string>
+    <string name="ev_shawwal_six">Six days of Shawwal (fasting)</string>
+    <string name="ev_dhul_hijjah_ten">The ten days of Dhu al-Hijja</string>
+    <string name="ev_arafah">Day of Arafah</string>
+    <string name="ev_eid_adha">Eid al-Adha</string>
+    <string name="ev_tashriq">Days of Tashriq</string>
+    <string name="ev_ashura">Ashura</string>
+    <string name="ev_white_days">White days (fasting 13, 14, 15)</string>
+    <string name="ev_today">%1$s · today</string>
+    <string name="ev_day">%1$s · day %2$d</string>
+    <string name="ev_in_days">%1$s in %2$d days</string>
+    <string name="ev_tomorrow">%1$s tomorrow</string>
+    <string name="book_none">No explanation found yet for this book.</string>
+    <string name="lessons_count">%1$d lessons</string>
+    <string name="books">Fundamental books</string>
+    <string name="continue_playlists">Continue your series</string>
+    <string name="shorts_for_you">Clips</string>
+    <string name="my_watch_later">Watch later</string>
+    <string name="my_favorites">Favourites</string>
+    <string-array name="hijri_months">
+        <item>Muharram</item>
+        <item>Safar</item>
+        <item>Rabi\' al-Awwal</item>
+        <item>Rabi\' ath-Thani</item>
+        <item>Jumada al-Ula</item>
+        <item>Jumada al-Akhira</item>
+        <item>Rajab</item>
+        <item>Sha\'ban</item>
+        <item>Ramadan</item>
+        <item>Shawwal</item>
+        <item>Dhu al-Qi\'da</item>
+        <item>Dhu al-Hijja</item>
+    </string-array>
 </resources>

@@ -1,8 +1,7 @@
-• Sous-titres refaits : Durus les affiche elle-même par-dessus la vidéo (aussi pour les cours téléchargés)
-• Engrenage en haut à droite de la vidéo : qualité, langue audio (retour à l'arabe d'origine), sous-titres, vitesse jusqu'à 3×
-• Le son d'origine du savant est toujours choisi par défaut (pas le doublage automatique)
-• Bouton vitesse seul en bas à droite (1× ↔ 1,5× par défaut ; appui long pour choisir)
-• Téléchargements : chargement immédiat, une chaîne ou une playlist reste rangée dans son ordre, « Voir plus », et « ⋮ » pour annuler ou tout supprimer d'un coup
-• Message clair pendant une mise à jour ; l'app ne peut plus revenir à une ancienne version
-• Actualiser : bouton en haut à droite des Réglages
-• « Coran et récitations » à la fin de l'accueil ; date des courts à côté de la chaîne
+• Nouvel accueil : date hégirienne et prochain jour important (Ramadan, Arafa, Achoura, jours blancs…)
+• Ordre : Continuer → 4 courts → Continuer tes séries (playlists à part, elles ne se perdent plus) → tes listes → abonnements → derniers cours
+• « Livres fondamentaux » : Al-Usul ath-Thalatha, Kitab at-Tawhid, Al-Wasitiyya… avec les explications des savants de la liste
+• Sujets et savants rangés selon ce que tu regardes ; seulement 3 savants sur l'accueil, Coran à la fin
+• « À regarder plus tard », Favoris et Téléchargés deviennent de petits boutons vers Ma liste
+• La porte dorée du savant (biographie) dans le lecteur, la liste des savants et la page du savant
+• Un court touché sur l'accueil s'ouvre en premier dans l'onglet Courts

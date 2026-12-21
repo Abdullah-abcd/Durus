@@ -59,7 +59,9 @@ fun ScholarScreen(name: String, nav: Navigator, play: PlayActions) {
     LaunchedEffect(name) { catalog.ensureAvatars(channels) }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(name, nav::back, actions = {
+        TopBar(name, nav::back, leading = if (AppGraph.scholars.get(name) != null) {
+            { com.durus.app.ui.scholar.ScholarMedallion(name, nav, width = 34.dp, showName = false) }
+        } else null, actions = {
             com.durus.app.ui.components.MoreMenu(listOf(
                 com.durus.app.ui.components.MenuAction(androidx.compose.material.icons.Icons.Outlined.Flag,
                     androidx.compose.ui.res.stringResource(R.string.report)) {

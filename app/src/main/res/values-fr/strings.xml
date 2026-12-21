@@ -172,4 +172,39 @@
     <string name="downloads_delete_all">Tout supprimer</string>
     <string name="quran_recitations">Coran et récitations</string>
     <string name="refreshing">Actualisation des vidéos…</string>
+    <string name="ev_ramadan">Ramadan</string>
+    <string name="ev_last_ten">Les dix dernières nuits</string>
+    <string name="ev_eid_fitr">Aïd al-Fitr</string>
+    <string name="ev_shawwal_six">Six jours de Chawwal (jeûne)</string>
+    <string name="ev_dhul_hijjah_ten">Les dix jours de Dhou al-Hijja</string>
+    <string name="ev_arafah">Jour de Arafa</string>
+    <string name="ev_eid_adha">Aïd al-Adha</string>
+    <string name="ev_tashriq">Jours de Tachriq</string>
+    <string name="ev_ashura">Achoura</string>
+    <string name="ev_white_days">Jours blancs (jeûne 13, 14, 15)</string>
+    <string name="ev_today">%1$s · aujourd\'hui</string>
+    <string name="ev_day">%1$s · jour %2$d</string>
+    <string name="ev_in_days">%1$s dans %2$d jours</string>
+    <string name="ev_tomorrow">%1$s demain</string>
+    <string name="book_none">Pas encore d\'explication trouvée pour ce livre.</string>
+    <string name="lessons_count">%1$d cours</string>
+    <string name="books">Livres fondamentaux</string>
+    <string name="continue_playlists">Continuer tes séries</string>
+    <string name="shorts_for_you">Courts</string>
+    <string name="my_watch_later">À regarder plus tard</string>
+    <string name="my_favorites">Favoris</string>
+    <string-array name="hijri_months">
+        <item>Mouharram</item>
+        <item>Safar</item>
+        <item>Rabi\' al-Awwal</item>
+        <item>Rabi\' ath-Thani</item>
+        <item>Joumada al-Oula</item>
+        <item>Joumada al-Akhira</item>
+        <item>Rajab</item>
+        <item>Cha\'ban</item>
+        <item>Ramadan</item>
+        <item>Chawwal</item>
+        <item>Dhou al-Qi\'da</item>
+        <item>Dhou al-Hijja</item>
+    </string-array>
 </resources>

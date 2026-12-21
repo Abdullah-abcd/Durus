@@ -21,6 +21,15 @@ class ClipsViewModel(app: Application) : AndroidViewModel(app) {
     private val _clips = MutableStateFlow<List<Video>?>(null)
     val clips: StateFlow<List<Video>?> = _clips.asStateFlow()
 
+    /** A clip tapped on Home: put it in the list (first if new) and return its place. */
+    fun bring(video: Video): Int {
+        val current = _clips.value.orEmpty()
+        val i = current.indexOfFirst { it.id == video.id }
+        if (i >= 0) return i
+        _clips.value = listOf(video) + current
+        return 0
+    }
+
     init {
         viewModelScope.launch {
             val first = ranked()

@@ -1,8 +1,7 @@
-• Subtitles rebuilt: Durus draws them itself over the video (downloaded lessons too)
-• Gear at the top right of the video: quality, audio language (back to the original Arabic), subtitles, speed up to 3×
-• The scholar's original voice is always the default (not automatic dubbing)
-• Speed button alone at the bottom right (1× ↔ 1.5× by default; long press to choose)
-• Downloads: instant feedback, a channel or playlist stays organised in its order, "Show more", and "⋮" to cancel or delete all at once
-• Clear message during an update; the app can no longer go back to an older version
-• Refresh: button at the top right of Settings
-• "Quran and recitations" at the end of Home; clip date next to the channel
+• New Home: Hijri date and the next important day (Ramadan, Arafah, Ashura, white days…)
+• Order: Continue → 4 clips → Continue your series (playlists apart, never lost) → your lists → subscriptions → latest lessons
+• "Fundamental books": Al-Usul ath-Thalatha, Kitab at-Tawhid, Al-Wasitiyya… with the scholars' explanations
+• Topics and scholars ordered by what you watch; only 3 scholars on Home, Quran at the end
+• Watch later, Favourites and Downloaded become small buttons to My list
+• The scholar's golden door (biography) in the player, the scholars list and the scholar page
+• A clip tapped on Home opens first in the Clips tab

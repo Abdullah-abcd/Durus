@@ -141,6 +141,21 @@ class NewPipeSource {
             duration.coerceAtLeast(0), channelId, published)
     }
 
+    /**
+     * Playlists explaining a book (e.g. "شرح الأصول الثلاثة"), only from whitelisted channels.
+     * [allowed]: channel ids of the whitelist.
+     */
+    fun searchPlaylists(query: String, allowed: Set<String>): List<Pair<PlaylistRef, String>> {
+        val handler = yt.searchQHFactory.fromQuery(query,
+            listOf(org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory.PLAYLISTS), "")
+        val info = org.schabi.newpipe.extractor.search.SearchInfo.getInfo(yt, handler)
+        return info.relatedItems.filterIsInstance<PlaylistInfoItem>().mapNotNull { p ->
+            val channelId = p.uploaderUrl?.substringAfter("/channel/", "")?.takeIf { it.startsWith("UC") }
+            if (channelId == null || channelId !in allowed) null
+            else PlaylistRef(p.url, p.name, bestImage(p.thumbnails), p.streamCount) to p.uploaderName.orEmpty()
+        }
+    }
+
     private fun bestImage(images: List<Image>?): String? =
         images?.maxByOrNull { it.height }?.url ?: images?.firstOrNull()?.url
 }

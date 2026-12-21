@@ -326,6 +326,14 @@ private fun ChannelBar(item: QueueItem, nav: Navigator, fromPlaylist: Boolean) {
         if (value == null) value = AppGraph.catalog.avatarOf(ch)
     }
     ChannelBarContent(ch, avatar, favorites, nav)
+    // The scholar (only when sure: named in the title or his official channel): tap = biography.
+    val scholar = remember(item.videoId, ch) {
+        AppGraph.catalog.scholarOf(
+            com.durus.app.data.model.Video(item.videoId, item.title, item.channelId, item.channelName, item.publishedAt), ch)
+    }
+    if (scholar != null && AppGraph.scholars.get(scholar) != null) {
+        Box(Modifier.padding(start = 16.dp, bottom = 4.dp)) { com.durus.app.ui.scholar.ScholarMedallion(scholar, nav) }
+    }
     if (!fromPlaylist) PlaylistSuggestion(item, ch, nav)
 }
 

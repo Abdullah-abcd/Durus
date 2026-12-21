@@ -107,6 +107,19 @@ fun HomeScreen(
     val updateProgress by vm.updateProgress.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val downloads by AppGraph.downloads.downloads.collectAsStateWithLifecycle()
+    // Series (playlists, channels) apart from single videos: a series takes longer and must not get lost.
+    val continueVideos = continueList.filter { it.items.size <= 1 }
+    val continueSeries = continueList.filter { it.items.size > 1 }
+    val recent by androidx.compose.runtime.produceState(emptyList<com.durus.app.data.model.QueueItem>(), continueList) {
+        value = withContext(Dispatchers.IO) { AppGraph.library.recentlyWatched() }
+    }
+    val shorts by androidx.compose.runtime.produceState(emptyList<Video>(), rows) {
+        value = withContext(Dispatchers.IO) {
+            val subs = AppGraph.library.subscribedChannelUrls()
+            val subIds = AppGraph.catalog.channels.value.filter { it.url in subs }.mapNotNull { it.id }.toSet()
+            com.durus.app.data.repo.ClipsRanker(recent, subIds).rank(AppGraph.catalog.shorts(60)).take(8)
+        }
+    }
     val scope = rememberCoroutineScope()
     val playVideo: (Video) -> Unit = { v -> scope.launch { play.playVideo(v) } }
     val keys = rememberLibraryKeys()
@@ -136,6 +149,7 @@ fun HomeScreen(
                 newCount = subscriptionVideos.count { it.publishedAt > inboxSeen },
             )
         }
+        item { HijriLine() }
 
         update?.let { u ->
             item {
@@ -167,10 +181,10 @@ fun HomeScreen(
             }
         }
 
-        if (continueList.isNotEmpty()) {
+        if (continueVideos.isNotEmpty()) {
             item { SectionTitle(stringResource(R.string.continue_watching), boxed = true) }
             item {
-                HorizontalRow(continueList, key = { it.key }) { ctx ->
+                HorizontalRow(continueVideos, key = { it.key }) { ctx ->
                     val cur = ctx.current ?: return@HorizontalRow
                     val frac = if (ctx.durationMs > 0) ctx.positionMs.toFloat() / ctx.durationMs else progress[cur.videoId]
                     val sub = if (ctx.items.size > 1)
@@ -189,37 +203,43 @@ fun HomeScreen(
             }
         }
 
-        val saved = downloads.filter { it.status == com.durus.app.data.model.Download.Status.DONE }
-        if (saved.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.downloads), boxed = true) { SeeAll { nav.selectTab(Screen.MyList) } } }
+        // A taste of clips (2 × 2), then the series you follow.
+        if (shorts.isNotEmpty()) {
+            item { SectionTitle(stringResource(R.string.shorts_for_you), boxed = true) { SeeAll { nav.selectTab(Screen.Clips) } } }
+            item { ShortsGrid(shorts.take(4)) { ClipsStart.request.value = it; nav.selectTab(Screen.Clips) } }
+        }
+
+        if (continueSeries.isNotEmpty()) {
+            item { SectionTitle(stringResource(R.string.continue_playlists), boxed = true) }
             item {
-                HorizontalRow(saved.take(20), key = { "dl" + it.videoId }) { d ->
-                    VideoCard(d.title, d.channelName, d.thumbnail, progress[d.videoId], d.durationSec) {
-                        play.playList("dl:home", context.getString(R.string.downloads), saved.map { it.toQueueItem() },
-                            saved.indexOf(d))
-                    }
+                HorizontalRow(continueSeries, key = { it.key }) { ctx ->
+                    val cur = ctx.current ?: return@HorizontalRow
+                    val frac = if (ctx.durationMs > 0) ctx.positionMs.toFloat() / ctx.durationMs else progress[cur.videoId]
+                    val sub = if (ctx.items.size > 1)
+                        ctx.title + " · " + stringResource(R.string.episode, ctx.index + 1, ctx.items.size)
+                    else cur.channelName
+                    VideoCard(cur.title, sub, cur.thumbnail, frac,
+                        menu = listOf(
+                            MenuAction(Icons.Outlined.Delete, stringResource(R.string.remove_from_continue)) { vm.removeFromContinue(ctx.key) },
+                            MenuAction(Icons.Outlined.Download, stringResource(R.string.download)) {
+                                com.durus.app.ui.components.downloadAll(context, listOf(cur))
+                            },
+                            MenuAction(Icons.Filled.Share, stringResource(R.string.share)) { shareVideo(context, cur.videoId, cur.title) },
+                        ),
+                        onClick = { play.resume(ctx) })
                 }
             }
         }
 
-        val watchLater = favorites.filter { it.kind == Favorite.Kind.WATCH_LATER }
-        if (watchLater.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.watch_later), boxed = true) { SeeAll { nav.selectTab(Screen.MyList) } } }
-            item {
-                HorizontalRow(watchLater, key = { it.key }) { fav ->
-                    VideoCard(fav.title, fav.subtitle, fav.thumbnail, progress[fav.ref],
-                        watchLater = true, onWatchLater = { AppGraph.library.toggleFavorite(fav) },
-                        menu = listOf(
-                            MenuAction(Icons.Outlined.Delete, stringResource(R.string.remove_watch_later)) { AppGraph.library.toggleFavorite(fav) },
-                            MenuAction(Icons.Outlined.Download, stringResource(R.string.download)) {
-                                com.durus.app.ui.components.downloadAll(context, listOf(QueueItem(fav.ref, fav.title, fav.subtitle)))
-                            },
-                            MenuAction(Icons.Filled.Share, stringResource(R.string.share)) { shareVideo(context, fav.ref, fav.title) },
-                        )) {
-                        scope.launch { play.playSingle(QueueItem(fav.ref, fav.title, fav.subtitle)) }
-                    }
-                }
-            }
+        item {
+            val wl = favorites.count { it.kind == Favorite.Kind.WATCH_LATER }
+            val fav = favorites.count { it.kind == Favorite.Kind.VIDEO || it.kind == Favorite.Kind.PLAYLIST }
+            val dl = downloads.count { it.status == com.durus.app.data.model.Download.Status.DONE }
+            MyListChips(listOfNotNull(
+                (stringResource(R.string.my_watch_later) to wl).takeIf { wl > 0 },
+                (stringResource(R.string.my_favorites) to fav).takeIf { fav > 0 },
+                (stringResource(R.string.downloads) to dl).takeIf { dl > 0 },
+            )) { nav.selectTab(Screen.MyList) }
         }
 
         if (subscriptionVideos.isNotEmpty()) {
@@ -232,27 +252,7 @@ fun HomeScreen(
             }
         }
 
-        val pinned = favorites.filter { it.kind == Favorite.Kind.VIDEO || it.kind == Favorite.Kind.PLAYLIST }
-        if (pinned.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.favorites), boxed = true) }
-            item {
-                HorizontalRow(pinned, key = { it.key }) { fav ->
-                    FavoriteCard(fav, progress[fav.ref], listOf(
-                        MenuAction(Icons.Outlined.Delete, stringResource(R.string.remove_favorite)) { AppGraph.library.toggleFavorite(fav) },
-                    )) {
-                        when (fav.kind) {
-                            Favorite.Kind.VIDEO -> scope.launch {
-                                play.playSingle(QueueItem(fav.ref, fav.title, fav.subtitle))
-                            }
-                            Favorite.Kind.PLAYLIST -> nav.open(
-                                Screen.PlaylistPage(PlaylistRef(fav.ref, fav.title, fav.thumbnail, fav.count), fav.subtitle)
-                            )
-                            Favorite.Kind.CHANNEL, Favorite.Kind.WATCH_LATER -> Unit
-                        }
-                    }
-                }
-            }
-        }
+        if (shorts.size > 4) item { Spacer(Modifier.height(10.dp)); ShortsGrid(shorts.drop(4).take(4)) { ClipsStart.request.value = it; nav.selectTab(Screen.Clips) } }
 
         if (latest.isNotEmpty()) {
             item { SectionTitle(stringResource(R.string.latest), boxed = true) }
@@ -264,6 +264,9 @@ fun HomeScreen(
             }
         }
 
+        item { SectionTitle(stringResource(R.string.books), boxed = true) }
+        item { BooksRow(com.durus.app.data.islamic.Book.entries) { nav.open(Screen.BookPage(it)) } }
+
         if (rows.isNotEmpty()) {
             item { SectionTitle(stringResource(R.string.scholars), boxed = true) { SeeAll { nav.selectTab(Screen.Scholars) } } }
             item {
@@ -273,9 +276,9 @@ fun HomeScreen(
             }
         }
         item { SectionTitle(stringResource(R.string.sciences), boxed = true) }
-        item { TopicChips(Topic.entries.filter { it.isScience }) { nav.open(Screen.TopicPage(it)) } }
+        item { TopicChips(byInterest(Topic.entries.filter { it.isScience }, recent)) { nav.open(Screen.TopicPage(it)) } }
         item { SectionTitle(stringResource(R.string.subjects), boxed = true) }
-        item { TopicChips(Topic.entries.filter { !it.isScience }) { nav.open(Screen.TopicPage(it)) } }
+        item { TopicChips(byInterest(Topic.entries.filter { !it.isScience }, recent)) { nav.open(Screen.TopicPage(it)) } }
 
         if (channels.isEmpty() && !refreshing) {
             item {
@@ -286,8 +289,11 @@ fun HomeScreen(
         }
 
         // A few scholars with their latest lessons; the full list is in the "Scholars" tab.
-        scholarRows(rows.take(6), progress, keys, playVideo, openRow)
-        if (rows.size > 6) item {
+        // Your scholars first (what you watch), only 3 rows; Quran and recitations at the very end.
+        val watchedChannels = recent.map { it.channelName }.toSet()
+        val mine = rows.filter { !it.haram }.sortedByDescending { r -> r.channels.count { it.name in watchedChannels } }
+        scholarRows(mine.take(3) + rows.filter { it.haram }.take(1), progress, keys, playVideo, openRow)
+        if (rows.size > 3) item {
             Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                 OutlinedButton(onClick = { nav.selectTab(Screen.Scholars) }) { Text(stringResource(R.string.see_all)) }
             }
@@ -500,5 +506,14 @@ private fun Wordmark() {
             Text("rus", style = style, modifier = Modifier.alignByBaseline())
         }
         Text("دروس", fontSize = 11.sp, color = gold.copy(alpha = 0.75f), lineHeight = 12.sp)
+    }
+}
+
+/** Topics the user watches most come first (titles matched with the topic's keywords). */
+private fun byInterest(topics: List<Topic>, recent: List<com.durus.app.data.model.QueueItem>): List<Topic> {
+    if (recent.isEmpty()) return topics
+    val titles = recent.map { com.durus.app.data.search.TextNorm.normalize(it.title) }
+    return topics.sortedByDescending { t ->
+        titles.count { title -> t.keywords.any { k -> title.contains(com.durus.app.data.search.TextNorm.normalize(k)) } }
     }
 }

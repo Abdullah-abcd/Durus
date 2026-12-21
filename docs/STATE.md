@@ -247,15 +247,18 @@ optional, player top bar like+share+⋮, long-press menu shows full title.
 - Settings refresh button; rows "Lessons by several scholars" / "Quran and recitations" (last);
   clips show age after channel name.
 
-## NEXT (v37, owner asked 2026-12-21)
-- Home redesign: Hijri date (android.icu IslamicCalendar umalqura) + upcoming events (Ramadan, last 10
-  nights, Eid al-Fitr, 6 Shawwal, 10 Dhul Hijjah, Arafah, Eid al-Adha, Ashura, white days); order:
-  Continue videos → 4 shorts grid (2×2) → Continue playlists (separate, kept longer) → shorts → normal
-  shorter videos; watch later/favorites/downloads as small chips to My List; "books" lists (playlists
-  explaining fundamental books found via NewPipe playlist search filtered by whitelist) + topics by
-  the user's interests; a few favourite scholars rows only.
-- Scholar door (ScholarMedallion → bio) in player ChannelBar, Scholars list, Scholar page header.
-  Owner asks whether a clearer icon than the door is better: answer = keep door with face + tiny "i".
+## Done in v38 (pushed; check ci-report) — Home redesign
+- data/islamic/HijriCalendar (ICU Umm al-Qura) + HijriLine under the header; events: Ramadan, last ten,
+  Eid al-Fitr, 6 Shawwal, 10 Dhul Hijjah, Arafah, Eid al-Adha, Tashriq, Ashura (9-10), white days.
+- ui/home/HomeExtras.kt: ShortsGrid (2×2, oardefault.jpg), BooksRow, MyListChips, ClipsStart (tapped
+  clip first in Clips tab, ClipsViewModel.bring). data/islamic/Books.kt + ui/books/BookScreen
+  (NewPipeSource.searchPlaylists filtered by whitelist, cached a week in kv "book:<name>").
+- Home order: header, Hijri, update, Continue (single videos), clips, Continue series (items>1), chips,
+  subscriptions, clips 5-8, latest, books, scholars bubbles, sciences/subjects (byInterest), 3 scholar
+  rows by interest + Quran row, see all.
+- Scholar door: ScholarsScreen rows, ScholarScreen header, player ChannelBar (scholarOf).
+- Owner question answered: keep the golden door with the face (brand + recognisable), it opens the bio.
+Ideas not done: popular/oldest sort (decided no: too slow for big channels); channel name translation (no).
 
 ## Planned design: compilations (owner asked)
 Format (data/compilations.json in this repo, served like the whitelist): [{id, title, keywords[],

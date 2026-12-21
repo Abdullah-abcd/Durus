@@ -172,4 +172,39 @@
     <string name="downloads_delete_all">حذف الكل</string>
     <string name="quran_recitations">القرآن والتلاوات</string>
     <string name="refreshing">جارٍ تحديث المقاطع…</string>
+    <string name="ev_ramadan">رمضان</string>
+    <string name="ev_last_ten">العشر الأواخر</string>
+    <string name="ev_eid_fitr">عيد الفطر</string>
+    <string name="ev_shawwal_six">ست من شوال (صيام)</string>
+    <string name="ev_dhul_hijjah_ten">عشر ذي الحجة</string>
+    <string name="ev_arafah">يوم عرفة</string>
+    <string name="ev_eid_adha">عيد الأضحى</string>
+    <string name="ev_tashriq">أيام التشريق</string>
+    <string name="ev_ashura">عاشوراء</string>
+    <string name="ev_white_days">الأيام البيض (صيام ١٣، ١٤، ١٥)</string>
+    <string name="ev_today">%1$s · اليوم</string>
+    <string name="ev_day">%1$s · اليوم %2$d</string>
+    <string name="ev_in_days">%1$s بعد %2$d أيام</string>
+    <string name="ev_tomorrow">%1$s غدًا</string>
+    <string name="book_none">لم يُعثر بعد على شرح لهذا الكتاب.</string>
+    <string name="lessons_count">%1$d درس</string>
+    <string name="books">كتب أساسية</string>
+    <string name="continue_playlists">تابع سلاسلك</string>
+    <string name="shorts_for_you">مقاطع قصيرة</string>
+    <string name="my_watch_later">للمشاهدة لاحقًا</string>
+    <string name="my_favorites">المفضلة</string>
+    <string-array name="hijri_months">
+        <item>محرم</item>
+        <item>صفر</item>
+        <item>ربيع الأول</item>
+        <item>ربيع الآخر</item>
+        <item>جمادى الأولى</item>
+        <item>جمادى الآخرة</item>
+        <item>رجب</item>
+        <item>شعبان</item>
+        <item>رمضان</item>
+        <item>شوال</item>
+        <item>ذو القعدة</item>
+        <item>ذو الحجة</item>
+    </string-array>
 </resources>

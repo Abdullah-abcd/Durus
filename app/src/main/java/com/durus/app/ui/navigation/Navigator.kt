@@ -18,6 +18,7 @@ sealed interface Screen {
     data class TopicPage(val topic: com.durus.app.data.model.Topic) : Screen
     data object Clips : Screen
     data object Inbox : Screen
+    data class BookPage(val book: com.durus.app.data.islamic.Book) : Screen
 
     companion object {
         /** Bottom bar tabs. */
