@@ -176,7 +176,11 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
             if (screen != Screen.Player) Column {
                 val clipOnScreen = screen == Screen.Clips &&
                     playback.playing?.key == com.durus.app.data.repo.LibraryRepository.SHORTS
-                if (playback.playing != null && !clipOnScreen) MiniPlayer(playback) { nav.open(Screen.Player) }
+                // A clip in the mini player opens the Clips tab (where clips belong), a lesson the player.
+                if (playback.playing != null && !clipOnScreen) MiniPlayer(playback) {
+                    if (playback.playing?.key == com.durus.app.data.repo.LibraryRepository.SHORTS) nav.selectTab(Screen.Clips)
+                    else nav.open(Screen.Player)
+                }
                 BottomTabs(nav)
             } else if (!showsRequested && playback.playing != null) {
                 // A new video is loading or failed: what you were listening to stays here, separately.

@@ -340,6 +340,18 @@ Ideas offered to the owner for long videos: link clips to their long lesson once
 - MenuAction(separated); VideoCard puts separated actions last; LibraryRepository.removeFromHistory.
 - Settings gear on Scholars and My list; Book.after shown on cards and book page.
 
+## Done in v54 (pushed; check ci-report)
+- Player: PlaylistSuggestion chip "Found playlist" → Playback.enterSeries (same video, no reload);
+  queue = inner LazyColumn 380 dp; seek hint accumulates; controls hidden when ended; EndOverlay outlined
+  buttons + next Book (Book.after) at the last episode; "Recommended" header + hint.
+- Watch later: context key Playback.WATCH_LATER ("wl") from Home/My list; finishedFromWatchLater →
+  8 s bar "remove?" under the video.
+- Clips: follow-player effect only when ctx.items === queue.items (fixes wrong clip/title), ClipBoost
+  "2× ▶▶", gold spinner, centred subscribe text; MiniPlayer opens Clips tab for SHORTS.
+- Books: scholarLabel on each explanation; BuyDialog (country Amazon, Arabic / translation / sharh).
+- ic_quran.xml (book on a rahl) for the Quran part; SectionIcon in My list; ActivityMap paged from first
+  use (Activity.firstDay, act_first), today outlined; MySeries "N lessons left" next-step card.
+
 ## Planned design: compilations (owner asked)
 Format (data/compilations.json in this repo, served like the whitelist): [{id, title, keywords[],
 segments:[{v: videoId, s: startSec, e: endSec, label?}]}]. Produced offline by the owner's other Claude

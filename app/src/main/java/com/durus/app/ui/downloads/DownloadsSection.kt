@@ -1,5 +1,6 @@
 package com.durus.app.ui.downloads
 
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -66,7 +67,9 @@ fun LazyListScope.downloadsSection(
     shown: MutableMap<String, Int>,
 ) {
     if (downloads.isEmpty()) return
-    if (showTitle) item(key = "dl-title") { SectionTitle(stringResource(R.string.downloads)) }
+    if (showTitle) item(key = "dl-title") {
+        SectionTitle(stringResource(R.string.downloads), leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.material.icons.Icons.Outlined.Download) })
+    }
     val groups = downloads.groupBy { it.collection ?: ("s:" + (it.scholar ?: it.channelName)) }
     // Groups with a download in progress first.
     groups.entries.sortedBy { (_, list) -> if (list.any { it.status != Download.Status.DONE }) 0 else 1 }

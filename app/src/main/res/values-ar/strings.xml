@@ -227,7 +227,7 @@
     <string name="start_series">ابدأ سلسلة</string>
     <string name="start">ابدأ</string>
     <string name="episodes">%1$d حلقات</string>
-    <string name="recommended">للمزيد</string>
+    <string name="recommended">مقترحة</string>
     <string name="finding_next">البحث عن الحلقة التالية…</string>
     <string name="replay">إعادة</string>
     <string name="play_next">شاهده بعد هذا</string>
@@ -248,4 +248,14 @@
     <string name="other_series">سلاسل أخرى</string>
     <string name="remove_from_history">حذف من السجل</string>
     <string name="book_after">يُدرس عادة بعد: %1$s</string>
+    <string name="found_playlist">قائمة تشغيل: %1$s</string>
+    <string name="recommended_hint">نفس الشيخ، نفس الموضوع</string>
+    <string name="next_book">الكتاب التالي: %1$s</string>
+    <string name="wl_remove_question">تمت المشاهدة. إزالته من «للمشاهدة لاحقًا»؟</string>
+    <string name="remove">إزالة</string>
+    <string name="buy_arabic">الكتاب بالعربية</string>
+    <string name="buy_translation">ترجمة</string>
+    <string name="buy_sharh">شرح الكتاب</string>
+    <string name="series_left">بقي %1$d دروس</string>
+    <string name="continue_short">تابع</string>
 </resources>

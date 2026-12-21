@@ -227,7 +227,7 @@
     <string name="start_series">Commence une série</string>
     <string name="start">Commencer</string>
     <string name="episodes">%1$d épisodes</string>
-    <string name="recommended">Pour aller plus loin</string>
+    <string name="recommended">Recommandées</string>
     <string name="finding_next">Recherche de l’épisode suivant…</string>
     <string name="replay">Revoir</string>
     <string name="play_next">Regarder après celle-ci</string>
@@ -248,4 +248,14 @@
     <string name="other_series">Autres séries</string>
     <string name="remove_from_history">Supprimer de l’historique</string>
     <string name="book_after">Conseillé après : %1$s</string>
+    <string name="found_playlist">Playlist trouvée : %1$s</string>
+    <string name="recommended_hint">Même savant, même sujet</string>
+    <string name="next_book">Livre suivant : %1$s</string>
+    <string name="wl_remove_question">Vue. La retirer de « À regarder plus tard » ?</string>
+    <string name="remove">Retirer</string>
+    <string name="buy_arabic">Le livre en arabe</string>
+    <string name="buy_translation">Une traduction</string>
+    <string name="buy_sharh">Une explication (charh)</string>
+    <string name="series_left">Plus que %1$d cours</string>
+    <string name="continue_short">Continuer</string>
 </resources>

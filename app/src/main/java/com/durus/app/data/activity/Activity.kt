@@ -23,11 +23,18 @@ object Activity {
         val add = pending
         pending = 0
         AppGraph.io.launch {
+            if (AppGraph.kv.get("act_first") == null) AppGraph.kv.put("act_first", System.currentTimeMillis().toString())
             val k = key(Date())
             val now = AppGraph.kv.get(k)?.toIntOrNull() ?: 0
             AppGraph.kv.put(k, (now + add).toString())
         }
     }
+
+    /** First day with learning (start of the map), or today. */
+    fun firstDay(): Long = AppGraph.kv.get("act_first")?.toLongOrNull() ?: System.currentTimeMillis()
+
+    /** Seconds watched on a given day. */
+    fun on(date: Date): Int = AppGraph.kv.get(key(date))?.toIntOrNull() ?: 0
 
     /** Seconds watched on each of the last [days] days (oldest first). */
     fun lastDays(days: Int): List<Int> {

@@ -1,5 +1,6 @@
 package com.durus.app.ui.home
 
+import com.durus.app.player.Playback
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.PlayCircle
@@ -126,6 +127,7 @@ fun HomeScreen(
     val context = LocalContext.current
     val downloads by AppGraph.downloads.downloads.collectAsStateWithLifecycle()
     val quranLabel = stringResource(R.string.quran_recitations)
+    val wlTitle = stringResource(R.string.watch_later)
     // Series (playlists, channels) apart from single videos: a series takes longer and must not get lost.
     val continueVideos = continueList.filter { it.items.size <= 1 }
     val continueSeries = continueList.filter { it.items.size > 1 }
@@ -300,7 +302,7 @@ fun HomeScreen(
 
         // A taste of clips (2 × 2), then the series you follow.
         if (shorts.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.shorts_for_you), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_clips)) }) { SeeAll { nav.selectTab(Screen.Clips) } } }
+            item { SectionTitle(stringResource(R.string.shorts_for_you), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_clips)) }) }
             item { ShortsGrid(shorts.take(4)) { ClipsStart.request.value = it; nav.selectTab(Screen.Clips) } }
         }
 
@@ -363,7 +365,9 @@ fun HomeScreen(
                     VideoCard(fav.title, fav.subtitle, fav.thumbnail, progress[fav.ref], width = 160.dp,
                         watchLater = true, onWatchLater = { AppGraph.library.toggleFavorite(fav) },
                         item = QueueItem(fav.ref, fav.title, fav.subtitle)) {
-                        scope.launch { play.playSingle(QueueItem(fav.ref, fav.title, fav.subtitle)) }
+                        // The whole list plays, one after the other, starting here.
+                        val items = watchLater.map { QueueItem(it.ref, it.title, it.subtitle) }
+                        play.playList(Playback.WATCH_LATER, wlTitle, items, watchLater.indexOf(fav))
                     }
                 }
             }
@@ -441,7 +445,7 @@ fun HomeScreen(
         val mine = rows.filter { !it.haram }.sortedByDescending { r -> r.channels.count { it.name in watchedChannels } }
         scholarRows(mine.take(3), progress, keys, playVideo, openRow)
         // The Qur'an part: what to learn about it (tajwid, memorising, tafsir, Arabic), then recitations.
-        item { SectionTitle(stringResource(R.string.quran_learn), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.Outlined.AutoStories) }) }
+        item { SectionTitle(stringResource(R.string.quran_learn), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_quran)) }) }
         item { TopicChips(com.durus.app.data.model.QURAN_TOPICS) { nav.open(Screen.TopicPage(it)) } }
         // One Quran row for all reciters (imams of the Haram and Quran channels), taking turns.
         val quranRows = rows.filter { it.haram }
@@ -598,6 +602,8 @@ private fun LazyListScope.scholarRows(
                 val isScholar = !row.haram && AppGraph.scholars.get(row.title) != null
                 val nav = com.durus.app.ui.navigation.LocalNav.current
                 if (isScholar && nav != null) com.durus.app.ui.scholar.ScholarMedallion(row.title, nav, width = 30.dp, showName = false)
+                else if (row.haram) Icon(androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_quran), null,
+                    tint = com.durus.app.ui.theme.Accent, modifier = Modifier.size(28.dp))
                 else Avatar(row.channels.firstNotNullOfOrNull { it.avatar })
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {

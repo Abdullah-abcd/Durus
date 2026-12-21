@@ -5,6 +5,8 @@ package com.durus.app.ui.player
 
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.filled.Recommend
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.filled.Fullscreen
@@ -53,6 +55,8 @@ import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
 import com.durus.app.R
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.durus.app.ui.components.scrollbar
 import com.durus.app.core.AppGraph
 import com.durus.app.data.model.Favorite
@@ -180,6 +184,9 @@ fun PlayerScreen(nav: Navigator) {
                         setShowPreviousButton(false)
                         // Gestures: double tap left/right = −15 s / +15 s, hold = 2× until released.
                         var heldSpeed: Float? = null
+                        var lastSeekAt = 0L
+                        var seekTotal = 0
+                        var seekBack = false
                         val detector = android.view.GestureDetector(c, object : android.view.GestureDetector.SimpleOnGestureListener() {
                             override fun onDown(e: android.view.MotionEvent) = true
                             override fun onSingleTapConfirmed(e: android.view.MotionEvent): Boolean {
@@ -191,7 +198,11 @@ fun PlayerScreen(nav: Navigator) {
                                 val p = player ?: return true
                                 val back = e.x < width / 2f
                                 p.seekTo((p.currentPosition + if (back) -15_000 else 15_000).coerceAtLeast(0))
-                                gestureHint = if (back) "−15 s" else "+15 s"
+                                // Taps in a row add up, like YouTube: +15 s, +30 s, +45 s…
+                                val now = android.os.SystemClock.uptimeMillis()
+                                seekTotal = if (now - lastSeekAt < 1_200 && seekBack == back) seekTotal + 15 else 15
+                                lastSeekAt = now; seekBack = back
+                                gestureHint = (if (back) "−" else "+") + seekTotal + " s"
                                 return true
                             }
                             override fun onLongPress(e: android.view.MotionEvent) {
@@ -252,7 +263,7 @@ fun PlayerScreen(nav: Navigator) {
             }
             if (settings.subtitles && ready) CaptionOverlay(controlsVisible, Modifier.align(Alignment.BottomCenter))
             PlayerControls(
-                visible = controlsVisible && ready,
+                visible = controlsVisible && ready && !state.ended, // the end screen replaces them
                 fullscreen = fullscreen,
                 subtitlesOn = settings.subtitles,
                 onFullscreen = { Playback.setFullscreen(context, !fullscreen) },
@@ -289,6 +300,17 @@ fun PlayerScreen(nav: Navigator) {
             }
         }
 
+        // A "watch later" lesson just finished: offer, quietly, to take it off the list.
+        var finishedWl by remember { mutableStateOf<QueueItem?>(null) }
+        LaunchedEffect(Unit) { Playback.finishedFromWatchLater.collect { finishedWl = it } }
+        LaunchedEffect(finishedWl) { if (finishedWl != null) { kotlinx.coroutines.delay(8_000); finishedWl = null } }
+        finishedWl?.let { done ->
+            Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant).padding(start = 16.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.wl_remove_question), fontSize = 13.sp, modifier = Modifier.weight(1f))
+                TextButton(onClick = { toggleWatchLater(done); finishedWl = null }) { Text(stringResource(R.string.remove)) }
+            }
+        }
         if (fullscreen) return@Column
         // Everything under the video scrolls as one page (title, channel, series, suggestions):
         // the long title or the channel never take the room of the list.
@@ -298,10 +320,6 @@ fun PlayerScreen(nav: Navigator) {
         var recShown by remember(cur?.videoId) { androidx.compose.runtime.mutableIntStateOf(6) }
         val queued by Playback.queuedIds.collectAsStateWithLifecycle()
         val series = ctx?.takeIf { it.items.size > 1 }
-        // Opening the series (or moving to another episode) brings the current one into view.
-        LaunchedEffect(series?.index, queueOpen) {
-            if (series != null && queueOpen) listState.animateScrollToItem(3 + (series.index - 1).coerceAtLeast(0))
-        }
         LazyColumn(Modifier.fillMaxSize().scrollbar(listState), state = listState) {
             item(key = "title") {
                 if (cur != null) Column(Modifier.fillMaxWidth().clickable { titleOpen = !titleOpen }
@@ -322,10 +340,19 @@ fun PlayerScreen(nav: Navigator) {
                             cur?.channelName.orEmpty(), highlight = cur?.videoId))
                     }
                 }
-                if (queueOpen) itemsIndexed(series.items, key = { i, v -> "$i-${v.videoId}" }) { i, v ->
-                    val extra = if (v.videoId in queued) " · " + stringResource(R.string.queued) else ""
-                    VideoRow("${i + 1}. ${v.title}", v.channelName + extra, v.thumbnail, progress[v.videoId], v.durationSec,
-                        date = v.publishedAt, highlighted = i == series.index, item = v) { Playback.jumpTo(i) }
+                // Like YouTube: the list scrolls inside its own box (about 4 episodes high); the page around
+                // it scrolls on its own, so going back to the title never means scrolling 40 episodes.
+                if (queueOpen) item(key = "queue") {
+                    val inner = rememberLazyListState()
+                    LaunchedEffect(series.index) { inner.animateScrollToItem((series.index - 1).coerceAtLeast(0)) }
+                    LazyColumn(Modifier.fillMaxWidth().height(380.dp).scrollbar(inner), state = inner) {
+                        itemsIndexed(series.items, key = { i, v -> "$i-${v.videoId}" }) { i, v ->
+                            val extra = if (v.videoId in queued) " · " + stringResource(R.string.queued) else ""
+                            VideoRow("${i + 1}. ${v.title}", v.channelName + extra, v.thumbnail, progress[v.videoId], v.durationSec,
+                                date = v.publishedAt, highlighted = i == series.index, item = v) { Playback.jumpTo(i) }
+                        }
+                    }
+                    androidx.compose.material3.HorizontalDivider()
                 }
             }
             recommendations(recs, recShown, nav, progress) { recShown += 6 }
@@ -407,6 +434,7 @@ private fun ChannelBar(item: QueueItem, nav: Navigator, fromPlaylist: Boolean) {
 /** "This video is part of a playlist" (found automatically), shown under the channel. */
 @Composable
 private fun PlaylistSuggestion(item: QueueItem, channel: com.durus.app.data.model.Channel, nav: Navigator) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val state by Playback.state.collectAsStateWithLifecycle()
     val started = with(Playback) { state.showsRequested() } && !state.loading
     var searching by remember(item.videoId) { mutableStateOf(true) }
@@ -432,8 +460,16 @@ private fun PlaylistSuggestion(item: QueueItem, channel: com.durus.app.data.mode
         return
     }
     AssistChip(
-        onClick = { nav.open(Screen.PlaylistPage(p, channel.name, highlight = item.videoId)) },
-        label = { Text(stringResource(R.string.part_of_playlist, p.name), maxLines = 1) },
+        // Found playlist: one tap and you are in it, right here (the series bar appears, same video).
+        onClick = {
+            scope.launch {
+                val items = withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { AppGraph.newPipe.playlist(p.url).items }.getOrNull() }
+                if (!items.isNullOrEmpty()) Playback.enterSeries(com.durus.app.data.model.QueueContext("pl:${p.url}", p.name, items,
+                    items.indexOfFirst { it.videoId == item.videoId }.coerceAtLeast(0)))
+                else nav.open(Screen.PlaylistPage(p, channel.name, highlight = item.videoId))
+            }
+        },
+        label = { Text(stringResource(R.string.found_playlist, p.name), maxLines = 1) },
         leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null, tint = com.durus.app.ui.theme.Accent) },
         modifier = Modifier.padding(horizontal = 16.dp)
     )
@@ -555,12 +591,16 @@ private fun CaptionOverlay(controlsShown: Boolean, modifier: Modifier) {
     )
 }
 
-/** End of a lesson: the picture darkens, a replay button, and the way on (next episode, full lessons). */
+/**
+ * End of a lesson: the picture darkens (the player's buttons go away), a replay button, and the next step
+ * in quiet outlined buttons: the next book of the path after the last lesson of a book, the scholar's
+ * full lessons. A double tap on the left still goes back 15 s into the video.
+ */
 @Composable
 private fun androidx.compose.foundation.layout.BoxScope.EndOverlay(cur: QueueItem?, nav: Navigator) {
     val state by Playback.state.collectAsStateWithLifecycle()
     Column(
-        Modifier.matchParentSize().background(Color(0xB3000000)),
+        Modifier.matchParentSize().background(Color(0xCC000000)),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
     ) {
@@ -571,17 +611,32 @@ private fun androidx.compose.foundation.layout.BoxScope.EndOverlay(cur: QueueIte
             return@Column
         }
         Box(
-            Modifier.size(60.dp).clip(CircleShape).background(Color(0x66FFFFFF))
+            Modifier.size(52.dp).clip(CircleShape).background(Color(0x33FFFFFF))
                 .clickable { Playback.player?.seekTo(0); Playback.player?.play() },
             contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Filled.Replay, contentDescription = stringResource(R.string.replay), tint = Color.White, modifier = Modifier.size(34.dp)) }
-        val channel = cur?.let { c -> AppGraph.catalog.channels.value.firstOrNull { it.id == c.channelId } }
-        if (channel != null) {
-            Spacer(Modifier.height(12.dp))
-            Button(onClick = { nav.open(Screen.ChannelPage(channel)) },
-                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = com.durus.app.ui.theme.Accent)) {
-                Text(stringResource(R.string.full_lessons), color = Color.Black, fontWeight = FontWeight.SemiBold)
+        ) { Icon(Icons.Filled.Replay, contentDescription = stringResource(R.string.replay), tint = Color.White, modifier = Modifier.size(30.dp)) }
+        Spacer(Modifier.height(12.dp))
+        val ctx = state.playing
+        // Last lesson of a book's explanation: the book usually studied next.
+        val nextBook = remember(ctx?.key) {
+            ctx?.takeIf { it.index == it.items.lastIndex }?.let { c ->
+                val book = com.durus.app.data.islamic.Book.entries.firstOrNull { it.arabic in c.title }
+                book?.let { b -> com.durus.app.data.islamic.Book.entries.firstOrNull { it.after == b } }
             }
+        }
+        val pill = Modifier.padding(vertical = 3.dp)
+        val colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+        val border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.6f))
+        if (nextBook != null) androidx.compose.material3.OutlinedButton(onClick = { nav.open(Screen.BookPage(nextBook)) },
+            modifier = pill, colors = colors, border = androidx.compose.foundation.BorderStroke(1.dp, com.durus.app.ui.theme.Accent)) {
+            Icon(Icons.AutoMirrored.Filled.MenuBook, null, tint = com.durus.app.ui.theme.Accent, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.next_book, nextBook.latin), maxLines = 1)
+        }
+        val channel = cur?.let { c -> AppGraph.catalog.channels.value.firstOrNull { it.id == c.channelId } }
+        if (channel != null) androidx.compose.material3.OutlinedButton(onClick = { nav.open(Screen.ChannelPage(channel)) },
+            modifier = pill, colors = colors, border = border) {
+            Text(stringResource(R.string.full_lessons), maxLines = 1)
         }
     }
 }
@@ -639,7 +694,14 @@ private fun androidx.compose.foundation.lazy.LazyListScope.recommendations(
     recs: Recs?, shown: Int, nav: Navigator, progress: Map<String, Float>, onMore: () -> Unit,
 ) {
     if (recs == null || (recs.playlists.isEmpty() && recs.videos.isEmpty())) return
-    item(key = "rec-title") { SectionTitle(stringResource(R.string.recommended), boxed = true) }
+    item(key = "rec-title") {
+        Column(Modifier.padding(top = 12.dp)) {
+            SectionTitle(stringResource(R.string.recommended), boxed = true,
+                leading = { com.durus.app.ui.components.SectionIcon(Icons.Filled.Recommend) })
+            Text(stringResource(R.string.recommended_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, bottom = 4.dp))
+        }
+    }
     // Big pictures: this part is for discovering. A series first, then lessons; more appear as you go
     // down, a few at a time (no endless wall).
     recs.playlists.take(1).forEach { (p, ch) ->

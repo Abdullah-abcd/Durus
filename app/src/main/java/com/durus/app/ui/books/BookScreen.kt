@@ -56,10 +56,9 @@ fun BookScreen(book: Book, nav: Navigator) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(book.arabic, color = Accent, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             // Buy the book: a search on Amazon (the shop of the phone's country).
-            androidx.compose.material3.OutlinedButton(onClick = {
-                val shop = if (java.util.Locale.getDefault().language == "fr") "amazon.fr" else "amazon.com"
-                uri.openUri("https://www.$shop/s?k=" + android.net.Uri.encode(book.arabic + " " + book.latin))
-            }) { Text(stringResource(R.string.buy_book)) }
+            var buying by remember { mutableStateOf(false) }
+            androidx.compose.material3.OutlinedButton(onClick = { buying = true }) { Text(stringResource(R.string.buy_book)) }
+            if (buying) BuyDialog(book, { buying = false }) { url -> buying = false; uri.openUri(url) }
         }
         val list = result
         when {
@@ -67,8 +66,13 @@ fun BookScreen(book: Book, nav: Navigator) {
             list.isEmpty() -> CenteredMessage(stringResource(R.string.book_none))
             else -> LazyColumn(Modifier.fillMaxSize()) {
                 items(list, key = { it.first.url }) { (p, channel) ->
+                    // Who explains it, in your language, before anything else (titles are often cut).
+                    val scholar = androidx.compose.runtime.remember(channel) {
+                        AppGraph.catalog.channels.value.firstOrNull { it.name == channel }?.dedicatedTo
+                    }
+                    val who = scholar?.let { com.durus.app.ui.components.scholarLabel(it) } ?: channel
                     com.durus.app.ui.components.PlaylistListRow(p,
-                        channel + if (p.count > 0) " · " + stringResource(R.string.lessons_count, p.count.toInt()) else "") {
+                        who + if (p.count > 0) " · " + stringResource(R.string.lessons_count, p.count.toInt()) else "") {
                         nav.open(Screen.PlaylistPage(p, channel))
                     }
                 }
@@ -96,4 +100,40 @@ private fun load(book: Book): List<Pair<PlaylistRef, String>> {
 
 private fun parse(arr: JSONArray) = (0 until arr.length()).map { arr.getJSONObject(it) }.map {
     PlaylistRef(it.getString("url"), it.getString("name"), it.optString("thumb").ifEmpty { null }, it.optLong("count")) to it.optString("ch")
+}
+
+/**
+ * Where to buy the book: Amazon of the phone's country (its app opens if installed, else the website),
+ * the Arabic text, a translation, or an explanation (sharh). No shop is pushed: the user chooses.
+ */
+@Composable
+private fun BuyDialog(book: Book, onClose: () -> Unit, open: (String) -> Unit) {
+    val country = java.util.Locale.getDefault().country.uppercase()
+    val domain = when (country) {
+        "FR", "BE", "LU", "MC" -> "amazon.fr"; "GB", "IE" -> "amazon.co.uk"; "DE", "AT", "CH" -> "amazon.de"
+        "ES" -> "amazon.es"; "IT" -> "amazon.it"; "NL" -> "amazon.nl"; "CA" -> "amazon.ca"; "SA" -> "amazon.sa"
+        "AE" -> "amazon.ae"; "EG" -> "amazon.eg"; "TR" -> "amazon.com.tr"; "IN" -> "amazon.in"; "AU" -> "amazon.com.au"
+        else -> "amazon.com"
+    }
+    val lang = java.util.Locale.getDefault().language
+    val translation = if (lang == "fr") "français" else "english"
+    fun search(q: String) = "https://www.$domain/s?k=" + android.net.Uri.encode(q)
+    val options = listOf(
+        stringResource(R.string.buy_arabic) to search(book.arabic),
+        stringResource(R.string.buy_translation) to search(book.latin + " " + translation),
+        stringResource(R.string.buy_sharh) to search("شرح " + book.arabic),
+    )
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.buy_book)) },
+        text = {
+            Column {
+                Text(domain, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                options.forEach { (label, url) ->
+                    androidx.compose.material3.TextButton(onClick = { open(url) }) { Text(label) }
+                }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onClose) { Text(stringResource(R.string.close)) } },
+    )
 }

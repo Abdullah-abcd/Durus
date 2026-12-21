@@ -307,6 +307,7 @@ object Playback {
             }
         }
         val item = ctx.current ?: return
+        if (ctx.key == WATCH_LATER) finishedFromWatchLater.tryEmit(item)
         val dur = player?.duration?.takeIf { it > 0 } ?: (item.durationSec * 1000)
         if (ctx.index < ctx.items.lastIndex) {
             library.save(item.videoId, dur, dur, null)
@@ -347,6 +348,21 @@ object Playback {
             _state.update { it.copy(findingNext = false) }
           }
         }
+    }
+
+    /** "Watch later" played as a list: one after the other. */
+    const val WATCH_LATER = "wl"
+    /** A "watch later" lesson was watched to the end: the player offers to remove it from the list. */
+    val finishedFromWatchLater = kotlinx.coroutines.flow.MutableSharedFlow<com.durus.app.data.model.QueueItem>(extraBufferCapacity = 1)
+
+    /** Step into a series without stopping the current video (it becomes episode n of the series). */
+    fun enterSeries(series: QueueContext) {
+        val current = _state.value.playing?.current ?: return
+        val i = series.items.indexOfFirst { it.videoId == current.videoId }
+        if (i < 0) return
+        val ctx = series.copy(index = i, positionMs = player?.currentPosition ?: 0)
+        _state.update { it.copy(context = ctx, playing = ctx) }
+        save()
     }
 
     /**

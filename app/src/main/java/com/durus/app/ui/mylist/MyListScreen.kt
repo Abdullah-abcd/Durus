@@ -1,5 +1,10 @@
 package com.durus.app.ui.mylist
 
+import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
+import androidx.compose.material.icons.outlined.Subscriptions
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.WatchLater
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -72,6 +77,7 @@ fun MyListScreen(nav: Navigator, play: PlayActions) {
     val scope = rememberCoroutineScope()
     val playingId = rememberPlayingId()
     val expanded = remember { mutableStateMapOf<String, Int>() }
+    val wlTitle = stringResource(R.string.watch_later)
     val byKind = favorites.groupBy { it.kind }
     val playOne: (QueueItem) -> Unit = { item -> scope.launch { play.playSingle(item) } }
 
@@ -91,7 +97,8 @@ fun MyListScreen(nav: Navigator, play: PlayActions) {
         item(key = "activity") { ActivityMap() }
         item(key = "series") { Column { MySeries(play) } }
 
-        videoRow(R.string.watch_later, byKind[Favorite.Kind.WATCH_LATER].orEmpty().map { QueueItem(it.ref, it.title, it.subtitle) }, progress, playOne)
+        val wl = byKind[Favorite.Kind.WATCH_LATER].orEmpty().map { QueueItem(it.ref, it.title, it.subtitle) }
+        videoRow(R.string.watch_later, wl, progress, { v -> play.playList(com.durus.app.player.Playback.WATCH_LATER, wlTitle, wl, wl.indexOf(v)) })
         videoRow(R.string.history, history, progress, playOne, removable = true) { id ->
             AppGraph.library.removeFromHistory(id)
             historyVersion++
@@ -100,7 +107,7 @@ fun MyListScreen(nav: Navigator, play: PlayActions) {
 
         val playlists = byKind[Favorite.Kind.PLAYLIST].orEmpty()
         if (playlists.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.playlists)) }
+            item { SectionTitle(stringResource(R.string.playlists), leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.PlaylistPlay) }) }
             item {
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(playlists, key = { it.key }) { fav ->
@@ -114,7 +121,7 @@ fun MyListScreen(nav: Navigator, play: PlayActions) {
 
         val subscriptions = byKind[Favorite.Kind.CHANNEL].orEmpty()
         if (subscriptions.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.subscriptions)) }
+            item { SectionTitle(stringResource(R.string.subscriptions), leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.material.icons.Icons.Outlined.Subscriptions) }) }
             item {
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     items(subscriptions, key = { it.key }) { fav ->
@@ -142,7 +149,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.videoRow(
     removable: Boolean = false, onRemove: (String) -> Unit = {},
 ) {
     if (list.isEmpty()) return
-    item(key = "t$title") { SectionTitle(stringResource(title)) }
+    item(key = "t$title") {
+        SectionTitle(stringResource(title), leading = { com.durus.app.ui.components.SectionIcon(when (title) {
+            R.string.watch_later -> androidx.compose.material.icons.Icons.Outlined.WatchLater
+            R.string.history -> androidx.compose.material.icons.Icons.Outlined.History
+            else -> androidx.compose.material.icons.Icons.Outlined.FavoriteBorder
+        }) })
+    }
     item(key = "r$title") {
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(list, key = { it.videoId }) { v ->

@@ -131,7 +131,10 @@ private fun ClipsPager(clips: List<Video>, nav: Navigator, startPage: Pair<Int, 
     // When a clip ends, the player moves on: follow it.
     LaunchedEffect(state.context?.index) {
         val ctx = state.context
-        if (ctx?.key == LibraryRepository.SHORTS && ctx.index != pager.currentPage) pager.animateScrollToPage(ctx.index)
+        // Only when the player moved on in THIS list (an older list must never pull the page back).
+        if (ctx?.key == LibraryRepository.SHORTS && ctx.items === queue.items && ctx.index != pager.currentPage) {
+            pager.animateScrollToPage(ctx.index)
+        }
     }
     // Coming back to the tab: the clip plays again by itself.
     LaunchedEffect(Unit) {
@@ -167,8 +170,8 @@ private fun ClipsPager(clips: List<Video>, nav: Navigator, startPage: Pair<Int, 
                         // Tap = pause/play; hold = 2× while held.
                         detectTapGestures(
                             onTap = { Playback.togglePlay() },
-                            onLongPress = { Playback.player?.setPlaybackSpeed(2f) },
-                            onPress = { tryAwaitRelease(); Playback.player?.setPlaybackSpeed(1f) },
+                            onLongPress = { Playback.player?.setPlaybackSpeed(2f); ClipBoost.on.value = true },
+                            onPress = { tryAwaitRelease(); Playback.player?.setPlaybackSpeed(1f); ClipBoost.on.value = false },
                         )
                     }
                 )
@@ -199,9 +202,15 @@ private fun androidx.compose.foundation.layout.BoxScope.ClipOverlay(
     val settings by AppGraph.settings.settings.collectAsStateWithLifecycle()
 
     // End of the clip (stop mode): a big replay button in the middle.
+    // Held: "2× ▶▶" at the top, like YouTube, so it is clear the speed changed.
+    val boost by ClipBoost.on.collectAsStateWithLifecycle()
+    if (playingHere && boost) Text("2×  ▶▶", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+        modifier = Modifier.align(Alignment.TopCenter).padding(top = 48.dp)
+            .background(Color(0x99000000), androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+            .padding(horizontal = 14.dp, vertical = 6.dp))
     // Waiting for data (start, after a seek): a spinner, so it never looks frozen.
     if (playingHere && (state.loading || (state.buffering && !state.ended))) {
-        CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
+        CircularProgressIndicator(Modifier.align(Alignment.Center), color = com.durus.app.ui.theme.Accent)
     }
     if (playingHere && state.ended) {
         Box(
@@ -288,8 +297,16 @@ private fun ChannelBubble(channel: com.durus.app.data.model.Channel, favorites: 
                 .padding(horizontal = 8.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(stringResource(if (subscribed) R.string.subscribed else R.string.subscribe), fontSize = 10.sp,
-                fontWeight = FontWeight.Bold, color = if (subscribed) Color.White else Color.Black, maxLines = 1)
+            // Centred exactly in the pill (the default line height pushed the text down).
+            Text(stringResource(if (subscribed) R.string.subscribed else R.string.subscribe),
+                style = androidx.compose.ui.text.TextStyle(
+                    fontSize = 10.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold,
+                    color = if (subscribed) Color.White else Color.Black,
+                    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+                    lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+                        androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
+                        androidx.compose.ui.text.style.LineHeightStyle.Trim.Both),
+                ), maxLines = 1)
         }
     }
 }
@@ -360,7 +377,7 @@ private fun ClipInfo(v: Video, onClose: () -> Unit) {
                 if (shown != v.title) Text(v.title, fontSize = 14.sp, lineHeight = 20.sp,
                     color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
                 Spacer(Modifier.height(12.dp))
-                Text(v.channelName, fontSize = 14.sp, color = com.durus.app.ui.theme.Accent)
+                Text(v.channelName, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                 Text(listOf(date, if (v.durationSec > 0) "${v.durationSec / 60}:${"%02d".format(v.durationSec % 60)}" else "")
                     .filter { it.isNotEmpty() }.joinToString(" · "), fontSize = 13.sp,
                     color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
@@ -384,4 +401,9 @@ private fun ClipInfo(v: Video, onClose: () -> Unit) {
             }
         },
     )
+}
+
+/** A clip held down plays at 2× (shown on screen). */
+object ClipBoost {
+    val on = kotlinx.coroutines.flow.MutableStateFlow(false)
 }

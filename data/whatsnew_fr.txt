@@ -1,8 +1,9 @@
-• Mise à jour réparée : un seul téléchargement à la fois (avant, deux se gênaient : plus lent, « problème de connexion », Installer sans effet)
-• Courts depuis l'accueil : c'est bien le court touché qui se lance ; rond de chargement dans les courts
-• Infos d'un court (appui sur le titre) : titre complet, savant avec sa porte, partager, télécharger, signaler
-• Récitation ou cours : décidé vidéo par vidéo d'après le titre (plus de cours dans le Coran, ni de récitations dans les cours)
-• Rangée d'un savant : sa porte avec son visage et son nom en lettres latines ; rangée d'une chaîne : l'image de la chaîne
-• Petites icônes dorées devant chaque section de l'accueil
-• Ma liste : « Supprimer de l'historique » (appui long) ; engrenage des réglages sur Savants et Ma liste
-• Livres : « Conseillé après… » ; bouton « Ses cours complets » plus bas dans les courts
+• « Playlist trouvée » : un appui et tu entres dans la série, sur place, sans changer de page
+• La liste de la série défile dans sa propre zone (environ 4 épisodes) : plus besoin de remonter 40 vidéos
+• Double appui répété : +15 s, +30 s, +45 s… comme YouTube ; « 2× ▶▶ » affiché quand tu maintiens un court
+• Fin de vidéo : les boutons du lecteur disparaissent, boutons plus discrets ; à la fin d'un livre, « Livre suivant » conseillé
+• « À regarder plus tard » se lit à la suite ; à la fin d'une vidéo, « La retirer de la liste ? » discret
+• Courts : le bon court et le bon titre depuis l'accueil ; mini-lecteur d'un court → onglet Courts ; chargement doré ; bouton S'abonner centré
+• Livres : nom du savant de chaque explication ; « Acheter le livre » propose arabe, traduction ou explication sur l'Amazon de ton pays
+• Coran : nouvelle icône (le Coran sur son support) ; icônes aussi dans Ma liste
+• Carte d'apprentissage comme Anki (de gauche à droite, aujourd'hui entouré, périodes précédentes) ; « Plus que 3 cours » pour finir ta série la plus proche
