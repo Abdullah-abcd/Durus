@@ -219,4 +219,9 @@
     <string name="no_events">No special day this month.</string>
     <string name="event_lessons">Lessons</string>
     <string name="for_you">For you</string>
+    <string name="next_in_series">Next episode of the series: %1$s</string>
+    <string name="full_lessons">Full lessons of this scholar</string>
+    <string name="date_estimated">* Estimated date: it depends on the sighting of the moon.</string>
+    <string name="topic_biographies">Biographies (prophets, Companions…)</string>
+    <string name="topic_history">History of Islam</string>
 </resources>

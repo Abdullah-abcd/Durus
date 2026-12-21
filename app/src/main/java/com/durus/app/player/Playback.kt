@@ -307,6 +307,32 @@ object Playback {
             val done = ctx.copy(finished = true, positionMs = dur, durationMs = dur, updatedAt = now())
             _state.update { it.copy(playing = done, context = if (it.context?.key == done.key) done else it.context) }
             library.save(item.videoId, dur, dur, done)
+            if (ctx.items.size == 1 && ctx.key != com.durus.app.data.repo.LibraryRepository.SHORTS) continueInSeries(item)
+        }
+    }
+
+    /**
+     * A single lesson ended: if it belongs to one of its channel's playlists, step into that series and
+     * play the next episode, as if the user had opened the playlist. Long series are what we want people
+     * to finish; this makes the next step happen by itself.
+     */
+    private fun continueInSeries(item: QueueItem) {
+        scope.launch {
+            val series = withContext(Dispatchers.IO) {
+                runCatching {
+                    val channel = AppGraph.catalog.resolveChannel(item) ?: return@runCatching null
+                    val ref = AppGraph.catalog.playlistOf(item, channel) ?: return@runCatching null
+                    val data = AppGraph.newPipe.playlist(ref.url)
+                    val i = data.items.indexOfFirst { it.videoId == item.videoId }
+                    if (i < 0 || i >= data.items.lastIndex) null
+                    else QueueContext("pl:${ref.url}", data.name.ifEmpty { ref.name }, data.items, i + 1)
+                }.getOrNull()
+            } ?: return@launch
+            // Only if the user did not start something else meanwhile.
+            if (_state.value.playing?.current?.videoId != item.videoId) return@launch
+            android.widget.Toast.makeText(AppGraph.app,
+                AppGraph.app.getString(com.durus.app.R.string.next_in_series, series.title), android.widget.Toast.LENGTH_LONG).show()
+            play(series, series.index, null)
         }
     }
 

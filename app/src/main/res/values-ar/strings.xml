@@ -218,4 +218,9 @@
     <string name="no_events">لا يوجد يوم مميز في هذا الشهر.</string>
     <string name="event_lessons">الدروس</string>
     <string name="for_you">لك</string>
+    <string name="next_in_series">الحلقة التالية من السلسلة: %1$s</string>
+    <string name="full_lessons">دروسه الكاملة</string>
+    <string name="date_estimated">* تاريخ تقديري: يتوقف على رؤية الهلال.</string>
+    <string name="topic_biographies">السير (الأنبياء والصحابة…)</string>
+    <string name="topic_history">التاريخ الإسلامي</string>
 </resources>

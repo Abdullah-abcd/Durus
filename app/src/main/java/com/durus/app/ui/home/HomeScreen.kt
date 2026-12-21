@@ -113,6 +113,17 @@ fun HomeScreen(
     val recent by androidx.compose.runtime.produceState(emptyList<com.durus.app.data.model.QueueItem>(), continueList) {
         value = withContext(Dispatchers.IO) { AppGraph.library.recentlyWatched() }
     }
+    val favouriteChannels by androidx.compose.runtime.produceState(emptyList<Pair<com.durus.app.data.model.Channel, List<Video>>>(), recent) {
+        value = withContext(Dispatchers.IO) {
+            val counts = recent.filter { it.channelId.isNotEmpty() }.groupingBy { it.channelId }.eachCount()
+                .filterValues { it >= 2 }.entries.sortedByDescending { it.value }.take(2)
+            counts.mapNotNull { (id, _) ->
+                val ch = AppGraph.catalog.channels.value.firstOrNull { it.id == id } ?: return@mapNotNull null
+                val vids = AppGraph.catalog.channelLatest(id, 15)
+                if (vids.isEmpty()) null else ch to vids
+            }
+        }
+    }
     // Endless feed: lessons and clips ranked by what the user watches; not the ones he finished.
     var feedBlocks by remember { androidx.compose.runtime.mutableIntStateOf(3) }
     val feed by androidx.compose.runtime.produceState(emptyList<Video>(), rows, recent) {
@@ -290,14 +301,11 @@ fun HomeScreen(
             }
         }
 
-        item {
-            val fav = favorites.count { it.kind == Favorite.Kind.VIDEO || it.kind == Favorite.Kind.PLAYLIST }
-            val dl = downloads.count { it.status == com.durus.app.data.model.Download.Status.DONE }
-            MyListChips(listOfNotNull(
-                (stringResource(R.string.my_favorites) to fav).takeIf { fav > 0 },
-                (stringResource(R.string.downloads) to dl).takeIf { dl > 0 },
-            )) { nav.selectTab(Screen.MyList) }
-        }
+        // Subjects and sciences here, between your lists and the lessons: clearer than at the bottom.
+        item { SectionTitle(stringResource(R.string.subjects), boxed = true) }
+        item { TopicChips(byInterest(Topic.entries.filter { !it.isScience }, recent)) { nav.open(Screen.TopicPage(it)) } }
+        item { SectionTitle(stringResource(R.string.sciences), boxed = true) }
+        item { TopicChips(byInterest(Topic.entries.filter { it.isScience }, recent)) { nav.open(Screen.TopicPage(it)) } }
 
         if (subscriptionVideos.isNotEmpty()) {
             item { SectionTitle(stringResource(R.string.from_subscriptions), boxed = true) }
@@ -305,6 +313,22 @@ fun HomeScreen(
                 HorizontalRow(subscriptionVideos, key = { "s" + it.id }) { v ->
                     VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt,
                         watchLater = "wl:${v.id}" in keys, onWatchLater = { toggleWatchLater(v.toQueueItem()) }, item = v.toQueueItem()) { playVideo(v) }
+                }
+            }
+        }
+
+        // The 2 channels the user watches most: their new lessons first (often a channel with
+        // subtitles in his language, or his favourite teacher).
+        favouriteChannels.forEach { (ch, videos) ->
+            item(key = "fc-t-${ch.url}") {
+                SectionTitle(ch.name, boxed = true) { SeeAll { nav.open(Screen.ChannelPage(ch)) } }
+            }
+            item(key = "fc-r-${ch.url}") {
+                HorizontalRow(videos, key = { "fc" + it.id }) { v ->
+                    VideoCard(v.title, shortAgeOrChannel(v), v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt,
+                        watchLater = "wl:${v.id}" in keys, onWatchLater = { toggleWatchLater(v.toQueueItem()) }, item = v.toQueueItem()) {
+                        playVideo(v)
+                    }
                 }
             }
         }
@@ -332,10 +356,6 @@ fun HomeScreen(
                 HorizontalRow(top, key = { "a" + it.title }) { row -> ScholarBubble(row) { openRow(row) } }
             }
         }
-        item { SectionTitle(stringResource(R.string.sciences), boxed = true) }
-        item { TopicChips(byInterest(Topic.entries.filter { it.isScience }, recent)) { nav.open(Screen.TopicPage(it)) } }
-        item { SectionTitle(stringResource(R.string.subjects), boxed = true) }
-        item { TopicChips(byInterest(Topic.entries.filter { !it.isScience }, recent)) { nav.open(Screen.TopicPage(it)) } }
 
         if (channels.isEmpty() && !refreshing) {
             item {
@@ -571,3 +591,5 @@ private fun byInterest(topics: List<Topic>, recent: List<com.durus.app.data.mode
         titles.count { title -> t.keywords.any { k -> title.contains(com.durus.app.data.search.TextNorm.normalize(k)) } }
     }
 }
+
+private fun shortAgeOrChannel(v: Video): String = v.channelName

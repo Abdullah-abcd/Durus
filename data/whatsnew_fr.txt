@@ -1,6 +1,5 @@
-• Calendrier hégirien : touche la date pour voir les jours importants du mois (flèches pour changer de mois)
-• Touche un jour : explication en une phrase, verset ou hadith authentique avec sa référence, et ses cours
-• Pendant une saison (Ramadan, dix jours de Dhou al-Hijja, Achoura…), ses cours apparaissent juste sous la date
-• Pages « univers » : Fiqh, Croyance, Prière, Mariage et famille, Argent, Au-delà, Ramadan, Hajj… chacune en plusieurs rangées claires
-• Les autres sujets sont rangés par savant au lieu d'une longue liste
-• Accueil sans fin : « Pour toi », trois cours puis quatre courts, choisis selon ce que tu regardes
+• Fin d'une vidéo seule : si elle fait partie d'une série de la chaîne, Durus enchaîne tout seul sur l'épisode suivant
+• Fin d'un court : bouton « Ses cours complets » pour passer aux cours longs du savant
+• Accueil : les 2 chaînes que tu regardes le plus ont leur rangée (leurs nouveaux cours d'abord)
+• Sujets et sciences remontés à la place des petits boutons ; nouveaux univers « Biographies » (prophètes, compagnons, Tabi'in, savants) et « Histoire de l'islam »
+• Calendrier : la référence du hadith aussi en lettres latines ; * sur les dates estimées (selon l'observation de la lune)

@@ -285,6 +285,16 @@ Telemetry works (inbox got "version v37→v38, installer com.durus.app, Android 
   blocks, ClipsRanker over CatalogRepository.feedVideos, loads more at the end).
 - Book covers: no image source yet (ask the other AI for cover image URLs, field "cover" in Books).
 
+## Done in v44 (pushed; check ci-report) — "keep watching" step
+- Playback.continueInSeries: when a single-video context ends, playlistOf() → play next episode of that
+  playlist (context "pl:<url>"), toast "Next episode of the series".
+- Clips end overlay: "Full lessons of this scholar" → channel page.
+- Home: favouriteChannels (2 channels with ≥2 watches in history, CatalogRepository.channelLatest);
+  MyListChips removed, subjects/sciences chips moved there. Topics BIOGRAPHIES + HISTORY with hubs.
+- EventInfo.sourceLatin under the meaning; "*" estimated dates (event in a month not begun) + footnote.
+Ideas offered to the owner for long videos: link clips to their long lesson once transcripts exist
+(DurusTranscripts project), series progress goals, "start a series" card from the books.
+
 ## Planned design: compilations (owner asked)
 Format (data/compilations.json in this repo, served like the whitelist): [{id, title, keywords[],
 segments:[{v: videoId, s: startSec, e: endSec, label?}]}]. Produced offline by the owner's other Claude

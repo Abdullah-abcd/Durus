@@ -6,7 +6,18 @@ import com.durus.app.data.hub.T
  * One sentence about each important day, and an authentic text about it (Qur'an or hadith, in Arabic,
  * with its reference). The meaning lines are a plain rendering, not an official translation.
  */
-class EventInfo(val about: T, val arabic: String, val source: String, val meaning: T)
+class EventInfo(val about: T, val arabic: String, val source: String, val meaning: T) {
+    /** The reference in Latin letters, for readers who do not read Arabic. */
+    val sourceLatin: String get() = LATIN[source] ?: source
+
+    private companion object {
+        val LATIN = mapOf(
+            "البقرة ٢: ١٨٣" to "Al-Baqara 2:183", "القدر ٩٧: ٣" to "Al-Qadr 97:3", "البخاري ١٥٠٣" to "Al-Bukhari 1503",
+            "مسلم ١١٦٤" to "Muslim 1164", "أبو داود ٢٤٣٨" to "Abu Dawud 2438", "مسلم ١١٦٢" to "Muslim 1162",
+            "الكوثر ١٠٨: ٢" to "Al-Kawthar 108:2", "مسلم ١١٤١" to "Muslim 1141", "الترمذي ٧٦١" to "At-Tirmidhi 761",
+        )
+    }
+}
 
 fun HijriCalendar.Event.info(): EventInfo = when (this) {
     HijriCalendar.Event.RAMADAN -> EventInfo(

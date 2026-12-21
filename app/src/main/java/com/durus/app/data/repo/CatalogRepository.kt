@@ -217,6 +217,9 @@ class CatalogRepository(
 
     fun topicVideos(keywords: List<String>): List<Video> = videoDao.matchingAny(keywords).filter { !it.isShort }
 
+    /** Newest lessons of one channel (for "your channels" rows on Home). */
+    fun channelLatest(channelId: String, limit: Int): List<Video> = videoDao.latest(limit, listOf(channelId))
+
     /** Pool for the endless feed of Home: recent lessons of all scholars (no recitation channels). */
     fun feedVideos(limit: Int = 600): List<Video> =
         videoDao.latest(limit, _channels.value.filter { !it.isHaramImam && it.id != null }.map { it.id!! })

@@ -72,7 +72,12 @@ fun HijriLine(onOpenHub: (com.durus.app.data.hub.Hub) -> Unit) {
                 next.inDays == 1 -> stringResource(R.string.ev_tomorrow, name)
                 else -> stringResource(R.string.ev_in_days, name, next.inDays)
             }
-            Text(text, fontSize = 12.sp, color = Color.Black, fontWeight = FontWeight.SemiBold, maxLines = 1,
+            // A day in a month not begun yet depends on the moon: marked with *.
+            val estimated = next.inDays > 0 && runCatching {
+                val d = HijriCalendar.of(java.util.Date(System.currentTimeMillis() + next.inDays * 86_400_000L))
+                d.year * 12 + d.month > today.year * 12 + today.month
+            }.getOrDefault(false)
+            Text(text + if (estimated) "*" else "", fontSize = 12.sp, color = Color.Black, fontWeight = FontWeight.SemiBold, maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = 10.dp).clip(RoundedCornerShape(10.dp)).background(Accent)
                     .clickable { event = next.event }.padding(horizontal = 8.dp, vertical = 2.dp))

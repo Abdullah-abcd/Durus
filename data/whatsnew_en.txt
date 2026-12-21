@@ -1,6 +1,5 @@
-• Hijri calendar: tap the date to see the month's important days (arrows to change month)
-• Tap a day: one-sentence explanation, an authentic verse or hadith with its reference, and its lessons
-• During a season (Ramadan, ten days of Dhu al-Hijja, Ashura…), its lessons appear right under the date
-• "Universe" pages: Fiqh, Creed, Prayer, Marriage and family, Money, Hereafter, Ramadan, Hajj… each in a few clear rows
-• Other subjects are grouped by scholar instead of one long list
-• Endless Home: "For you", three lessons then four clips, chosen by what you watch
+• End of a single video: if it belongs to a series of the channel, Durus goes on to the next episode by itself
+• End of a clip: "Full lessons of this scholar" button to go to the long lessons
+• Home: the 2 channels you watch most get their own row (their new lessons first)
+• Subjects and sciences moved up in place of the small buttons; new universes "Biographies" (prophets, Companions, Tabi'in, scholars) and "History of Islam"
+• Calendar: the hadith reference also in Latin letters; * on estimated dates (moon sighting)

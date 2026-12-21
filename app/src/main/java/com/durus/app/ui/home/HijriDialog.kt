@@ -44,7 +44,9 @@ import com.durus.app.data.islamic.info
 import com.durus.app.ui.theme.Accent
 import java.util.Date
 
-private class DayRow(val date: Date, val hijriDay: Int, val event: HijriCalendar.Event, val isToday: Boolean, val past: Boolean)
+/** [estimated]: in a month not begun yet, the day depends on the sighting of the moon. */
+private class DayRow(val date: Date, val hijriDay: Int, val event: HijriCalendar.Event, val isToday: Boolean, val past: Boolean,
+                     val estimated: Boolean)
 
 /** The important days of a Hijri month (arrows: previous / next month); a tap opens the day. */
 private fun monthRows(offset: Int): Triple<Int, Int, List<DayRow>> {
@@ -66,7 +68,8 @@ private fun monthRows(offset: Int): Triple<Int, Int, List<DayRow>> {
         val events = HijriCalendar.eventsOn(d).map { it.first }
         // One line when a period starts (Ramadan, the ten days…) or for one-day events.
         events.filter { it !in previous }.forEach { e ->
-            rows += DayRow(Date(t), d.day, e, isToday = d == todayH, past = t < now.time - day)
+            rows += DayRow(Date(t), d.day, e, isToday = d == todayH, past = t < now.time - day,
+                estimated = d.year * 12 + d.month > todayH.year * 12 + todayH.month)
         }
         previous = events.toSet()
         t += day
@@ -97,6 +100,8 @@ fun HijriCalendarDialog(onClose: () -> Unit, onOpenHub: (Hub) -> Unit) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (rows.isEmpty()) Text(stringResource(R.string.no_events), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (rows.any { it.estimated }) Text(stringResource(R.string.date_estimated), fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp))
                 rows.forEach { r ->
                     Row(
                         Modifier.fillMaxWidth().clickable { opened = r.event }
@@ -104,12 +109,13 @@ fun HijriCalendarDialog(onClose: () -> Unit, onOpenHub: (Hub) -> Unit) {
                             .padding(horizontal = 8.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("${r.hijriDay}", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = if (r.past) Color.Gray else Accent,
+                        val star = if (r.estimated) "*" else ""
+                        Text("${r.hijriDay}$star", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = if (r.past) Color.Gray else Accent,
                             modifier = Modifier.width(36.dp))
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(eventName(r.event)), fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                                 color = if (r.past) Color.Gray else MaterialTheme.colorScheme.onSurface)
-                            Text(fmt.format(r.date), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(fmt.format(r.date) + star, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -137,6 +143,8 @@ fun EventDialog(event: HijriCalendar.Event, onClose: () -> Unit, onOpenHub: (Hub
                 if (meaning.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
                     Text(meaning, fontSize = 14.sp, lineHeight = 20.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(info.sourceLatin, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Right, modifier = Modifier.fillMaxWidth())
                 }
             }
         },

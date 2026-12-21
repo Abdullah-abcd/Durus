@@ -184,6 +184,13 @@ private fun androidx.compose.foundation.layout.BoxScope.ClipOverlay(
                 .clickable { Playback.player?.seekTo(0); Playback.player?.play() },
             contentAlignment = Alignment.Center
         ) { androidx.compose.material3.Icon(Icons.Filled.Replay, contentDescription = null, tint = Color.White, modifier = Modifier.size(40.dp)) }
+        // From a short extract to the full lessons: the goal is long lessons, one step at a time.
+        val target = channel ?: AppGraph.catalog.channels.value.firstOrNull { it.id == v.channelId }
+        if (target != null) androidx.compose.material3.Button(
+            onClick = { nav.open(com.durus.app.ui.navigation.Screen.ChannelPage(target)) },
+            colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = com.durus.app.ui.theme.Accent),
+            modifier = Modifier.align(Alignment.Center).padding(top = 140.dp),
+        ) { Text(stringResource(R.string.full_lessons), color = Color.Black, fontWeight = FontWeight.SemiBold) }
     }
 
     Column(

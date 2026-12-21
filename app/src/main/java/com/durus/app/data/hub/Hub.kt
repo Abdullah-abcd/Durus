@@ -79,6 +79,24 @@ enum class Hub(val title: T, val sections: List<Section>) {
         Section(T("Le vendredi", "Friday", "الجمعة"), "أحكام الجمعة", listOf("الجمعة")),
         Section(T("La prière de la nuit", "Night prayer", "قيام الليل"), "قيام الليل", listOf("قيام الليل", "الوتر", "التهجد")),
     )),
+    BIOGRAPHIES(T("Biographies", "Biographies", "السير والتراجم"), listOf(
+        Section(T("Les prophètes", "The prophets", "قصص الأنبياء"), "قصص الأنبياء", listOf("قصص الأنبياء", "قصة نبي", "عليه السلام")),
+        Section(T("Le Prophète ﷺ", "The Prophet ﷺ", "السيرة النبوية"), "السيرة النبوية", listOf("السيرة النبوية", "سيرة النبي")),
+        Section(T("Les compagnons", "The Companions", "الصحابة"), "سيرة الصحابة", listOf("الصحابة", "سيرة الصحابي", "رضي الله عنه")),
+        Section(T("Les mères des croyants et les compagnes", "Mothers of the believers and female Companions", "أمهات المؤمنين والصحابيات"),
+            "أمهات المؤمنين", listOf("أمهات المؤمنين", "الصحابيات", "رضي الله عنها")),
+        Section(T("Les Tabi'in", "The Tabi'in", "التابعون"), "سير التابعين", listOf("التابعين", "التابعي")),
+        Section(T("Les savants et les pieux", "Scholars and the pious", "تراجم العلماء"), "تراجم العلماء", listOf("ترجمة", "سير أعلام النبلاء", "الأئمة الأربعة")),
+    )),
+    HISTORY(T("Histoire de l'islam", "History of Islam", "التاريخ الإسلامي"), listOf(
+        Section(T("Les califes bien guidés", "The rightly guided caliphs", "الخلفاء الراشدون"), "الخلفاء الراشدين", listOf("الخلفاء الراشدين", "أبو بكر الصديق", "عمر بن الخطاب")),
+        Section(T("Les batailles du Prophète ﷺ", "The battles of the Prophet ﷺ", "الغزوات"), "غزوات النبي", listOf("غزوة", "الغزوات")),
+        Section(T("Les conquêtes", "The conquests", "الفتوحات"), "الفتوحات الإسلامية", listOf("الفتوحات", "فتح")),
+        Section(T("Les grandes dynasties", "The great dynasties", "الدول الإسلامية"), "الدولة الأموية والعباسية", listOf("الدولة الأموية", "الدولة العباسية", "العثمانية")),
+        Section(T("Lieux saints et terres de l'islam", "Holy places and lands of Islam", "البلدان المقدسة"), "فضل مكة والمدينة وبيت المقدس",
+            listOf("مكة", "المدينة النبوية", "بيت المقدس", "الأندلس", "الشام")),
+        Section(T("Leçons de l'histoire", "Lessons from history", "دروس من التاريخ"), "دروس من التاريخ الإسلامي", listOf("التاريخ الإسلامي", "تاريخ الإسلام")),
+    )),
     HEREAFTER(T("L'au-delà", "The Hereafter", "الآخرة"), listOf(
         Section(T("La mort", "Death", "الموت"), "الموت وسكراته", listOf("الموت", "الاحتضار")),
         Section(T("La tombe", "The grave", "القبر"), "عذاب القبر ونعيمه", listOf("القبر")),
@@ -91,6 +109,7 @@ enum class Hub(val title: T, val sections: List<Section>) {
         fun of(topic: Topic): Hub? = when (topic) {
             Topic.FIQH -> FIQH; Topic.AQIDA -> AQIDA; Topic.FAMILY -> FAMILY; Topic.MONEY -> MONEY
             Topic.PRAYER -> PRAYER; Topic.FASTING -> RAMADAN; Topic.HAJJ -> DHUL_HIJJAH; Topic.HEREAFTER -> HEREAFTER
+            Topic.BIOGRAPHIES -> BIOGRAPHIES; Topic.HISTORY -> HISTORY
             else -> null
         }
 
