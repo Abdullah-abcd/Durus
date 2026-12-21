@@ -316,7 +316,7 @@ object Playback {
      * play the next episode, as if the user had opened the playlist. Long series are what we want people
      * to finish; this makes the next step happen by itself.
      */
-    private fun continueInSeries(item: QueueItem) {
+    private fun continueInSeries(item: com.durus.app.data.model.QueueItem) {
         scope.launch {
             val series = withContext(Dispatchers.IO) {
                 runCatching {
