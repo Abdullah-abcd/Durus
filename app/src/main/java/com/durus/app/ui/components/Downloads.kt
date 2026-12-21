@@ -9,7 +9,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.WatchLater
 import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.automirrored.filled.QueuePlayNext
+import androidx.compose.material.icons.filled.QueuePlayNext
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -83,7 +83,7 @@ fun videoMenu(item: QueueItem): List<MenuAction> {
     val playing = com.durus.app.player.Playback.state.value.context != null
     return listOfNotNull(
         // A small queue: this lesson will start right after the current one.
-        if (playing) MenuAction(Icons.AutoMirrored.Filled.QueuePlayNext, stringResource(R.string.play_next)) {
+        if (playing) MenuAction(Icons.Filled.QueuePlayNext, stringResource(R.string.play_next)) {
             com.durus.app.player.Playback.playNext(item)
             Toast.makeText(context, R.string.added_next, Toast.LENGTH_SHORT).show()
         } else null,
