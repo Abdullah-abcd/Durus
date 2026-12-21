@@ -39,6 +39,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 throw e
             } catch (e: Throwable) {
                 if (isStopped) { result = Result.retry(); break }
+                reportFailure(d, e)
                 val failures = d.failures + 1
                 // Network hiccups: try again later (3 times) before showing "failed".
                 repo.save(d.copy(status = if (failures >= 3) Download.Status.FAILED else Download.Status.QUEUED, failures = failures))
@@ -90,7 +91,9 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val source = YoutubeHttpDataSource.Factory().setRangeParameterEnabled(true).setRnParameterEnabled(true)
             .createDataSource()
         val buffer = ByteArray(64 * 1024)
-        var pos = d.bytesDone
+        // Resume from what is really in the file (more reliable than the last saved number).
+        var pos = storage.size(d.audioUri!!) ?: d.bytesDone
+        var lastSaved = pos
         while (!isStopped && (total <= 0 || pos < total)) {
             if (!repo.exists(d.videoId)) { // cancelled by the user
                 listOf(d.audioUri, d.thumbUri, d.subsUri).forEach(storage::delete)
@@ -106,6 +109,12 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                         if (n == C.RESULT_END_OF_INPUT) break
                         out.write(buffer, 0, n)
                         read += n
+                        // Progress every 256 KB, so the bar moves smoothly (not only every 4 MB).
+                        if (pos + read - lastSaved >= 256 * 1024) {
+                            lastSaved = pos + read
+                            d = d.copy(bytesDone = lastSaved)
+                            repo.save(d)
+                        }
                     }
                 } finally {
                     source.close()
@@ -120,6 +129,17 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         repo.save(d.copy(status = Download.Status.DONE, bytesTotal = pos, bytesDone = pos))
     }
 
+    /** Sends the error to the developer (at most 5 a day), to fix downloads that do not work. */
+    private fun reportFailure(d: Download, e: Throwable) {
+        val kv = AppGraph.kv
+        val day = (System.currentTimeMillis() / 86_400_000L).toString()
+        val count = if (kv.get("dl_diag_day") == day) kv.get("dl_diag_count")?.toIntOrNull() ?: 0 else 0
+        if (count >= 5) return
+        kv.put("dl_diag_day", day); kv.put("dl_diag_count", (count + 1).toString())
+        com.durus.app.core.Telemetry.send("diag", "download failed ${d.videoId} (try ${d.failures + 1})\n" +
+            com.durus.app.core.Telemetry.shorten(e.stackTraceToString()).take(2500))
+    }
+
     companion object {
         private const val CHUNK = 4L * 1024 * 1024
 
@@ -128,7 +148,9 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 30, java.util.concurrent.TimeUnit.SECONDS)
                 .build()
-            WorkManager.getInstance(context).enqueueUniqueWork("downloads", ExistingWorkPolicy.KEEP, request)
+            // REPLACE: a job waiting after an error never blocks new downloads; resuming is safe
+            // because each lesson continues from the real size of its file.
+            WorkManager.getInstance(context).enqueueUniqueWork("downloads", ExistingWorkPolicy.REPLACE, request)
         }
     }
 }

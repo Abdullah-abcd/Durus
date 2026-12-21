@@ -53,7 +53,7 @@
     <string name="from_subscriptions">من اشتراكاتك</string>
     <string name="subscribe">اشترك</string>
     <string name="subscribed">مشترك</string>
-    <string name="see_all">عرض الكل</string>
+    <string name="see_all">عرض المزيد</string>
     <string name="sciences">العلوم</string>
     <string name="subjects">المواضيع</string>
     <string name="share">مشاركة</string>
@@ -207,4 +207,12 @@
         <item>ذو القعدة</item>
         <item>ذو الحجة</item>
     </string-array>
+    <string name="download_waiting">في الانتظار…</string>
+    <string name="reopen_title">إعادة الفتح تلقائيًا؟</string>
+    <string name="reopen_text">ليعود Durus تلقائيًا بعد كل تحديث، يطلب أندرويد السماح بـ«الظهور فوق التطبيقات الأخرى» لـ Durus (مرة واحدة). ثم ارجع واضغط تثبيت.</string>
+    <string name="allow">سماح</string>
+    <string name="later">لاحقًا</string>
+    <string name="clear">مسح</string>
+    <string name="buy_book">شراء الكتاب</string>
+    <string name="history">السجل</string>
 </resources>

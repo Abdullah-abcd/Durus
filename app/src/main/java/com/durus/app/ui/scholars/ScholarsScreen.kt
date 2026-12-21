@@ -56,6 +56,12 @@ fun ScholarsScreen(nav: Navigator) {
         androidx.compose.material3.OutlinedTextField(
             value = query, onValueChange = { query = it }, singleLine = true,
             placeholder = { Text(stringResource(R.string.search_scholar)) },
+            trailingIcon = {
+                if (query.isNotEmpty()) androidx.compose.material3.IconButton(onClick = { query = "" }) {
+                    Icon(androidx.compose.material.icons.Icons.Filled.Close, contentDescription = stringResource(R.string.clear),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
             leadingIcon = { Icon(androidx.compose.material.icons.Icons.Filled.Search, contentDescription = null) },
             shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)

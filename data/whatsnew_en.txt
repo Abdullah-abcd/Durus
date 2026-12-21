@@ -1,7 +1,11 @@
-• New Home: Hijri date and the next important day (Ramadan, Arafah, Ashura, white days…)
-• Order: Continue → 4 clips → Continue your series (playlists apart, never lost) → your lists → subscriptions → latest lessons
-• "Fundamental books": Al-Usul ath-Thalatha, Kitab at-Tawhid, Al-Wasitiyya… with the scholars' explanations
-• Topics and scholars ordered by what you watch; only 3 scholars on Home, Quran at the end
-• Watch later, Favourites and Downloaded become small buttons to My list
-• The scholar's golden door (biography) in the player, the scholars list and the scholar page
-• A clip tapped on Home opens first in the Clips tab
+• Downloads fixed: they resume where they stopped, the bar moves smoothly, "Waiting" for the next ones
+• Update: the bar appears at once; the first time, Durus offers to reopen by itself afterwards
+• Buttons and the gear stay on screen while you choose
+• French and English subtitles: translated by Durus when YouTube gives none
+• Speed and quality remembered; speed button 1× ↔ 1.5× by default
+• Clear (×) button in searches
+• Clips: the ones you passed make room for others; tap the title for details
+• Channel playlists: long press to download, share, report; titles translated everywhere
+• Sharper clip pictures on Home; "Watch later" back on Home
+• My list: rows like Home, with History; downloads at the bottom
+• Books: "Buy the book" button; refresh counter in Settings

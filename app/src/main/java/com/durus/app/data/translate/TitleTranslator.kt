@@ -84,6 +84,12 @@ object TitleTranslator {
         if (found.isNotEmpty() && _language.value == lang) _translations.value = _translations.value + found
     }
 
+    /** Translates lines in one request (same order), or null if the service failed. */
+    fun translateLines(lines: List<String>, lang: String): List<String>? = runCatching {
+        val got = call(lines.joinToString("\n"), lang).split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+        if (got.size == lines.size) got else lines.map { call(it, lang).trim() }
+    }.getOrNull()
+
     private fun translate(titles: List<String>, lang: String): Map<String, String> {
         val clean = titles.map { it.replace('\n', ' ').trim() }
         val lines = call(clean.joinToString("\n"), lang).split('\n').map { it.trim() }.filter { it.isNotEmpty() }

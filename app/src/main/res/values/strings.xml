@@ -54,7 +54,7 @@
     <string name="from_subscriptions">From your subscriptions</string>
     <string name="subscribe">Subscribe</string>
     <string name="subscribed">Subscribed</string>
-    <string name="see_all">See all</string>
+    <string name="see_all">See more</string>
     <string name="sciences">Sciences</string>
     <string name="subjects">Subjects</string>
     <string name="share">Share</string>
@@ -208,4 +208,12 @@
         <item>Dhu al-Qi\'da</item>
         <item>Dhu al-Hijja</item>
     </string-array>
+    <string name="download_waiting">Waiting…</string>
+    <string name="reopen_title">Reopen by itself?</string>
+    <string name="reopen_text">So that Durus comes back by itself after each update, Android asks you to allow "Display over other apps" for Durus (once). Then come back and tap Install.</string>
+    <string name="allow">Allow</string>
+    <string name="later">Not now</string>
+    <string name="clear">Clear</string>
+    <string name="buy_book">Buy the book</string>
+    <string name="history">History</string>
 </resources>

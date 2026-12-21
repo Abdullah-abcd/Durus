@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -101,10 +102,12 @@ fun ShortsGrid(clips: List<Video>, onOpen: (Video) -> Unit) {
 @Composable
 private fun ShortCell(v: Video, modifier: Modifier, onClick: () -> Unit) {
     Box(modifier.aspectRatio(3f / 4f).clip(RoundedCornerShape(12.dp)).background(Color.Black).clickable(onClick = onClick)) {
-        // "oardefault" is the clip's own (vertical) picture; the usual one as fallback.
+        // Sharpest picture YouTube has (1280×720, the vertical clip in its middle); zoomed so the
+        // black side bands are cut. The usual 480×360 picture if a clip has no big one.
         coil.compose.AsyncImage(
-            model = "https://i.ytimg.com/vi/${v.id}/oardefault.jpg", contentDescription = null,
-            contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+            model = "https://i.ytimg.com/vi/${v.id}/maxresdefault.jpg", contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.34f; scaleY = 1.34f },
             error = coil.compose.rememberAsyncImagePainter(v.thumbnail),
         )
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color(0xDD000000))))

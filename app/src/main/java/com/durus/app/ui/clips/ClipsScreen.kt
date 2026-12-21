@@ -60,6 +60,7 @@ import com.durus.app.R
 import com.durus.app.core.AppGraph
 import com.durus.app.data.model.QueueContext
 import com.durus.app.data.model.Video
+import kotlinx.coroutines.launch
 import com.durus.app.data.repo.LibraryRepository
 import com.durus.app.player.Playback
 import com.durus.app.ui.components.CenteredMessage
@@ -85,7 +86,12 @@ fun ClipsScreen(nav: Navigator) {
     when {
         clips == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         clips.isEmpty() -> CenteredMessage(stringResource(R.string.no_clips))
-        else -> ClipsPager(clips, nav, startPage)
+        else -> {
+            LaunchedEffect(Unit) {
+                vm.refreshIfOld(Playback.state.value.context?.takeIf { it.key == LibraryRepository.SHORTS }?.index ?: 0)
+            }
+            ClipsPager(clips, nav, startPage)
+        }
     }
 }
 
@@ -103,6 +109,7 @@ private fun ClipsPager(clips: List<Video>, nav: Navigator, startPage: Int?) {
     // The page on screen is the one playing.
     LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage }.collect { page ->
+            clips.getOrNull(page)?.let { v -> AppGraph.io.launch { com.durus.app.data.repo.SeenClips.add(v.id) } }
             val ctx = Playback.state.value.context
             if (ctx?.key != LibraryRepository.SHORTS || ctx.index != page) Playback.play(queue, page, 0)
         }
@@ -211,8 +218,12 @@ private fun androidx.compose.foundation.layout.BoxScope.ClipOverlay(
             .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xD9000000))))
             .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp)
     ) {
+        // A tap on the title shows the whole title and the details of the clip.
+        var info by remember { mutableStateOf(false) }
         Text(com.durus.app.ui.components.rememberTitle(v.title), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 2,
-            modifier = Modifier.padding(end = 64.dp))
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.padding(end = 64.dp).clickable { info = true })
+        if (info) ClipInfo(v) { info = false }
         Spacer(Modifier.height(4.dp))
         // Channel · age of the clip ("3 d"), small.
         val age = com.durus.app.ui.components.shortAge(v.publishedAt)
@@ -299,4 +310,29 @@ private fun SeekBar() {
         drawCircle(com.durus.app.ui.theme.Accent, radius = (if (drag != null) 8 else 6).dp.toPx(),
             center = androidx.compose.ui.geometry.Offset(size.width * fraction, y))
     }
+}
+
+/** Clip details: whole title (and the original if translated), channel, date, length. */
+@Composable
+private fun ClipInfo(v: Video, onClose: () -> Unit) {
+    val shown = com.durus.app.ui.components.rememberTitle(v.title)
+    val date = remember(v.publishedAt) {
+        if (v.publishedAt > 0) java.text.DateFormat.getDateInstance(java.text.DateFormat.LONG).format(java.util.Date(v.publishedAt)) else ""
+    }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onClose,
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onClose) { Text(stringResource(R.string.close)) } },
+        text = {
+            Column {
+                Text(shown, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 23.sp)
+                if (shown != v.title) Text(v.title, fontSize = 14.sp, lineHeight = 20.sp,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                Spacer(Modifier.height(12.dp))
+                Text(v.channelName, fontSize = 14.sp, color = com.durus.app.ui.theme.Accent)
+                Text(listOf(date, if (v.durationSec > 0) "${v.durationSec / 60}:${"%02d".format(v.durationSec % 60)}" else "")
+                    .filter { it.isNotEmpty() }.joinToString(" · "), fontSize = 13.sp,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+    )
 }

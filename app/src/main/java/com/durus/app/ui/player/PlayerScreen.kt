@@ -235,8 +235,9 @@ fun PlayerScreen(nav: Navigator) {
             )
             val ready = with(Playback) { state.showsRequested() } && !state.loading && state.error == null
             // Controls hide by themselves after 3 s while the video plays; they stay while paused.
-            LaunchedEffect(controlsVisible, controlsTouched, state.isPlaying) {
-                if (controlsVisible && state.isPlaying) { kotlinx.coroutines.delay(3_000); controlsVisible = false }
+            val held by ControlsHold.open.collectAsStateWithLifecycle()
+            LaunchedEffect(controlsVisible, controlsTouched, state.isPlaying, held) {
+                if (controlsVisible && state.isPlaying && held.isEmpty()) { kotlinx.coroutines.delay(3_000); controlsVisible = false }
             }
             // Subtitles: loaded for the video really playing, only when turned on.
             val playingId = state.playing?.current?.videoId
@@ -434,6 +435,7 @@ private fun FullscreenEffect(fullscreen: Boolean, asked: Boolean) {
 @Composable
 private fun CcButton(on: Boolean, modifier: Modifier) {
     var menu by remember { mutableStateOf(false) }
+    LaunchedEffect(menu) { ControlsHold.set("cc", menu) }
     val captions by com.durus.app.player.Captions.state.collectAsStateWithLifecycle()
     Box(modifier) {
         Box(

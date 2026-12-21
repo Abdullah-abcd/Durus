@@ -44,7 +44,8 @@ class SettingsRepository(private val kv: KvDao) {
         subtitles = kv.get("subtitles") != "0",
         subtitleLanguage = kv.get("subtitle_language")?.takeIf { it.isNotEmpty() },
         downloadFolder = kv.get("download_folder")?.takeIf { it.isNotEmpty() },
-        speedSteps = kv.get("speed_steps")?.split(',')?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.isNotEmpty() }
+        // Old default (1.5, 1.75, 2) replaced by the new one: just 1× ↔ 1.5×.
+        speedSteps = kv.get("speed_steps")?.takeIf { it != "1.5,1.75,2.0" && it != "1.5,1.75,2" }?.split(',')?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.isNotEmpty() }
             ?: listOf(1.5f),
         skipButtons = kv.get("skip_buttons") == "1",
         maxQuality = kv.get("max_quality")?.toIntOrNull() ?: 0,

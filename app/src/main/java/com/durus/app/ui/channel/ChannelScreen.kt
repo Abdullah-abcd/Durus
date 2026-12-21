@@ -124,16 +124,5 @@ fun ChannelScreen(
 }
 
 @Composable
-private fun PlaylistRow(p: PlaylistRef, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Thumbnail(p.thumbnail, null, 0, Modifier.width(150.dp))
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(p.name, maxLines = 3, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-            if (p.count > 0) Text("${p.count} ▶", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
+private fun PlaylistRow(p: PlaylistRef, onClick: () -> Unit) =
+    com.durus.app.ui.components.PlaylistListRow(p, if (p.count > 0) "${p.count} ▶" else "", onClick)

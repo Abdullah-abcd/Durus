@@ -117,7 +117,7 @@ fun HomeScreen(
         value = withContext(Dispatchers.IO) {
             val subs = AppGraph.library.subscribedChannelUrls()
             val subIds = AppGraph.catalog.channels.value.filter { it.url in subs }.mapNotNull { it.id }.toSet()
-            com.durus.app.data.repo.ClipsRanker(recent, subIds).rank(AppGraph.catalog.shorts(60)).take(8)
+            com.durus.app.data.repo.ClipsRanker(recent, subIds, com.durus.app.data.repo.SeenClips.get()).rank(AppGraph.catalog.shorts(80)).take(8)
         }
     }
     val scope = rememberCoroutineScope()
@@ -169,12 +169,37 @@ fun HomeScreen(
                         )
                         if (updating) {
                             Spacer(Modifier.height(8.dp))
-                            androidx.compose.material3.LinearProgressIndicator(
-                                progress = { updateProgress }, modifier = Modifier.fillMaxWidth()
-                            )
+                            // Smooth fill; a moving bar while the size is not known yet.
+                            val shown by androidx.compose.animation.core.animateFloatAsState(updateProgress.coerceAtLeast(0f), label = "update")
+                            if (updateProgress < 0f) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+                            else androidx.compose.material3.LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth())
                         }
                     }
-                    if (!updating) Button(onClick = { vm.installUpdate(context) }) {
+                    // First update: ask once to let Durus reopen by itself afterwards (Android needs this).
+                    var askReopen by remember { mutableStateOf(false) }
+                    if (askReopen) androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { askReopen = false },
+                        title = { Text(stringResource(R.string.reopen_title)) },
+                        text = { Text(stringResource(R.string.reopen_text)) },
+                        confirmButton = {
+                            androidx.compose.material3.TextButton(onClick = {
+                                askReopen = false
+                                AppGraph.kv.put("asked_reopen", "1")
+                                context.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    android.net.Uri.parse("package:" + context.packageName)))
+                            }) { Text(stringResource(R.string.allow)) }
+                        },
+                        dismissButton = {
+                            androidx.compose.material3.TextButton(onClick = {
+                                askReopen = false; AppGraph.kv.put("asked_reopen", "1"); vm.installUpdate(context)
+                            }) { Text(stringResource(R.string.later)) }
+                        },
+                    )
+                    if (!updating) Button(onClick = {
+                        val needAsk = android.os.Build.VERSION.SDK_INT >= 29 &&
+                            !android.provider.Settings.canDrawOverlays(context) && AppGraph.kv.get("asked_reopen") != "1"
+                        if (needAsk) askReopen = true else vm.installUpdate(context)
+                    }) {
                         Text(stringResource(R.string.update_install))
                     }
                 }
@@ -231,12 +256,25 @@ fun HomeScreen(
             }
         }
 
+        // Watch later: what the user himself wanted to see — the best suggestions. Smaller pictures.
+        val watchLater = favorites.filter { it.kind == Favorite.Kind.WATCH_LATER }
+        if (watchLater.isNotEmpty()) {
+            item { SectionTitle(stringResource(R.string.watch_later), boxed = true) { SeeAll { nav.selectTab(Screen.MyList) } } }
+            item {
+                HorizontalRow(watchLater, key = { "w" + it.key }) { fav ->
+                    VideoCard(fav.title, fav.subtitle, fav.thumbnail, progress[fav.ref], width = 160.dp,
+                        watchLater = true, onWatchLater = { AppGraph.library.toggleFavorite(fav) },
+                        item = QueueItem(fav.ref, fav.title, fav.subtitle)) {
+                        scope.launch { play.playSingle(QueueItem(fav.ref, fav.title, fav.subtitle)) }
+                    }
+                }
+            }
+        }
+
         item {
-            val wl = favorites.count { it.kind == Favorite.Kind.WATCH_LATER }
             val fav = favorites.count { it.kind == Favorite.Kind.VIDEO || it.kind == Favorite.Kind.PLAYLIST }
             val dl = downloads.count { it.status == com.durus.app.data.model.Download.Status.DONE }
             MyListChips(listOfNotNull(
-                (stringResource(R.string.my_watch_later) to wl).takeIf { wl > 0 },
                 (stringResource(R.string.my_favorites) to fav).takeIf { fav > 0 },
                 (stringResource(R.string.downloads) to dl).takeIf { dl > 0 },
             )) { nav.selectTab(Screen.MyList) }

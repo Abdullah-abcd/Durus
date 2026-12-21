@@ -260,6 +260,29 @@ optional, player top bar like+share+⋮, long-press menu shows full title.
 - Owner question answered: keep the golden door with the face (brand + recognisable), it opens the bio.
 Ideas not done: popular/oldest sort (decided no: too slow for big channels); channel name translation (no).
 
+## Done in v39 (pushed; check ci-report)
+Telemetry works (inbox got "version v37→v38, installer com.durus.app, Android 13 DOOGEE Smini").
+- Downloads stuck at 0%: worker resumes from real file size (DownloadStorage.size), progress saved
+  every 256 KB, REPLACE policy, failures reported (diag, 5/day). QUEUED shows "Waiting".
+- Update: progress -1 = indeterminate bar at once, prefetched APK fills bar quickly; one-time dialog asks
+  SYSTEM_ALERT_WINDOW so UpdatedReceiver can reopen the app (kv asked_reopen).
+- ControlsHold (gear/cc menus keep controls). Speed persisted (kv speed), old 1.5,1.75,2 steps reset.
+- Captions: when tlang gives nothing, translate cues with TitleTranslator.translateLines (gtx), chunked.
+- Search fields: clear ×. Clips: SeenClips (kv clips_seen) penalty in ClipsRanker, refreshIfOld (10 min),
+  title tap → ClipInfo dialog. PlaylistListRow (long press: download/share/report, translated title).
+- ShortsGrid uses maxresdefault zoomed 1.34. My list rewritten (rows + History + downloads last).
+- Home: watch later row back (small cards); "See all" → "See more". Book page: Amazon search button.
+
+## NEXT (v40, owner asked 2026-12-21)
+- Hijri calendar dialog (tap date/event): month list of important days past/next, arrows to change month,
+  tap a day → one sentence + hadith/verse (Arabic, reference, meaning in own words) + "lessons" link.
+- Hub pages (Netflix-like): event or topic → several sections (e.g. Ramadan: fiqh of fasting, Laylat
+  al-Qadr, I'tikaf, Zakat al-Fitr; Fiqh: purification, prayer, zakat, fasting, hajj, transactions,
+  marriage…; Marriage: fiqh, advice, exhortation). Each section = videos matching keywords (VideoDao).
+- Home: event section right under the date when an event is active/near; endless feed at the bottom
+  (videos + clips grids, by interest), instead of "see all".
+- Book covers: no reliable image source yet (ask the other AI for cover image URLs).
+
 ## Planned design: compilations (owner asked)
 Format (data/compilations.json in this repo, served like the whitelist): [{id, title, keywords[],
 segments:[{v: videoId, s: startSec, e: endSec, label?}]}]. Produced offline by the owner's other Claude

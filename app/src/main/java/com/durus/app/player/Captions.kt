@@ -63,7 +63,40 @@ object Captions {
 
     private fun show(videoId: String, track: Track?) {
         val cues = track?.let { t -> runCatching { parseVtt(read(t.url)) }.getOrDefault(emptyList()) }.orEmpty()
+        if (track != null && !track.original && cues.isEmpty()) {
+            translateOurselves(videoId, track)
+            return
+        }
         _state.update { if (it.videoId == videoId) it.copy(selected = track, cues = cues, loading = false) else it }
+    }
+
+    /**
+     * YouTube gave no translated subtitles: translate the original ones with the same free service as
+     * the titles, piece by piece (the first minutes are ready in a second, the rest follows).
+     */
+    private fun translateOurselves(videoId: String, track: Track) {
+        val original = _state.value.tracks.firstOrNull { it.original } ?: return
+        val source = runCatching { parseVtt(read(original.url)) }.getOrDefault(emptyList())
+        if (source.isEmpty()) {
+            _state.update { if (it.videoId == videoId) it.copy(selected = track, cues = emptyList(), loading = false) else it }
+            return
+        }
+        val out = source.toMutableList()
+        var start = 0
+        while (start < source.size) {
+            if (_state.value.videoId != videoId) return
+            var end = start
+            var chars = 0
+            while (end < source.size && chars < 3000) { chars += source[end].text.length + 1; end++ }
+            val lines = source.subList(start, end).map { it.text.replace('\n', ' ') }
+            val translated = com.durus.app.data.translate.TitleTranslator.translateLines(lines, track.lang)
+            if (translated != null) for (i in lines.indices) {
+                val c = source[start + i]
+                out[start + i] = Cue(c.start, c.end, translated[i])
+            }
+            _state.update { if (it.videoId == videoId) it.copy(selected = track, cues = out.toList(), loading = false) else it }
+            start = end
+        }
     }
 
     /** Active line(s) at [positionMs], or null. */

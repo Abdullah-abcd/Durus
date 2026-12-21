@@ -67,10 +67,13 @@ object Playback {
     }
 
     /** Chosen speed (the 2× of a long press is temporary and not stored here). */
-    val speed = kotlinx.coroutines.flow.MutableStateFlow(1f)
+    val speed = kotlinx.coroutines.flow.MutableStateFlow(
+        runCatching { AppGraph.kv.get("speed")?.toFloatOrNull() }.getOrNull() ?: 1f
+    )
     fun setSpeed(value: Float) {
         speed.value = value
         player?.setPlaybackSpeed(value)
+        AppGraph.io.launch { AppGraph.kv.put("speed", value.toString()) } // remembered after closing the app
     }
 
     private val newPipeEngine = NewPipeEngine()
@@ -90,6 +93,7 @@ object Playback {
 
     fun attach(exo: ExoPlayer): Player {
         player = exo
+        exo.setPlaybackSpeed(speed.value) // the speed chosen last time
         exo.addListener(listener)
         val fwd = QueueForwardingPlayer(exo)
         sessionPlayer = fwd

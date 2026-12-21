@@ -132,6 +132,7 @@ private fun DownloadRow(
     val sub = when (d.status) {
         Download.Status.DONE -> d.channelName
         Download.Status.FAILED -> stringResource(R.string.download_failed)
+        Download.Status.QUEUED -> stringResource(R.string.download_waiting)
         else -> stringResource(R.string.downloading) + " " + (d.progress * 100).toInt() + " %"
     }
     Column {

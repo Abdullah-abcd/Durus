@@ -21,6 +21,20 @@ class ClipsViewModel(app: Application) : AndroidViewModel(app) {
     private val _clips = MutableStateFlow<List<Video>?>(null)
     val clips: StateFlow<List<Video>?> = _clips.asStateFlow()
 
+    private var builtAt = System.currentTimeMillis()
+
+    /** Coming back to the tab after a while: a fresh order, clips already passed go to the end. */
+    fun refreshIfOld(currentIndex: Int) {
+        if (System.currentTimeMillis() - builtAt < 10 * 60_000L) return
+        builtAt = System.currentTimeMillis()
+        viewModelScope.launch {
+            val fresh = ranked()
+            val keep = _clips.value.orEmpty().take(currentIndex + 1)
+            val known = keep.mapTo(HashSet()) { it.id }
+            _clips.value = keep + fresh.filter { it.id !in known }
+        }
+    }
+
     /** A clip tapped on Home: put it in the list (first if new) and return its place. */
     fun bring(video: Video): Int {
         val current = _clips.value.orEmpty()
@@ -47,6 +61,6 @@ class ClipsViewModel(app: Application) : AndroidViewModel(app) {
         val catalog = AppGraph.catalog
         val subs = AppGraph.library.subscribedChannelUrls()
         val subIds = catalog.channels.value.filter { it.url in subs }.mapNotNull { it.id }.toSet()
-        ClipsRanker(AppGraph.library.recentlyWatched(), subIds).rank(catalog.shorts())
+        ClipsRanker(AppGraph.library.recentlyWatched(), subIds, com.durus.app.data.repo.SeenClips.get()).rank(catalog.shorts())
     }
 }

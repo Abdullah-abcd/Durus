@@ -48,23 +48,24 @@ fun BookScreen(book: Book, nav: Navigator) {
     LaunchedEffect(book) { result = withContext(Dispatchers.IO) { load(book) } }
     Column(Modifier.fillMaxSize()) {
         TopBar(book.latin, nav::back)
-        Text(book.arabic, color = Accent, fontSize = 20.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 16.dp))
+        val uri = androidx.compose.ui.platform.LocalUriHandler.current
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(book.arabic, color = Accent, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            // Buy the book: a search on Amazon (the shop of the phone's country).
+            androidx.compose.material3.OutlinedButton(onClick = {
+                val shop = if (java.util.Locale.getDefault().language == "fr") "amazon.fr" else "amazon.com"
+                uri.openUri("https://www.$shop/s?k=" + android.net.Uri.encode(book.arabic + " " + book.latin))
+            }) { Text(stringResource(R.string.buy_book)) }
+        }
         val list = result
         when {
             list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             list.isEmpty() -> CenteredMessage(stringResource(R.string.book_none))
             else -> LazyColumn(Modifier.fillMaxSize()) {
                 items(list, key = { it.first.url }) { (p, channel) ->
-                    Row(Modifier.fillMaxWidth().clickable { nav.open(Screen.PlaylistPage(p, channel)) }
-                        .padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Thumbnail(p.thumbnail, null, 0, Modifier.width(150.dp))
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(p.name, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 3)
-                            Text(channel + if (p.count > 0) " · " + stringResource(R.string.lessons_count, p.count.toInt()) else "",
-                                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                        }
+                    com.durus.app.ui.components.PlaylistListRow(p,
+                        channel + if (p.count > 0) " · " + stringResource(R.string.lessons_count, p.count.toInt()) else "") {
+                        nav.open(Screen.PlaylistPage(p, channel))
                     }
                 }
             }

@@ -51,6 +51,13 @@ class DownloadStorage(private val context: Context) {
         else context.contentResolver.openOutputStream(u, "wa") ?: error("Cannot reopen $uri")
     }
 
+    /** Current size of a saved file, or null if unknown. */
+    fun size(uri: String): Long? = runCatching {
+        val u = Uri.parse(uri)
+        if (u.scheme == "file") File(u.path!!).length()
+        else context.contentResolver.openFileDescriptor(u, "r")?.use { it.statSize }?.takeIf { it >= 0 }
+    }.getOrNull()
+
     fun delete(uri: String?) {
         if (uri == null) return
         runCatching {

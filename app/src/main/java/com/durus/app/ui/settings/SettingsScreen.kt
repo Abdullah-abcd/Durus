@@ -42,7 +42,12 @@ fun SettingsScreen(nav: Navigator) {
 
     Column(Modifier.fillMaxSize()) {
         val ctx0 = androidx.compose.ui.platform.LocalContext.current
+        val refreshProgress by AppGraph.catalog.refreshProgress.collectAsStateWithLifecycle()
         TopBar(stringResource(R.string.settings), nav::back, actions = {
+            // Same counter as on Home: shows the refresh working.
+            refreshProgress?.let { (done, total) ->
+                Text("$done / $total", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             // Refresh the lists of videos now (it also happens by itself every 30 minutes).
             androidx.compose.material3.IconButton(onClick = {
                 android.widget.Toast.makeText(ctx0, R.string.refreshing, android.widget.Toast.LENGTH_SHORT).show()

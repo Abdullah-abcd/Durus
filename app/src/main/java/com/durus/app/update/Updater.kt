@@ -72,7 +72,9 @@ object Updater {
 
     suspend fun downloadAndInstall(context: Context, requested: Update, onProgress: (Float) -> Unit = {}) {
         // A newer version may have been published since the banner appeared: take the newest.
+        onProgress(-1f)
         val update = check()?.takeIf { it.versionCode >= requested.versionCode } ?: requested
+        onProgress(0f)
         val file = withContext(Dispatchers.IO) { download(context, update, onProgress) }
         // Never install an older or identical version (protects against stale files or sessions).
         val apkCode = withContext(Dispatchers.IO) { apkVersion(context, file) }
@@ -119,7 +121,11 @@ object Updater {
     private fun download(context: Context, update: Update, onProgress: (Float) -> Unit): File {
         val final = apkFile(context, update.versionCode)
         final.parentFile?.listFiles()?.filter { it != final }?.forEach { it.delete() }
-        if (final.exists() && final.length() > 0) return final
+        if (final.exists() && final.length() > 0) {
+            // Already downloaded in advance: fill the bar quickly so the user sees it is ready.
+            for (p in listOf(0.35f, 0.7f, 1f)) { onProgress(p); Thread.sleep(180) }
+            return final
+        }
         val file = run {
             val out = File(final.path + ".part")
             val request = okhttp3.Request.Builder().url(update.apkUrl).build()

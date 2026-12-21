@@ -53,7 +53,7 @@
     <string name="from_subscriptions">De tes abonnements</string>
     <string name="subscribe">S\'abonner</string>
     <string name="subscribed">Abonné</string>
-    <string name="see_all">Voir tout</string>
+    <string name="see_all">Voir plus</string>
     <string name="sciences">Sciences</string>
     <string name="subjects">Sujets</string>
     <string name="share">Partager</string>
@@ -207,4 +207,12 @@
         <item>Dhou al-Qi\'da</item>
         <item>Dhou al-Hijja</item>
     </string-array>
+    <string name="download_waiting">En attente…</string>
+    <string name="reopen_title">Se rouvrir toute seule ?</string>
+    <string name="reopen_text">Pour que Durus revienne toute seule après chaque mise à jour, Android demande d’autoriser « Afficher par-dessus les autres applis » pour Durus (une seule fois). Reviens ensuite et appuie sur Installer.</string>
+    <string name="allow">Autoriser</string>
+    <string name="later">Plus tard</string>
+    <string name="clear">Effacer</string>
+    <string name="buy_book">Acheter le livre</string>
+    <string name="history">Historique</string>
 </resources>

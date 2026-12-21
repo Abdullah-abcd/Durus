@@ -1,7 +1,11 @@
-• Nouvel accueil : date hégirienne et prochain jour important (Ramadan, Arafa, Achoura, jours blancs…)
-• Ordre : Continuer → 4 courts → Continuer tes séries (playlists à part, elles ne se perdent plus) → tes listes → abonnements → derniers cours
-• « Livres fondamentaux » : Al-Usul ath-Thalatha, Kitab at-Tawhid, Al-Wasitiyya… avec les explications des savants de la liste
-• Sujets et savants rangés selon ce que tu regardes ; seulement 3 savants sur l'accueil, Coran à la fin
-• « À regarder plus tard », Favoris et Téléchargés deviennent de petits boutons vers Ma liste
-• La porte dorée du savant (biographie) dans le lecteur, la liste des savants et la page du savant
-• Un court touché sur l'accueil s'ouvre en premier dans l'onglet Courts
+• Téléchargements réparés : ils reprennent là où ils s'étaient arrêtés, la barre avance en douceur, « En attente » pour les suivants
+• Mise à jour : la barre apparaît dès l'appui ; la première fois, Durus propose de se rouvrir toute seule après
+• Les boutons et l'engrenage restent affichés pendant que tu choisis
+• Sous-titres français et anglais : traduits par Durus si YouTube n'en donne pas
+• Vitesse et qualité gardées en mémoire ; bouton vitesse 1× ↔ 1,5× par défaut
+• Croix pour effacer la recherche (recherche et savants)
+• Courts : ceux déjà passés laissent la place à d'autres ; un appui sur le titre affiche les détails
+• Playlists d'une chaîne : appui long pour télécharger, partager, signaler ; titres traduits partout
+• Images des courts de l'accueil plus nettes ; « À regarder plus tard » de retour sur l'accueil
+• Ma liste : rangées comme l'accueil, avec l'Historique ; téléchargements en bas
+• Livres : bouton « Acheter le livre » ; compteur d'actualisation dans les Réglages

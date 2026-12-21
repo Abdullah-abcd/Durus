@@ -61,7 +61,7 @@ fun PlaylistScreen(
 
     Column(Modifier.fillMaxSize()) {
         val context = androidx.compose.ui.platform.LocalContext.current
-        TopBar(title, nav::back, actions = {
+        TopBar(com.durus.app.ui.components.rememberTitle(title), nav::back, actions = {
             com.durus.app.ui.components.DownloadAllButton { com.durus.app.ui.components.downloadAll(context, state.items, vm.key, title) }
             FavoriteButton(favorites.any { it.key == vm.key }, vm::toggleFavorite)
         })

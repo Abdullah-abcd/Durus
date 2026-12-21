@@ -57,6 +57,12 @@ import com.durus.app.player.Playback
 import com.durus.app.ui.theme.Accent
 import kotlinx.coroutines.delay
 
+/** Menus open over the video (gear, subtitles): the controls stay while the user chooses. */
+object ControlsHold {
+    val open = kotlinx.coroutines.flow.MutableStateFlow<Set<String>>(emptySet())
+    fun set(name: String, on: Boolean) { open.value = if (on) open.value + name else open.value - name }
+}
+
 /**
  * Our own video controls (replace Media3's): the progress bar sits on the very bottom edge, so a tap to
  * hide the controls never lands on it; the buttons used most (subtitles, speed, full screen) are at the
@@ -99,7 +105,8 @@ fun PlayerControls(
                 Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.video_settings), tint = Color.White)
             }
         }
-        if (gear) PlayerSettingsSheet { gear = false }
+        LaunchedEffect(gear) { ControlsHold.set("gear", gear) }
+        if (gear) PlayerSettingsSheet { gear = false; onActivity() }
 
         Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(28.dp)) {

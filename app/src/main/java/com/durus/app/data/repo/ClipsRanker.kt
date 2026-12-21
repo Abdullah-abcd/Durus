@@ -9,7 +9,23 @@ import com.durus.app.data.search.TextNorm
  * Orders clips for the user: channels he subscribed to, channels and subjects he watches
  * (e.g. a lot of business lessons -> business clips first), and new clips. A little shuffle keeps it fresh.
  */
-class ClipsRanker(watched: List<QueueItem>, private val subscribedIds: Set<String>) {
+/** Clips the user scrolled past (kept on the phone, last 600). */
+object SeenClips {
+    private const val KEY = "clips_seen"
+    fun get(): Set<String> = com.durus.app.core.AppGraph.kv.get(KEY)?.split(',')?.filter { it.isNotEmpty() }?.toSet().orEmpty()
+    fun add(id: String) {
+        val kv = com.durus.app.core.AppGraph.kv
+        val list = kv.get(KEY)?.split(',')?.filter { it.isNotEmpty() && it != id }.orEmpty() + id
+        kv.put(KEY, list.takeLast(600).joinToString(","))
+    }
+}
+
+class ClipsRanker(
+    watched: List<QueueItem>,
+    private val subscribedIds: Set<String>,
+    /** Clips already shown and passed without watching: they did not tempt, show others first. */
+    private val seen: Set<String> = emptySet(),
+) {
     private val channelWeight: Map<String, Double>
     private val topicWeight: Map<Topic, Double>
 
@@ -24,7 +40,7 @@ class ClipsRanker(watched: List<QueueItem>, private val subscribedIds: Set<Strin
         return topic.keywords.any { text.contains(TextNorm.normalize(it)) }
     }
 
-    fun rank(clips: List<Video>, seed: Long = System.currentTimeMillis() / 3_600_000L): List<Video> {
+    fun rank(clips: List<Video>, seed: Long = System.currentTimeMillis()): List<Video> {
         val now = System.currentTimeMillis()
         val random = java.util.Random(seed)
         return clips.map { v ->
@@ -33,7 +49,8 @@ class ClipsRanker(watched: List<QueueItem>, private val subscribedIds: Set<Strin
             val subscribed = if (v.channelId in subscribedIds) 1.0 else 0.0
             val channel = channelWeight[v.channelId] ?: 0.0
             val topic = Topic.entries.filter { matches(it, v.title) }.sumOf { topicWeight[it] ?: 0.0 }
-            v to (1.5 * fresh + 2.0 * subscribed + 3.0 * channel + 3.0 * topic + 0.6 * random.nextDouble())
+            val skipped = if (v.id in seen) 4.0 else 0.0
+            v to (1.5 * fresh + 2.0 * subscribed + 3.0 * channel + 3.0 * topic + 0.6 * random.nextDouble() - skipped)
         }.sortedByDescending { it.second }.map { it.first }
     }
 }

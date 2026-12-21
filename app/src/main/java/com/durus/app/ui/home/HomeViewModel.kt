@@ -76,8 +76,10 @@ class HomeViewModel(private val app: Application) : AndroidViewModel(app) {
             Updater.openInstallPermission(context)
             return
         }
+        // Feedback at once: the bar moves from the first touch (-1 = "working", no number yet).
+        updateProgress.value = -1f
+        updating.value = true
         viewModelScope.launch {
-            updating.value = true
             try {
                 Updater.downloadAndInstall(context, u) { updateProgress.value = it }
             } catch (e: Exception) {
