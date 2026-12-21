@@ -412,7 +412,7 @@ object Playback {
     /** The series a single video belongs to, looked up while it plays (so the next one is known early). */
     private val seriesCache = java.util.concurrent.ConcurrentHashMap<String, Pair<QueueContext?, Unit>>()
 
-    private fun findSeries(item: com.durus.app.data.model.QueueItem): QueueContext? {
+    private suspend fun findSeries(item: com.durus.app.data.model.QueueItem): QueueContext? {
         seriesCache[item.videoId]?.let { return it.first }
         val found = runCatching {
             val channel = AppGraph.catalog.resolveChannel(item) ?: return@runCatching null

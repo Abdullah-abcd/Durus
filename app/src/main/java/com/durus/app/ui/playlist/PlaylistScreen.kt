@@ -65,9 +65,8 @@ fun PlaylistScreen(
             com.durus.app.ui.components.DownloadAllButton { com.durus.app.ui.components.downloadAll(context, state.items, vm.key, title) }
             // A real course can be pinned in "Your path" on Home.
             if (com.durus.app.ui.components.isCourse(title, state.items.size.toLong()))
-                com.durus.app.ui.components.PinButton(com.durus.app.data.hub.Pins.isPinned(ref.url)) {
-                    com.durus.app.data.hub.Pins.toggle(ref.copy(name = title, count = state.items.size.toLong().coerceAtLeast(ref.count)), channelName)
-                }
+                com.durus.app.ui.components.PinControl(ref.copy(name = title, count = state.items.size.toLong().coerceAtLeast(ref.count)),
+                    channelName, size = 36.dp)
             FavoriteButton(favorites.any { it.key == vm.key }, vm::toggleFavorite)
         })
         saved?.let { s ->

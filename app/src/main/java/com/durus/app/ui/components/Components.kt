@@ -584,7 +584,11 @@ fun <T> rememberCached(
 fun Tip(label: String, content: @Composable () -> Unit) {
     androidx.compose.material3.TooltipBox(
         positionProvider = androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider(),
-        tooltip = { androidx.compose.material3.PlainTooltip { Text(label) } },
+        tooltip = {
+            androidx.compose.material3.Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.inverseSurface) {
+                Text(label, color = MaterialTheme.colorScheme.inverseOnSurface, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+            }
+        },
         state = androidx.compose.material3.rememberTooltipState(),
     ) { content() }
 }
