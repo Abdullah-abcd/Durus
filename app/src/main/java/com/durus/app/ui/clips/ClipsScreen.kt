@@ -372,7 +372,7 @@ private fun ClipInfo(v: Video, onClose: () -> Unit) {
                 }
                 Spacer(Modifier.height(8.dp))
                 androidx.compose.material3.HorizontalDivider()
-                com.durus.app.ui.components.videoMenu(v.toQueueItem()).filter { it.icon != androidx.compose.material.icons.Icons.Filled.QueuePlayNext }
+                com.durus.app.ui.components.videoMenu(v.toQueueItem()).filter { it.label != stringResource(R.string.play_next) }
                     .forEach { a ->
                         Row(Modifier.fillMaxWidth().clickable { onClose(); a.onClick() }.padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically) {

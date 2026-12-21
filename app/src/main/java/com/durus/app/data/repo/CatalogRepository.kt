@@ -241,12 +241,12 @@ class CatalogRepository(
      */
     fun isRecitation(v: Video): Boolean {
         val t = v.title.lowercase()
-        if (LESSON_WORDS.any { it in t }) return false
-        if (RECITATION_WORDS.any { it in t }) return true
+        if (Words.LESSON_WORDS.any { it in t }) return false
+        if (Words.RECITATION_WORDS.any { it in t }) return true
         return v.channelId in recitationIds
     }
 
-    private companion object {
+    private object Words {
         val LESSON_WORDS = listOf("شرح", "درس", "دروس", "محاضرة", "خطبة", "كتاب", "فتوى", "فتاوى", "مجلس", "لقاء", "تفسير",
             "سؤال", "حكم", "lesson", "lecture", "explanation", "khutba", "sermon", "cours")
         val RECITATION_WORDS = listOf("تلاوة", "تلاوات", "سورة", "سوره", "ما تيسر", "صلاة التراويح", "صلاة الفجر", "صلاة العشاء",
