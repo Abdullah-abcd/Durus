@@ -1,11 +1,6 @@
-• Downloads fixed: they resume where they stopped, the bar moves smoothly, "Waiting" for the next ones
-• Update: the bar appears at once; the first time, Durus offers to reopen by itself afterwards
-• Buttons and the gear stay on screen while you choose
-• French and English subtitles: translated by Durus when YouTube gives none
-• Speed and quality remembered; speed button 1× ↔ 1.5× by default
-• Clear (×) button in searches
-• Clips: the ones you passed make room for others; tap the title for details
-• Channel playlists: long press to download, share, report; titles translated everywhere
-• Sharper clip pictures on Home; "Watch later" back on Home
-• My list: rows like Home, with History; downloads at the bottom
-• Books: "Buy the book" button; refresh counter in Settings
+• Hijri calendar: tap the date to see the month's important days (arrows to change month)
+• Tap a day: one-sentence explanation, an authentic verse or hadith with its reference, and its lessons
+• During a season (Ramadan, ten days of Dhu al-Hijja, Ashura…), its lessons appear right under the date
+• "Universe" pages: Fiqh, Creed, Prayer, Marriage and family, Money, Hereafter, Ramadan, Hajj… each in a few clear rows
+• Other subjects are grouped by scholar instead of one long list
+• Endless Home: "For you", three lessons then four clips, chosen by what you watch

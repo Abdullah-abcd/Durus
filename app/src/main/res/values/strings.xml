@@ -216,4 +216,7 @@
     <string name="clear">Clear</string>
     <string name="buy_book">Buy the book</string>
     <string name="history">History</string>
+    <string name="no_events">No special day this month.</string>
+    <string name="event_lessons">Lessons</string>
+    <string name="for_you">For you</string>
 </resources>

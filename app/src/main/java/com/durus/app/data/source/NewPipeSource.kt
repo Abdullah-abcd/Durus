@@ -141,6 +141,15 @@ class NewPipeSource {
             duration.coerceAtLeast(0), channelId, published)
     }
 
+    /** Videos found by YouTube search, only from whitelisted channels (their own lessons). */
+    fun searchVideos(query: String, allowed: Set<String>): List<QueueItem> {
+        val handler = yt.searchQHFactory.fromQuery(query,
+            listOf(org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory.VIDEOS), "")
+        val info = org.schabi.newpipe.extractor.search.SearchInfo.getInfo(yt, handler)
+        return info.relatedItems.filterIsInstance<StreamInfoItem>().mapNotNull { it.toQueueItem("") }
+            .filter { it.channelId in allowed }
+    }
+
     /**
      * Playlists explaining a book (e.g. "شرح الأصول الثلاثة"), only from whitelisted channels.
      * [allowed]: channel ids of the whitelist.

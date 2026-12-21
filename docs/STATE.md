@@ -273,15 +273,17 @@ Telemetry works (inbox got "version v37→v38, installer com.durus.app, Android 
 - ShortsGrid uses maxresdefault zoomed 1.34. My list rewritten (rows + History + downloads last).
 - Home: watch later row back (small cards); "See all" → "See more". Book page: Amazon search button.
 
-## NEXT (v40, owner asked 2026-12-21)
-- Hijri calendar dialog (tap date/event): month list of important days past/next, arrows to change month,
-  tap a day → one sentence + hadith/verse (Arabic, reference, meaning in own words) + "lessons" link.
-- Hub pages (Netflix-like): event or topic → several sections (e.g. Ramadan: fiqh of fasting, Laylat
-  al-Qadr, I'tikaf, Zakat al-Fitr; Fiqh: purification, prayer, zakat, fasting, hajj, transactions,
-  marriage…; Marriage: fiqh, advice, exhortation). Each section = videos matching keywords (VideoDao).
-- Home: event section right under the date when an event is active/near; endless feed at the bottom
-  (videos + clips grids, by interest), instead of "see all".
-- Book covers: no reliable image source yet (ask the other AI for cover image URLs).
+## Done in v41 (pushed; check ci-report)
+- data/hub/Hub.kt (T = fr/en/ar text, Section(title, query, keywords), hubs RAMADAN, DHUL_HIJJAH,
+  MUHARRAM, VOLUNTARY_FASTING, FIQH, AQIDA, FAMILY, MONEY, PRAYER, HEREAFTER; Hub.of(topic/event)).
+  HubRepository: NewPipeSource.searchVideos (whitelist only, kv "hub:<query>" 3 days) + local matches.
+  ui/hub: HubScreen (rows) + HubSectionScreen (list). TopicScreen → hub, else rows per scholar.
+- data/islamic/EventInfo.kt: about + Arabic text + reference + meaning (own rendering). Texts used:
+  2:183, 97:3, Bukhari 1503, Muslim 1164, Abu Dawud 2438, Muslim 1162 (Arafah, Ashura), 108:2,
+  Muslim 1141, Tirmidhi 761. ui/home/HijriDialog.kt: month list with arrows, EventDialog → hub.
+- Home: eventSection under the date (season ≤ 10 days), endlessFeed at the bottom (3 videos + 4 clips
+  blocks, ClipsRanker over CatalogRepository.feedVideos, loads more at the end).
+- Book covers: no image source yet (ask the other AI for cover image URLs, field "cover" in Books).
 
 ## Planned design: compilations (owner asked)
 Format (data/compilations.json in this repo, served like the whitelist): [{id, title, keywords[],

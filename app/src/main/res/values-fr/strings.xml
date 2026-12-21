@@ -215,4 +215,7 @@
     <string name="clear">Effacer</string>
     <string name="buy_book">Acheter le livre</string>
     <string name="history">Historique</string>
+    <string name="no_events">Pas de jour particulier ce mois-ci.</string>
+    <string name="event_lessons">Les cours</string>
+    <string name="for_you">Pour toi</string>
 </resources>

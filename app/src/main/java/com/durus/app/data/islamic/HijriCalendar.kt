@@ -22,7 +22,7 @@ object HijriCalendar {
         return HDate(cal.get(IslamicCalendar.DAY_OF_MONTH), cal.get(IslamicCalendar.MONTH) + 1, cal.get(IslamicCalendar.YEAR))
     }
 
-    private fun eventsOn(d: HDate): List<Pair<Event, Int>> = buildList {
+    fun eventsOn(d: HDate): List<Pair<Event, Int>> = buildList {
         if (d.month == 9) { add(Event.RAMADAN to d.day); if (d.day >= 21) add(Event.LAST_TEN to d.day) }
         if (d.month == 10 && d.day == 1) add(Event.EID_FITR to 1)
         if (d.month == 10 && d.day in 2..30) add(Event.SHAWWAL_SIX to d.day)

@@ -1,11 +1,6 @@
-• Téléchargements réparés : ils reprennent là où ils s'étaient arrêtés, la barre avance en douceur, « En attente » pour les suivants
-• Mise à jour : la barre apparaît dès l'appui ; la première fois, Durus propose de se rouvrir toute seule après
-• Les boutons et l'engrenage restent affichés pendant que tu choisis
-• Sous-titres français et anglais : traduits par Durus si YouTube n'en donne pas
-• Vitesse et qualité gardées en mémoire ; bouton vitesse 1× ↔ 1,5× par défaut
-• Croix pour effacer la recherche (recherche et savants)
-• Courts : ceux déjà passés laissent la place à d'autres ; un appui sur le titre affiche les détails
-• Playlists d'une chaîne : appui long pour télécharger, partager, signaler ; titres traduits partout
-• Images des courts de l'accueil plus nettes ; « À regarder plus tard » de retour sur l'accueil
-• Ma liste : rangées comme l'accueil, avec l'Historique ; téléchargements en bas
-• Livres : bouton « Acheter le livre » ; compteur d'actualisation dans les Réglages
+• Calendrier hégirien : touche la date pour voir les jours importants du mois (flèches pour changer de mois)
+• Touche un jour : explication en une phrase, verset ou hadith authentique avec sa référence, et ses cours
+• Pendant une saison (Ramadan, dix jours de Dhou al-Hijja, Achoura…), ses cours apparaissent juste sous la date
+• Pages « univers » : Fiqh, Croyance, Prière, Mariage et famille, Argent, Au-delà, Ramadan, Hajj… chacune en plusieurs rangées claires
+• Les autres sujets sont rangés par savant au lieu d'une longue liste
+• Accueil sans fin : « Pour toi », trois cours puis quatre courts, choisis selon ce que tu regardes

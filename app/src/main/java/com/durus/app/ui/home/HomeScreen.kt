@@ -113,6 +113,23 @@ fun HomeScreen(
     val recent by androidx.compose.runtime.produceState(emptyList<com.durus.app.data.model.QueueItem>(), continueList) {
         value = withContext(Dispatchers.IO) { AppGraph.library.recentlyWatched() }
     }
+    // Endless feed: lessons and clips ranked by what the user watches; not the ones he finished.
+    var feedBlocks by remember { androidx.compose.runtime.mutableIntStateOf(3) }
+    val feed by androidx.compose.runtime.produceState(emptyList<Video>(), rows, recent) {
+        value = withContext(Dispatchers.IO) {
+            val subs = AppGraph.library.subscribedChannelUrls()
+            val subIds = AppGraph.catalog.channels.value.filter { it.url in subs }.mapNotNull { it.id }.toSet()
+            val done = AppGraph.library.progress.value
+            com.durus.app.data.repo.ClipsRanker(recent, subIds).rank(AppGraph.catalog.feedVideos())
+                .filter { (done[it.id] ?: 0f) < 0.9f }
+        }
+    }
+    val feedClips by androidx.compose.runtime.produceState(emptyList<Video>(), rows) {
+        value = withContext(Dispatchers.IO) {
+            com.durus.app.data.repo.ClipsRanker(recent, emptySet(), com.durus.app.data.repo.SeenClips.get())
+                .rank(AppGraph.catalog.shorts(200)).drop(8)
+        }
+    }
     val shorts by androidx.compose.runtime.produceState(emptyList<Video>(), rows) {
         value = withContext(Dispatchers.IO) {
             val subs = AppGraph.library.subscribedChannelUrls()
@@ -149,7 +166,9 @@ fun HomeScreen(
                 newCount = subscriptionVideos.count { it.publishedAt > inboxSeen },
             )
         }
-        item { HijriLine() }
+        item { HijriLine { nav.open(Screen.HubPage(it)) } }
+        // An Islamic season here or close: its lessons first, right under the date.
+        eventSection(nav, play, progress)
 
         update?.let { u ->
             item {
@@ -331,11 +350,8 @@ fun HomeScreen(
         val watchedChannels = recent.map { it.channelName }.toSet()
         val mine = rows.filter { !it.haram }.sortedByDescending { r -> r.channels.count { it.name in watchedChannels } }
         scholarRows(mine.take(3) + rows.filter { it.haram }.take(1), progress, keys, playVideo, openRow)
-        if (rows.size > 3) item {
-            Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                OutlinedButton(onClick = { nav.selectTab(Screen.Scholars) }) { Text(stringResource(R.string.see_all)) }
-            }
-        }
+        endlessFeed(feed, feedClips, feedBlocks, progress, onMore = { feedBlocks += 3 },
+            onPlay = playVideo, onClip = { ClipsStart.request.value = it; nav.selectTab(Screen.Clips) })
         item { Spacer(Modifier.height(16.dp)) }
     }
     }

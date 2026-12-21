@@ -217,6 +217,10 @@ class CatalogRepository(
 
     fun topicVideos(keywords: List<String>): List<Video> = videoDao.matchingAny(keywords).filter { !it.isShort }
 
+    /** Pool for the endless feed of Home: recent lessons of all scholars (no recitation channels). */
+    fun feedVideos(limit: Int = 600): List<Video> =
+        videoDao.latest(limit, _channels.value.filter { !it.isHaramImam && it.id != null }.map { it.id!! })
+
     fun shorts(limit: Int = 300): List<Video> = videoDao.latestShorts(limit, _channels.value.mapNotNull { it.id })
 
     /**

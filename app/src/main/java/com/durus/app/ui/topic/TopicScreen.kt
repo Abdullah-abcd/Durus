@@ -12,6 +12,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.durus.app.R
@@ -33,6 +37,50 @@ import kotlinx.coroutines.withContext
 /** Lessons of one science (fiqh, tafsir...) or one subject (marriage, prayer...). */
 @Composable
 fun TopicScreen(topic: Topic, nav: Navigator, play: PlayActions) {
+    com.durus.app.data.hub.Hub.of(topic)?.let { com.durus.app.ui.hub.HubScreen(it, nav, play); return }
+    TopicByScholar(topic, nav, play)
+}
+
+/** Subjects without their own universe: one row per scholar instead of one endless list. */
+@Composable
+private fun TopicByScholar(topic: Topic, nav: Navigator, play: PlayActions) {
+    val progress by AppGraph.library.progress.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    val groups by androidx.compose.runtime.produceState<List<Pair<String, List<Video>>>?>(null, topic) {
+        value = withContext(Dispatchers.IO) {
+            val byId = AppGraph.catalog.channels.value.associateBy { it.id }
+            AppGraph.catalog.topicVideos(topic.keywords)
+                .groupBy { v -> byId[v.channelId]?.scholarGroup ?: v.channelName }
+                .entries.sortedByDescending { it.value.size }.take(12).map { it.key to it.value }
+        }
+    }
+    Column(Modifier.fillMaxSize()) {
+        TopBar(stringResource(topic.label), nav::back)
+        val list = groups
+        if (list != null && list.isEmpty()) CenteredMessage(stringResource(R.string.no_results))
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
+            list.orEmpty().forEach { (name, videos) ->
+                item(key = "h$name") {
+                    Text(name, fontSize = 17.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 6.dp))
+                }
+                item(key = "r$name") {
+                    androidx.compose.foundation.lazy.LazyRow(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                        items(videos.take(15), key = { it.id }) { v ->
+                            com.durus.app.ui.components.VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec,
+                                width = 210.dp, date = v.publishedAt, item = v.toQueueItem()) { scope.launch { play.playVideo(v) } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Suppress("unused")
+@Composable
+private fun TopicList(topic: Topic, nav: Navigator, play: PlayActions) {
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val playingId = com.durus.app.ui.components.rememberPlayingId()
     var videos by remember { mutableStateOf<List<Video>?>(null) }

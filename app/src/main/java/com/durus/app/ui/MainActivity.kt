@@ -200,6 +200,8 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
                 Screen.Clips -> com.durus.app.ui.clips.ClipsScreen(nav)
                 Screen.Inbox -> com.durus.app.ui.inbox.InboxScreen(nav, play)
                 is Screen.BookPage -> com.durus.app.ui.books.BookScreen(screen.book, nav)
+                is Screen.HubPage -> com.durus.app.ui.hub.HubScreen(screen.hub, nav, play)
+                is Screen.HubSection -> com.durus.app.ui.hub.HubSectionScreen(screen.hub, screen.index, nav, play)
             }
           }
         }

@@ -215,4 +215,7 @@
     <string name="clear">مسح</string>
     <string name="buy_book">شراء الكتاب</string>
     <string name="history">السجل</string>
+    <string name="no_events">لا يوجد يوم مميز في هذا الشهر.</string>
+    <string name="event_lessons">الدروس</string>
+    <string name="for_you">لك</string>
 </resources>

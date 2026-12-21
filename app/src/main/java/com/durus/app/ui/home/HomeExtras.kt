@@ -40,6 +40,8 @@ import com.durus.app.data.islamic.HijriCalendar
 import com.durus.app.data.model.Video
 import com.durus.app.ui.theme.Accent
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.getValue
 
 /** Set before opening the Clips tab from Home: that clip is shown first. */
 object ClipsStart {
@@ -48,13 +50,18 @@ object ClipsStart {
 
 /** "20 Joumada al-Akhira 1448" and, when it matters, the Islamic day that is here or coming. */
 @Composable
-fun HijriLine() {
+fun HijriLine(onOpenHub: (com.durus.app.data.hub.Hub) -> Unit) {
+    var calendar by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var event by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<HijriCalendar.Event?>(null) }
+    if (calendar) HijriCalendarDialog({ calendar = false }, onOpenHub)
+    event?.let { e -> EventDialog(e, { event = null }, onOpenHub) }
     val months = stringArrayResource(R.array.hijri_months)
     val today = remember { runCatching { HijriCalendar.of() }.getOrNull() } ?: return
     val next = remember { runCatching { HijriCalendar.upcoming() }.getOrNull() }
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Tap the date: the month's important days. Tap the gold label: that day explained.
         Text("☾ ${today.day} ${months[today.month - 1]} ${today.year}", fontSize = 13.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.clickable { calendar = true }.padding(vertical = 4.dp))
         if (next != null) {
             val name = stringResource(eventName(next.event))
             val text = when {
@@ -66,13 +73,13 @@ fun HijriLine() {
             }
             Text(text, fontSize = 12.sp, color = Color.Black, fontWeight = FontWeight.SemiBold, maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 10.dp).background(Accent, RoundedCornerShape(10.dp))
-                    .padding(horizontal = 8.dp, vertical = 2.dp))
+                modifier = Modifier.padding(start = 10.dp).clip(RoundedCornerShape(10.dp)).background(Accent)
+                    .clickable { event = next.event }.padding(horizontal = 8.dp, vertical = 2.dp))
         }
     }
 }
 
-private fun eventName(e: HijriCalendar.Event) = when (e) {
+internal fun eventName(e: HijriCalendar.Event) = when (e) {
     HijriCalendar.Event.RAMADAN -> R.string.ev_ramadan
     HijriCalendar.Event.LAST_TEN -> R.string.ev_last_ten
     HijriCalendar.Event.EID_FITR -> R.string.ev_eid_fitr
@@ -143,6 +150,86 @@ fun MyListChips(entries: List<Pair<String, Int>>, onOpen: () -> Unit) {
     LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(entries, key = { it.first }) { (label, n) ->
             AssistChip(onClick = onOpen, label = { Text("$label · $n") })
+        }
+    }
+}
+
+/** The Islamic season here or close (10 days): a row of its lessons right under the date. */
+fun androidx.compose.foundation.lazy.LazyListScope.eventSection(
+    nav: com.durus.app.ui.navigation.Navigator,
+    play: com.durus.app.ui.navigation.PlayActions,
+    progress: Map<String, Float>,
+) {
+    val up = runCatching { HijriCalendar.upcoming() }.getOrNull() ?: return
+    if (up.inDays > 10) return
+    val hub = com.durus.app.data.hub.Hub.of(up.event)
+    item(key = "event") {
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        val videos by androidx.compose.runtime.produceState(emptyList<Video>(), up.event) {
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.durus.app.data.hub.HubRepository.videos(hub.sections.first(), 15)
+            }
+        }
+        if (videos.isEmpty()) return@item
+        Column(Modifier.padding(top = 10.dp)) {
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(eventName(up.event)), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Accent,
+                    modifier = Modifier.weight(1f))
+                androidx.compose.material3.TextButton(onClick = { nav.open(com.durus.app.ui.navigation.Screen.HubPage(hub)) }) {
+                    Text(stringResource(R.string.see_all), color = Accent)
+                }
+            }
+            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(videos, key = { "ev" + it.id }) { v ->
+                    com.durus.app.ui.components.VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec,
+                        width = 220.dp, date = v.publishedAt, item = v.toQueueItem()) {
+                        scope.launch { play.playVideo(v) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The endless feed at the bottom of Home, like YouTube: three lessons, then four clips, again and again,
+ * chosen by what the user watches (channels, subjects, subscriptions), never what he already finished.
+ */
+fun androidx.compose.foundation.lazy.LazyListScope.endlessFeed(
+    videos: List<Video>,
+    clips: List<Video>,
+    blocks: Int,
+    progress: Map<String, Float>,
+    onMore: () -> Unit,
+    onPlay: (Video) -> Unit,
+    onClip: (Video) -> Unit,
+) {
+    if (videos.isEmpty()) return
+    item(key = "feed-title") {
+        Text(stringResource(R.string.for_you), fontSize = 18.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(start = 16.dp, top = 18.dp, bottom = 4.dp))
+    }
+    val maxBlocks = minOf(blocks, (videos.size + 2) / 3)
+    for (b in 0 until maxBlocks) {
+        videos.drop(b * 3).take(3).forEach { v ->
+            item(key = "feed-v-${v.id}") {
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    val width = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp - 32.dp
+                    com.durus.app.ui.components.VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec,
+                        width = width, date = v.publishedAt, item = v.toQueueItem()) { onPlay(v) }
+                }
+            }
+        }
+        val four = clips.drop(b * 4).take(4)
+        if (four.size == 4) item(key = "feed-c-$b") {
+            Box(Modifier.padding(vertical = 8.dp)) { ShortsGrid(four, onClip) }
+        }
+    }
+    if (maxBlocks * 3 < videos.size) item(key = "feed-more-$blocks") {
+        // Reaching the bottom loads the next part (the list never ends abruptly).
+        androidx.compose.runtime.LaunchedEffect(blocks) { onMore() }
+        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+            androidx.compose.material3.CircularProgressIndicator(Modifier.padding(4.dp), strokeWidth = 2.dp)
         }
     }
 }
