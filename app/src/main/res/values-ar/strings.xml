@@ -20,7 +20,7 @@
     <string name="episode">%1$d / %2$d</string>
     <string name="back">رجوع</string>
     <string name="retry">إعادة المحاولة</string>
-    <string name="several_scholars">عدة علماء</string>
+    <string name="several_scholars">دروس لعدة علماء</string>
     <string name="channels_count">%1$d قنوات</string>
     <string name="latest_videos">أحدث المقاطع</string>
     <string name="favorites">المفضلة</string>
@@ -91,7 +91,7 @@
     <string name="subtitles">الترجمة</string>
     <string name="remove_from_continue">احذف من متابعة المشاهدة</string>
     <string name="open_playlist">قائمة التشغيل: %1$s</string>
-    <string name="update_restart_notice">جارٍ التثبيت… سيُغلق التطبيق لحظة: أعد فتحه من الإشعار.</string>
+    <string name="update_restart_notice">جارٍ التثبيت… سيُغلق Durus لحظة ثم يُعاد فتحه تلقائيًا.</string>
     <string name="notif_updated">تم تحديث دروس ✓</string>
     <string name="notif_updated_text">اضغط لإعادة فتح دروس.</string>
     <string name="part_of_playlist">ضمن قائمة: %1$s</string>
@@ -156,4 +156,21 @@
     <string name="speed_choose">سرعات الزر</string>
     <string name="setting_skip_buttons">أزرار −15 ث / +15 ث</string>
     <string name="setting_skip_buttons_desc">إظهارها على المقطع (النقر المزدوج يمينًا أو يسارًا يفعل ذلك)</string>
+    <string name="quality">الجودة</string>
+    <string name="quality_auto">تلقائي (720p)</string>
+    <string name="audio_language">لغة الصوت</string>
+    <string name="audio_original">الأصلي</string>
+    <string name="speed">السرعة</string>
+    <string name="off">إيقاف</string>
+    <string name="loading">جارٍ التحميل…</string>
+    <string name="video_settings">إعدادات المقطع</string>
+    <string name="download_preparing">جارٍ تجهيز قائمة المقاطع…</string>
+    <string name="show_more">عرض المزيد</string>
+    <string name="downloads_progress">%1$d من %2$d منزّلة</string>
+    <string name="downloads_count">%1$d درس</string>
+    <string name="downloads_cancel">إلغاء %1$d في الانتظار</string>
+    <string name="downloads_delete_all">حذف الكل</string>
+    <string name="update_downloading">جارٍ تنزيل التحديث…</string>
+    <string name="quran_recitations">القرآن والتلاوات</string>
+    <string name="refreshing">جارٍ تحديث المقاطع…</string>
 </resources>

@@ -63,7 +63,11 @@ class ChannelViewModel(val channel: Channel) : ViewModel() {
     }
 
     /** Every video of the channel (all pages), for "download all". */
+    val preparingDownload = MutableStateFlow(false)
+
     fun allVideos(onReady: (List<com.durus.app.data.model.QueueItem>) -> Unit) {
+        if (preparingDownload.value) return
+        preparingDownload.value = true
         viewModelScope.launch {
             val all = withContext(Dispatchers.IO) {
                 val list = _state.value.videos.toMutableList()
@@ -75,6 +79,7 @@ class ChannelViewModel(val channel: Channel) : ViewModel() {
                 }
                 list.distinctBy { it.videoId }
             }
+            preparingDownload.value = false
             onReady(all)
         }
     }

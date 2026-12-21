@@ -1,5 +1,7 @@
 package com.durus.app.ui.settings
 
+import kotlinx.coroutines.launch
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -39,7 +41,15 @@ fun SettingsScreen(nav: Navigator) {
     val uri = LocalUriHandler.current
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(stringResource(R.string.settings), nav::back)
+        val ctx0 = androidx.compose.ui.platform.LocalContext.current
+        TopBar(stringResource(R.string.settings), nav::back, actions = {
+            // Refresh the lists of videos now (it also happens by itself every 30 minutes).
+            androidx.compose.material3.IconButton(onClick = {
+                android.widget.Toast.makeText(ctx0, R.string.refreshing, android.widget.Toast.LENGTH_SHORT).show()
+                AppGraph.io.launch { runCatching { AppGraph.catalog.refresh() } }
+            }) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Refresh,
+                contentDescription = stringResource(R.string.refresh)) }
+        })
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             SwitchRow(stringResource(R.string.setting_audio_only), stringResource(R.string.setting_audio_only_desc),
                 s.audioOnly) { Playback.setAudioOnly(it) }

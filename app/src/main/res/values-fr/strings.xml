@@ -20,7 +20,7 @@
     <string name="episode">%1$d / %2$d</string>
     <string name="back">Retour</string>
     <string name="retry">Réessayer</string>
-    <string name="several_scholars">Plusieurs savants</string>
+    <string name="several_scholars">Cours de plusieurs savants</string>
     <string name="channels_count">%1$d chaînes</string>
     <string name="latest_videos">Dernières vidéos</string>
     <string name="favorites">Mes favoris</string>
@@ -91,7 +91,7 @@
     <string name="subtitles">Sous-titres</string>
     <string name="remove_from_continue">Retirer de Continuer</string>
     <string name="open_playlist">Playlist : %1$s</string>
-    <string name="update_restart_notice">Installation… Durus va se fermer un instant : rouvre-la depuis la notification.</string>
+    <string name="update_restart_notice">Installation… Durus va se fermer un instant puis se rouvrir tout seul.</string>
     <string name="notif_updated">Durus est à jour ✓</string>
     <string name="notif_updated_text">Appuie pour rouvrir Durus.</string>
     <string name="part_of_playlist">Dans la playlist : %1$s</string>
@@ -156,4 +156,21 @@
     <string name="speed_choose">Vitesses du bouton</string>
     <string name="setting_skip_buttons">Boutons −15 s / +15 s</string>
     <string name="setting_skip_buttons_desc">Les afficher sur la vidéo (le double appui à gauche ou à droite fait pareil)</string>
+    <string name="quality">Qualité</string>
+    <string name="quality_auto">Auto (720p)</string>
+    <string name="audio_language">Langue audio</string>
+    <string name="audio_original">original</string>
+    <string name="speed">Vitesse</string>
+    <string name="off">Désactivés</string>
+    <string name="loading">Chargement…</string>
+    <string name="video_settings">Réglages de la vidéo</string>
+    <string name="download_preparing">Préparation de la liste des vidéos…</string>
+    <string name="show_more">Voir plus</string>
+    <string name="downloads_progress">%1$d sur %2$d téléchargés</string>
+    <string name="downloads_count">%1$d cours</string>
+    <string name="downloads_cancel">Annuler les %1$d en attente</string>
+    <string name="downloads_delete_all">Tout supprimer</string>
+    <string name="update_downloading">Téléchargement de la mise à jour…</string>
+    <string name="quran_recitations">Coran et récitations</string>
+    <string name="refreshing">Actualisation des vidéos…</string>
 </resources>

@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Delete
@@ -51,8 +52,10 @@ import com.durus.app.ui.navigation.PlayActions
 import com.durus.app.ui.theme.Accent
 
 /**
- * Downloaded lessons grouped by scholar, like the folders on the phone.
- * Tapping one plays the scholar's downloads in a row (works without internet).
+ * Downloaded lessons, organised like on YouTube: a downloaded channel or playlist stays one group,
+ * in its own order; single videos are grouped by scholar. Lessons being downloaded come first.
+ * Each group shows a few lessons and "Show more" (no endless list), and its "⋮" cancels or deletes
+ * the whole group at once.
  */
 fun LazyListScope.downloadsSection(
     downloads: List<Download>,
@@ -60,29 +63,72 @@ fun LazyListScope.downloadsSection(
     playingId: String?,
     progress: Map<String, Float>,
     showTitle: Boolean,
+    shown: MutableMap<String, Int>,
 ) {
     if (downloads.isEmpty()) return
     if (showTitle) item(key = "dl-title") { SectionTitle(stringResource(R.string.downloads)) }
-    downloads.groupBy { it.scholar ?: it.channelName }.forEach { (group, list) ->
-        item(key = "dl-g-$group") {
-            Text(group, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Accent,
-                modifier = Modifier.padding(start = 16.dp, top = 10.dp, bottom = 2.dp))
+    val groups = downloads.groupBy { it.collection ?: ("s:" + (it.scholar ?: it.channelName)) }
+    // Groups with a download in progress first.
+    groups.entries.sortedBy { (_, list) -> if (list.any { it.status != Download.Status.DONE }) 0 else 1 }
+        .forEach { (key, list) ->
+            val title = list.first().collectionTitle ?: list.first().scholar ?: list.first().channelName
+            val ordered = list.sortedWith(compareBy<Download> {
+                when (it.status) {
+                    Download.Status.DOWNLOADING -> 0
+                    Download.Status.QUEUED -> 1
+                    Download.Status.FAILED -> 2
+                    Download.Status.DONE -> 3
+                }
+            }.thenBy { it.position }.thenByDescending { it.addedAt })
+            val limit = shown[key] ?: 5
+            item(key = "dl-g-$key") { GroupHeader(title, list) }
+            items(ordered.take(limit), key = { "dl-" + it.videoId }) { d ->
+                val ready = list.filter { it.status == Download.Status.DONE }.sortedBy { it.position }
+                DownloadRow(d, ready, key, title, play, playingId, progress)
+            }
+            if (ordered.size > limit) item(key = "dl-more-$key") {
+                androidx.compose.material3.TextButton(
+                    onClick = { shown[key] = limit + 20 },
+                    modifier = Modifier.padding(start = 8.dp),
+                ) { Text(stringResource(R.string.show_more) + " (${ordered.size - limit})", color = Accent) }
+            }
         }
-        items(list, key = { "dl-" + it.videoId }) { d -> DownloadRow(d, list, group, play, playingId, progress) }
+}
+
+@Composable
+private fun GroupHeader(title: String, list: List<Download>) {
+    val done = list.count { it.status == Download.Status.DONE }
+    val pending = list.count { it.status != Download.Status.DONE }
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Accent, maxLines = 1)
+            Text(
+                if (pending > 0) stringResource(R.string.downloads_progress, done, list.size) else stringResource(R.string.downloads_count, done),
+                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        com.durus.app.ui.components.MoreMenu(buildList {
+            if (pending > 0) add(MenuAction(Icons.Filled.Close, stringResource(R.string.downloads_cancel, pending)) {
+                AppGraph.downloads.cancelPending(list.map { it.videoId })
+            })
+            add(MenuAction(Icons.Outlined.Delete, stringResource(R.string.downloads_delete_all)) {
+                AppGraph.downloads.deleteAll(list.map { it.videoId })
+            })
+        })
     }
 }
 
 @Composable
 private fun DownloadRow(
     d: Download,
-    group: List<Download>,
+    ready: List<Download>,
+    groupKey: String,
     groupName: String,
     play: PlayActions,
     playingId: String?,
     progress: Map<String, Float>,
 ) {
     val context = LocalContext.current
-    val ready = group.filter { it.status == Download.Status.DONE }
     val sub = when (d.status) {
         Download.Status.DONE -> d.channelName
         Download.Status.FAILED -> stringResource(R.string.download_failed)
@@ -99,7 +145,7 @@ private fun DownloadRow(
             },
         ) {
             when (d.status) {
-                Download.Status.DONE -> play.playList("dl:$groupName", groupName, ready.map { it.toQueueItem() },
+                Download.Status.DONE -> play.playList("dl:$groupKey", groupName, ready.map { it.toQueueItem() },
                     ready.indexOfFirst { it.videoId == d.videoId }.coerceAtLeast(0))
                 Download.Status.FAILED -> downloadAll(context, listOf(d.toQueueItem()))
                 else -> Unit
@@ -121,6 +167,7 @@ fun OfflineHome(play: PlayActions) {
     val progress by AppGraph.library.progress.collectAsStateWithLifecycle()
     val playingId = rememberPlayingId()
     var query by rememberSaveable { mutableStateOf("") }
+    val expanded = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateMapOf<String, Int>() }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val words = TextNorm.normalize(query).split(' ').filter { it.isNotBlank() }
     val shown = downloads.filter { it.status == Download.Status.DONE }.filter { d ->
@@ -148,6 +195,6 @@ fun OfflineHome(play: PlayActions) {
             Spacer(Modifier.height(8.dp))
         }
         if (shown.isEmpty()) item { CenteredMessage(stringResource(R.string.no_downloads)) }
-        downloadsSection(shown, play, playingId, progress, showTitle = false)
+        downloadsSection(shown, play, playingId, progress, showTitle = false, expanded)
     }
 }

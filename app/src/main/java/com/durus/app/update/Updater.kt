@@ -74,10 +74,46 @@ object Updater {
         // A newer version may have been published since the banner appeared: take the newest.
         val update = check()?.takeIf { it.versionCode >= requested.versionCode } ?: requested
         val file = withContext(Dispatchers.IO) { download(context, update, onProgress) }
+        // Never install an older or identical version (protects against stale files or sessions).
+        val apkCode = withContext(Dispatchers.IO) { apkVersion(context, file) }
+        if (apkCode != null && apkCode <= BuildConfig.VERSION_CODE) { file.delete(); return }
         onProgress(1f)
+        // Tell the user what happens next, then install.
+        kotlinx.coroutines.delay(1_800)
         // Stop the lesson first: the app is closed and replaced during the install.
         withContext(Dispatchers.Main) { Playback.player?.pause() }
         withContext(Dispatchers.IO) { installWithSession(context, file) }
+    }
+
+    private fun apkVersion(context: Context, apk: File): Long? = runCatching {
+        val info = context.packageManager.getPackageArchiveInfo(apk.path, 0) ?: return null
+        androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(info)
+    }.getOrNull()
+
+    /**
+     * At start: forgets install sessions left from earlier attempts (an old confirmation must never
+     * install an older version later) and its old "confirm" notification.
+     */
+    fun cleanStaleSessions(context: Context) = runCatching {
+        val installer = context.packageManager.packageInstaller
+        installer.mySessions.forEach { runCatching { installer.abandonSession(it.sessionId) } }
+        androidx.core.app.NotificationManagerCompat.from(context).cancel(1003)
+        File(context.cacheDir, "updates").listFiles()?.forEach { f ->
+            if (f.name.endsWith(".part") || (apkVersion(context, f) ?: 0) <= BuildConfig.VERSION_CODE) f.delete()
+        }
+    }
+
+    /** Reports each version change (and who installed it): explains unexpected version changes. */
+    fun reportVersionChange(context: Context) = runCatching {
+        val kv = com.durus.app.core.AppGraph.kv
+        val previous = kv.get("last_version")?.toIntOrNull()
+        if (previous == BuildConfig.VERSION_CODE) return@runCatching
+        kv.put("last_version", BuildConfig.VERSION_CODE.toString())
+        if (previous == null) return@runCatching
+        val installer = if (Build.VERSION.SDK_INT >= 30)
+            context.packageManager.getInstallSourceInfo(context.packageName).let { "${it.installingPackageName} / ${it.initiatingPackageName}" }
+        else context.packageManager.getInstallerPackageName(context.packageName)
+        com.durus.app.core.Telemetry.send("version", "from v$previous to v${BuildConfig.VERSION_CODE}, installer: $installer")
     }
 
     private fun download(context: Context, update: Update, onProgress: (Float) -> Unit): File {

@@ -58,10 +58,16 @@ class Database(context: Context) {
                         "size INTEGER, done INTEGER, total INTEGER, status TEXT, added INTEGER)"
                 )
             }
+            // Must stay after the block that creates the table.
+            if (from < 6) {
+                runCatching { db.execSQL("ALTER TABLE downloads ADD COLUMN collection TEXT") }
+                runCatching { db.execSQL("ALTER TABLE downloads ADD COLUMN collection_title TEXT") }
+                runCatching { db.execSQL("ALTER TABLE downloads ADD COLUMN position INTEGER NOT NULL DEFAULT 0") }
+            }
         }
     }
 
     companion object {
-        const val VERSION = 5
+        const val VERSION = 6
     }
 }

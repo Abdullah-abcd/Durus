@@ -27,14 +27,21 @@ import com.durus.app.data.model.Download
 import com.durus.app.data.model.QueueItem
 import com.durus.app.ui.theme.Accent
 
-/** Puts lessons in the download queue, filed under their scholar. */
-fun downloadAll(context: android.content.Context, items: List<QueueItem>) {
+/**
+ * Puts lessons in the download queue, filed under their scholar.
+ * [collection]: a whole channel ("ch:…") or playlist ("pl:…"), kept organised and in order.
+ */
+fun downloadAll(
+    context: android.content.Context, items: List<QueueItem>,
+    collection: String? = null, collectionTitle: String? = null,
+) {
     if (items.isEmpty()) return
     val byId = AppGraph.catalog.channels.value.associateBy { it.id }
-    AppGraph.downloads.enqueue(items) { item ->
+    AppGraph.downloads.enqueue(items, { item ->
         byId[item.channelId]?.let { c -> c.dedicatedTo ?: c.scholars.singleOrNull() }
+    }, collection, collectionTitle) { added ->
+        Toast.makeText(context, context.getString(R.string.download_queued) + " ($added)", Toast.LENGTH_SHORT).show()
     }
-    Toast.makeText(context, context.getString(R.string.download_queued) + " (${items.size})", Toast.LENGTH_SHORT).show()
 }
 
 /** Download icon: empty → tap to download; ring while downloading; gold tick when saved. */
@@ -59,10 +66,13 @@ fun DownloadButton(item: QueueItem) {
     }
 }
 
-/** "Download all" icon for a playlist or a channel. */
+/** "Download all" icon for a playlist or a channel; a wheel while the list is being prepared. */
 @Composable
-fun DownloadAllButton(onClick: () -> Unit) {
-    IconButton(onClick = onClick) { Icon(Icons.Outlined.Download, stringResource(R.string.download_all)) }
+fun DownloadAllButton(preparing: Boolean = false, onClick: () -> Unit) {
+    IconButton(onClick = { if (!preparing) onClick() }) {
+        if (preparing) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Accent)
+        else Icon(Icons.Outlined.Download, stringResource(R.string.download_all))
+    }
 }
 
 /** Long-press menu of a video: download, share, report (watch later is the badge on the picture). */

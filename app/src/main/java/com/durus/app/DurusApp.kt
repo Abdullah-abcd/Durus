@@ -3,6 +3,7 @@ package com.durus.app
 import android.app.Application
 import com.durus.app.core.AppGraph
 import com.durus.app.core.Http
+import kotlinx.coroutines.launch
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.localization.ContentCountry
 import org.schabi.newpipe.extractor.localization.Localization
@@ -15,5 +16,7 @@ class DurusApp : Application() {
         AppGraph.init(this)
         com.durus.app.work.Notifier.createChannels(this)
         com.durus.app.work.RefreshWorker.schedule(this)
+        com.durus.app.update.Updater.cleanStaleSessions(this)
+        AppGraph.io.launch { com.durus.app.update.Updater.reportVersionChange(this@DurusApp) }
     }
 }

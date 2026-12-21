@@ -47,6 +47,7 @@ fun MyListScreen(nav: Navigator, play: PlayActions) {
     val byKind = favorites.groupBy { it.kind }
     val downloads by AppGraph.downloads.downloads.collectAsStateWithLifecycle()
     val playingId = com.durus.app.ui.components.rememberPlayingId()
+    val expanded = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateMapOf<String, Int>() }
 
     LazyColumn(Modifier.fillMaxSize().scrollbar(listState), state = listState) {
         item {
@@ -88,6 +89,6 @@ fun MyListScreen(nav: Navigator, play: PlayActions) {
                 }
             }
         }
-        downloadsSection(downloads, play, playingId, progress, showTitle = true)
+        downloadsSection(downloads, play, playingId, progress, showTitle = true, expanded)
     }
 }

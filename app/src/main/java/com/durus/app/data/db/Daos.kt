@@ -233,14 +233,18 @@ class DownloadDao(private val db: SQLiteDatabase) {
             put("published", d.publishedAt); put("audio", d.audioUri); put("thumb", d.thumbUri); put("subs", d.subsUri)
             put("done", d.bytesDone); put("total", d.bytesTotal); put("status", d.status.name); put("added", d.addedAt)
             put("size", d.failures.toLong())
+            put("collection", d.collection); put("collection_title", d.collectionTitle); put("position", d.position)
         }, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
     fun get(videoId: String): Download? = query("SELECT * FROM downloads WHERE video_id = ?", arrayOf(videoId)).firstOrNull()
     fun all(): List<Download> = query("SELECT * FROM downloads ORDER BY added DESC", emptyArray())
     fun next(): Download? = query(
-        "SELECT * FROM downloads WHERE status IN ('QUEUED','DOWNLOADING') ORDER BY added LIMIT 1", emptyArray()
+        "SELECT * FROM downloads WHERE status IN ('QUEUED','DOWNLOADING') ORDER BY added, position LIMIT 1", emptyArray()
     ).firstOrNull()
+
+    fun exists(videoId: String): Boolean =
+        db.rawQuery("SELECT 1 FROM downloads WHERE video_id = ?", arrayOf(videoId)).use { it.moveToFirst() }
 
     fun delete(videoId: String) {
         db.delete("downloads", "video_id = ?", arrayOf(videoId))
@@ -256,6 +260,8 @@ class DownloadDao(private val db: SQLiteDatabase) {
                     bytesDone = c.long("done"), bytesTotal = c.long("total"),
                     status = runCatching { Download.Status.valueOf(c.str("status")!!) }.getOrDefault(Download.Status.FAILED),
                     addedAt = c.long("added"), failures = c.long("size").toInt(),
+                    collection = c.str("collection"), collectionTitle = c.str("collection_title"),
+                    position = c.long("position").toInt(),
                 )
             )
         }

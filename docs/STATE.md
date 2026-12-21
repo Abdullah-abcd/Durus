@@ -228,21 +228,34 @@ name was shown on a Quran recitation), medallion falls back to the official dedi
 - TitleText: tiny Translate icon after translated titles. Launcher: black background, gold gradient
   book-u + 8-point star; ic_launcher_monochrome; Wordmark gets the star too.
 
-## IN PROGRESS (v35, pushed untested — check ci-report first)
-Owner requests (2026-12-20), done in code, build not yet verified:
-- ui/player/PlayerControls.kt: own controls (Media3 controller off): time bar flush at bottom edge,
-  CC + speed + full screen bottom-right, play/pause center, auto-hide 3 s while playing.
-- Speed button long press = choose cycle speeds (1.25/1.5/1.75/2, settings.speedSteps, kv speed_steps).
-- −15/+15 buttons off by default, Settings switch (settings.skipButtons). Media3 gear removed.
-- Player top bar: like (restored, was lost in v29) + share visible; "⋮" = download, watch later, report.
-- Long-press menu: watch later removed; full title (and original if translated) shown on top of the menu.
-TODO next:
-- BUG "app goes back to v31 after installing v34" (app closes by itself while used, reopens as v31).
-  Unknown cause. Ideas: stale PackageInstaller session / old confirm notification 1003. Plan: at start,
-  abandon packageInstaller.mySessions + cancel notif 1003; before install check
-  getPackageArchiveInfo(apk).longVersionCode > current; send Telemetry "version changed X→Y" with
-  installer package (getInstallSourceInfo) at each version change to learn who installs v31.
-- Inbox was empty on 2026-12-20 (no crash reports received yet) — verify ntfy sending works.
+## Done in v35 — custom controls
+ui/player/PlayerControls.kt (Media3 controller off), speed cycle (settings.speedSteps), skip buttons
+optional, player top bar like+share+⋮, long-press menu shows full title.
+
+## Done in v36 (pushed; check ci-report)
+- player/Captions.kt: subtitles drawn by the app (CaptionOverlay in PlayerScreen), VTT parser with
+  dedupe of YouTube rolling lines; tracks from SubtitleSource (+ local download .vtt). Engine no longer
+  adds subtitle sources; ExoPlayer text disabled.
+- ui/player/PlayerSettingsSheet.kt (gear, top right next to CC): quality (settings.maxQuality),
+  audio language (NewPipeEngine.audioChoices/audioLanguage, original preferred, Playback.reload),
+  subtitles, speed 1–3×. Speed button alone bottom right, default cycle 1↔1.5.
+- Downloads: DB v6 columns collection/collection_title/position (migration after table creation!),
+  groups by collection, active first, 5 shown + "Show more", group ⋮ cancel pending / delete all,
+  worker stops when row deleted (save() never resurrects). Channel "download all": toast + spinner.
+- Updater: version guard (getPackageArchiveInfo), cleanStaleSessions at start, Telemetry "version"
+  on each version change with installer name (to explain the "back to v31" bug), 1.8 s message.
+- Settings refresh button; rows "Lessons by several scholars" / "Quran and recitations" (last);
+  clips show age after channel name.
+
+## NEXT (v37, owner asked 2026-12-21)
+- Home redesign: Hijri date (android.icu IslamicCalendar umalqura) + upcoming events (Ramadan, last 10
+  nights, Eid al-Fitr, 6 Shawwal, 10 Dhul Hijjah, Arafah, Eid al-Adha, Ashura, white days); order:
+  Continue videos → 4 shorts grid (2×2) → Continue playlists (separate, kept longer) → shorts → normal
+  shorter videos; watch later/favorites/downloads as small chips to My List; "books" lists (playlists
+  explaining fundamental books found via NewPipe playlist search filtered by whitelist) + topics by
+  the user's interests; a few favourite scholars rows only.
+- Scholar door (ScholarMedallion → bio) in player ChannelBar, Scholars list, Scholar page header.
+  Owner asks whether a clearer icon than the door is better: answer = keep door with face + tiny "i".
 
 ## Planned design: compilations (owner asked)
 Format (data/compilations.json in this repo, served like the whitelist): [{id, title, keywords[],

@@ -53,7 +53,7 @@ object AppGraph {
         library = LibraryRepository(ProgressDao(db), ContextDao(db), FavoriteDao(db), io)
         catalog = CatalogRepository(
             WhitelistSource(context), RssSource(), newPipe, ChannelDao(db), VideoDao(db), kv, io,
-            context.getString(R.string.several_scholars),
+            context.getString(R.string.several_scholars), context.getString(R.string.quran_recitations),
         ).also { it.scholarNames = scholars::spellings }
     }
 }

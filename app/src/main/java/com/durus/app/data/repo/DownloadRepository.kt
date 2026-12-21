@@ -30,20 +30,57 @@ class DownloadRepository(
         _downloads.value = dao.all()
     }
 
-    /** Adds videos to the queue (already saved ones are skipped) and starts the background job. */
-    fun enqueue(items: List<QueueItem>, scholarOf: (QueueItem) -> String?) {
+    /**
+     * Adds videos to the queue (already saved ones are skipped) and starts the background job.
+     * [collection]/[collectionTitle]: a whole channel or playlist, kept in its own order.
+     */
+    fun enqueue(
+        items: List<QueueItem>, scholarOf: (QueueItem) -> String?,
+        collection: String? = null, collectionTitle: String? = null, onDone: (Int) -> Unit = {},
+    ) {
         io.launch {
-            items.forEach { item ->
+            var added = 0
+            val now = System.currentTimeMillis()
+            items.forEachIndexed { i, item ->
                 val existing = dao.get(item.videoId)
                 if (existing?.status == Download.Status.FAILED) {
-                    dao.put(existing.copy(status = Download.Status.QUEUED, failures = 0))
+                    dao.put(existing.copy(status = Download.Status.QUEUED, failures = 0)); added++
                 } else if (existing == null) {
                     dao.put(Download(item.videoId, item.title, item.channelId, item.channelName, scholarOf(item),
-                        item.durationSec, item.publishedAt))
+                        item.durationSec, item.publishedAt, addedAt = now,
+                        collection = collection, collectionTitle = collectionTitle, position = i))
+                    added++
+                } else if (collection != null && existing.collection == null) {
+                    dao.put(existing.copy(collection = collection, collectionTitle = collectionTitle, position = i))
                 }
             }
             reload()
             DownloadWorker.start(context)
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { onDone(added) }
+        }
+    }
+
+    /** Cancels everything still waiting in a group (already saved lessons stay). */
+    fun cancelPending(videoIds: List<String>) {
+        io.launch {
+            videoIds.forEach { id ->
+                dao.get(id)?.takeIf { it.status != Download.Status.DONE }?.let { d ->
+                    listOf(d.audioUri, d.thumbUri, d.subsUri).forEach(storage::delete)
+                    dao.delete(id)
+                }
+            }
+            reload()
+        }
+    }
+
+    /** Deletes a whole group, saved files included. */
+    fun deleteAll(videoIds: List<String>) {
+        io.launch {
+            videoIds.forEach { id ->
+                dao.get(id)?.let { d -> listOf(d.audioUri, d.thumbUri, d.subsUri).forEach(storage::delete) }
+                dao.delete(id)
+            }
+            reload()
         }
     }
 
@@ -60,7 +97,11 @@ class DownloadRepository(
 
     // used by the worker
     internal fun next(): Download? = dao.next()
+    /** False once the user cancelled it (the job then stops and removes the partial file). */
+    internal fun exists(videoId: String) = dao.exists(videoId)
+
     internal fun save(d: Download) {
+        if (!dao.exists(d.videoId)) return // cancelled meanwhile: never bring it back
         dao.put(d)
         _downloads.value = _downloads.value.map { if (it.videoId == d.videoId) d else it }
     }

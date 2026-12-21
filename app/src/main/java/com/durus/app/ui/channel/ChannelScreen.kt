@@ -71,8 +71,11 @@ fun ChannelScreen(
             channel.name, nav::back,
             actions = {
                 val context = androidx.compose.ui.platform.LocalContext.current
-                com.durus.app.ui.components.DownloadAllButton {
-                    vm.allVideos { com.durus.app.ui.components.downloadAll(context, it) }
+                val preparing by vm.preparingDownload.collectAsStateWithLifecycle()
+                com.durus.app.ui.components.DownloadAllButton(preparing) {
+                    // Big channels take a moment to list: say so at once, then the wheel turns.
+                    android.widget.Toast.makeText(context, R.string.download_preparing, android.widget.Toast.LENGTH_SHORT).show()
+                    vm.allVideos { com.durus.app.ui.components.downloadAll(context, it, "ch:" + (channel.id ?: channel.url), channel.name) }
                 }
                 SubscribeButton(favorites.any { it.key == vm.favoriteKey }, vm::toggleFavorite)
                 com.durus.app.ui.components.MoreMenu(listOf(

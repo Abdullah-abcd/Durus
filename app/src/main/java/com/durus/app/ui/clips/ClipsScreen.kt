@@ -206,7 +206,9 @@ private fun androidx.compose.foundation.layout.BoxScope.ClipOverlay(
         Text(com.durus.app.ui.components.rememberTitle(v.title), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 2,
             modifier = Modifier.padding(end = 64.dp))
         Spacer(Modifier.height(4.dp))
-        Text(v.channelName, color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp, maxLines = 1,
+        // Channel · age of the clip ("3 d"), small.
+        val age = com.durus.app.ui.components.shortAge(v.publishedAt)
+        Text(v.channelName + if (age.isNotEmpty()) " · $age" else "", color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp, maxLines = 1,
             modifier = Modifier.padding(end = 64.dp).clickable { channel?.let { nav.open(Screen.ChannelPage(it)) } })
         val scholar = remember(v.id, channel) { AppGraph.catalog.scholarOf(v, channel) }
         if (scholar != null) {

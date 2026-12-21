@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
@@ -90,6 +91,16 @@ fun PlayerControls(
         // Light shade so the white icons stay readable on any picture (lets touches through).
         Box(Modifier.fillMaxSize().background(Color(0x55000000)))
 
+        // Top right: settings used now and then (subtitles, gear).
+        var gear by remember { mutableStateOf(false) }
+        Row(Modifier.align(Alignment.TopEnd), verticalAlignment = Alignment.CenterVertically) {
+            cc()
+            IconButton(onClick = { onActivity(); gear = true }) {
+                Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.video_settings), tint = Color.White)
+            }
+        }
+        if (gear) PlayerSettingsSheet { gear = false }
+
         Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(28.dp)) {
             if (settings.skipButtons) RoundButton(R.drawable.ic_replay_15) {
@@ -113,8 +124,9 @@ fun PlayerControls(
                 val shown = dragging?.let { (it * duration).toLong() } ?: position
                 Text("${clock(shown)} / ${clock(duration)}", color = Color.White, fontSize = 12.sp,
                     fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                cc()
+                // Speed alone, with room around it: it is tapped often, and never by mistake.
                 SpeedButton(onActivity)
+                Spacer(Modifier.width(18.dp))
                 IconButton(onClick = { onActivity(); onFullscreen() }) {
                     Icon(if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
                         contentDescription = stringResource(R.string.fullscreen), tint = Color.White)
@@ -200,7 +212,7 @@ private fun SpeedButton(onActivity: () -> Unit) {
             title = { Text(stringResource(R.string.speed_choose), fontSize = 17.sp) },
             text = {
                 Column {
-                    listOf(1.25f, 1.5f, 1.75f, 2f).forEach { s ->
+                    listOf(1.25f, 1.5f, 1.75f, 2f, 3f).forEach { s ->
                         Row(Modifier.fillMaxWidth().clickable {
                             chosen = if (s in chosen) chosen - s else chosen + s
                         }, verticalAlignment = Alignment.CenterVertically) {

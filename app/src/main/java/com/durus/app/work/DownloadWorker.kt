@@ -92,6 +92,10 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val buffer = ByteArray(64 * 1024)
         var pos = d.bytesDone
         while (!isStopped && (total <= 0 || pos < total)) {
+            if (!repo.exists(d.videoId)) { // cancelled by the user
+                listOf(d.audioUri, d.thumbUri, d.subsUri).forEach(storage::delete)
+                return
+            }
             val length = if (total > 0) minOf(CHUNK, total - pos) else CHUNK
             var read = 0L
             storage.openAppend(d.audioUri!!).use { out ->
@@ -112,7 +116,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
             repo.save(d)
             if (read == 0L || (total <= 0 && read < length)) break
         }
-        if (isStopped) return // continues at the next run
+        if (isStopped || !repo.exists(d.videoId)) return // continues at the next run, or was cancelled
         repo.save(d.copy(status = Download.Status.DONE, bytesTotal = pos, bytesDone = pos))
     }
 

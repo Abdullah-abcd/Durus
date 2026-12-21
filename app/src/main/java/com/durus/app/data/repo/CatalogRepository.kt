@@ -36,6 +36,7 @@ class CatalogRepository(
     private val kv: KvDao,
     private val io: CoroutineScope,
     private val severalScholarsLabel: String,
+    private val quranLabel: String = "Quran",
 ) {
     /** One home row: a scholar (or "several scholars"), his channels, their latest videos. */
     data class Row(val title: String, val channels: List<Channel>, val videos: List<Video>, val haram: Boolean)
@@ -120,8 +121,14 @@ class CatalogRepository(
         val chs = _channels.value.filter { it.id != null }
         // Quran recitations of the Haram imams have their own rows, not in "Latest lessons".
         _latest.value = videoDao.latest(40, chs.filter { !it.isHaramImam }.map { it.id!! })
-        _rows.value = chs.groupBy { it.scholarGroup ?: severalScholarsLabel }
-            .map { (name, list) -> Row(name, list, videoDao.latest(20, list.map { it.id!! }), list.all { it.isHaramImam }) }
+        // Channels without one scholar: Quran recitation channels apart (with the Haram imams, at the end),
+        // the others are "lessons by several scholars".
+        val quranWords = listOf("قرآن", "القرآن", "تلاوة", "تلاوات", "quran", "coran", "recitation", "récitation")
+        fun quranish(c: Channel) = c.isHaramImam || quranWords.any { c.name.lowercase().contains(it) }
+        _rows.value = chs.groupBy { it.scholarGroup ?: if (quranish(it)) quranLabel else severalScholarsLabel }
+            .map { (name, list) ->
+                Row(name, list, videoDao.latest(20, list.map { it.id!! }), list.all { it.isHaramImam } || name == quranLabel)
+            }
             .filter { it.videos.isNotEmpty() }
             .sortedWith(compareBy<Row> { it.haram }.thenByDescending { it.videos.firstOrNull()?.publishedAt ?: 0L })
     }

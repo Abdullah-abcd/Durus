@@ -73,7 +73,8 @@ object Playback {
         player?.setPlaybackSpeed(value)
     }
 
-    private val engine: StreamEngine = FallbackEngine(listOf(NewPipeEngine()))
+    private val newPipeEngine = NewPipeEngine()
+    private val engine: StreamEngine = FallbackEngine(listOf(newPipeEngine))
     private val skipper by lazy { SegmentSkipper(AppGraph.sponsorBlock) }
     private val library get() = AppGraph.library
     private val settings get() = AppGraph.settings
@@ -157,30 +158,33 @@ object Playback {
         applyVideoPolicy()
     }
 
-    class SubtitleTrack(
-        val label: String,
-        val language: String?,
-        val selected: Boolean,
-        internal val group: androidx.media3.common.TrackGroup,
-    )
+    // ------------------------------------------------ gear menu: quality, audio language
 
-    /** Subtitle tracks of the current video, for the CC menu. */
-    fun subtitleTracks(): List<SubtitleTrack> {
-        val p = player ?: return emptyList()
-        return p.currentTracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }.map { g ->
-            val f = g.getTrackFormat(0)
-            SubtitleTrack(f.label ?: f.language ?: "?", f.language, g.isSelected, g.mediaTrackGroup)
-        }
+    /** Audio language picked for this session (null = the original language of the lesson). */
+    var audioLanguage: String? = null
+        private set
+
+    fun audioChoices(): List<NewPipeEngine.AudioChoice> =
+        _state.value.playing?.current?.videoId?.let { newPipeEngine.audioChoices(it) }.orEmpty()
+
+    fun qualityChoices(): List<Int> =
+        _state.value.playing?.current?.videoId?.let { newPipeEngine.heights(it) }.orEmpty()
+
+    fun setAudioLanguage(lang: String?) {
+        audioLanguage = lang
+        newPipeEngine.audioLanguage = lang
+        reload()
     }
 
-    /** Picks a subtitle language (remembered for the next videos). */
-    fun selectSubtitle(track: SubtitleTrack) {
-        val p = player ?: return
-        track.language?.let { settings.setSubtitleLanguage(it) } ?: settings.setSubtitles(true)
-        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
-            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-            .setOverrideForType(androidx.media3.common.TrackSelectionOverride(track.group, 0))
-            .build()
+    fun setQuality(height: Int) {
+        settings.setMaxQuality(height)
+        reload()
+    }
+
+    /** Loads the same video again at the same moment (after changing quality or audio). */
+    private fun reload() {
+        val ctx = _state.value.playing ?: return
+        play(ctx, ctx.index, player?.currentPosition)
     }
 
     fun setSubtitles(on: Boolean) {
@@ -197,12 +201,10 @@ object Playback {
 
     private fun applyVideoPolicy() {
         val p = player ?: return
-        val phone = java.util.Locale.getDefault().language
         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !foreground || settings.current.audioOnly)
-            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !settings.current.subtitles)
-            .setPreferredTextLanguages(*listOfNotNull(settings.current.subtitleLanguage, phone, "en", "ar").toTypedArray())
-            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+            // Subtitles are drawn by Captions (over the video), never by the engine.
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
             .build()
     }
 
@@ -352,15 +354,7 @@ object Playback {
         val factory = androidx.media3.datasource.DefaultDataSource.Factory(AppGraph.app)
         val item = mediaItem.buildUpon().setUri(d.audioUri).build()
         val audio = androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(factory).createMediaSource(item)
-        val subs = d.subsUri?.let { uri ->
-            androidx.media3.exoplayer.source.SingleSampleMediaSource.Factory(factory).setTreatLoadErrorsAsEndOfStream(true)
-                .createMediaSource(
-                    MediaItem.SubtitleConfiguration.Builder(Uri.parse(uri)).setMimeType(androidx.media3.common.MimeTypes.TEXT_VTT)
-                        .setLabel("original").build(), C.TIME_UNSET
-                )
-        }
-        val source = if (subs == null) audio else androidx.media3.exoplayer.source.MergingMediaSource(true, true, audio, subs)
-        return StreamEngine.Resolved(source, d.durationSec)
+        return StreamEngine.Resolved(audio, d.durationSec)
     }
 
     /** True when the player really holds the video shown in the player screen. */

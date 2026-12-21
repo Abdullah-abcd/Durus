@@ -1,8 +1,8 @@
-• Sous-titres : l'app suit maintenant toute seule les changements de YouTube (liste mise à jour chaque heure)
-• Plein écran : bouton dans le lecteur, ou tourne simplement le téléphone
-• Les boutons du lecteur ne réapparaissent plus tout seuls
-• Signaler une vidéo, une chaîne ou un savant (menu « ⋮ » ou appui long)
-• Les plantages sont envoyés automatiquement au développeur, sans rien faire
-• Mises à jour : téléchargées à l'avance, « Installer » est instantané. Réglages > « Se rouvrir après une mise à jour » pour que l'app revienne toute seule
-• Petit symbole « traduit » à la fin des titres traduits
-• Nouvelle icône noire et dorée
+• Sous-titres refaits : Durus les affiche elle-même par-dessus la vidéo (aussi pour les cours téléchargés)
+• Engrenage en haut à droite de la vidéo : qualité, langue audio (retour à l'arabe d'origine), sous-titres, vitesse jusqu'à 3×
+• Le son d'origine du savant est toujours choisi par défaut (pas le doublage automatique)
+• Bouton vitesse seul en bas à droite (1× ↔ 1,5× par défaut ; appui long pour choisir)
+• Téléchargements : chargement immédiat, une chaîne ou une playlist reste rangée dans son ordre, « Voir plus », et « ⋮ » pour annuler ou tout supprimer d'un coup
+• Message clair pendant une mise à jour ; l'app ne peut plus revenir à une ancienne version
+• Actualiser : bouton en haut à droite des Réglages
+• « Coran et récitations » à la fin de l'accueil ; date des courts à côté de la chaîne

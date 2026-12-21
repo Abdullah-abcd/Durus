@@ -238,6 +238,12 @@ fun PlayerScreen(nav: Navigator) {
             LaunchedEffect(controlsVisible, controlsTouched, state.isPlaying) {
                 if (controlsVisible && state.isPlaying) { kotlinx.coroutines.delay(3_000); controlsVisible = false }
             }
+            // Subtitles: loaded for the video really playing, only when turned on.
+            val playingId = state.playing?.current?.videoId
+            LaunchedEffect(playingId, settings.subtitles) {
+                if (playingId != null && settings.subtitles) com.durus.app.player.Captions.load(playingId)
+            }
+            if (settings.subtitles && ready) CaptionOverlay(controlsVisible, Modifier.align(Alignment.BottomCenter))
             PlayerControls(
                 visible = controlsVisible && ready,
                 fullscreen = fullscreen,
@@ -415,11 +421,13 @@ private fun FullscreenEffect(fullscreen: Boolean, asked: Boolean) {
     }
 }
 
+/** CC: a tap turns subtitles on/off; a long press (or the gear) picks the language. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun CcButton(on: Boolean, modifier: Modifier) {
     var menu by remember { mutableStateOf(false) }
-    Box(modifier.padding(6.dp)) {
+    val captions by com.durus.app.player.Captions.state.collectAsStateWithLifecycle()
+    Box(modifier) {
         Box(
             Modifier.size(44.dp).clip(CircleShape).combinedClickable(
                 onClick = { Playback.setSubtitles(!on) },
@@ -432,19 +440,41 @@ private fun CcButton(on: Boolean, modifier: Modifier) {
         }
         androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false },
             shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)) {
-            val tracks = remember(menu) { Playback.subtitleTracks() }
-            if (tracks.isEmpty()) androidx.compose.material3.DropdownMenuItem(
-                text = { Text(stringResource(R.string.no_subtitles)) }, onClick = { menu = false })
-            tracks.forEach { t ->
+            if (captions.tracks.isEmpty()) androidx.compose.material3.DropdownMenuItem(
+                text = { Text(stringResource(if (captions.loading) R.string.loading else R.string.no_subtitles)) },
+                onClick = { menu = false })
+            captions.tracks.forEach { t ->
+                val selected = on && captions.selected?.url == t.url
                 androidx.compose.material3.DropdownMenuItem(
-                    text = { Text(t.label, fontWeight = if (t.selected) FontWeight.Bold else FontWeight.Normal) },
+                    text = { Text(t.label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal) },
                     leadingIcon = {
-                        if (t.selected) Icon(Icons.Filled.ClosedCaption, contentDescription = null,
-                            tint = com.durus.app.ui.theme.Accent)
+                        if (selected) Icon(Icons.Filled.ClosedCaption, contentDescription = null, tint = com.durus.app.ui.theme.Accent)
                     },
-                    onClick = { menu = false; Playback.selectSubtitle(t) }
+                    onClick = { menu = false; Playback.setSubtitles(true); com.durus.app.player.Captions.select(t) }
                 )
             }
         }
     }
+}
+
+/** The subtitle line, drawn over the video, in sync with the sound. */
+@Composable
+private fun CaptionOverlay(controlsShown: Boolean, modifier: Modifier) {
+    val captions by com.durus.app.player.Captions.state.collectAsStateWithLifecycle()
+    var line by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(captions.cues) {
+        val p = Playback.sessionPlayer ?: return@LaunchedEffect
+        while (true) {
+            line = com.durus.app.player.Captions.at(captions.cues, p.currentPosition)
+            kotlinx.coroutines.delay(120)
+        }
+    }
+    val text = line ?: return
+    Text(
+        text, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, lineHeight = 23.sp,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        modifier = modifier.padding(start = 16.dp, end = 16.dp, bottom = if (controlsShown) 56.dp else 14.dp)
+            .background(Color(0xB3000000), androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+    )
 }

@@ -18,6 +18,11 @@ data class Download(
     val status: Status = Status.QUEUED,
     val addedAt: Long = System.currentTimeMillis(),
     val failures: Int = 0,
+    /** Where it was downloaded from as a whole ("ch:<id>" channel, "pl:<url>" playlist), to keep it organised. */
+    val collection: String? = null,
+    val collectionTitle: String? = null,
+    /** Place in that channel or playlist (0 = first, as on YouTube). */
+    val position: Int = 0,
 ) {
     enum class Status { QUEUED, DOWNLOADING, DONE, FAILED }
 

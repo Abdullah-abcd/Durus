@@ -148,7 +148,8 @@ fun HomeScreen(
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            if (updating) stringResource(R.string.update_restart_notice)
+                            if (updating && updateProgress < 1f) stringResource(R.string.update_downloading)
+                            else if (updating) stringResource(R.string.update_restart_notice)
                             else stringResource(R.string.update_available, u.versionName),
                             fontSize = 14.sp
                         )

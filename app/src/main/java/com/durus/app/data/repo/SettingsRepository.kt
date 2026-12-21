@@ -26,9 +26,11 @@ class SettingsRepository(private val kv: KvDao) {
         /** Language of video titles: null = original, "fr" or "en". */
         val titleLanguage: String? = null,
         /** Speeds the speed button cycles through (after 1×). */
-        val speedSteps: List<Float> = listOf(1.5f, 1.75f, 2f),
+        val speedSteps: List<Float> = listOf(1.5f),
         /** −15 s / +15 s buttons on the video (off: double tap does it). */
         val skipButtons: Boolean = false,
+        /** Highest video quality (height in pixels); 0 = automatic (720p). */
+        val maxQuality: Int = 0,
     )
 
     private val _settings = MutableStateFlow(load())
@@ -40,11 +42,12 @@ class SettingsRepository(private val kv: KvDao) {
         sponsorBlock = kv.get("sponsorblock") != "0",
         gender = runCatching { Gender.valueOf(kv.get("gender") ?: "UNSET") }.getOrDefault(Gender.UNSET),
         subtitles = kv.get("subtitles") != "0",
-        subtitleLanguage = kv.get("subtitle_language"),
+        subtitleLanguage = kv.get("subtitle_language")?.takeIf { it.isNotEmpty() },
         downloadFolder = kv.get("download_folder")?.takeIf { it.isNotEmpty() },
         speedSteps = kv.get("speed_steps")?.split(',')?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.isNotEmpty() }
-            ?: listOf(1.5f, 1.75f, 2f),
+            ?: listOf(1.5f),
         skipButtons = kv.get("skip_buttons") == "1",
+        maxQuality = kv.get("max_quality")?.toIntOrNull() ?: 0,
         // First start: titles in the phone's language when it is French or English.
         titleLanguage = (kv.get("title_language") ?: java.util.Locale.getDefault().language.takeIf { it == "fr" || it == "en" } ?: "")
             .takeIf { it.isNotEmpty() },
@@ -56,9 +59,10 @@ class SettingsRepository(private val kv: KvDao) {
     fun setSponsorBlock(on: Boolean) = update { kv.put("sponsorblock", if (on) "1" else "0"); it.copy(sponsorBlock = on) }
     fun setSubtitles(on: Boolean) = update { kv.put("subtitles", if (on) "1" else "0"); it.copy(subtitles = on) }
     fun setSubtitleLanguage(lang: String) =
-        update { kv.put("subtitle_language", lang); it.copy(subtitleLanguage = lang, subtitles = true) }
+        update { kv.put("subtitle_language", lang); it.copy(subtitleLanguage = lang.ifEmpty { null }, subtitles = true) }
     fun setClipEnd(c: ClipEnd) = update { kv.put("clip_end", c.name); it.copy(clipEnd = c) }
     fun setSpeedSteps(steps: List<Float>) = update { kv.put("speed_steps", steps.sorted().joinToString(",")); it.copy(speedSteps = steps.sorted()) }
+    fun setMaxQuality(h: Int) = update { kv.put("max_quality", h.toString()); it.copy(maxQuality = h) }
     fun setSkipButtons(on: Boolean) = update { kv.put("skip_buttons", if (on) "1" else "0"); it.copy(skipButtons = on) }
     fun setTitleLanguage(lang: String?) = update {
         kv.put("title_language", lang.orEmpty())
