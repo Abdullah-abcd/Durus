@@ -42,6 +42,7 @@ import com.durus.app.ui.theme.Accent
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 /** Set before opening the Clips tab from Home: that clip is shown first. */
 object ClipsStart {
