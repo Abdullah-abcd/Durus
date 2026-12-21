@@ -75,6 +75,9 @@ fun MyListScreen(nav: Navigator, play: PlayActions) {
             Text(stringResource(R.string.my_list), fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
         }
         if (favorites.isEmpty() && downloads.isEmpty() && history.isEmpty()) item { CenteredMessage(stringResource(R.string.empty_list)) }
+        // Progress first: the days of learning, the series and their badges (finishing series is the goal).
+        item(key = "activity") { ActivityMap() }
+        item(key = "series") { Column { MySeries(play) } }
 
         videoRow(R.string.watch_later, byKind[Favorite.Kind.WATCH_LATER].orEmpty().map { QueueItem(it.ref, it.title, it.subtitle) }, progress, playOne)
         videoRow(R.string.history, history, progress, playOne)

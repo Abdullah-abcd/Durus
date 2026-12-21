@@ -238,4 +238,12 @@
     <string name="scholar_prefix">Cheikh</string>
     <string name="queued">Dans ta file d’attente</string>
     <string name="series_watched">%1$d sur %2$d regardés</string>
+    <string name="topic_tajwid">Tajwid</string>
+    <string name="topic_hifz">Mémoriser le Coran</string>
+    <string name="quran_learn">Coran et langue arabe</string>
+    <string name="activity_summary">%1$d jours d’apprentissage sur les 30 derniers</string>
+    <string name="activity_streak">%1$d jours d’affilée</string>
+    <string name="my_series">Mes séries</string>
+    <string name="first_badge">Termine une série pour gagner ton premier badge.</string>
+    <string name="other_series">Autres séries</string>
 </resources>

@@ -239,4 +239,12 @@
     <string name="scholar_prefix">Shaykh</string>
     <string name="queued">In your queue</string>
     <string name="series_watched">%1$d of %2$d watched</string>
+    <string name="topic_tajwid">Tajwid</string>
+    <string name="topic_hifz">Memorising the Qur’an</string>
+    <string name="quran_learn">Qur’an and Arabic</string>
+    <string name="activity_summary">%1$d days of learning in the last 30</string>
+    <string name="activity_streak">%1$d days in a row</string>
+    <string name="my_series">My series</string>
+    <string name="first_badge">Finish a series to get your first badge.</string>
+    <string name="other_series">Other series</string>
 </resources>

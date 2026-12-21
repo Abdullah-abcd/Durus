@@ -1,0 +1,39 @@
+package com.durus.app.data.activity
+
+import com.durus.app.core.AppGraph
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Seconds of lessons watched per day, kept on the phone (kv "act:yyyy-MM-dd"). Feeds the calm activity
+ * map of "My list" (like Anki's): no reminders, no notifications, only the pleasure of seeing it fill.
+ */
+object Activity {
+    private val day = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT)
+    private var pending = 0
+
+    fun key(date: Date) = "act:" + day.format(date)
+
+    /** Called every 5 seconds of playback; written every 30 seconds. */
+    fun addFive() {
+        pending += 5
+        if (pending < 30) return
+        val add = pending
+        pending = 0
+        AppGraph.io.launch {
+            val k = key(Date())
+            val now = AppGraph.kv.get(k)?.toIntOrNull() ?: 0
+            AppGraph.kv.put(k, (now + add).toString())
+        }
+    }
+
+    /** Seconds watched on each of the last [days] days (oldest first). */
+    fun lastDays(days: Int): List<Int> {
+        val now = System.currentTimeMillis()
+        return (days - 1 downTo 0).map { d ->
+            AppGraph.kv.get(key(Date(now - d * 86_400_000L)))?.toIntOrNull() ?: 0
+        }
+    }
+}

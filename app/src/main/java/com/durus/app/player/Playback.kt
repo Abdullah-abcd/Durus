@@ -403,7 +403,10 @@ object Playback {
                 if (!p.isPlaying) continue
                 val id = p.currentMediaItem?.mediaId
                 if (id != null) skipper.skipTarget(id, p.currentPosition)?.let { p.seekTo(it) }
-                if (++ticks % 10 == 0) save()
+                if (++ticks % 10 == 0) {
+                    save()
+                    com.durus.app.data.activity.Activity.addFive()
+                }
             }
         }
     }

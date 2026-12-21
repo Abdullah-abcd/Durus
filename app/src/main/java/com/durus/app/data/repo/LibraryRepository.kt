@@ -61,6 +61,10 @@ class LibraryRepository(
     }
 
     /** Videos watched recently (current item of each list), for recommendations. */
+    /** Every series ever started (playlists, channels), finished ones included. */
+    fun allSeries(): List<com.durus.app.data.model.QueueContext> =
+        contextDao.recent(300).filter { it.key != SHORTS && it.items.size > 1 }
+
     fun recentlyWatched(limit: Int = 100) =
         contextDao.recent(limit).filter { it.key != SHORTS }.mapNotNull { it.current }
 

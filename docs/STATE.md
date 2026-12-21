@@ -316,14 +316,18 @@ Ideas offered to the owner for long videos: link clips to their long lesson once
 - Clips: speed 1× for SHORTS contexts, hold = 2×, ClipsViewModel.bring inserts after current page.
 - settings.episodeButtons (SkipPrevious/SkipNext in PlayerControls). SectionTitle(color=…).
 
-## NEXT (v50, owner asked 2026-12-21)
-- Quran area: "learn" chips (Tajwid, Arabic, Tafsir, memorisation) above the Quran row; Quran row
-  mixing several reciters; Friday: Surat al-Kahf recitations + scholars' khutbahs (newest) at the top.
-- Never use recitation channels (Haram imams / Quran channels; later a role from BatchShuyukh) in lessons,
-  hubs, topics, feed, recommendations.
-- Personalise every section (hubs, season row) by the scholars/channels and subjects the user watches.
-- My list: "My series" (in progress / completed, dashes) + achievements by domain; Anki-like heatmap of
-  days with watching (kv per-day seconds), no notifications. Owner idea to lock episodes per day: advise against.
+## Done in v51 (pushed; check ci-report)
+- CatalogRepository.recitationIds (Haram imams + Quran-named channels) excluded from topicVideos (unless
+  recitations=true), feedVideos, HubRepository (videos/playlists). Quran rows merged into one, reciters
+  in turn. QURAN_TOPICS chips (RECITATION, TAJWID, HIFZ, TAFSIR, ARABIC) above it.
+- fridaySection (Calendar FRIDAY): Kahf (only reciters, one per reciter first) + khutbas newest first.
+- data/hub/Taste: channel/topic weights from history (10 min cache); HubRepository orders by it;
+  season row uses Taste.bestSection(hub).
+- data/activity/Activity: seconds per day (kv act:yyyy-MM-dd) from the Playback ticker; ui/mylist/Progress:
+  ActivityMap (17 weeks, gold levels, 30-day count, streak), MySeries (LibraryRepository.allSeries,
+  watched ≥90%), badges per Topic.
+- Owner ideas NOT done on purpose: locking episodes / one per day (would push people back to YouTube);
+  advice given instead. When BatchShuyukh gives a reciter/scholar role, use it for recitationIds.
 
 ## Planned design: compilations (owner asked)
 Format (data/compilations.json in this repo, served like the whitelist): [{id, title, keywords[],

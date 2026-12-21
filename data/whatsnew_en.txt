@@ -1,9 +1,5 @@
-• Update: the bar keeps moving while Android installs (it can take 15 seconds)
-• Video page: everything scrolls as one; tap the title to unfold it; scholar's name in Latin letters with his door
-• Series bar staying on top: episode 5/34, how many watched, one gold dash per watched episode; tap to open/close the list, which moves to the current episode
-• "To go further": big pictures, a series first, videos arrive as you scroll
-• "In your queue" shown in the list; "Reload the video" in the ⋮ menu
-• Long press on a video: the scholar's door (biography) under the title
-• Clips: never at 1.5 speed; hold = 2×; a clip tapped on Home comes right after the current one
-• Settings option: previous / next episode buttons on the video
-• "Start a series": whole title on top, scholar's name; season title in gold
+• Qur'an apart: reciters no longer mix with lessons (subjects, universes, suggestions, feed)
+• "Qur'an and Arabic": Recitation, Tajwid, Memorising, Tafsir, Arabic, right above a Quran row with several reciters
+• On Fridays: Surat al-Kahf (several reciters) and the latest Friday sermons at the top of Home
+• Everything adapts to you: your scholars and channels first; the season row picks the part that suits you (e.g. rulings of fasting if you watch fiqh)
+• My list: a map of your learning days (like Anki), "My series" with your progress, and a gold badge per subject for each finished series

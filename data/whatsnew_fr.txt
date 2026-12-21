@@ -1,9 +1,5 @@
-• Mise à jour : la barre continue de bouger pendant qu'Android installe (ça peut prendre 15 secondes)
-• Page de la vidéo : tout défile d'un bloc ; le titre se déplie d'un appui ; nom du savant en lettres latines avec sa porte
-• Barre de la série qui reste en haut : épisode 5/34, nombre déjà regardés, un trait doré par épisode regardé ; appui pour ouvrir/fermer la liste, qui se place sur l'épisode en cours
-• « Pour aller plus loin » : grandes images, une série d'abord, les vidéos arrivent au fur et à mesure
-• « Dans ta file d'attente » indiqué dans la liste ; « Recharger la vidéo » dans le menu ⋮
-• Appui long sur une vidéo : la porte du savant (biographie) sous le titre
-• Courts : jamais en vitesse 1,5 ; appui long = 2× ; un court touché sur l'accueil arrive juste après celui en cours
-• Option dans les Réglages : boutons épisode précédent / suivant sur la vidéo
-• « Commence une série » : titre complet au-dessus, nom du savant ; titre de la saison en doré
+• Coran à part : les récitateurs ne se mélangent plus aux cours (sujets, univers, suggestions, fil)
+• « Coran et langue arabe » : Récitation, Tajwid, Mémoriser le Coran, Tafsir, Arabe, juste au-dessus d'une rangée Coran avec plusieurs récitateurs
+• Le vendredi : Sourate al-Kahf (plusieurs récitateurs) et les dernières khutbas en haut de l'accueil
+• Tout s'adapte à toi : tes savants et chaînes d'abord ; la rangée de la saison prend la partie qui te correspond (ex. règles du jeûne si tu regardes du fiqh)
+• Ma liste : carte de tes jours d'apprentissage (comme Anki), « Mes séries » avec ta progression, et un badge doré par sujet pour chaque série terminée

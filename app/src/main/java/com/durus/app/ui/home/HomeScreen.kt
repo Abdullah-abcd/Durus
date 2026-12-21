@@ -113,6 +113,7 @@ fun HomeScreen(
     val updateProgress by vm.updateProgress.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val downloads by AppGraph.downloads.downloads.collectAsStateWithLifecycle()
+    val quranLabel = stringResource(R.string.quran_recitations)
     // Series (playlists, channels) apart from single videos: a series takes longer and must not get lost.
     val continueVideos = continueList.filter { it.items.size <= 1 }
     val continueSeries = continueList.filter { it.items.size > 1 }
@@ -260,6 +261,8 @@ fun HomeScreen(
 
         // An Islamic season here or close: its lessons first, right under the date.
         eventSection(nav, play, progress)
+        // Friday: Surat al-Kahf (several reciters) and the latest Friday sermons of the scholars.
+        fridaySection(play, progress)
 
         if (continueVideos.isNotEmpty()) {
             item { SectionTitle(stringResource(R.string.continue_watching), boxed = true) }
@@ -358,7 +361,7 @@ fun HomeScreen(
         item { SectionTitle(stringResource(R.string.subjects), boxed = true) }
         item { TopicChips(byInterest(Topic.entries.filter { !it.isScience }, recent)) { nav.open(Screen.TopicPage(it)) } }
         item { SectionTitle(stringResource(R.string.sciences), boxed = true) }
-        item { TopicChips(byInterest(Topic.entries.filter { it.isScience }, recent)) { nav.open(Screen.TopicPage(it)) } }
+        item { TopicChips(byInterest(Topic.entries.filter { it.isScience && it != Topic.RECITATION && it != Topic.TAJWID && it != Topic.HIFZ }, recent)) { nav.open(Screen.TopicPage(it)) } }
 
         if (subscriptionVideos.isNotEmpty()) {
             item { SectionTitle(stringResource(R.string.from_subscriptions), boxed = true) }
@@ -422,7 +425,17 @@ fun HomeScreen(
         // Your scholars first (what you watch), only 3 rows; Quran and recitations at the very end.
         val watchedChannels = recent.map { it.channelName }.toSet()
         val mine = rows.filter { !it.haram }.sortedByDescending { r -> r.channels.count { it.name in watchedChannels } }
-        scholarRows(mine.take(3) + rows.filter { it.haram }.take(1), progress, keys, playVideo, openRow)
+        scholarRows(mine.take(3), progress, keys, playVideo, openRow)
+        // The Qur'an part: what to learn about it (tajwid, memorising, tafsir, Arabic), then recitations.
+        item { SectionTitle(stringResource(R.string.quran_learn), boxed = true) }
+        item { TopicChips(com.durus.app.data.model.QURAN_TOPICS) { nav.open(Screen.TopicPage(it)) } }
+        // One Quran row for all reciters (imams of the Haram and Quran channels), taking turns.
+        val quranRows = rows.filter { it.haram }
+        if (quranRows.isNotEmpty()) {
+            val mixed = (0 until 20).flatMap { i -> quranRows.mapNotNull { it.videos.getOrNull(i) } }.distinctBy { it.id }.take(24)
+            scholarRows(listOf(CatalogRepository.Row(quranLabel, quranRows.flatMap { it.channels },
+                mixed, true)), progress, keys, playVideo, openRow)
+        }
         endlessFeed(feed, feedClips, feedBlocks, progress, onMore = { feedBlocks += 3 },
             onPlay = playVideo, onClip = { ClipsStart.request.value = it; nav.selectTab(Screen.Clips) })
         item { Spacer(Modifier.height(16.dp)) }

@@ -127,7 +127,12 @@ class CatalogRepository(
         fun quranish(c: Channel) = c.isHaramImam || quranWords.any { c.name.lowercase().contains(it) }
         _rows.value = chs.groupBy { it.scholarGroup ?: if (quranish(it)) quranLabel else severalScholarsLabel }
             .map { (name, list) ->
-                Row(name, list, videoDao.latest(20, list.map { it.id!! }), list.all { it.isHaramImam } || name == quranLabel)
+                val quran = list.all { it.isHaramImam } || name == quranLabel
+                // Quran row: several reciters in turn, not twenty recitations of the same one.
+                val videos = if (!quran) videoDao.latest(20, list.map { it.id!! })
+                else videoDao.latest(80, list.map { it.id!! }).groupBy { it.channelId }.values
+                    .let { groups -> (0 until 20).flatMap { i -> groups.mapNotNull { it.getOrNull(i) } } }.take(20)
+                Row(name, list, videos, quran)
             }
             .filter { it.videos.isNotEmpty() }
             .sortedWith(compareBy<Row> { it.haram }.thenByDescending { it.videos.firstOrNull()?.publishedAt ?: 0L })
@@ -215,14 +220,30 @@ class CatalogRepository(
     /** The channel that represents a home row (for its picture). */
     fun mainChannel(row: Row): Channel = row.channels.sortedWith(byImportance).first()
 
-    fun topicVideos(keywords: List<String>): List<Video> = videoDao.matchingAny(keywords).filter { !it.isShort }
+    fun topicVideos(keywords: List<String>, recitations: Boolean = false): List<Video> {
+        val skip = if (recitations) emptySet() else recitationIds
+        return videoDao.matchingAny(keywords).filter { !it.isShort && it.channelId !in skip }
+    }
+
+    /**
+     * Channels of Quran recitation (Haram imams, "Quran / recitation" channels): only in the Quran part,
+     * never mixed with lessons (subjects, universes, feed, suggestions).
+     */
+    val recitationIds: Set<String>
+        get() {
+            val words = listOf("قرآن", "القرآن", "تلاوة", "تلاوات", "quran", "coran", "recitation", "récitation")
+            return _channels.value.filter { c -> c.isHaramImam || words.any { c.name.lowercase().contains(it) } }
+                .mapNotNull { it.id }.toSet()
+        }
 
     /** Newest lessons of one channel (for "your channels" rows on Home). */
     fun channelLatest(channelId: String, limit: Int): List<Video> = videoDao.latest(limit, listOf(channelId))
 
     /** Pool for the endless feed of Home: recent lessons of all scholars (no recitation channels). */
-    fun feedVideos(limit: Int = 600): List<Video> =
-        videoDao.latest(limit, _channels.value.filter { !it.isHaramImam && it.id != null }.map { it.id!! })
+    fun feedVideos(limit: Int = 600): List<Video> {
+        val skip = recitationIds
+        return videoDao.latest(limit, _channels.value.mapNotNull { it.id }.filter { it !in skip })
+    }
 
     fun shorts(limit: Int = 300): List<Video> = videoDao.latestShorts(limit, _channels.value.mapNotNull { it.id })
 

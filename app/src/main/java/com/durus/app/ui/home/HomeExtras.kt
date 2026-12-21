@@ -188,7 +188,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.eventSection(
         val scope = androidx.compose.runtime.rememberCoroutineScope()
         val videos by androidx.compose.runtime.produceState(emptyList<Video>(), up.event) {
             value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                com.durus.app.data.hub.HubRepository.videos(hub.sections.first(), 15)
+                com.durus.app.data.hub.HubRepository.videos(com.durus.app.data.hub.Taste.bestSection(hub), 15)
             }
         }
         if (videos.isEmpty()) return@item
@@ -250,6 +250,42 @@ fun androidx.compose.foundation.lazy.LazyListScope.endlessFeed(
         androidx.compose.runtime.LaunchedEffect(blocks) { onMore() }
         Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
             androidx.compose.material3.CircularProgressIndicator(Modifier.padding(4.dp), strokeWidth = 2.dp)
+        }
+    }
+}
+
+/** Friday only: Surat al-Kahf by several reciters, then the newest Friday sermons (khutbas). */
+fun androidx.compose.foundation.lazy.LazyListScope.fridaySection(
+    play: com.durus.app.ui.navigation.PlayActions,
+    progress: Map<String, Float>,
+) {
+    if (java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) != java.util.Calendar.FRIDAY) return
+    val kahf = com.durus.app.data.hub.Section(com.durus.app.data.hub.T("Sourate al-Kahf", "Surat al-Kahf", "سورة الكهف"),
+        "سورة الكهف", listOf("الكهف"))
+    val khutba = com.durus.app.data.hub.Section(com.durus.app.data.hub.T("Khutbas du vendredi", "Friday sermons", "خطب الجمعة"),
+        "خطبة الجمعة", listOf("خطبة الجمعة", "خطبة"))
+    listOf(kahf to true, khutba to false).forEach { (section, recitation) ->
+        item(key = "friday-${section.query}") {
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            val videos by androidx.compose.runtime.produceState(emptyList<Video>(), section) {
+                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val list = if (recitation) com.durus.app.data.hub.HubRepository.videos(section, 30,
+                        only = com.durus.app.core.AppGraph.catalog.recitationIds)
+                    else com.durus.app.data.hub.HubRepository.videos(section, 15, newestFirst = true)
+                    // Several reciters: one recitation per reciter first.
+                    if (recitation) (list.distinctBy { it.channelId } + list).distinctBy { it.id }.take(15) else list
+                }
+            }
+            if (videos.isEmpty()) return@item
+            Column {
+                com.durus.app.ui.components.SectionTitle(section.title.get(), boxed = true, color = Accent)
+                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(videos, key = { "fr" + it.id }) { v ->
+                        com.durus.app.ui.components.VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec,
+                            width = 220.dp, date = v.publishedAt, item = v.toQueueItem()) { scope.launch { play.playVideo(v) } }
+                    }
+                }
+            }
         }
     }
 }

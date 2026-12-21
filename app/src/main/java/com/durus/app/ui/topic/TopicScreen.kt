@@ -49,7 +49,7 @@ private fun TopicByScholar(topic: Topic, nav: Navigator, play: PlayActions) {
     val groups by androidx.compose.runtime.produceState<List<Pair<String, List<Video>>>?>(null, topic) {
         value = withContext(Dispatchers.IO) {
             val byId = AppGraph.catalog.channels.value.associateBy { it.id }
-            AppGraph.catalog.topicVideos(topic.keywords)
+            AppGraph.catalog.topicVideos(topic.keywords, recitations = topic == Topic.RECITATION)
                 .groupBy { v -> byId[v.channelId]?.scholarGroup ?: v.channelName }
                 .entries.sortedByDescending { it.value.size }.take(12).map { it.key to it.value }
         }

@@ -15,6 +15,8 @@ enum class Topic(val label: Int, val isScience: Boolean, val keywords: List<Stri
     MANHAJ(R.string.topic_manhaj, true, listOf("منهج", "المنهج", "السلف", "البدعة", "البدع", "Manhaj")),
     REMINDERS(R.string.topic_reminders, true, listOf("موعظة", "رقائق", "تذكير", "كلمة مؤثرة", "Reminder", "Rappel")),
     ARABIC(R.string.topic_arabic, true, listOf("النحو", "نحو", "الآجرومية", "الصرف", "اللغة العربية", "Arabic grammar")),
+    TAJWID(R.string.topic_tajwid, true, listOf("تجويد", "التجويد", "أحكام التجويد", "مخارج الحروف", "Tajwid", "Tajweed")),
+    HIFZ(R.string.topic_hifz, true, listOf("حفظ القرآن", "تحفيظ", "تثبيت الحفظ", "Memorization", "Hifz")),
     RECITATION(R.string.topic_recitation, true, listOf("تلاوة", "تلاوات", "Recitation", "Quran recitation")),
     BIOGRAPHIES(R.string.topic_biographies, false, listOf("قصص الأنبياء", "سيرة الصحابي", "الصحابة", "التابعين", "ترجمة", "سير أعلام", "Prophets", "Companions")),
     HISTORY(R.string.topic_history, false, listOf("التاريخ الإسلامي", "تاريخ الإسلام", "الخلفاء الراشدين", "الفتوحات", "الدولة الأموية", "الدولة العباسية", "Islamic history")),
@@ -27,3 +29,6 @@ enum class Topic(val label: Int, val isScience: Boolean, val keywords: List<Stri
     WOMEN(R.string.topic_women, false, listOf("المرأة", "النساء", "الحجاب", "Women")),
     YOUTH(R.string.topic_youth, false, listOf("الشباب", "Youth")),
 }
+
+/** Subjects about the Qur'an and its language: shown together next to the Quran row. */
+val QURAN_TOPICS = listOf(Topic.RECITATION, Topic.TAJWID, Topic.HIFZ, Topic.TAFSIR, Topic.ARABIC)
