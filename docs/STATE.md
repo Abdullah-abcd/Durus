@@ -295,7 +295,7 @@ Telemetry works (inbox got "version v37→v38, installer com.durus.app, Android 
 Ideas offered to the owner for long videos: link clips to their long lesson once transcripts exist
 (DurusTranscripts project), series progress goals, "start a series" card from the books.
 
-## Done in v47 (pushed; check ci-report)
+## Done in v48 (published; run 47 failed on an icon name)
 - Playback: UiState.buffering/findingNext, playNext() queue ("Watch after this one" in videoMenu).
 - Player: spinner while buffering, EndOverlay (dark, replay, full lessons, finding next), foldable
   queue + recommendations (playlist search by topic keyword cached kv "recpl:", same channel + topic).
