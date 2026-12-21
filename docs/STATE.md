@@ -449,3 +449,6 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - REMIND the owner (when timing fits): 1) page ranges per episode for books (needs page counts);
   2) prompt for another chat: classify each official playlist (official or not, level by prior knowledge needed,
   dialect e.g. Egyptian vs fusha); 3) lives section (needs live status of videos).
+
+## v67 (published)
+- French texts reviewed (values-fr), section names without articles (Hub.kt, Courses.kt); "Clips" everywhere.
