@@ -391,7 +391,7 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - `.github/workflows/build.yml` — build, engine auto-upgrade, release, build report.
 
 
-## Done in v56 (pushed, waiting for CI)
+## Done in v57 (published; v56 failed on icon imports)
 - Autoplay setting (kv "autoplay", default on). Playback.upNext countdown (5 s series / recommended via
   `Playback.recommendedNext` set by PlayerScreen; 4 s for watch later with big "remove" button). UpNextOverlay in
   the video box (fullscreen too). In a playlist: next directly.
