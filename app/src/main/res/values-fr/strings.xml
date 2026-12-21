@@ -246,4 +246,6 @@
     <string name="my_series">Mes séries</string>
     <string name="first_badge">Termine une série pour gagner ton premier badge.</string>
     <string name="other_series">Autres séries</string>
+    <string name="remove_from_history">Supprimer de l’historique</string>
+    <string name="book_after">Conseillé après : %1$s</string>
 </resources>

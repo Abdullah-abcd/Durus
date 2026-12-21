@@ -61,6 +61,14 @@ class LibraryRepository(
     }
 
     /** Videos watched recently (current item of each list), for recommendations. */
+    /** Removes a single video from the history (series keep their progress). */
+    fun removeFromHistory(videoId: String) {
+        io.launch {
+            contextDao.recent(300).filter { it.items.size == 1 && it.current?.videoId == videoId }.forEach { contextDao.delete(it.key) }
+            _continueWatching.value = contextDao.unfinished(20).filter { it.key != SHORTS }
+        }
+    }
+
     /** Every series ever started (playlists, channels), finished ones included. */
     fun allSeries(): List<com.durus.app.data.model.QueueContext> =
         contextDao.recent(300).filter { it.key != SHORTS && it.items.size > 1 }

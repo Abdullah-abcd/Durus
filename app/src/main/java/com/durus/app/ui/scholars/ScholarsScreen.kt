@@ -1,5 +1,6 @@
 package com.durus.app.ui.scholars
 
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,8 +57,14 @@ fun ScholarsScreen(nav: Navigator) {
     LaunchedEffect(rows.size) { catalog.ensureAvatars(rows.take(40).map { catalog.mainChannel(it) }) }
 
     Column(Modifier.fillMaxSize()) {
-        Text(stringResource(R.string.scholars), fontSize = 24.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(16.dp))
+        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.scholars), fontSize = 24.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f).padding(16.dp))
+            // Settings at hand from every tab (top right, like on Home).
+            IconButton(onClick = { nav.open(com.durus.app.ui.navigation.Screen.Settings) }) {
+                Icon(androidx.compose.material.icons.Icons.Filled.Settings, contentDescription = stringResource(R.string.settings))
+            }
+        }
         androidx.compose.material3.OutlinedTextField(
             value = query, onValueChange = { query = it }, singleLine = true,
             placeholder = { Text(stringResource(R.string.search_scholar)) },

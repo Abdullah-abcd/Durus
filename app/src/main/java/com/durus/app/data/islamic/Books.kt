@@ -18,5 +18,18 @@ enum class Book(val arabic: String, val latin: String, val query: String) {
     RIYAD("رياض الصالحين", "Riyad as-Salihin", "شرح رياض الصالحين"),
     SUNNA_AHMAD("أصول السنة", "Usul as-Sunna", "شرح أصول السنة للإمام أحمد"),
     BARBAHARI("شرح السنة", "Sharh as-Sunna (al-Barbahari)", "شرح السنة للبربهاري"),
-    AJURRUMIYYA("الآجرومية", "Al-Ajurrumiyya", "شرح الآجرومية"),
+    AJURRUMIYYA("الآجرومية", "Al-Ajurrumiyya", "شرح الآجرومية");
+
+    /** Usually studied after this book (a suggestion, nothing is locked). */
+    val after: Book?
+        get() = when (this) {
+            QAWAID, TAWHID -> THALATHA
+            NAWAQID -> QAWAID
+            KASHF, WASITIYYA -> TAWHID
+            SUNNA_AHMAD -> WASITIYYA
+            BARBAHARI -> SUNNA_AHMAD
+            UMDAH -> ARBAIN
+            BULUGH -> UMDAH
+            else -> null
+        }
 }

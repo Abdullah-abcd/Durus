@@ -183,7 +183,8 @@ fun VideoCard(
     item: com.durus.app.data.model.QueueItem? = null,
     onClick: () -> Unit,
 ) {
-    val menu = if (item != null) menu + videoMenu(item) else menu
+    // List-specific actions (separated) go last, after the usual ones.
+    val menu = if (item != null) menu.filter { !it.separated } + videoMenu(item) + menu.filter { it.separated } else menu
     val original = title
     var menuOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     Column(
@@ -229,7 +230,12 @@ fun rememberPlayingId(): String? {
 }
 
 /** One entry of a long-press menu. */
-class MenuAction(val icon: androidx.compose.ui.graphics.vector.ImageVector, val label: String, val onClick: () -> Unit)
+class MenuAction(
+    val icon: androidx.compose.ui.graphics.vector.ImageVector, val label: String,
+    /** A thin line above this action: sets apart an action that belongs to one list (e.g. history). */
+    val separated: Boolean = false,
+    val onClick: () -> Unit,
+)
 
 /** The small menu opened by a long press (remove from a list, share...): rounded, with gold icons. */
 @Composable
@@ -260,6 +266,7 @@ fun LongPressMenu(
             androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = 12.dp))
         }
         items.forEach { a ->
+            if (a.separated) androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
             androidx.compose.material3.DropdownMenuItem(
                 text = { Text(a.label, fontSize = 15.sp) },
                 leadingIcon = { Icon(a.icon, contentDescription = null, tint = Accent) },
@@ -355,7 +362,8 @@ fun VideoRow(
     item: com.durus.app.data.model.QueueItem? = null,
     onClick: () -> Unit,
 ) {
-    val menu = if (item != null) menu + videoMenu(item) else menu
+    // List-specific actions (separated) go last, after the usual ones.
+    val menu = if (item != null) menu.filter { !it.separated } + videoMenu(item) + menu.filter { it.separated } else menu
     val original = title
     var menuOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     Row(
@@ -384,6 +392,8 @@ fun SectionTitle(
     boxed: Boolean = false,
     /** A different title colour for the section of the moment (e.g. the Islamic season). */
     color: Color = Color.Unspecified,
+    /** A small picture instead of the gold mark: an icon of the section, or a channel's picture. */
+    leading: @Composable (() -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = null,
 ) {
     val box = if (boxed) Modifier.sectionTop(sectionColor()) else Modifier.padding(top = 12.dp)
@@ -391,8 +401,9 @@ fun SectionTitle(
         modifier.then(box).fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Small gold mark: makes sections easy to spot without clutter.
-        Box(Modifier.size(width = 3.dp, height = 18.dp).background(Accent, RoundedCornerShape(2.dp)))
+        // Small gold mark (or the section's own icon): easy to spot without reading.
+        if (leading != null) leading()
+        else Box(Modifier.size(width = 3.dp, height = 18.dp).background(Accent, RoundedCornerShape(2.dp)))
         Spacer(Modifier.width(10.dp))
         Text(text, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), color = color,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -526,3 +537,8 @@ fun scholarFor(item: com.durus.app.data.model.QueueItem): String? {
         com.durus.app.data.model.Video(item.videoId, item.title, item.channelId, item.channelName, item.publishedAt), channel)
         ?.takeIf { com.durus.app.core.AppGraph.scholars.get(it) != null }
 }
+
+/** A section's icon: thin, gold, small — recognised before reading the title. */
+@Composable
+fun SectionIcon(icon: androidx.compose.ui.graphics.vector.ImageVector) =
+    Icon(icon, contentDescription = null, tint = Accent, modifier = Modifier.size(20.dp))

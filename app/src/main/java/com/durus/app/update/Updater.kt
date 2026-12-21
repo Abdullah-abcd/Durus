@@ -120,16 +120,30 @@ object Updater {
         com.durus.app.core.Telemetry.send("version", "from v$previous to v${BuildConfig.VERSION_CODE}, installer: $installer")
     }
 
+    /**
+     * One download at a time. The background "download in advance" and the Install button used to
+     * download the same file at the same moment (slower, and one could delete or break the other's
+     * file → "connection problem", then an Install that did nothing). Now the second one waits and
+     * follows the first one's progress.
+     */
+    private val downloadLock = Any()
+    @Volatile private var sharedProgress = 0f // last known progress of the running download
+
     private fun download(context: Context, update: Update, onProgress: (Float) -> Unit): File {
         val final = apkFile(context, update.versionCode)
-        final.parentFile?.listFiles()?.filter { it != final }?.forEach { it.delete() }
-        if (final.exists() && final.length() > 0) {
-            // Already downloaded in advance: fill the bar quickly so the user sees it is ready.
-            for (p in listOf(0.35f, 0.7f, 1f)) { onProgress(p); Thread.sleep(180) }
-            return final
-        }
-        val file = run {
+        // While another download runs, the bar keeps moving (-1) until its file is ready.
+        onProgress(-1f)
+        synchronized(downloadLock) {
+            final.parentFile?.listFiles()?.filter { it != final && !it.name.endsWith(".part") }?.forEach { it.delete() }
+            if (final.exists() && final.length() > 0 && apkVersion(context, final) != null) {
+                // Already downloaded in advance: fill the bar quickly so the user sees it is ready.
+                for (p in listOf(0.35f, 0.7f, 1f)) { onProgress(p); Thread.sleep(180) }
+                return final
+            }
+            final.delete()
             val out = File(final.path + ".part")
+            out.delete()
+            sharedProgress = 0f
             val request = okhttp3.Request.Builder().url(update.apkUrl).build()
             Http.client.newCall(request).execute().use { resp ->
                 if (!resp.isSuccessful) throw java.io.IOException("HTTP ${resp.code}")
@@ -144,16 +158,19 @@ object Updater {
                             if (n < 0) break
                             output.write(buffer, 0, n)
                             done += n
-                            if (total > 0) onProgress(done.toFloat() / total)
+                            if (total > 0) { sharedProgress = done.toFloat() / total; onProgress(sharedProgress) }
                         }
+                        if (total > 0 && done != total) throw java.io.IOException("Incomplete download")
                     }
                 }
             }
-            out
+            if (!out.renameTo(final)) throw java.io.IOException("Cannot save the update")
+            // A broken file is never installed (Android would refuse it silently).
+            if (apkVersion(context, final) == null) { final.delete(); throw java.io.IOException("Broken update file") }
+            return final
         }
-        if (!file.renameTo(final)) throw java.io.IOException("Cannot save the update")
-        return final
     }
+
 
     private fun installWithSession(context: Context, apk: File) {
         val installer = context.packageManager.packageInstaller

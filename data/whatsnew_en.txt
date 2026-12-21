@@ -1,5 +1,8 @@
-• Qur'an apart: reciters no longer mix with lessons (subjects, universes, suggestions, feed)
-• "Qur'an and Arabic": Recitation, Tajwid, Memorising, Tafsir, Arabic, right above a Quran row with several reciters
-• On Fridays: Surat al-Kahf (several reciters) and the latest Friday sermons at the top of Home
-• Everything adapts to you: your scholars and channels first; the season row picks the part that suits you (e.g. rulings of fasting if you watch fiqh)
-• My list: a map of your learning days (like Anki), "My series" with your progress, and a gold badge per subject for each finished series
+• Update fixed: one download at a time (before, two got in each other's way: slower, "connection problem", Install doing nothing)
+• Clips from Home: the clip you tapped really plays; loading spinner in clips
+• Clip details (tap the title): whole title, scholar with his door, share, download, report
+• Recitation or lesson: decided video by video from its title (no lessons in the Quran part, no recitations in lessons)
+• A scholar's row: his door with his face and his name in Latin letters; a channel's row: the channel's picture
+• Small gold icons in front of each Home section
+• My list: "Remove from history" (long press); settings gear on Scholars and My list
+• Books: "Usually after…"; "Full lessons" button lower in clips

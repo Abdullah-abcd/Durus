@@ -1,7 +1,9 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @file:androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
 
 package com.durus.app.ui.clips
 
+import androidx.compose.foundation.combinedClickable
 import android.view.ViewGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -78,12 +80,13 @@ fun ClipsScreen(nav: Navigator) {
     val clips = list
     // Opened from a clip on Home: that clip first.
     val start by com.durus.app.ui.home.ClipsStart.request.collectAsStateWithLifecycle()
-    var startPage by remember { mutableStateOf<Int?>(null) }
+    // (page, time): a new tap always counts, even on the same page as the last one.
+    var startPage by remember { mutableStateOf<Pair<Int, Long>?>(null) }
     LaunchedEffect(start, clips != null) {
         val v = start ?: return@LaunchedEffect
         if (clips != null) {
             val here = Playback.state.value.context?.takeIf { it.key == LibraryRepository.SHORTS }?.index ?: -1
-            startPage = vm.bring(v, here)
+            startPage = vm.bring(v, here) to System.nanoTime()
             com.durus.app.ui.home.ClipsStart.request.value = null
         }
     }
@@ -100,23 +103,30 @@ fun ClipsScreen(nav: Navigator) {
 }
 
 @Composable
-private fun ClipsPager(clips: List<Video>, nav: Navigator, startPage: Int?) {
+private fun ClipsPager(clips: List<Video>, nav: Navigator, startPage: Pair<Int, Long>?) {
     val state by Playback.state.collectAsStateWithLifecycle()
     val favorites by AppGraph.library.favorites.collectAsStateWithLifecycle()
     val channels by AppGraph.catalog.channels.collectAsStateWithLifecycle()
     val pager = rememberPagerState { clips.size }
-    LaunchedEffect(startPage) { startPage?.let { if (it < clips.size) pager.scrollToPage(it) } }
     val queue = remember(clips) {
         QueueContext(LibraryRepository.SHORTS, "Clips", clips.map { it.toQueueItem() })
     }
+    // Always the latest list (the list changes when a clip is tapped on Home): an old copy made the
+    // player start the clip that used to be at that place.
+    val currentClips by androidx.compose.runtime.rememberUpdatedState(clips)
+    val currentQueue by androidx.compose.runtime.rememberUpdatedState(queue)
 
-    // The page on screen is the one playing.
-    LaunchedEffect(pager) {
-        snapshotFlow { pager.settledPage }.collect { page ->
-            clips.getOrNull(page)?.let { v -> AppGraph.io.launch { com.durus.app.data.repo.SeenClips.add(v.id) } }
-            val ctx = Playback.state.value.context
-            if (ctx?.key != LibraryRepository.SHORTS || ctx.index != page) Playback.play(queue, page, 0)
-        }
+    // The page on screen is the one playing (checked by video, not only by place).
+    fun playPage(page: Int) {
+        val v = currentClips.getOrNull(page) ?: return
+        AppGraph.io.launch { com.durus.app.data.repo.SeenClips.add(v.id) }
+        val ctx = Playback.state.value.context
+        if (ctx?.key != LibraryRepository.SHORTS || ctx.current?.videoId != v.id) Playback.play(currentQueue, page, 0)
+    }
+    LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { playPage(it) } }
+    // A clip tapped on Home: go to it and play it, even if it landed on the page already on screen.
+    LaunchedEffect(startPage) {
+        startPage?.first?.let { if (it < clips.size) { pager.scrollToPage(it); playPage(it) } }
     }
     // When a clip ends, the player moves on: follow it.
     LaunchedEffect(state.context?.index) {
@@ -189,6 +199,10 @@ private fun androidx.compose.foundation.layout.BoxScope.ClipOverlay(
     val settings by AppGraph.settings.settings.collectAsStateWithLifecycle()
 
     // End of the clip (stop mode): a big replay button in the middle.
+    // Waiting for data (start, after a seek): a spinner, so it never looks frozen.
+    if (playingHere && (state.loading || (state.buffering && !state.ended))) {
+        CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
+    }
     if (playingHere && state.ended) {
         Box(
             Modifier.align(Alignment.Center).size(72.dp).background(Color(0x99000000), androidx.compose.foundation.shape.CircleShape)
@@ -200,7 +214,7 @@ private fun androidx.compose.foundation.layout.BoxScope.ClipOverlay(
         if (target != null) androidx.compose.material3.Button(
             onClick = { nav.open(com.durus.app.ui.navigation.Screen.ChannelPage(target)) },
             colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = com.durus.app.ui.theme.Accent),
-            modifier = Modifier.align(Alignment.Center).padding(top = 140.dp),
+            modifier = Modifier.align(Alignment.Center).padding(top = 200.dp),
         ) { Text(stringResource(R.string.full_lessons), color = Color.Black, fontWeight = FontWeight.SemiBold) }
     }
 
@@ -240,7 +254,7 @@ private fun androidx.compose.foundation.layout.BoxScope.ClipOverlay(
         var info by remember { mutableStateOf(false) }
         Text(com.durus.app.ui.components.rememberTitle(v.title), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 2,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            modifier = Modifier.padding(end = 64.dp).clickable { info = true })
+            modifier = Modifier.padding(end = 64.dp).combinedClickable(onClick = { info = true }, onLongClick = { info = true }))
         if (info) ClipInfo(v) { info = false }
         Spacer(Modifier.height(4.dp))
         // Channel · age of the clip ("3 d"), small.
@@ -350,6 +364,23 @@ private fun ClipInfo(v: Video, onClose: () -> Unit) {
                 Text(listOf(date, if (v.durationSec > 0) "${v.durationSec / 60}:${"%02d".format(v.durationSec % 60)}" else "")
                     .filter { it.isNotEmpty() }.joinToString(" · "), fontSize = 13.sp,
                     color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
+                // Who speaks (door = biography), then the same actions as for a video.
+                val nav = com.durus.app.ui.navigation.LocalNav.current
+                val scholar = remember(v.id) { com.durus.app.ui.components.scholarFor(v.toQueueItem()) }
+                if (scholar != null && nav != null) Box(Modifier.padding(top = 10.dp)) {
+                    com.durus.app.ui.scholar.ScholarMedallion(scholar, nav, width = 30.dp)
+                }
+                Spacer(Modifier.height(8.dp))
+                androidx.compose.material3.HorizontalDivider()
+                com.durus.app.ui.components.videoMenu(v.toQueueItem()).filter { it.icon != androidx.compose.material.icons.Icons.Filled.QueuePlayNext }
+                    .forEach { a ->
+                        Row(Modifier.fillMaxWidth().clickable { onClose(); a.onClick() }.padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.Icon(a.icon, null, tint = com.durus.app.ui.theme.Accent)
+                            Spacer(Modifier.width(12.dp))
+                            Text(a.label, fontSize = 15.sp)
+                        }
+                    }
             }
         },
     )

@@ -247,4 +247,6 @@
     <string name="my_series">My series</string>
     <string name="first_badge">Finish a series to get your first badge.</string>
     <string name="other_series">Other series</string>
+    <string name="remove_from_history">Remove from history</string>
+    <string name="book_after">Usually after: %1$s</string>
 </resources>

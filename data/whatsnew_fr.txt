@@ -1,5 +1,8 @@
-• Coran à part : les récitateurs ne se mélangent plus aux cours (sujets, univers, suggestions, fil)
-• « Coran et langue arabe » : Récitation, Tajwid, Mémoriser le Coran, Tafsir, Arabe, juste au-dessus d'une rangée Coran avec plusieurs récitateurs
-• Le vendredi : Sourate al-Kahf (plusieurs récitateurs) et les dernières khutbas en haut de l'accueil
-• Tout s'adapte à toi : tes savants et chaînes d'abord ; la rangée de la saison prend la partie qui te correspond (ex. règles du jeûne si tu regardes du fiqh)
-• Ma liste : carte de tes jours d'apprentissage (comme Anki), « Mes séries » avec ta progression, et un badge doré par sujet pour chaque série terminée
+• Mise à jour réparée : un seul téléchargement à la fois (avant, deux se gênaient : plus lent, « problème de connexion », Installer sans effet)
+• Courts depuis l'accueil : c'est bien le court touché qui se lance ; rond de chargement dans les courts
+• Infos d'un court (appui sur le titre) : titre complet, savant avec sa porte, partager, télécharger, signaler
+• Récitation ou cours : décidé vidéo par vidéo d'après le titre (plus de cours dans le Coran, ni de récitations dans les cours)
+• Rangée d'un savant : sa porte avec son visage et son nom en lettres latines ; rangée d'une chaîne : l'image de la chaîne
+• Petites icônes dorées devant chaque section de l'accueil
+• Ma liste : « Supprimer de l'historique » (appui long) ; engrenage des réglages sur Savants et Ma liste
+• Livres : « Conseillé après… » ; bouton « Ses cours complets » plus bas dans les courts

@@ -329,6 +329,17 @@ Ideas offered to the owner for long videos: link clips to their long lesson once
 - Owner ideas NOT done on purpose: locking episodes / one per day (would push people back to YouTube);
   advice given instead. When BatchShuyukh gives a reciter/scholar role, use it for recitationIds.
 
+## Done in v52 (pushed; check ci-report)
+- Updater.download: synchronized lock (prefetch and Install raced on the same .part → slow, errors,
+  broken file → silent install failure); checks length and apkVersion before install.
+- Clips: rememberUpdatedState(clips/queue) in the settled collector (stale list played wrong clip),
+  start request = (page, nanoTime), playPage() checks video id; spinner; ClipInfo has door + actions.
+- CatalogRepository.isRecitation(v): title words first (lesson words → lesson, recitation words →
+  recitation), else channel; topicVideos(recitations=…) filters by it; feed & hubs too.
+- SectionTitle(leading=…) + SectionIcon; scholar rows show door + scholarLabel; channel rows avatar.
+- MenuAction(separated); VideoCard puts separated actions last; LibraryRepository.removeFromHistory.
+- Settings gear on Scholars and My list; Book.after shown on cards and book page.
+
 ## Planned design: compilations (owner asked)
 Format (data/compilations.json in this repo, served like the whitelist): [{id, title, keywords[],
 segments:[{v: videoId, s: startSec, e: endSec, label?}]}]. Produced offline by the owner's other Claude

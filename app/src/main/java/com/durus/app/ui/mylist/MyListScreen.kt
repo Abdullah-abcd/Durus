@@ -16,6 +16,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -61,7 +64,9 @@ fun MyListScreen(nav: Navigator, play: PlayActions) {
     val progress by AppGraph.library.progress.collectAsStateWithLifecycle()
     val downloads by AppGraph.downloads.downloads.collectAsStateWithLifecycle()
     val continueList by AppGraph.library.continueWatching.collectAsStateWithLifecycle()
-    val history by produceState(emptyList<QueueItem>(), continueList) {
+    var historyVersion by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val history by produceState(emptyList<QueueItem>(), continueList, historyVersion) {
+        kotlinx.coroutines.delay(150)
         value = withContext(Dispatchers.IO) { AppGraph.library.recentlyWatched(60).distinctBy { it.videoId } }
     }
     val scope = rememberCoroutineScope()
@@ -72,7 +77,14 @@ fun MyListScreen(nav: Navigator, play: PlayActions) {
 
     LazyColumn(Modifier.fillMaxSize().scrollbar(listState), state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
-            Text(stringResource(R.string.my_list), fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+            androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.my_list), fontSize = 24.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f).padding(16.dp))
+                androidx.compose.material3.IconButton(onClick = { nav.open(Screen.Settings) }) {
+                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Settings,
+                        contentDescription = stringResource(R.string.settings))
+                }
+            }
         }
         if (favorites.isEmpty() && downloads.isEmpty() && history.isEmpty()) item { CenteredMessage(stringResource(R.string.empty_list)) }
         // Progress first: the days of learning, the series and their badges (finishing series is the goal).
@@ -80,7 +92,10 @@ fun MyListScreen(nav: Navigator, play: PlayActions) {
         item(key = "series") { Column { MySeries(play) } }
 
         videoRow(R.string.watch_later, byKind[Favorite.Kind.WATCH_LATER].orEmpty().map { QueueItem(it.ref, it.title, it.subtitle) }, progress, playOne)
-        videoRow(R.string.history, history, progress, playOne)
+        videoRow(R.string.history, history, progress, playOne, removable = true) { id ->
+            AppGraph.library.removeFromHistory(id)
+            historyVersion++
+        }
         videoRow(R.string.liked_videos, byKind[Favorite.Kind.VIDEO].orEmpty().map { QueueItem(it.ref, it.title, it.subtitle) }, progress, playOne)
 
         val playlists = byKind[Favorite.Kind.PLAYLIST].orEmpty()
@@ -124,13 +139,18 @@ fun MyListScreen(nav: Navigator, play: PlayActions) {
 
 private fun androidx.compose.foundation.lazy.LazyListScope.videoRow(
     title: Int, list: List<QueueItem>, progress: Map<String, Float>, onPlay: (QueueItem) -> Unit,
+    removable: Boolean = false, onRemove: (String) -> Unit = {},
 ) {
     if (list.isEmpty()) return
     item(key = "t$title") { SectionTitle(stringResource(title)) }
     item(key = "r$title") {
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(list, key = { it.videoId }) { v ->
-                VideoCard(v.title, v.channelName, v.thumbnail, progress[v.videoId], v.durationSec, width = 200.dp, item = v) { onPlay(v) }
+                val remove = if (removable) listOf(com.durus.app.ui.components.MenuAction(
+                    androidx.compose.material.icons.Icons.Outlined.Delete, stringResource(R.string.remove_from_history), separated = true,
+                ) { onRemove(v.videoId) }) else emptyList()
+                VideoCard(v.title, v.channelName, v.thumbnail, progress[v.videoId], v.durationSec, width = 200.dp, item = v,
+                    menu = remove) { onPlay(v) }
             }
         }
     }

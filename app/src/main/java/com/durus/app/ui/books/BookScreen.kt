@@ -48,6 +48,10 @@ fun BookScreen(book: Book, nav: Navigator) {
     LaunchedEffect(book) { result = withContext(Dispatchers.IO) { load(book) } }
     Column(Modifier.fillMaxSize()) {
         TopBar(book.latin, nav::back)
+        book.after?.let { prev ->
+            Text(stringResource(R.string.book_after, prev.latin), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp))
+        }
         val uri = androidx.compose.ui.platform.LocalUriHandler.current
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(book.arabic, color = Accent, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))

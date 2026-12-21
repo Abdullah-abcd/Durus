@@ -220,10 +220,9 @@ class CatalogRepository(
     /** The channel that represents a home row (for its picture). */
     fun mainChannel(row: Row): Channel = row.channels.sortedWith(byImportance).first()
 
-    fun topicVideos(keywords: List<String>, recitations: Boolean = false): List<Video> {
-        val skip = if (recitations) emptySet() else recitationIds
-        return videoDao.matchingAny(keywords).filter { !it.isShort && it.channelId !in skip }
-    }
+    /** [recitations]: true = only recitations (Quran part), false = only lessons (everything else). */
+    fun topicVideos(keywords: List<String>, recitations: Boolean = false): List<Video> =
+        videoDao.matchingAny(keywords).filter { !it.isShort && isRecitation(it) == recitations }
 
     /**
      * Channels of Quran recitation (Haram imams, "Quran / recitation" channels): only in the Quran part,
@@ -236,14 +235,30 @@ class CatalogRepository(
                 .mapNotNull { it.id }.toSet()
         }
 
+    /**
+     * Is this video a recitation? Decided by its title first (a channel of an imam can also post a
+     * lesson, and a lesson channel can post a recitation), then by its channel.
+     */
+    fun isRecitation(v: Video): Boolean {
+        val t = v.title.lowercase()
+        if (LESSON_WORDS.any { it in t }) return false
+        if (RECITATION_WORDS.any { it in t }) return true
+        return v.channelId in recitationIds
+    }
+
+    private companion object {
+        val LESSON_WORDS = listOf("شرح", "درس", "دروس", "محاضرة", "خطبة", "كتاب", "فتوى", "فتاوى", "مجلس", "لقاء", "تفسير",
+            "سؤال", "حكم", "lesson", "lecture", "explanation", "khutba", "sermon", "cours")
+        val RECITATION_WORDS = listOf("تلاوة", "تلاوات", "سورة", "سوره", "ما تيسر", "صلاة التراويح", "صلاة الفجر", "صلاة العشاء",
+            "صلاة المغرب", "صلاة القيام", "quran recitation", "recitation", "récitation", "surah", "sourate")
+    }
+
     /** Newest lessons of one channel (for "your channels" rows on Home). */
     fun channelLatest(channelId: String, limit: Int): List<Video> = videoDao.latest(limit, listOf(channelId))
 
     /** Pool for the endless feed of Home: recent lessons of all scholars (no recitation channels). */
-    fun feedVideos(limit: Int = 600): List<Video> {
-        val skip = recitationIds
-        return videoDao.latest(limit, _channels.value.mapNotNull { it.id }.filter { it !in skip })
-    }
+    fun feedVideos(limit: Int = 600): List<Video> =
+        videoDao.latest(limit, _channels.value.mapNotNull { it.id }).filter { !isRecitation(it) }
 
     fun shorts(limit: Int = 300): List<Video> = videoDao.latestShorts(limit, _channels.value.mapNotNull { it.id })
 

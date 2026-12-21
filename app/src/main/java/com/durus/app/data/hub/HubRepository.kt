@@ -16,11 +16,13 @@ object HubRepository {
      * reciters excluded. The user's own scholars and channels come first.
      */
     fun videos(section: Section, limit: Int = 30, only: Set<String>? = null, newestFirst: Boolean = false): List<Video> {
-        val recit = AppGraph.catalog.recitationIds
-        val allowed = only ?: AppGraph.catalog.channels.value.mapNotNull { it.id }.filter { it !in recit }.toSet()
+        val catalog = AppGraph.catalog
+        val wantRecitations = only != null
+        val allowed = only ?: catalog.channels.value.mapNotNull { it.id }.toSet()
         val remote = cachedSearch(section.query, allowed)
-        val local = AppGraph.catalog.topicVideos(section.keywords, recitations = only != null).filter { it.channelId in allowed }
-        val all = (remote + local).distinctBy { it.id }
+        val local = catalog.topicVideos(section.keywords, recitations = wantRecitations).filter { it.channelId in allowed }
+        // Lessons never mixed with recitations (and the other way round), decided video by video.
+        val all = (remote + local).distinctBy { it.id }.filter { catalog.isRecitation(it) == wantRecitations }
         val ordered = if (newestFirst) all.sortedByDescending { it.publishedAt } else Taste.preferred(all)
         return ordered.take(limit)
     }

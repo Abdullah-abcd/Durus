@@ -246,4 +246,6 @@
     <string name="my_series">سلاسلي</string>
     <string name="first_badge">أكمل سلسلة لتحصل على أول وسام.</string>
     <string name="other_series">سلاسل أخرى</string>
+    <string name="remove_from_history">حذف من السجل</string>
+    <string name="book_after">يُدرس عادة بعد: %1$s</string>
 </resources>

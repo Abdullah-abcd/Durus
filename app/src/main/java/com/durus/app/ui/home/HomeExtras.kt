@@ -40,6 +40,7 @@ import com.durus.app.data.islamic.HijriCalendar
 import com.durus.app.data.model.Video
 import com.durus.app.ui.theme.Accent
 import kotlinx.coroutines.flow.MutableStateFlow
+import androidx.compose.material.icons.outlined.Event
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -159,6 +160,10 @@ fun BooksRow(books: List<Book>, onOpen: (Book) -> Unit) {
             ) {
                 Text(b.arabic, color = Accent, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 2, lineHeight = 22.sp)
                 Text(b.latin, color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp, maxLines = 2, lineHeight = 14.sp)
+                b.after?.let { prev ->
+                    Text(stringResource(R.string.book_after, prev.latin), color = Accent.copy(alpha = 0.8f), fontSize = 10.sp,
+                        maxLines = 2, lineHeight = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                }
             }
         }
     }
@@ -194,7 +199,8 @@ fun androidx.compose.foundation.lazy.LazyListScope.eventSection(
         if (videos.isEmpty()) return@item
         Column(Modifier.padding(top = 10.dp)) {
             // Same title style as every section (gold bar on the left).
-            com.durus.app.ui.components.SectionTitle(stringResource(eventName(up.event)), boxed = true, color = Accent) {
+            com.durus.app.ui.components.SectionTitle(stringResource(eventName(up.event)), boxed = true, color = Accent,
+                leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.material.icons.Icons.Outlined.Event) }) {
                 androidx.compose.material3.TextButton(onClick = { nav.open(com.durus.app.ui.navigation.Screen.HubPage(hub)) }) {
                     Text(stringResource(R.string.see_all))
                 }
@@ -278,7 +284,8 @@ fun androidx.compose.foundation.lazy.LazyListScope.fridaySection(
             }
             if (videos.isEmpty()) return@item
             Column {
-                com.durus.app.ui.components.SectionTitle(section.title.get(), boxed = true, color = Accent)
+                com.durus.app.ui.components.SectionTitle(section.title.get(), boxed = true, color = Accent,
+                    leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.material.icons.Icons.Outlined.Event) })
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(videos, key = { "fr" + it.id }) { v ->
                         com.durus.app.ui.components.VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec,
