@@ -170,7 +170,6 @@
     <string name="downloads_count">%1$d درس</string>
     <string name="downloads_cancel">إلغاء %1$d في الانتظار</string>
     <string name="downloads_delete_all">حذف الكل</string>
-    <string name="update_downloading">جارٍ تنزيل التحديث…</string>
     <string name="quran_recitations">القرآن والتلاوات</string>
     <string name="refreshing">جارٍ تحديث المقاطع…</string>
 </resources>

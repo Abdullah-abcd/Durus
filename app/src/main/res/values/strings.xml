@@ -171,7 +171,6 @@
     <string name="downloads_count">%1$d lessons</string>
     <string name="downloads_cancel">Cancel the %1$d waiting</string>
     <string name="downloads_delete_all">Delete all</string>
-    <string name="update_downloading">Downloading the update…</string>
     <string name="quran_recitations">Quran and recitations</string>
     <string name="refreshing">Refreshing the videos…</string>
 </resources>
