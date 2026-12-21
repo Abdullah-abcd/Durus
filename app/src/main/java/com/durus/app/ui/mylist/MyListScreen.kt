@@ -1,5 +1,7 @@
 package com.durus.app.ui.mylist
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.outlined.Subscriptions
