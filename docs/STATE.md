@@ -340,7 +340,7 @@ Ideas offered to the owner for long videos: link clips to their long lesson once
 - MenuAction(separated); VideoCard puts separated actions last; LibraryRepository.removeFromHistory.
 - Settings gear on Scholars and My list; Book.after shown on cards and book page.
 
-## Done in v54 (pushed; check ci-report)
+## Done in v55 (published)
 - Player: PlaylistSuggestion chip "Found playlist" → Playback.enterSeries (same video, no reload);
   queue = inner LazyColumn 380 dp; seek hint accumulates; controls hidden when ended; EndOverlay outlined
   buttons + next Book (Book.after) at the last episode; "Recommended" header + hint.
