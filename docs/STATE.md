@@ -306,7 +306,7 @@ Ideas offered to the owner for long videos: link clips to their long lesson once
 - ShortCell: oar2 → maxres → hq fallback, zoom only for landscape pictures.
 - Update: install continues by itself after returning from the overlay permission screen.
 
-## Done in v49 (pushed; check ci-report)
+## Done in v50 (published; run 49 failed on parameter order)
 - Update: downloadAndInstall returns true when handed to Android; banner keeps indeterminate bar 90 s.
 - Player page = one LazyColumn (title foldable, channel bar, stickyHeader SeriesHeader with dashes of
   watched episodes, queue list auto-scrolls to current, Playback.queuedIds label, recommendations as
@@ -316,7 +316,7 @@ Ideas offered to the owner for long videos: link clips to their long lesson once
 - Clips: speed 1× for SHORTS contexts, hold = 2×, ClipsViewModel.bring inserts after current page.
 - settings.episodeButtons (SkipPrevious/SkipNext in PlayerControls). SectionTitle(color=…).
 
-## Done in v51 (pushed; check ci-report)
+## Done in v51 (published)
 - CatalogRepository.recitationIds (Haram imams + Quran-named channels) excluded from topicVideos (unless
   recitations=true), feedVideos, HubRepository (videos/playlists). Quran rows merged into one, reciters
   in turn. QURAN_TOPICS chips (RECITATION, TAJWID, HIFZ, TAFSIR, ARABIC) above it.
