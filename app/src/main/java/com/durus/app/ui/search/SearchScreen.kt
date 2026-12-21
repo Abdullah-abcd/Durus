@@ -79,12 +79,6 @@ fun SearchScreen(nav: Navigator, play: PlayActions) {
             }
             OutlinedTextField(
                 value = query, onValueChange = { query = it }, singleLine = true,
-                trailingIcon = {
-                    if (query.isNotEmpty()) androidx.compose.material3.IconButton(onClick = { query = "" }) {
-                        Icon(androidx.compose.material.icons.Icons.Filled.Close, contentDescription = stringResource(R.string.clear),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                },
                 placeholder = { androidx.compose.material3.Text(stringResource(R.string.search_hint)) },
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
                 trailingIcon = {

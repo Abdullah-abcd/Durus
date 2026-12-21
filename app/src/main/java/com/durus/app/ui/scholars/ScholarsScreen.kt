@@ -1,5 +1,6 @@
 package com.durus.app.ui.scholars
 
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
