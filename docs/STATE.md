@@ -429,7 +429,7 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - NEXT idea: page ranges per episode for books (needs page counts per book).
 
 
-## v62+ (pushed, waiting for CI)
+## v65 (published; v64 failed on compile errors)
 - Pins = courses: Pins.series() with subject ("book:<BOOK or query>" or subject id). Rules: 1 per subject, 2 books;
   FULL -> message, long press on PinControl -> replace dialog. PinControl + CourseRow in ui/components/Series.kt.
 - CourseCheck (kv plcheck:url, measured in NewPipeSource.playlist): real course = >=75 min total and avg >=8 min
