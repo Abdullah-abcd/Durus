@@ -273,7 +273,7 @@ Telemetry works (inbox got "version v37→v38, installer com.durus.app, Android 
 - ShortsGrid uses maxresdefault zoomed 1.34. My list rewritten (rows + History + downloads last).
 - Home: watch later row back (small cards); "See all" → "See more". Book page: Amazon search button.
 
-## Done in v41 (pushed; check ci-report)
+## Done in v43 (published; run 42 failed on an import)
 - data/hub/Hub.kt (T = fr/en/ar text, Section(title, query, keywords), hubs RAMADAN, DHUL_HIJJAH,
   MUHARRAM, VOLUNTARY_FASTING, FIQH, AQIDA, FAMILY, MONEY, PRAYER, HEREAFTER; Hub.of(topic/event)).
   HubRepository: NewPipeSource.searchVideos (whitelist only, kv "hub:<query>" 3 days) + local matches.
