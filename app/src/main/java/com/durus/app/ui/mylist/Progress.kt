@@ -92,9 +92,29 @@ fun ActivityMap() {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
             }
         }
+        // Days that start a month: a thin line goes around them, so months show without cutting the map.
+        val monthStarts = androidx.compose.runtime.remember(start) {
+            val c = java.util.Calendar.getInstance()
+            (0 until weeks * 7).filter { c.timeInMillis = start + it * day; c.get(java.util.Calendar.DAY_OF_MONTH) == 1 }
+        }
+        val line = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
         Canvas(Modifier.fillMaxWidth().height(110.dp)) {
             val gap = 3.dp.toPx()
             val cell = minOf((size.width - gap * (weeks - 1)) / weeks, (size.height - gap * 6) / 7)
+            val w = 1.dp.toPx()
+            monthStarts.forEach { i ->
+                val col = i / 7; val row = i % 7
+                val x0 = col * (cell + gap) - gap / 2          // before this day's column
+                val x1 = (col + 1) * (cell + gap) - gap / 2    // after it
+                val yRow = row * (cell + gap) - gap / 2
+                val bottom = 7 * (cell + gap) - gap
+                // From this day down, the line runs before its column; above it, after its column.
+                if (col > 0) drawLine(line, Offset(x0, maxOf(yRow, 0f)), Offset(x0, bottom), w)
+                if (row > 0) {
+                    drawLine(line, Offset(x0, yRow), Offset(x1, yRow), w)
+                    if (col < weeks - 1) drawLine(line, Offset(x1, 0f), Offset(x1, yRow), w)
+                }
+            }
             data.forEachIndexed { i, seconds ->
                 val date = start + i * day
                 val col = i / 7

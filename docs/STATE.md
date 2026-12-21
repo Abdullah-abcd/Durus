@@ -389,3 +389,20 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
   (Playback queue, PlaybackService, StreamResolver, YoutubeHttpDataSource), `ui/` (screens),
   `update/Updater.kt`, `net/Http.kt`.
 - `.github/workflows/build.yml` — build, engine auto-upgrade, release, build report.
+
+
+## Done in v56 (pushed, waiting for CI)
+- Autoplay setting (kv "autoplay", default on). Playback.upNext countdown (5 s series / recommended via
+  `Playback.recommendedNext` set by PlayerScreen; 4 s for watch later with big "remove" button). UpNextOverlay in
+  the video box (fullscreen too). In a playlist: next directly.
+- Auto-repair: `Playback.playOrRecover()` (IDLE/error → reload; not playing after 3 s → reload), ticker watchdog
+  (buffering > 10 s → reload, max every 30 s). Play button uses it. ⋮ Reload last, separated.
+- Recommendations: Recs(precise ≤5, shorts 4, playlists (+ "contains this video"), more, forYou). Title search
+  `subjectQuery()` via newPipe.searchVideos cached kv "recq:" 3 days.
+- Captions hidden at end; end buttons: full lessons first, gold next book below.
+- Home: `rememberCached(key, initial, keys…)` (MemCache, in memory) for all Home lists + event/friday; feedBlocks saveable.
+- Found playlist opens unfolded (Playback.openedSeries).
+- Clips: thumbnail under transparent PlayerView until first frame; pause on Home request; ClipPositions.
+- EventDialog redesigned (IslamicStar ornament, Hadith/Verse label, translation); pill with arrow.
+- BuyDialog: SIM/network country, icons, FR/EN versions, "book + explanation of <scholar>" per scholar.
+- ActivityMap: month contour lines.

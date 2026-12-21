@@ -258,4 +258,20 @@
     <string name="buy_sharh">Une explication (charh)</string>
     <string name="series_left">Plus que %1$d cours</string>
     <string name="continue_short">Continuer</string>
+    <string name="setting_autoplay">Lecture automatique</string>
+    <string name="setting_autoplay_desc">À la fin d’un cours, le suivant démarre après 5 secondes (tu peux annuler)</string>
+    <string name="up_next_series">Épisode suivant dans %1$d s</string>
+    <string name="up_next_recommended">Recommandée, dans %1$d s</string>
+    <string name="up_next_watch_later">Suivante de ta liste dans %1$d s</string>
+    <string name="cancel">Annuler</string>
+    <string name="play_now">Lire maintenant</string>
+    <string name="remove_from_wl">La retirer de « À regarder plus tard »</string>
+    <string name="removed_from_wl">Retirée de « À regarder plus tard »</string>
+    <string name="same_subject">Même sujet</string>
+    <string name="more_on_subject">Plus sur ce sujet</string>
+    <string name="contains_this_video">Cette vidéo fait partie de cette série</string>
+    <string name="label_verse">Verset</string>
+    <string name="label_hadith">Hadith</string>
+    <string name="label_translation">Traduction</string>
+    <string name="buy_with_sharh">Livre + explication de %1$s</string>
 </resources>

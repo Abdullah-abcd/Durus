@@ -258,4 +258,20 @@
     <string name="buy_sharh">شرح الكتاب</string>
     <string name="series_left">بقي %1$d دروس</string>
     <string name="continue_short">تابع</string>
+    <string name="setting_autoplay">التشغيل التلقائي</string>
+    <string name="setting_autoplay_desc">في نهاية الدرس يبدأ التالي بعد 5 ثوانٍ (يمكنك الإلغاء)</string>
+    <string name="up_next_series">الحلقة التالية بعد %1$d ث</string>
+    <string name="up_next_recommended">مقترح، بعد %1$d ث</string>
+    <string name="up_next_watch_later">التالي في قائمتك بعد %1$d ث</string>
+    <string name="cancel">إلغاء</string>
+    <string name="play_now">شغّل الآن</string>
+    <string name="remove_from_wl">إزالته من «للمشاهدة لاحقًا»</string>
+    <string name="removed_from_wl">أُزيل من «للمشاهدة لاحقًا»</string>
+    <string name="same_subject">نفس الموضوع</string>
+    <string name="more_on_subject">المزيد حول الموضوع</string>
+    <string name="contains_this_video">هذا المقطع من هذه السلسلة</string>
+    <string name="label_verse">آية</string>
+    <string name="label_hadith">حديث</string>
+    <string name="label_translation">الترجمة</string>
+    <string name="buy_with_sharh">الكتاب مع شرح %1$s</string>
 </resources>

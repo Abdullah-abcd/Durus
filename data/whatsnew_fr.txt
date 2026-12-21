@@ -1,9 +1,9 @@
-• « Playlist trouvée » : un appui et tu entres dans la série, sur place, sans changer de page
-• La liste de la série défile dans sa propre zone (environ 4 épisodes) : plus besoin de remonter 40 vidéos
-• Double appui répété : +15 s, +30 s, +45 s… comme YouTube ; « 2× ▶▶ » affiché quand tu maintiens un court
-• Fin de vidéo : les boutons du lecteur disparaissent, boutons plus discrets ; à la fin d'un livre, « Livre suivant » conseillé
-• « À regarder plus tard » se lit à la suite ; à la fin d'une vidéo, « La retirer de la liste ? » discret
-• Courts : le bon court et le bon titre depuis l'accueil ; mini-lecteur d'un court → onglet Courts ; chargement doré ; bouton S'abonner centré
-• Livres : nom du savant de chaque explication ; « Acheter le livre » propose arabe, traduction ou explication sur l'Amazon de ton pays
-• Coran : nouvelle icône (le Coran sur son support) ; icônes aussi dans Ma liste
-• Carte d'apprentissage comme Anki (de gauche à droite, aujourd'hui entouré, périodes précédentes) ; « Plus que 3 cours » pour finir ta série la plus proche
+• Lecture automatique (réglable) : à la fin d'une vidéo, la suivante s'annonce 5 s avant (Lire maintenant / Annuler)
+• Vidéo noire ou bloquée : elle se répare seule, au même endroit
+• Sous la vidéo : « Même sujet », 4 clips, « Plus sur ce sujet », puis « Pour toi »
+• La série trouvée s'ouvre dépliée ; bulle « cette vidéo fait partie de cette série »
+• À regarder plus tard : « La retirer » en grand, avant la suivante, même en plein écran
+• Clips : image jusqu'au début, plus de son de l'ancien clip, retour au même clip
+• Accueil : plus de saut au retour
+• Jours islamiques : nouvelle fenêtre (Hadith / Verset, traduction) ; Acheter le livre : plus clair, bon pays
+• Carte d'activité : lignes fines entre les mois

@@ -125,7 +125,7 @@ fun PlayerControls(
             if (state.buffering) Box(Modifier.size(60.dp))
             else Box(
                 Modifier.size(60.dp).clip(CircleShape).background(Color(0x66000000))
-                    .clickable { onActivity(); if (player.playWhenReady) player.pause() else player.play() },
+                    .clickable { onActivity(); if (player.playWhenReady && player.playbackState != androidx.media3.common.Player.STATE_IDLE) player.pause() else Playback.playOrRecover() },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(if (state.isPlaying || player.playWhenReady) Icons.Filled.Pause else Icons.Filled.PlayArrow, null,

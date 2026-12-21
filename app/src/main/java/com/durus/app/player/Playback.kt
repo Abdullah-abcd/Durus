@@ -49,7 +49,57 @@ object Playback {
         val buffering: Boolean = false,
         /** Looking for the next episode of the series after the end. */
         val findingNext: Boolean = false,
+        /** What plays next, with a few seconds to cancel or start it now (autoplay). */
+        val upNext: UpNext? = null,
     )
+
+    enum class UpNextKind { SERIES, RECOMMENDED, WATCH_LATER }
+    data class UpNext(val ctx: QueueContext, val kind: UpNextKind, val secondsLeft: Int, val finished: com.durus.app.data.model.QueueItem?)
+
+    /** Set by the player page: the first recommended lesson, used when no series follows. */
+    @Volatile var recommendedNext: com.durus.app.data.model.QueueItem? = null
+    private var upNextJob: kotlinx.coroutines.Job? = null
+
+    /** Counts down, then plays [ctx]; meanwhile its stream is prepared so it starts at once. */
+    private fun startUpNext(ctx: QueueContext, kind: UpNextKind, seconds: Int, finished: com.durus.app.data.model.QueueItem?) {
+        upNextJob?.cancel()
+        ctx.current?.let { item -> scope.launch(Dispatchers.IO) { runCatching { engine.prefetch(item.videoId) } } }
+        upNextJob = scope.launch {
+            for (s in seconds downTo 1) {
+                _state.update { it.copy(upNext = UpNext(ctx, kind, s, finished)) }
+                kotlinx.coroutines.delay(1_000)
+            }
+            playUpNextNow()
+        }
+    }
+
+    fun playUpNextNow() {
+        val next = _state.value.upNext ?: return
+        upNextJob?.cancel()
+        _state.update { it.copy(upNext = null) }
+        play(next.ctx, next.ctx.index, null)
+    }
+
+    fun cancelUpNext() {
+        upNextJob?.cancel()
+        _state.update { it.copy(upNext = null) }
+    }
+
+    /**
+     * Play, and repair if needed: a player that lost its stream (black picture, play does nothing) is
+     * reloaded at the same second — the user only pressed play.
+     */
+    fun playOrRecover() {
+        val p = player ?: return
+        if (p.playerError != null || p.playbackState == Player.STATE_IDLE) { reload(); return }
+        p.play()
+        scope.launch {
+            kotlinx.coroutines.delay(3_000)
+            if (p.playWhenReady && !p.isPlaying && p.playbackState != Player.STATE_ENDED) reload()
+        }
+    }
+    private var bufferingSince = 0L
+    private var lastRepair = 0L
 
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state.asStateFlow()
@@ -120,6 +170,7 @@ object Playback {
 
     /** Start (or resume) a list at [index]. [startMs] null = resume where you stopped. */
     fun play(ctx: QueueContext, index: Int = ctx.index, startMs: Long? = null) {
+        if (_state.value.upNext != null) { upNextJob?.cancel(); _state.update { it.copy(upNext = null) } }
         if (player == null) {
             pending = { play(ctx, index, startMs) }
             return
@@ -307,16 +358,22 @@ object Playback {
             }
         }
         val item = ctx.current ?: return
-        if (ctx.key == WATCH_LATER) finishedFromWatchLater.tryEmit(item)
         val dur = player?.duration?.takeIf { it > 0 } ?: (item.durationSec * 1000)
-        if (ctx.index < ctx.items.lastIndex) {
+        if (ctx.key == WATCH_LATER && ctx.index < ctx.items.lastIndex) {
+            // Watch later: 4 seconds to take the lesson just watched off the list, then the next one.
+            library.save(item.videoId, dur, dur, null)
+            startUpNext(ctx.copy(index = ctx.index + 1, positionMs = 0), UpNextKind.WATCH_LATER, 4, item)
+        } else if (ctx.index < ctx.items.lastIndex) {
             library.save(item.videoId, dur, dur, null)
             next()
         } else {
             val done = ctx.copy(finished = true, positionMs = dur, durationMs = dur, updatedAt = now())
             _state.update { it.copy(playing = done, context = if (it.context?.key == done.key) done else it.context) }
             library.save(item.videoId, dur, dur, done)
-            if (ctx.items.size == 1 && ctx.key != com.durus.app.data.repo.LibraryRepository.SHORTS) continueInSeries(item)
+            if (ctx.key == WATCH_LATER) finishedFromWatchLater.tryEmit(item)
+            if (ctx.items.size == 1 && ctx.key != com.durus.app.data.repo.LibraryRepository.SHORTS && settings.current.autoplay) {
+                continueInSeries(item)
+            }
         }
     }
 
@@ -338,12 +395,13 @@ object Playback {
                     if (i < 0 || i >= data.items.lastIndex) null
                     else QueueContext("pl:${ref.url}", data.name.ifEmpty { ref.name }, data.items, i + 1)
                 }.getOrNull()
-            } ?: return@launch
+            }
             // Only if the user did not start something else meanwhile.
             if (_state.value.playing?.current?.videoId != item.videoId) return@launch
-            android.widget.Toast.makeText(AppGraph.app,
-                AppGraph.app.getString(com.durus.app.R.string.next_in_series, series.title), android.widget.Toast.LENGTH_LONG).show()
-            play(series, series.index, null)
+            if (series != null) startUpNext(series, UpNextKind.SERIES, 5, item)
+            else recommendedNext?.takeIf { it.videoId != item.videoId }?.let { rec ->
+                startUpNext(QueueContext("v:${rec.videoId}", rec.title, listOf(rec)), UpNextKind.RECOMMENDED, 5, item)
+            }
           } finally {
             _state.update { it.copy(findingNext = false) }
           }
@@ -355,8 +413,12 @@ object Playback {
     /** A "watch later" lesson was watched to the end: the player offers to remove it from the list. */
     val finishedFromWatchLater = kotlinx.coroutines.flow.MutableSharedFlow<com.durus.app.data.model.QueueItem>(extraBufferCapacity = 1)
 
+    /** The series the user just joined from the player: its list opens unfolded. */
+    @Volatile var openedSeries: String? = null
+
     /** Step into a series without stopping the current video (it becomes episode n of the series). */
     fun enterSeries(series: QueueContext) {
+        openedSeries = series.key
         val current = _state.value.playing?.current ?: return
         val i = series.items.indexOfFirst { it.videoId == current.videoId }
         if (i < 0) return
@@ -419,6 +481,14 @@ object Playback {
                 if (!p.isPlaying) continue
                 val id = p.currentMediaItem?.mediaId
                 if (id != null) skipper.skipTarget(id, p.currentPosition)?.let { p.seekTo(it) }
+                // Stuck loading for 10 s while it should play: reload at the same second (at most every 30 s).
+                p.let { pl ->
+                    val now = System.currentTimeMillis()
+                    if (pl.playWhenReady && pl.playbackState == Player.STATE_BUFFERING) {
+                        if (bufferingSince == 0L) bufferingSince = now
+                        else if (now - bufferingSince > 10_000 && now - lastRepair > 30_000) { lastRepair = now; bufferingSince = 0L; reload() }
+                    } else bufferingSince = 0L
+                }
                 if (++ticks % 10 == 0) {
                     save()
                     com.durus.app.data.activity.Activity.addFive()

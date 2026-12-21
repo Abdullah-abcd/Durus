@@ -1,6 +1,9 @@
 package com.durus.app.ui.home
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -125,30 +128,70 @@ fun HijriCalendarDialog(onClose: () -> Unit, onOpenHub: (Hub) -> Unit) {
 }
 
 /** One day: what it is, a verse or hadith about it, and its lessons. */
+/** An eight-pointed star (two squares), the ornament of the Islamic days. */
+@Composable
+internal fun IslamicStar(size: androidx.compose.ui.unit.Dp, color: androidx.compose.ui.graphics.Color = Accent) {
+    androidx.compose.foundation.Canvas(Modifier.size(size)) {
+        val c = center; val r = this.size.minDimension / 2f
+        for (turn in listOf(0f, 45f)) rotate(turn, c) {
+            drawRect(color, topLeft = androidx.compose.ui.geometry.Offset(c.x - r * 0.7f, c.y - r * 0.7f),
+                size = androidx.compose.ui.geometry.Size(r * 1.4f, r * 1.4f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.12f))
+        }
+        drawCircle(color, radius = r * 0.18f, center = c)
+    }
+}
+
+/** The day explained: ornament, title, why it matters, then the text (hadith or verse) and its translation. */
 @Composable
 fun EventDialog(event: HijriCalendar.Event, onClose: () -> Unit, onOpenHub: (Hub) -> Unit) {
     val info = remember(event) { event.info() }
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text(stringResource(eventName(event)), fontWeight = FontWeight.Bold) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(info.about.get(), fontSize = 15.sp, lineHeight = 21.sp)
-                Spacer(Modifier.height(14.dp))
-                Text(info.arabic, fontSize = 19.sp, lineHeight = 30.sp, color = Accent, textAlign = TextAlign.Right,
-                    modifier = Modifier.fillMaxWidth())
-                Text(info.source, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Right,
-                    modifier = Modifier.fillMaxWidth())
-                val meaning = info.meaning.get()
-                if (meaning.isNotBlank()) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(meaning, fontSize = 14.sp, lineHeight = 20.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(info.sourceLatin, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Right, modifier = Modifier.fillMaxWidth())
+    // A source like "البقرة: 183" is a verse; the others are hadiths.
+    val verse = ":" in info.source
+    androidx.compose.ui.window.Dialog(onDismissRequest = onClose) {
+        androidx.compose.material3.Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface,
+            border = androidx.compose.foundation.BorderStroke(1.dp, Accent.copy(alpha = 0.5f))) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.foundation.layout.Box(Modifier.width(40.dp).height(1.dp).background(Accent.copy(alpha = 0.5f)))
+                    Spacer(Modifier.width(10.dp)); IslamicStar(26.dp); Spacer(Modifier.width(10.dp))
+                    androidx.compose.foundation.layout.Box(Modifier.width(40.dp).height(1.dp).background(Accent.copy(alpha = 0.5f)))
                 }
+                Spacer(Modifier.height(10.dp))
+                Text(stringResource(eventName(event)), fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Accent,
+                    textAlign = TextAlign.Center)
+                Spacer(Modifier.height(10.dp))
+                Text(info.about.get(), fontSize = 15.sp, lineHeight = 22.sp, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(18.dp))
+                // The text itself, in a soft gold frame.
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Accent.copy(alpha = 0.08f))
+                    .padding(14.dp)) {
+                    Text(stringResource(if (verse) R.string.label_verse else R.string.label_hadith), fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color.Black,
+                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Accent).padding(horizontal = 8.dp, vertical = 2.dp))
+                    Spacer(Modifier.height(10.dp))
+                    Text(info.arabic, fontSize = 20.sp, lineHeight = 34.sp, color = Accent, textAlign = TextAlign.Right,
+                        modifier = Modifier.fillMaxWidth())
+                    Text(info.source, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Right,
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                    val meaning = info.meaning.get()
+                    if (meaning.isNotBlank()) {
+                        androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 12.dp), color = Accent.copy(alpha = 0.25f))
+                        Text(stringResource(R.string.label_translation), fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.height(4.dp))
+                        Text("« $meaning »", fontSize = 14.sp, lineHeight = 21.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
+                        Text(info.sourceLatin, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Right, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                    }
+                }
+                Spacer(Modifier.height(18.dp))
+                Button(onClick = { onClose(); onOpenHub(Hub.of(event)) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.event_lessons))
+                }
+                TextButton(onClick = onClose) { Text(stringResource(R.string.close)) }
             }
-        },
-        confirmButton = { Button(onClick = { onClose(); onOpenHub(Hub.of(event)) }) { Text(stringResource(R.string.event_lessons)) } },
-        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.close)) } },
-    )
+        }
+    }
 }

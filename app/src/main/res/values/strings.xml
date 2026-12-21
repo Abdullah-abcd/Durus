@@ -259,4 +259,20 @@
     <string name="buy_sharh">An explanation (sharh)</string>
     <string name="series_left">%1$d lessons left</string>
     <string name="continue_short">Continue</string>
+    <string name="setting_autoplay">Autoplay</string>
+    <string name="setting_autoplay_desc">At the end of a lesson, the next one starts after 5 seconds (you can cancel)</string>
+    <string name="up_next_series">Next episode in %1$d s</string>
+    <string name="up_next_recommended">Recommended, in %1$d s</string>
+    <string name="up_next_watch_later">Next in your list in %1$d s</string>
+    <string name="cancel">Cancel</string>
+    <string name="play_now">Play now</string>
+    <string name="remove_from_wl">Remove it from Watch later</string>
+    <string name="removed_from_wl">Removed from Watch later</string>
+    <string name="same_subject">Same subject</string>
+    <string name="more_on_subject">More on this subject</string>
+    <string name="contains_this_video">This video is in this series</string>
+    <string name="label_verse">Verse</string>
+    <string name="label_hadith">Hadith</string>
+    <string name="label_translation">Translation</string>
+    <string name="buy_with_sharh">Book + explanation by %1$s</string>
 </resources>

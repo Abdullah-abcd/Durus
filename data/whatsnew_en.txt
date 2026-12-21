@@ -1,9 +1,9 @@
-• "Found playlist": one tap and you are in the series, right there, without changing page
-• The series list scrolls inside its own area (about 4 episodes): no need to scroll back over 40 videos
-• Repeated double tap: +15 s, +30 s, +45 s… like YouTube; "2× ▶▶" shown when you hold a clip
-• End of a video: player buttons go away, quieter buttons; at the end of a book, the "next book" suggested
-• "Watch later" plays one after the other; at the end of a video, a quiet "Remove it from the list?"
-• Clips: the right clip and title from Home; a clip in the mini player → Clips tab; gold loading; centred Subscribe
-• Books: the scholar of each explanation; "Buy the book" offers Arabic, a translation or an explanation on your country's Amazon
-• Qur'an: new icon (the Qur'an on its stand); icons in My list too
-• Learning map like Anki (left to right, today outlined, earlier periods); "3 lessons left" to finish your closest series
+• Autoplay (setting): at the end, the next video is announced 5 s before (Play now / Cancel)
+• Black or stuck video: it repairs itself, at the same place
+• Under the video: "Same subject", 4 clips, "More on this subject", then "For you"
+• Found series opens unfolded; "this video is in this series" badge
+• Watch later: big "Remove it" before the next one, even in full screen
+• Clips: picture until it starts, no sound from the old clip, back to the same clip
+• Home: no more jump when coming back
+• Islamic days: new window (Hadith / Verse, translation); Buy the book: clearer, right country
+• Activity map: thin lines between months

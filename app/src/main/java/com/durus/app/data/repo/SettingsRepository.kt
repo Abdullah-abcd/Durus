@@ -33,6 +33,8 @@ class SettingsRepository(private val kv: KvDao) {
         val maxQuality: Int = 0,
         /** Previous / next episode buttons on the video (off by default). */
         val episodeButtons: Boolean = false,
+        /** At the end of a lesson, the next one starts after a 5 s countdown (can be cancelled). */
+        val autoplay: Boolean = true,
     )
 
     private val _settings = MutableStateFlow(load())
@@ -52,6 +54,7 @@ class SettingsRepository(private val kv: KvDao) {
         skipButtons = kv.get("skip_buttons") == "1",
         maxQuality = kv.get("max_quality")?.toIntOrNull() ?: 0,
         episodeButtons = kv.get("episode_buttons") == "1",
+        autoplay = kv.get("autoplay") != "0",
         // First start: titles in the phone's language when it is French or English.
         titleLanguage = (kv.get("title_language") ?: java.util.Locale.getDefault().language.takeIf { it == "fr" || it == "en" } ?: "")
             .takeIf { it.isNotEmpty() },
@@ -66,6 +69,7 @@ class SettingsRepository(private val kv: KvDao) {
         update { kv.put("subtitle_language", lang); it.copy(subtitleLanguage = lang.ifEmpty { null }, subtitles = true) }
     fun setClipEnd(c: ClipEnd) = update { kv.put("clip_end", c.name); it.copy(clipEnd = c) }
     fun setSpeedSteps(steps: List<Float>) = update { kv.put("speed_steps", steps.sorted().joinToString(",")); it.copy(speedSteps = steps.sorted()) }
+    fun setAutoplay(on: Boolean) = update { kv.put("autoplay", if (on) "1" else "0"); it.copy(autoplay = on) }
     fun setEpisodeButtons(on: Boolean) = update { kv.put("episode_buttons", if (on) "1" else "0"); it.copy(episodeButtons = on) }
     fun setMaxQuality(h: Int) = update { kv.put("max_quality", h.toString()); it.copy(maxQuality = h) }
     fun setSkipButtons(on: Boolean) = update { kv.put("skip_buttons", if (on) "1" else "0"); it.copy(skipButtons = on) }

@@ -1,5 +1,10 @@
 package com.durus.app.ui.books
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,7 +63,9 @@ fun BookScreen(book: Book, nav: Navigator) {
             // Buy the book: a search on Amazon (the shop of the phone's country).
             var buying by remember { mutableStateOf(false) }
             androidx.compose.material3.OutlinedButton(onClick = { buying = true }) { Text(stringResource(R.string.buy_book)) }
-            if (buying) BuyDialog(book, { buying = false }) { url -> buying = false; uri.openUri(url) }
+            if (buying) BuyDialog(book, result.orEmpty().mapNotNull { (_, ch) ->
+                AppGraph.catalog.channels.value.firstOrNull { it.name == ch }?.dedicatedTo
+            }.distinct().take(4), { buying = false }) { url -> buying = false; uri.openUri(url) }
         }
         val list = result
         when {
@@ -106,34 +113,73 @@ private fun parse(arr: JSONArray) = (0 until arr.length()).map { arr.getJSONObje
  * Where to buy the book: Amazon of the phone's country (its app opens if installed, else the website),
  * the Arabic text, a translation, or an explanation (sharh). No shop is pushed: the user chooses.
  */
+/** The country of the phone line (SIM, then network), then of the language settings. */
+private fun phoneCountry(context: android.content.Context): String {
+    val tm = context.getSystemService(android.content.Context.TELEPHONY_SERVICE) as? android.telephony.TelephonyManager
+    return listOfNotNull(tm?.simCountryIso, tm?.networkCountryIso, java.util.Locale.getDefault().country)
+        .firstOrNull { it.isNotBlank() }?.uppercase() ?: ""
+}
+
+/** Buy the book: in Arabic, translated, or with a scholar's explanation — on the Amazon of the phone's country. */
 @Composable
-private fun BuyDialog(book: Book, onClose: () -> Unit, open: (String) -> Unit) {
-    val country = java.util.Locale.getDefault().country.uppercase()
-    val domain = when (country) {
-        "FR", "BE", "LU", "MC" -> "amazon.fr"; "GB", "IE" -> "amazon.co.uk"; "DE", "AT", "CH" -> "amazon.de"
-        "ES" -> "amazon.es"; "IT" -> "amazon.it"; "NL" -> "amazon.nl"; "CA" -> "amazon.ca"; "SA" -> "amazon.sa"
-        "AE" -> "amazon.ae"; "EG" -> "amazon.eg"; "TR" -> "amazon.com.tr"; "IN" -> "amazon.in"; "AU" -> "amazon.com.au"
-        else -> "amazon.com"
+private fun BuyDialog(book: Book, scholars: List<String>, onClose: () -> Unit, open: (String) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val domain = remember {
+        when (phoneCountry(context)) {
+            "FR", "BE", "LU", "MC", "MA", "DZ", "TN", "SN", "CI" -> "amazon.fr"; "GB", "IE" -> "amazon.co.uk"; "DE", "AT", "CH" -> "amazon.de"
+            "ES" -> "amazon.es"; "IT" -> "amazon.it"; "NL" -> "amazon.nl"; "CA" -> "amazon.ca"; "SA" -> "amazon.sa"
+            "AE" -> "amazon.ae"; "EG" -> "amazon.eg"; "TR" -> "amazon.com.tr"; "IN" -> "amazon.in"; "AU" -> "amazon.com.au"
+            "SE" -> "amazon.se"; "PL" -> "amazon.pl"; "BR" -> "amazon.com.br"; "MX" -> "amazon.com.mx"; "JP" -> "amazon.co.jp"
+            "SG" -> "amazon.sg"
+            else -> "amazon.com"
+        }
     }
-    val lang = java.util.Locale.getDefault().language
-    val translation = if (lang == "fr") "français" else "english"
     fun search(q: String) = "https://www.$domain/s?k=" + android.net.Uri.encode(q)
-    val options = listOf(
-        stringResource(R.string.buy_arabic) to search(book.arabic),
-        stringResource(R.string.buy_translation) to search(book.latin + " " + translation),
-        stringResource(R.string.buy_sharh) to search("شرح " + book.arabic),
-    )
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text(stringResource(R.string.buy_book)) },
-        text = {
-            Column {
-                Text(domain, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                options.forEach { (label, url) ->
-                    androidx.compose.material3.TextButton(onClick = { open(url) }) { Text(label) }
+    @Composable fun option(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, sub: String?, url: String) {
+        Row(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+            .clickable { open(url) }.padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(38.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Accent.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center) { androidx.compose.material3.Icon(icon, null, tint = Accent, modifier = Modifier.size(20.dp)) }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                if (sub != null) Text(sub, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.OpenInNew, null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+        }
+    }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onClose) {
+        androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface) {
+            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(18.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.ShoppingCart, null, tint = Accent)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.buy_book), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text(book.arabic + " · " + domain, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                val book1 = androidx.compose.material.icons.Icons.AutoMirrored.Filled.MenuBook
+                option(book1, stringResource(R.string.buy_arabic), book.arabic, search(book.arabic))
+                option(androidx.compose.material.icons.Icons.Filled.Translate, "Version française", book.latin, search(book.latin + " français"))
+                option(androidx.compose.material.icons.Icons.Filled.Translate, "English version", book.latin, search(book.latin + " english"))
+                if (scholars.isNotEmpty()) {
+                    androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                    scholars.forEach { name ->
+                        // The explanation of one scholar: the book's name + his best-known name (last two words).
+                        val short = name.split(" ").filter { it.isNotBlank() }.takeLast(2).joinToString(" ")
+                        option(androidx.compose.material.icons.Icons.Filled.School,
+                            stringResource(R.string.buy_with_sharh, com.durus.app.ui.components.scholarLabel(name)), null,
+                            search("شرح " + book.arabic + " " + short))
+                    }
+                }
+                androidx.compose.material3.TextButton(onClick = onClose, modifier = Modifier.align(Alignment.End)) {
+                    Text(stringResource(R.string.close))
                 }
             }
-        },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = onClose) { Text(stringResource(R.string.close)) } },
-    )
+        }
+    }
 }

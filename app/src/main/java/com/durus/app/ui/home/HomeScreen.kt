@@ -131,11 +131,8 @@ fun HomeScreen(
     // Series (playlists, channels) apart from single videos: a series takes longer and must not get lost.
     val continueVideos = continueList.filter { it.items.size <= 1 }
     val continueSeries = continueList.filter { it.items.size > 1 }
-    val recent by androidx.compose.runtime.produceState(emptyList<com.durus.app.data.model.QueueItem>(), continueList) {
-        value = withContext(Dispatchers.IO) { AppGraph.library.recentlyWatched() }
-    }
-    val favouriteChannels by androidx.compose.runtime.produceState(emptyList<Pair<com.durus.app.data.model.Channel, List<Video>>>(), recent) {
-        value = withContext(Dispatchers.IO) {
+    val recent by com.durus.app.ui.components.rememberCached("home.recent", emptyList<com.durus.app.data.model.QueueItem>(), continueList) { AppGraph.library.recentlyWatched() }
+    val favouriteChannels by com.durus.app.ui.components.rememberCached("home.favch", emptyList<Pair<com.durus.app.data.model.Channel, List<Video>>>(), recent) {
             val counts = recent.filter { it.channelId.isNotEmpty() }.groupingBy { it.channelId }.eachCount()
                 .filterValues { it >= 2 }.entries.sortedByDescending { it.value }.take(2)
             counts.mapNotNull { (id, _) ->
@@ -144,9 +141,7 @@ fun HomeScreen(
                 if (vids.isEmpty()) null else ch to vids
             }
         }
-    }
-    val startSeries by androidx.compose.runtime.produceState<Pair<com.durus.app.data.model.PlaylistRef, String>?>(null, recent) {
-        value = withContext(Dispatchers.IO) {
+    val startSeries by com.durus.app.ui.components.rememberCached<Pair<com.durus.app.data.model.PlaylistRef, String>?>("home.start", null, recent) {
             runCatching {
                 val topic = byInterest(Topic.entries.toList(), recent).firstOrNull()
                 val hub = topic?.let { com.durus.app.data.hub.Hub.of(it) } ?: com.durus.app.data.hub.Hub.AQIDA
@@ -155,31 +150,24 @@ fun HomeScreen(
                     .firstOrNull { (p, _) -> p.count in 4..40 && "pl:${p.url}" !in following }
             }.getOrNull()
         }
-    }
     // Endless feed: lessons and clips ranked by what the user watches; not the ones he finished.
-    var feedBlocks by remember { androidx.compose.runtime.mutableIntStateOf(3) }
-    val feed by androidx.compose.runtime.produceState(emptyList<Video>(), rows, recent) {
-        value = withContext(Dispatchers.IO) {
+    var feedBlocks by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(3) }
+    val feed by com.durus.app.ui.components.rememberCached("home.feed", emptyList<Video>(), rows, recent) {
             val subs = AppGraph.library.subscribedChannelUrls()
             val subIds = AppGraph.catalog.channels.value.filter { it.url in subs }.mapNotNull { it.id }.toSet()
             val done = AppGraph.library.progress.value
             com.durus.app.data.repo.ClipsRanker(recent, subIds).rank(AppGraph.catalog.feedVideos())
                 .filter { (done[it.id] ?: 0f) < 0.9f }
         }
-    }
-    val feedClips by androidx.compose.runtime.produceState(emptyList<Video>(), rows) {
-        value = withContext(Dispatchers.IO) {
+    val feedClips by com.durus.app.ui.components.rememberCached("home.feedclips", emptyList<Video>(), rows) {
             com.durus.app.data.repo.ClipsRanker(recent, emptySet(), com.durus.app.data.repo.SeenClips.get())
                 .rank(AppGraph.catalog.shorts(200)).drop(8)
         }
-    }
-    val shorts by androidx.compose.runtime.produceState(emptyList<Video>(), rows) {
-        value = withContext(Dispatchers.IO) {
+    val shorts by com.durus.app.ui.components.rememberCached("home.shortsgrid", emptyList<Video>(), rows) {
             val subs = AppGraph.library.subscribedChannelUrls()
             val subIds = AppGraph.catalog.channels.value.filter { it.url in subs }.mapNotNull { it.id }.toSet()
             com.durus.app.data.repo.ClipsRanker(recent, subIds, com.durus.app.data.repo.SeenClips.get()).rank(AppGraph.catalog.shorts(80)).take(8)
         }
-    }
     val scope = rememberCoroutineScope()
     val playVideo: (Video) -> Unit = { v -> scope.launch { play.playVideo(v) } }
     val keys = rememberLibraryKeys()
@@ -553,13 +541,11 @@ private fun ScholarBubble(row: CatalogRepository.Row, onClick: () -> Unit) {
 fun TopicChips(topics: List<Topic>, onClick: (Topic) -> Unit) {
     // Picture cards (a recent lesson of the subject behind its name) rather than plain words:
     // the picture changes with new lessons, and the order turns every day, so it stays worth a look.
-    val pictures by androidx.compose.runtime.produceState(emptyMap<Topic, String>(), topics) {
-        value = withContext(Dispatchers.IO) {
+    val pictures by com.durus.app.ui.components.rememberCached("home.topicpics", emptyMap<Topic, String>(), topics) {
             topics.associateWith { t ->
                 AppGraph.catalog.topicVideos(t.keywords, recitations = t == Topic.RECITATION).firstOrNull()?.thumbnail.orEmpty()
             }
         }
-    }
     LazyRow(
         Modifier.fillMaxWidth().sectionBottom(sectionColor()),
         contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)

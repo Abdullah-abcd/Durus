@@ -3,6 +3,7 @@
 
 package com.durus.app.ui.clips
 
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.combinedClickable
 import android.view.ViewGroup
 import androidx.compose.foundation.background
@@ -84,6 +85,7 @@ fun ClipsScreen(nav: Navigator) {
     var startPage by remember { mutableStateOf<Pair<Int, Long>?>(null) }
     LaunchedEffect(start, clips != null) {
         val v = start ?: return@LaunchedEffect
+        Playback.player?.pause() // the old clip stays silent while the new one loads
         if (clips != null) {
             val here = Playback.state.value.context?.takeIf { it.key == LibraryRepository.SHORTS }?.index ?: -1
             startPage = vm.bring(v, here) to System.nanoTime()
@@ -121,7 +123,11 @@ private fun ClipsPager(clips: List<Video>, nav: Navigator, startPage: Pair<Int, 
         val v = currentClips.getOrNull(page) ?: return
         AppGraph.io.launch { com.durus.app.data.repo.SeenClips.add(v.id) }
         val ctx = Playback.state.value.context
-        if (ctx?.key != LibraryRepository.SHORTS || ctx.current?.videoId != v.id) Playback.play(currentQueue, page, 0)
+        if (ctx?.key != LibraryRepository.SHORTS || ctx.current?.videoId != v.id) {
+            // Going back to a clip resumes where you left it.
+            if (ctx?.key == LibraryRepository.SHORTS) ctx.current?.let { ClipPositions.map[it.videoId] = Playback.player?.currentPosition ?: 0 }
+            Playback.play(currentQueue, page, ClipPositions.map[v.id] ?: 0)
+        }
     }
     LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { playPage(it) } }
     // A clip tapped on Home: go to it and play it, even if it landed on the page already on screen.
@@ -136,9 +142,11 @@ private fun ClipsPager(clips: List<Video>, nav: Navigator, startPage: Pair<Int, 
             pager.animateScrollToPage(ctx.index)
         }
     }
-    // Coming back to the tab: the clip plays again by itself.
+    // Coming back to the tab: the clip plays again by itself — unless another clip was just tapped on
+    // Home (then nothing plays until that one is ready).
     LaunchedEffect(Unit) {
-        if (Playback.state.value.playing?.key == LibraryRepository.SHORTS) Playback.player?.play()
+        if (com.durus.app.ui.home.ClipsStart.request.value == null &&
+            Playback.state.value.playing?.key == LibraryRepository.SHORTS) Playback.player?.play()
     }
     // Leaving the tab pauses the clip (like other apps).
     DisposableEffect(Unit) {
@@ -149,8 +157,10 @@ private fun ClipsPager(clips: List<Video>, nav: Navigator, startPage: Pair<Int, 
         val v = clips[page]
         val playingHere = state.playing?.key == LibraryRepository.SHORTS && state.playing?.index == page
         Box(Modifier.fillMaxSize()) {
-            if (!playingHere) AsyncImage(model = v.thumbnail, contentDescription = null, contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize())
+            // The clip's picture, full screen, stays until the video draws its first image over it
+            // (no small square, no black flash in between).
+            AsyncImage(model = v.thumbnail, contentDescription = null, contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.34f; scaleY = 1.34f })
             if (playingHere) {
                 val sessionPlayer = Playback.sessionPlayer
                 AndroidView(
@@ -159,8 +169,8 @@ private fun ClipsPager(clips: List<Video>, nav: Navigator, startPage: Pair<Int, 
                             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                             useController = false
                             resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                            setShutterBackgroundColor(android.graphics.Color.BLACK)
-                            setBackgroundColor(android.graphics.Color.BLACK)
+                            setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                            setBackgroundColor(android.graphics.Color.TRANSPARENT)
                             keepScreenOn = true
                         }
                     },
@@ -406,4 +416,9 @@ private fun ClipInfo(v: Video, onClose: () -> Unit) {
 /** A clip held down plays at 2× (shown on screen). */
 object ClipBoost {
     val on = kotlinx.coroutines.flow.MutableStateFlow(false)
+}
+
+/** Where each clip was left (this session), to come back to the same moment. */
+object ClipPositions {
+    val map = HashMap<String, Long>()
 }

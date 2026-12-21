@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.sp
 import com.durus.app.R
 import com.durus.app.data.islamic.Book
@@ -78,10 +79,15 @@ fun HijriLine(onOpenHub: (com.durus.app.data.hub.Hub) -> Unit) {
                 val d = HijriCalendar.of(java.util.Date(System.currentTimeMillis() + next.inDays * 86_400_000L))
                 d.year * 12 + d.month > today.year * 12 + today.month
             }.getOrDefault(false)
-            Text(text + if (estimated) "*" else "", fontSize = 12.sp, color = Color.Black, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 10.dp).clip(RoundedCornerShape(10.dp)).background(Accent)
-                    .clickable { event = next.event }.padding(horizontal = 8.dp, vertical = 2.dp))
+            // A gold button (with an arrow), so it is clear that it opens the explanation.
+            Row(Modifier.padding(start = 10.dp).clip(RoundedCornerShape(14.dp)).background(Accent)
+                .clickable { event = next.event }.padding(start = 10.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(text + if (estimated) "*" else "", fontSize = 12.sp, color = Color.Black, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
+                    tint = Color.Black, modifier = Modifier.size(16.dp))
+            }
         }
     }
 }
@@ -191,10 +197,8 @@ fun androidx.compose.foundation.lazy.LazyListScope.eventSection(
     val hub = com.durus.app.data.hub.Hub.of(up.event)
     item(key = "event") {
         val scope = androidx.compose.runtime.rememberCoroutineScope()
-        val videos by androidx.compose.runtime.produceState(emptyList<Video>(), up.event) {
-            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                com.durus.app.data.hub.HubRepository.videos(com.durus.app.data.hub.Taste.bestSection(hub), 15)
-            }
+        val videos by com.durus.app.ui.components.rememberCached("home.event", emptyList<Video>(), up.event, ttlMs = 3_600_000L) {
+            com.durus.app.data.hub.HubRepository.videos(com.durus.app.data.hub.Taste.bestSection(hub), 15)
         }
         if (videos.isEmpty()) return@item
         Column(Modifier.padding(top = 10.dp)) {
@@ -273,15 +277,13 @@ fun androidx.compose.foundation.lazy.LazyListScope.fridaySection(
     listOf(kahf to true, khutba to false).forEach { (section, recitation) ->
         item(key = "friday-${section.query}") {
             val scope = androidx.compose.runtime.rememberCoroutineScope()
-            val videos by androidx.compose.runtime.produceState(emptyList<Video>(), section) {
-                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val videos by com.durus.app.ui.components.rememberCached("home.friday.${section.query}", emptyList<Video>(), section.query, ttlMs = 3_600_000L) {
                     val list = if (recitation) com.durus.app.data.hub.HubRepository.videos(section, 30,
                         only = com.durus.app.core.AppGraph.catalog.recitationIds)
                     else com.durus.app.data.hub.HubRepository.videos(section, 15, newestFirst = true)
                     // Several reciters: one recitation per reciter first.
                     if (recitation) (list.distinctBy { it.channelId } + list).distinctBy { it.id }.take(15) else list
                 }
-            }
             if (videos.isEmpty()) return@item
             Column {
                 com.durus.app.ui.components.SectionTitle(section.title.get(), boxed = true, color = Accent,

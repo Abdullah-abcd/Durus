@@ -542,3 +542,32 @@ fun scholarFor(item: com.durus.app.data.model.QueueItem): String? {
 @Composable
 fun SectionIcon(icon: androidx.compose.ui.graphics.vector.ImageVector) =
     Icon(icon, contentDescription = null, tint = Accent, modifier = Modifier.size(20.dp))
+
+/** Values kept in memory while the app is open, so a page comes back instantly and does not jump. */
+object MemCache {
+    class Entry(val at: Long, val keys: Int, val value: Any?)
+    val map = java.util.concurrent.ConcurrentHashMap<String, Entry>()
+}
+
+/**
+ * Like produceState, but the last value is kept in memory: coming back to a page shows it at once
+ * (same place, nothing moves). It is loaded again when [keys] change or it is older than [ttlMs].
+ */
+@Composable
+fun <T> rememberCached(
+    key: String, initial: T, vararg keys: Any?, ttlMs: Long = 15 * 60_000L, load: suspend () -> T,
+): androidx.compose.runtime.State<T> {
+    @Suppress("UNCHECKED_CAST")
+    val cached = MemCache.map[key]?.value as T?
+    val hash = keys.toList().hashCode()
+    return androidx.compose.runtime.produceState(cached ?: initial, *keys) {
+        val entry = MemCache.map[key]
+        val v0 = entry?.value
+        // An empty result (e.g. before the catalog loaded) is always tried again.
+        val notEmpty = when (v0) { null -> false; is Collection<*> -> v0.isNotEmpty(); is Map<*, *> -> v0.isNotEmpty(); else -> true }
+        if (entry != null && notEmpty && entry.keys == hash && System.currentTimeMillis() - entry.at < ttlMs) return@produceState
+        val v = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { load() }
+        MemCache.map[key] = MemCache.Entry(System.currentTimeMillis(), hash, v)
+        value = v
+    }
+}
