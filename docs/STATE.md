@@ -285,7 +285,7 @@ Telemetry works (inbox got "version v37→v38, installer com.durus.app, Android 
   blocks, ClipsRanker over CatalogRepository.feedVideos, loads more at the end).
 - Book covers: no image source yet (ask the other AI for cover image URLs, field "cover" in Books).
 
-## Done in v44 (pushed; check ci-report) — "keep watching" step
+## Done in v46 (published; run 45 failed on a type name) — "keep watching" step
 - Playback.continueInSeries: when a single-video context ends, playlistOf() → play next episode of that
   playlist (context "pl:<url>"), toast "Next episode of the series".
 - Clips end overlay: "Full lessons of this scholar" → channel page.
