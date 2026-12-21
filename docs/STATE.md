@@ -329,7 +329,7 @@ Ideas offered to the owner for long videos: link clips to their long lesson once
 - Owner ideas NOT done on purpose: locking episodes / one per day (would push people back to YouTube);
   advice given instead. When BatchShuyukh gives a reciter/scholar role, use it for recitationIds.
 
-## Done in v52 (pushed; check ci-report)
+## Done in v53 (published; run 52 failed on a name clash)
 - Updater.download: synchronized lock (prefetch and Install raced on the same .part → slow, errors,
   broken file → silent install failure); checks length and apkVersion before install.
 - Clips: rememberUpdatedState(clips/queue) in the settled collector (stale list played wrong clip),
