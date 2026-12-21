@@ -51,22 +51,40 @@ object Playback {
         val findingNext: Boolean = false,
         /** What plays next, with a few seconds to cancel or start it now (autoplay). */
         val upNext: UpNext? = null,
+        /** At the end, without autoplay or after "cancel": what comes next, and the best recommendation. */
+        val endChoices: List<UpNext>? = null,
     )
 
     enum class UpNextKind { SERIES, RECOMMENDED, WATCH_LATER }
-    data class UpNext(val ctx: QueueContext, val kind: UpNextKind, val secondsLeft: Int, val finished: com.durus.app.data.model.QueueItem?)
+    data class UpNext(
+        val ctx: QueueContext, val kind: UpNextKind, val secondsLeft: Int, val finished: com.durus.app.data.model.QueueItem?,
+        /** The best recommendation outside this list, offered next to it when the countdown is cancelled. */
+        val alt: com.durus.app.data.model.QueueItem? = null,
+    )
 
-    /** Set by the player page: the first recommended lesson, used when no series follows. */
-    @Volatile var recommendedNext: com.durus.app.data.model.QueueItem? = null
+    /** Set by the player page: the recommended lessons, best first. */
+    @Volatile var recommendedList: List<com.durus.app.data.model.QueueItem> = emptyList()
+
+    private fun bestRecommendation(except: Collection<String>) = recommendedList.firstOrNull { it.videoId !in except }
+
+    private fun choicesFor(next: UpNext?, finished: com.durus.app.data.model.QueueItem): List<UpNext> {
+        val except = (next?.ctx?.items?.map { it.videoId }.orEmpty()) + finished.videoId
+        val rec = next?.alt ?: bestRecommendation(except)
+        return listOfNotNull(next?.copy(secondsLeft = 0),
+            rec?.let { UpNext(QueueContext("v:${it.videoId}", it.title, listOf(it)), UpNextKind.RECOMMENDED, 0, finished) })
+    }
+
+    fun chooseEnd(choice: UpNext) = play(choice.ctx, choice.ctx.index, null)
     private var upNextJob: kotlinx.coroutines.Job? = null
 
     /** Counts down, then plays [ctx]; meanwhile its stream is prepared so it starts at once. */
     private fun startUpNext(ctx: QueueContext, kind: UpNextKind, seconds: Int, finished: com.durus.app.data.model.QueueItem?) {
         upNextJob?.cancel()
+        val alt = bestRecommendation(ctx.items.map { it.videoId } + listOfNotNull(finished?.videoId))
         ctx.current?.let { item -> scope.launch(Dispatchers.IO) { runCatching { engine.prefetch(item.videoId) } } }
         upNextJob = scope.launch {
             for (s in seconds downTo 1) {
-                _state.update { it.copy(upNext = UpNext(ctx, kind, s, finished)) }
+                _state.update { it.copy(upNext = UpNext(ctx, kind, s, finished, alt)) }
                 kotlinx.coroutines.delay(1_000)
             }
             playUpNextNow()
@@ -82,7 +100,8 @@ object Playback {
 
     fun cancelUpNext() {
         upNextJob?.cancel()
-        _state.update { it.copy(upNext = null) }
+        val next = _state.value.upNext
+        _state.update { it.copy(upNext = null, endChoices = next?.finished?.let { f -> choicesFor(next, f) }) }
     }
 
     /**
@@ -170,7 +189,9 @@ object Playback {
 
     /** Start (or resume) a list at [index]. [startMs] null = resume where you stopped. */
     fun play(ctx: QueueContext, index: Int = ctx.index, startMs: Long? = null) {
-        if (_state.value.upNext != null) { upNextJob?.cancel(); _state.update { it.copy(upNext = null) } }
+        if (_state.value.upNext != null || _state.value.endChoices != null) {
+            upNextJob?.cancel(); _state.update { it.copy(upNext = null, endChoices = null) }
+        }
         if (player == null) {
             pending = { play(ctx, index, startMs) }
             return
@@ -362,7 +383,7 @@ object Playback {
         if (ctx.key == WATCH_LATER && ctx.index < ctx.items.lastIndex) {
             // Watch later: 4 seconds to take the lesson just watched off the list, then the next one.
             library.save(item.videoId, dur, dur, null)
-            startUpNext(ctx.copy(index = ctx.index + 1, positionMs = 0), UpNextKind.WATCH_LATER, 4, item)
+            startUpNext(ctx.copy(index = ctx.index + 1, positionMs = 0), UpNextKind.WATCH_LATER, 8, item)
         } else if (ctx.index < ctx.items.lastIndex) {
             library.save(item.videoId, dur, dur, null)
             next()
@@ -371,8 +392,10 @@ object Playback {
             _state.update { it.copy(playing = done, context = if (it.context?.key == done.key) done else it.context) }
             library.save(item.videoId, dur, dur, done)
             if (ctx.key == WATCH_LATER) finishedFromWatchLater.tryEmit(item)
-            if (ctx.items.size == 1 && ctx.key != com.durus.app.data.repo.LibraryRepository.SHORTS && settings.current.autoplay) {
-                continueInSeries(item)
+            if (ctx.items.size == 1 && ctx.key != com.durus.app.data.repo.LibraryRepository.SHORTS) continueInSeries(item)
+            else if (ctx.key != com.durus.app.data.repo.LibraryRepository.SHORTS) {
+                // End of a playlist: what to watch next, without counting down.
+                _state.update { it.copy(endChoices = choicesFor(null, item).ifEmpty { null }) }
             }
         }
     }
@@ -398,10 +421,14 @@ object Playback {
             }
             // Only if the user did not start something else meanwhile.
             if (_state.value.playing?.current?.videoId != item.videoId) return@launch
-            if (series != null) startUpNext(series, UpNextKind.SERIES, 5, item)
-            else recommendedNext?.takeIf { it.videoId != item.videoId }?.let { rec ->
-                startUpNext(QueueContext("v:${rec.videoId}", rec.title, listOf(rec)), UpNextKind.RECOMMENDED, 5, item)
-            }
+            val next = series?.let { UpNext(it, UpNextKind.SERIES, 0, item) }
+                ?: bestRecommendation(listOf(item.videoId))?.let { rec ->
+                    UpNext(QueueContext("v:${rec.videoId}", rec.title, listOf(rec)), UpNextKind.RECOMMENDED, 0, item)
+                }
+            if (next == null) return@launch
+            // Autoplay: 8 seconds to choose; otherwise both choices at once.
+            if (settings.current.autoplay) startUpNext(next.ctx, next.kind, 8, item)
+            else _state.update { it.copy(endChoices = choicesFor(next, item)) }
           } finally {
             _state.update { it.copy(findingNext = false) }
           }
@@ -412,6 +439,16 @@ object Playback {
     const val WATCH_LATER = "wl"
     /** A "watch later" lesson was watched to the end: the player offers to remove it from the list. */
     val finishedFromWatchLater = kotlinx.coroutines.flow.MutableSharedFlow<com.durus.app.data.model.QueueItem>(extraBufferCapacity = 1)
+
+    /** The clips list was reordered: the player follows it, without restarting the clip on screen. */
+    fun swapQueue(items: List<com.durus.app.data.model.QueueItem>) {
+        fun fix(c: QueueContext?): QueueContext? {
+            if (c == null || c.key != com.durus.app.data.repo.LibraryRepository.SHORTS) return c
+            val i = items.indexOfFirst { it.videoId == c.current?.videoId }
+            return if (i < 0) c else c.copy(items = items, index = i)
+        }
+        _state.update { it.copy(context = fix(it.context), playing = fix(it.playing)) }
+    }
 
     /** The series the user just joined from the player: its list opens unfolded. */
     @Volatile var openedSeries: String? = null

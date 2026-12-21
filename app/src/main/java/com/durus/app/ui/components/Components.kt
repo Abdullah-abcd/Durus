@@ -161,6 +161,10 @@ fun toggleWatchLater(item: com.durus.app.data.model.QueueItem) =
     com.durus.app.core.AppGraph.library.toggleFavorite(com.durus.app.data.model.Favorite.watchLater(item))
 
 fun shareVideo(context: android.content.Context, videoId: String, title: String) {
+    // Sharing says the user liked it: it counts for the suggestions.
+    (com.durus.app.player.Playback.state.value.context?.items?.firstOrNull { it.videoId == videoId }
+        ?: com.durus.app.data.model.QueueItem(videoId, title, ""))
+        .let { com.durus.app.data.hub.Signals.record("share", it) }
     val text = "$title\nhttps://youtu.be/$videoId"
     val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
         .putExtra(android.content.Intent.EXTRA_TEXT, text)

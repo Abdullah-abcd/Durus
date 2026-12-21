@@ -50,7 +50,18 @@ import androidx.compose.runtime.setValue
 /** Set before opening the Clips tab from Home: that clip is shown first. */
 object ClipsStart {
     val request = MutableStateFlow<Video?>(null)
+    /** Where the tap came from: it says how close the next clips stay to this one. */
+    @Volatile var origin: ClipOrigin = ClipOrigin.HOME
+    /** The words searched, when the clip comes from a search. */
+    @Volatile var query: String? = null
+
+    fun open(v: Video, from: ClipOrigin, searched: String? = null) {
+        origin = from; query = searched; request.value = v
+    }
 }
+
+/** A search wants the same subject; Home some variety around it; the Clips tab alone, just the user's taste. */
+enum class ClipOrigin { SEARCH, HOME, TAB }
 
 /** "20 Joumada al-Akhira 1448" and, when it matters, the Islamic day that is here or coming. */
 @Composable
@@ -165,6 +176,7 @@ fun BooksRow(books: List<Book>, onOpen: (Book) -> Unit) {
                     .background(Brush.verticalGradient(listOf(Color(0xFF2A220C), Color(0xFF121008))))
                     .clickable { onOpen(b) }.padding(12.dp)
             ) {
+                Text(b.level.title.get(), color = Color.White.copy(alpha = 0.6f), fontSize = 10.sp, maxLines = 1)
                 Text(b.arabic, color = Accent, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 2, lineHeight = 22.sp)
                 Text(b.latin, color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp, maxLines = 2, lineHeight = 14.sp)
                 b.after?.let { prev ->

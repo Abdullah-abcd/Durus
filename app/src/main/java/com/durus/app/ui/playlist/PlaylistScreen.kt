@@ -63,6 +63,11 @@ fun PlaylistScreen(
         val context = androidx.compose.ui.platform.LocalContext.current
         TopBar(com.durus.app.ui.components.rememberTitle(title), nav::back, actions = {
             com.durus.app.ui.components.DownloadAllButton { com.durus.app.ui.components.downloadAll(context, state.items, vm.key, title) }
+            // A real course can be pinned in "Your path" on Home.
+            if (com.durus.app.ui.components.isCourse(title, state.items.size.toLong()))
+                com.durus.app.ui.components.PinButton(com.durus.app.data.hub.Pins.isPinned(ref.url)) {
+                    com.durus.app.data.hub.Pins.toggle(ref.copy(name = title, count = state.items.size.toLong().coerceAtLeast(ref.count)), channelName)
+                }
             FavoriteButton(favorites.any { it.key == vm.key }, vm::toggleFavorite)
         })
         saved?.let { s ->

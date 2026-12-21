@@ -406,3 +406,24 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - EventDialog redesigned (IslamicStar ornament, Hadith/Verse label, translation); pill with arrow.
 - BuyDialog: SIM/network country, icons, FR/EN versions, "book + explanation of <scholar>" per scholar.
 - ActivityMap: month contour lines.
+
+
+## v58 (pushed, waiting for CI)
+- Path ("Ton parcours", ui/home/Journey.kt): left book (pinned books or last book explanation; pager over the
+  explanations of that book, last watched first), right series (pinned ≤3 or last real course). Nothing started:
+  Courses.bookSuggestion / Courses.suggestion (season first, beginner). Pins in kv pins_series / pins_books
+  (data/hub/Courses.kt `Pins`), pin buttons on playlist page, book page, long press on Home series / path cards.
+- Levels: data/hub/Courses.kt (Level, CourseSubject list, levelOf heuristics, Courses.isCourse(ctx) = book or course ≥5).
+  Book.level, Book.season, new books RAMADAN_MAJALIS, MANASIK. SeriesScreen (Screen.SeriesPage(level)).
+- Home: continue = videos + loose playlists; "continue series" = real courses not in the path; startSeries removed,
+  replaced by 3 level tiles. Pull-to-refresh removed.
+- Signals (data/hub/Signals.kt): watched (x2 at 80 %), shares, clips at 80 %, likes; pause / reset intervals (kv).
+  Used by Taste, Home, Clips, recs. Preferences dialog on history title (MyList).
+- Player end: countdown 8 s with thumbnail; cancel / autoplay off → endChoices (next + best rec outside the list,
+  Playback.recommendedList). Autoplay switch in controls top right.
+- Recs: "contains this video" badge on the thumbnail; "more" cut at 8; "for you" 5 videos + 4 clips blocks.
+- Clips: ClipsStart.open(video, ClipOrigin, query); ClipsViewModel.bring/left re-rank with anchor strength
+  (search 1.2, home 0.7 decaying at skips, tab 0); Playback.swapQueue; resync to the playing clip on tab return.
+- TitleTranslator: failed titles are retried (were dropped).
+- Buy dialog: Amazon / Google chips. videoMenu: watch later.
+- NEXT idea: page ranges per episode for books (needs page counts per book).

@@ -3,6 +3,7 @@
 
 package com.durus.app.ui.player
 
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
@@ -284,9 +285,12 @@ fun PlayerScreen(nav: Navigator) {
             val mineHere = with(Playback) { state.showsRequested() }
             if (state.loading || (state.buffering && mineHere && !state.ended)) CircularProgressIndicator(Modifier.align(Alignment.Center))
             // End of the lesson: darker picture, replay, the next step one tap away.
-            if (state.ended && mineHere && state.error == null && state.upNext == null) EndOverlay(cur, nav)
+            val choices = state.endChoices
+            if (state.ended && mineHere && state.error == null && state.upNext == null && choices.isNullOrEmpty()) EndOverlay(cur, nav)
             // Next lesson in a few seconds (autoplay), with "play now" / "cancel" — also in full screen.
-            state.upNext?.let { UpNextOverlay(it) }
+            state.upNext?.let { UpNextOverlay(it, fullscreen) }
+            // No autoplay, or cancelled: what was coming (left) and the best recommendation (right).
+            if (state.upNext == null && !choices.isNullOrEmpty() && state.ended) EndChoicesOverlay(choices, fullscreen)
             // The last lesson of "watch later" ended: big prompt to take it off the list (also in full screen).
             var finishedWl by remember { mutableStateOf<QueueItem?>(null) }
             LaunchedEffect(Unit) { Playback.finishedFromWatchLater.collect { finishedWl = it } }
@@ -323,7 +327,7 @@ fun PlayerScreen(nav: Navigator) {
         var queueOpen by androidx.compose.runtime.saveable.rememberSaveable(ctx?.key) { mutableStateOf(ctx?.key != null && ctx.key == Playback.openedSeries) }
         var titleOpen by remember(cur?.videoId) { mutableStateOf(false) }
         val recs = rememberRecommendations(cur, ctx)
-        LaunchedEffect(recs) { Playback.recommendedNext = (recs?.precise?.firstOrNull() ?: recs?.more?.firstOrNull())?.toQueueItem() }
+        LaunchedEffect(recs) { Playback.recommendedList = (recs?.precise.orEmpty() + recs?.more.orEmpty() + recs?.forYou.orEmpty()).map { it.toQueueItem() } }
         var recShown by remember(cur?.videoId) { androidx.compose.runtime.mutableIntStateOf(6) }
         val queued by Playback.queuedIds.collectAsStateWithLifecycle()
         val series = ctx?.takeIf { it.items.size > 1 }
@@ -654,6 +658,7 @@ private class Recs(
     val playlists: List<Triple<com.durus.app.data.model.PlaylistRef, String, Boolean>>,
     val more: List<com.durus.app.data.model.Video>,
     val forYou: List<com.durus.app.data.model.Video>,
+    val forYouShorts: List<com.durus.app.data.model.Video> = emptyList(),
 )
 
 /** Words of a title that carry its subject (no numbers, no "episode", no tiny words). */
@@ -740,10 +745,13 @@ private fun rememberRecommendations(cur: QueueItem?, ctx: com.durus.app.data.mod
                     .thenByDescending { com.durus.app.ui.components.isCourse(it.first.name, it.first.count) })
                 .take(4)
             val taken = shown + more.map { it.id }
-            val recent = runCatching { AppGraph.library.recentlyWatched() }.getOrDefault(emptyList<QueueItem>())
+            val recent = runCatching { com.durus.app.data.hub.Signals.watched() }.getOrDefault(emptyList<QueueItem>())
             val forYou = com.durus.app.data.repo.ClipsRanker(recent, emptySet()).rank(catalog.feedVideos(300))
                 .filter { ok(it) && it.id !in taken }.take(40)
-            Recs(precise, shorts, playlists, more, forYou)
+            val usedShorts = shorts.map { it.id }.toSet()
+            val forYouShorts = com.durus.app.data.repo.ClipsRanker(recent, emptySet(), com.durus.app.data.repo.SeenClips.get())
+                .rank(catalog.shorts(200)).filter { it.id !in usedShorts }.take(40)
+            Recs(precise, shorts, playlists, more, forYou, forYouShorts)
         }
     }
     return state.value
@@ -763,12 +771,16 @@ private fun androidx.compose.foundation.lazy.LazyListScope.recommendations(
         }
     }
     @Composable fun series(p: com.durus.app.data.model.PlaylistRef, ch: String, contains: Boolean) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            if (contains) Text(stringResource(R.string.contains_this_video), fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                color = Color.Black, modifier = Modifier.padding(bottom = 4.dp)
-                    .background(com.durus.app.ui.theme.Accent, androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
-                    .padding(horizontal = 8.dp, vertical = 2.dp))
+        Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             com.durus.app.ui.components.PlaylistCard(p.name, ch, p.thumbnail, p.count, width = wide()) { nav.open(Screen.PlaylistPage(p, ch)) }
+            // On the picture itself: this series holds the video being watched.
+            if (contains) Row(Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 16.dp)
+                .background(Color(0xCC000000), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                .padding(start = 6.dp, end = 9.dp, top = 3.dp, bottom = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.CheckCircle, null, tint = com.durus.app.ui.theme.Accent, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(5.dp))
+                Text(stringResource(R.string.contains_this_video), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+            }
         }
     }
     // 1. Same subject (the closest, at most 5).
@@ -782,43 +794,57 @@ private fun androidx.compose.foundation.lazy.LazyListScope.recommendations(
     // 2. Four clips on it.
     if (recs.shorts.size == 4) item(key = "rec-shorts") {
         Box(Modifier.padding(vertical = 8.dp)) {
-            com.durus.app.ui.home.ShortsGrid(recs.shorts) { com.durus.app.ui.home.ClipsStart.request.value = it; nav.selectTab(Screen.Clips) }
+            com.durus.app.ui.home.ShortsGrid(recs.shorts) { com.durus.app.ui.home.ClipsStart.open(it, com.durus.app.ui.home.ClipOrigin.HOME); nav.selectTab(Screen.Clips) }
         }
     }
-    // 3. More on the subject, then "for you", a few at a time; a series now and then.
-    val stream = recs.more + recs.forYou
-    if (stream.isEmpty()) return
-    item(key = "rec-more-title") {
-        SectionTitle(stringResource(R.string.more_on_subject), boxed = true,
-            leading = { com.durus.app.ui.components.SectionIcon(Icons.Filled.Explore) })
+    // 3. More on the subject: a short list (a series first, then now and then), then "for you".
+    if (recs.more.isNotEmpty()) {
+        item(key = "rec-more-title") {
+            SectionTitle(stringResource(R.string.more_on_subject), boxed = true,
+                leading = { com.durus.app.ui.components.SectionIcon(Icons.Filled.Explore) })
+        }
+        recs.more.take(8).forEachIndexed { i, v ->
+            if (i % 5 == 0) recs.playlists.getOrNull(i / 5)?.let { (p, ch, contains) ->
+                item(key = "rec-pl-${p.url}") { series(p, ch, contains) }
+            }
+            item(key = "rec-v-${v.id}") { card(v) }
+        }
     }
-    stream.take(shown).forEachIndexed { i, v ->
-        if (i == recs.more.size && recs.forYou.isNotEmpty()) item(key = "rec-foryou") {
-            Column(Modifier.padding(top = 24.dp)) {
-                androidx.compose.material3.HorizontalDivider()
-                SectionTitle(stringResource(R.string.for_you), boxed = true,
-                    leading = { com.durus.app.ui.components.SectionIcon(Icons.Filled.Person) })
+    // 4. For you (general taste), well apart: 5 lessons, 4 clips, again, as you go down.
+    if (recs.forYou.isEmpty()) return
+    item(key = "rec-foryou") {
+        Column(Modifier.padding(top = 28.dp)) {
+            androidx.compose.material3.HorizontalDivider()
+            Spacer(Modifier.height(8.dp))
+            SectionTitle(stringResource(R.string.for_you), boxed = true,
+                leading = { com.durus.app.ui.components.SectionIcon(Icons.Filled.Person) })
+        }
+    }
+    recs.forYou.take(shown).forEachIndexed { i, v ->
+        item(key = "rec-fy-${v.id}") { card(v) }
+        if (i % 5 == 4) {
+            val block = recs.forYouShorts.drop(i / 5 * 4).take(4)
+            if (block.size == 4) item(key = "rec-fys-$i") {
+                Box(Modifier.padding(vertical = 8.dp)) {
+                    com.durus.app.ui.home.ShortsGrid(block) { com.durus.app.ui.home.ClipsStart.open(it, com.durus.app.ui.home.ClipOrigin.HOME); nav.selectTab(Screen.Clips) }
+                }
             }
         }
-        if (i % 6 == 0) recs.playlists.getOrNull(i / 6)?.let { (p, ch, contains) ->
-            item(key = "rec-pl-${p.url}") { series(p, ch, contains) }
-        }
-        item(key = "rec-v-${v.id}") { card(v) }
     }
-    if (stream.size > shown) item(key = "rec-load-$shown") {
+    if (recs.forYou.size > shown) item(key = "rec-load-$shown") {
         LaunchedEffect(shown) { kotlinx.coroutines.delay(400); onMore() }
         Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+            CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp, color = com.durus.app.ui.theme.Accent)
         }
     }
 }
 
-/** "Next in 5 s": what follows (series, recommended, watch later), play now or cancel; big buttons. */
+/** "Next in 8 s": the picture and the title of what follows, play now or cancel; big buttons. */
 @Composable
-private fun androidx.compose.foundation.layout.BoxScope.UpNextOverlay(next: Playback.UpNext) {
+private fun androidx.compose.foundation.layout.BoxScope.UpNextOverlay(next: Playback.UpNext, fullscreen: Boolean) {
     val item = next.ctx.current ?: return
     Column(
-        Modifier.matchParentSize().background(Color(0xE6000000)).padding(horizontal = 20.dp),
+        Modifier.matchParentSize().background(Color(0xE6000000)).padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
     ) {
@@ -828,25 +854,66 @@ private fun androidx.compose.foundation.layout.BoxScope.UpNextOverlay(next: Play
             Playback.UpNextKind.WATCH_LATER -> R.string.up_next_watch_later
         }, next.secondsLeft), color = com.durus.app.ui.theme.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(6.dp))
-        Text(com.durus.app.ui.components.rememberTitle(item.title), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold,
-            maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+        // The picture tells at once if it is the sequel, the same scholar…
+        Row(Modifier.fillMaxWidth(if (fullscreen) 0.6f else 1f).clickable { Playback.playUpNextNow() },
+            verticalAlignment = Alignment.CenterVertically) {
+            coil.compose.AsyncImage(item.thumbnail, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.width(if (fullscreen) 200.dp else 120.dp).aspectRatio(16f / 9f)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)))
+            Spacer(Modifier.width(10.dp))
+            Text(com.durus.app.ui.components.rememberTitle(item.title), color = Color.White, fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold, maxLines = 3, lineHeight = 18.sp, modifier = Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically) {
             androidx.compose.material3.OutlinedButton(onClick = { Playback.cancelUpNext() },
                 colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                 border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.6f))) { Text(stringResource(R.string.cancel)) }
             Button(onClick = { Playback.playUpNextNow() }) { Text(stringResource(R.string.play_now)) }
-        }
-        // Watch later: the lesson just watched can leave the list with one big tap.
-        val done = next.finished
-        if (next.kind == Playback.UpNextKind.WATCH_LATER && done != null) {
-            Spacer(Modifier.height(10.dp))
-            var removed by remember(done.videoId) { mutableStateOf(false) }
-            androidx.compose.material3.FilledTonalButton(enabled = !removed, onClick = { toggleWatchLater(done); removed = true }) {
-                Icon(Icons.Outlined.WatchLater, null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(if (removed) R.string.removed_from_wl else R.string.remove_from_wl))
+            // Watch later: the lesson just watched can leave the list with one tap.
+            val done = next.finished
+            if (next.kind == Playback.UpNextKind.WATCH_LATER && done != null) {
+                var removed by remember(done.videoId) { mutableStateOf(false) }
+                androidx.compose.material3.FilledTonalButton(enabled = !removed, onClick = { toggleWatchLater(done); removed = true }) {
+                    Icon(Icons.Outlined.WatchLater, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(if (removed) R.string.removed_short else R.string.remove))
+                }
             }
+        }
+    }
+}
+
+/** The end without autoplay (or after "cancel"): left what was coming, right the best recommendation. */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.EndChoicesOverlay(choices: List<Playback.UpNext>, fullscreen: Boolean) {
+    Column(Modifier.matchParentSize().background(Color(0xE6000000)).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
+        Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth(if (fullscreen) 0.75f else 1f).align(Alignment.CenterHorizontally)) {
+            choices.forEach { c ->
+                val item = c.ctx.current ?: return@forEach
+                Column(Modifier.weight(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                    .clickable { Playback.chooseEnd(c) }) {
+                    Text(stringResource(if (c.kind == Playback.UpNextKind.RECOMMENDED) R.string.choice_recommended else R.string.choice_next),
+                        color = com.durus.app.ui.theme.Accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Spacer(Modifier.height(3.dp))
+                    // Pictures in full screen; titles only when the video is small.
+                    if (fullscreen) coil.compose.AsyncImage(item.thumbnail, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)))
+                    Text(com.durus.app.ui.components.rememberTitle(item.title), color = Color.White, fontSize = 13.sp,
+                        maxLines = if (fullscreen) 2 else 3, lineHeight = 17.sp, fontWeight = FontWeight.Medium)
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        // Replay, small and apart.
+        androidx.compose.material3.TextButton(onClick = { Playback.player?.seekTo(0); Playback.playOrRecover() },
+            modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            Icon(Icons.Filled.Replay, null, tint = Color.White, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.replay), color = Color.White)
         }
     }
 }

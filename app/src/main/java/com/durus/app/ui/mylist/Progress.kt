@@ -145,7 +145,7 @@ fun ActivityMap() {
 @Composable
 fun MySeries(play: PlayActions) {
     val progress by AppGraph.library.progress.collectAsStateWithLifecycle()
-    val series by produceState(emptyList<QueueContext>()) { value = withContext(Dispatchers.IO) { AppGraph.library.allSeries() } }
+    val series by produceState(emptyList<QueueContext>()) { value = withContext(Dispatchers.IO) { AppGraph.library.allSeries().filter { com.durus.app.data.hub.Courses.isCourse(it) } } }
     if (series.isEmpty()) return
     fun watched(c: QueueContext) = c.items.count { (progress[it.videoId] ?: 0f) >= 0.9f }
     val done = series.filter { c -> c.finished || watched(c) >= (c.items.size * 0.9).toInt().coerceAtLeast(1) }

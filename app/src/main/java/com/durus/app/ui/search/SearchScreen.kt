@@ -116,7 +116,11 @@ fun SearchScreen(nav: Navigator, play: PlayActions) {
                         watchLater = "wl:${v.id}" in keys, onWatchLater = { toggleWatchLater(v.toQueueItem()) }) {
                         scope.launch {
                             withContext(Dispatchers.IO) { catalog.addToHistory(query) }
-                            play.playVideo(v)
+                            // A clip opens in Clips, and the next ones stay on what was searched.
+                            if (v.isShort) {
+                                com.durus.app.ui.home.ClipsStart.open(v, com.durus.app.ui.home.ClipOrigin.SEARCH, query)
+                                nav.selectTab(com.durus.app.ui.navigation.Screen.Clips)
+                            } else play.playVideo(v)
                         }
                     }
                 }

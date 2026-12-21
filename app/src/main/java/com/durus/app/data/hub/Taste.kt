@@ -13,10 +13,12 @@ object Taste {
     @Volatile private var channels: Map<String, Int> = emptyMap()
     @Volatile private var topics: Map<Topic, Int> = emptyMap()
 
+    fun invalidate() { at = 0L }
+
     private fun refresh() {
         if (System.currentTimeMillis() - at < 10 * 60_000L) return
         at = System.currentTimeMillis()
-        val recent = runCatching { AppGraph.library.recentlyWatched(150) }.getOrDefault(emptyList())
+        val recent = runCatching { Signals.watched(150) }.getOrDefault(emptyList())
         channels = recent.filter { it.channelId.isNotEmpty() }.groupingBy { it.channelId }.eachCount()
         topics = Topic.entries.associateWith { t -> recent.count { r -> t.keywords.any { it in r.title } } }.filterValues { it > 0 }
     }

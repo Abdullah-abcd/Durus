@@ -129,9 +129,15 @@ fun HomeScreen(
     val quranLabel = stringResource(R.string.quran_recitations)
     val wlTitle = stringResource(R.string.watch_later)
     // Series (playlists, channels) apart from single videos: a series takes longer and must not get lost.
-    val continueVideos = continueList.filter { it.items.size <= 1 }
-    val continueSeries = continueList.filter { it.items.size > 1 }
-    val recent by com.durus.app.ui.components.rememberCached("home.recent", emptyList<com.durus.app.data.model.QueueItem>(), continueList) { AppGraph.library.recentlyWatched() }
+    // The path (main book + main series) on top; then real courses; loose playlists go with the videos.
+    val pinsChanged by com.durus.app.data.hub.Pins.changed.collectAsStateWithLifecycle()
+    val journey by com.durus.app.ui.components.rememberCached<Journey?>("home.journey", null, continueList, pinsChanged) {
+        runCatching { loadJourney(continueList) }.getOrNull()
+    }
+    val inJourney = journey?.keys.orEmpty()
+    val continueVideos = continueList.filter { (it.items.size <= 1 || !com.durus.app.data.hub.Courses.isCourse(it)) && it.key !in inJourney }
+    val continueSeries = continueList.filter { it.items.size > 1 && com.durus.app.data.hub.Courses.isCourse(it) && it.key !in inJourney }
+    val recent by com.durus.app.ui.components.rememberCached("home.recent", emptyList<com.durus.app.data.model.QueueItem>(), continueList) { com.durus.app.data.hub.Signals.watched() }
     val favouriteChannels by com.durus.app.ui.components.rememberCached("home.favch", emptyList<Pair<com.durus.app.data.model.Channel, List<Video>>>(), recent) {
             val counts = recent.filter { it.channelId.isNotEmpty() }.groupingBy { it.channelId }.eachCount()
                 .filterValues { it >= 2 }.entries.sortedByDescending { it.value }.take(2)
@@ -140,15 +146,6 @@ fun HomeScreen(
                 val vids = AppGraph.catalog.channelLatest(id, 15)
                 if (vids.isEmpty()) null else ch to vids
             }
-        }
-    val startSeries by com.durus.app.ui.components.rememberCached<Pair<com.durus.app.data.model.PlaylistRef, String>?>("home.start", null, recent) {
-            runCatching {
-                val topic = byInterest(Topic.entries.toList(), recent).firstOrNull()
-                val hub = topic?.let { com.durus.app.data.hub.Hub.of(it) } ?: com.durus.app.data.hub.Hub.AQIDA
-                val following = continueList.map { it.key }.toSet()
-                hub.sections.asSequence().flatMap { com.durus.app.data.hub.HubRepository.playlists(it).asSequence() }
-                    .firstOrNull { (p, _) -> p.count in 4..40 && "pl:${p.url}" !in following }
-            }.getOrNull()
         }
     // Endless feed: lessons and clips ranked by what the user watches; not the ones he finished.
     var feedBlocks by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(3) }
@@ -185,7 +182,6 @@ fun HomeScreen(
         subscriptionVideos = withContext(Dispatchers.IO) { AppGraph.catalog.subscriptionVideos(subscriptions) }
     }
 
-    androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing = refreshing, onRefresh = { vm.refresh() }, modifier = Modifier.fillMaxSize()) {
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             Header(
@@ -261,6 +257,18 @@ fun HomeScreen(
             }
         }
 
+        // Like Netflix's big picture on top: your book and your series (or the ones we propose to begin).
+        journey?.let { j ->
+            item(key = "journey") {
+                Column {
+                    SectionTitle(stringResource(R.string.journey_title), boxed = true,
+                        leading = { com.durus.app.ui.components.SectionIcon(Icons.AutoMirrored.Outlined.MenuBook) })
+                    JourneyRow(j, nav, play)
+                    Spacer(Modifier.height(8.dp))
+                }
+            }
+        }
+
         // An Islamic season here or close: its lessons first, right under the date.
         eventSection(nav, play, progress)
         // Friday: Surat al-Kahf (several reciters) and the latest Friday sermons of the scholars.
@@ -291,7 +299,7 @@ fun HomeScreen(
         // A taste of clips (2 × 2), then the series you follow.
         if (shorts.isNotEmpty()) {
             item { SectionTitle(stringResource(R.string.shorts_for_you), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_clips)) }) }
-            item { ShortsGrid(shorts.take(4)) { ClipsStart.request.value = it; nav.selectTab(Screen.Clips) } }
+            item { ShortsGrid(shorts.take(4)) { ClipsStart.open(it, ClipOrigin.HOME); nav.selectTab(Screen.Clips) } }
         }
 
         if (continueSeries.isNotEmpty()) {
@@ -302,14 +310,31 @@ fun HomeScreen(
                     val cur = ctx.current ?: return@HorizontalRow
                     PlaylistCard(ctx.title, cur.channelName, cur.thumbnail, ctx.items.size.toLong(),
                         progressLabel = "${ctx.index + 1}/${ctx.items.size}",
-                        progress = (ctx.index + 1f) / ctx.items.size) { play.resume(ctx) }
+                        progress = (ctx.index + 1f) / ctx.items.size, onLongClick = {
+                            // Long press: make it a main series (on top, in "Your path").
+                            com.durus.app.data.hub.Pins.toggle(com.durus.app.data.model.PlaylistRef(ctx.key.removePrefix("pl:"), ctx.title,
+                                cur.thumbnail, ctx.items.size.toLong()), cur.channelName)
+                            android.widget.Toast.makeText(context, R.string.pinned, android.widget.Toast.LENGTH_SHORT).show()
+                        }) { play.resume(ctx) }
                 }
             }
         }
 
-        // One complete course proposed, from the subject the user watches most: a short, clear step.
-        startSeries?.let { (p, ch) ->
-            item { SectionTitle(stringResource(R.string.start_series), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.Outlined.PlayCircle) }) }
+        // The three levels of the official series: the user picks where he stands.
+        item { SectionTitle(stringResource(R.string.series_by_level), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.Outlined.PlayCircle) }) }
+        item {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                com.durus.app.data.hub.Level.entries.forEachIndexed { i, l ->
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF2A220C), Color(0xFF121008))))
+                        .clickable { nav.open(Screen.SeriesPage(l)) }.padding(vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("●".repeat(i + 1), color = com.durus.app.ui.theme.Accent, fontSize = 9.sp, letterSpacing = 2.sp)
+                        Text(l.title.get(), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
             item {
                 // Whole title on top (titles of courses are long), then picture, scholar, episodes, start.
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
@@ -395,7 +420,7 @@ fun HomeScreen(
             }
         }
 
-        if (shorts.size > 4) item { Spacer(Modifier.height(10.dp)); ShortsGrid(shorts.drop(4).take(4)) { ClipsStart.request.value = it; nav.selectTab(Screen.Clips) } }
+        if (shorts.size > 4) item { Spacer(Modifier.height(10.dp)); ShortsGrid(shorts.drop(4).take(4)) { ClipsStart.open(it, ClipOrigin.HOME); nav.selectTab(Screen.Clips) } }
 
         if (latest.isNotEmpty()) {
             item { SectionTitle(stringResource(R.string.latest), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.Outlined.NewReleases) }) }
@@ -408,7 +433,7 @@ fun HomeScreen(
         }
 
         item { SectionTitle(stringResource(R.string.books), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.AutoMirrored.Outlined.MenuBook) }) }
-        item { BooksRow(com.durus.app.data.islamic.Book.entries) { nav.open(Screen.BookPage(it)) } }
+        item { BooksRow(com.durus.app.data.islamic.Book.entries.sortedBy { it.level }) { nav.open(Screen.BookPage(it)) } }
 
         if (rows.isNotEmpty()) {
             item { SectionTitle(stringResource(R.string.scholars), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.Outlined.Groups) }) { SeeAll { nav.selectTab(Screen.Scholars) } } }
@@ -444,10 +469,10 @@ fun HomeScreen(
                 mixed, true)), progress, keys, playVideo, openRow)
         }
         endlessFeed(feed, feedClips, feedBlocks, progress, onMore = { feedBlocks += 3 },
-            onPlay = playVideo, onClip = { ClipsStart.request.value = it; nav.selectTab(Screen.Clips) })
+            onPlay = playVideo, onClip = { ClipsStart.open(it, ClipOrigin.HOME); nav.selectTab(Screen.Clips) })
         item { Spacer(Modifier.height(16.dp)) }
     }
-    }
+    
 }
 
 @Composable

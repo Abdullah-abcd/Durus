@@ -18,7 +18,30 @@ enum class Book(val arabic: String, val latin: String, val query: String) {
     RIYAD("رياض الصالحين", "Riyad as-Salihin", "شرح رياض الصالحين"),
     SUNNA_AHMAD("أصول السنة", "Usul as-Sunna", "شرح أصول السنة للإمام أحمد"),
     BARBAHARI("شرح السنة", "Sharh as-Sunna (al-Barbahari)", "شرح السنة للبربهاري"),
-    AJURRUMIYYA("الآجرومية", "Al-Ajurrumiyya", "شرح الآجرومية");
+    AJURRUMIYYA("الآجرومية", "Al-Ajurrumiyya", "شرح الآجرومية"),
+    RAMADAN_MAJALIS("مجالس شهر رمضان", "Majalis Shahr Ramadan", "مجالس شهر رمضان"),
+    MANASIK("مناسك الحج والعمرة", "Manasik al-Hajj wa al-'Umra", "شرح مناسك الحج والعمرة");
+
+    /** Where it stands in the path: what a beginner reads first. */
+    val level: com.durus.app.data.hub.Level
+        get() = when (this) {
+            THALATHA, QAWAID, NAWAQID, ARBAIN, ADAB, AJURRUMIYYA, RAMADAN_MAJALIS, MANASIK -> com.durus.app.data.hub.Level.BEGINNER
+            TAWHID, KASHF, WASITIYYA, UMDAH, RIYAD, SUNNA_AHMAD -> com.durus.app.data.hub.Level.INTERMEDIATE
+            BULUGH, BARBAHARI -> com.durus.app.data.hub.Level.ADVANCED
+        }
+
+    /** A book for the season (Ramadan, Hajj), put forward when it comes. */
+    val season: Set<com.durus.app.data.islamic.HijriCalendar.Event>
+        get() = when (this) {
+            RAMADAN_MAJALIS -> setOf(HijriCalendar.Event.RAMADAN, HijriCalendar.Event.LAST_TEN)
+            MANASIK -> setOf(HijriCalendar.Event.DHUL_HIJJAH_TEN, HijriCalendar.Event.ARAFAH)
+            else -> emptySet()
+        }
+
+    companion object {
+        /** The book a list (a playlist title) explains, if any. */
+        fun of(title: String): Book? = entries.firstOrNull { it.arabic in title }
+    }
 
     /** Usually studied after this book (a suggestion, nothing is locked). */
     val after: Book?

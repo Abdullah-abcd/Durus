@@ -1,5 +1,6 @@
 package com.durus.app.ui.mylist
 
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.outlined.Subscriptions
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -99,10 +100,17 @@ fun MyListScreen(nav: Navigator, play: PlayActions) {
 
         val wl = byKind[Favorite.Kind.WATCH_LATER].orEmpty().map { QueueItem(it.ref, it.title, it.subtitle) }
         videoRow(R.string.watch_later, wl, progress, { v -> play.playList(com.durus.app.player.Playback.WATCH_LATER, wlTitle, wl, wl.indexOf(v)) })
-        videoRow(R.string.history, history, progress, playOne, removable = true) { id ->
+        videoRow(R.string.history, history, progress, playOne, removable = true, onRemove = { id ->
             AppGraph.library.removeFromHistory(id)
             historyVersion++
-        }
+        }, trailing = {
+            // What the suggestions learn from: pause it, or erase a recent part (like Google's history).
+            var open by remember { mutableStateOf(false) }
+            androidx.compose.material3.IconButton(onClick = { open = true }) {
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Tune, stringResource(R.string.prefs_title))
+            }
+            if (open) PreferencesDialog { open = false }
+        })
         videoRow(R.string.liked_videos, byKind[Favorite.Kind.VIDEO].orEmpty().map { QueueItem(it.ref, it.title, it.subtitle) }, progress, playOne)
 
         val playlists = byKind[Favorite.Kind.PLAYLIST].orEmpty()
@@ -147,6 +155,7 @@ fun MyListScreen(nav: Navigator, play: PlayActions) {
 private fun androidx.compose.foundation.lazy.LazyListScope.videoRow(
     title: Int, list: List<QueueItem>, progress: Map<String, Float>, onPlay: (QueueItem) -> Unit,
     removable: Boolean = false, onRemove: (String) -> Unit = {},
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     if (list.isEmpty()) return
     item(key = "t$title") {
@@ -154,7 +163,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.videoRow(
             R.string.watch_later -> androidx.compose.material.icons.Icons.Outlined.WatchLater
             R.string.history -> androidx.compose.material.icons.Icons.Outlined.History
             else -> androidx.compose.material.icons.Icons.Outlined.FavoriteBorder
-        }) })
+        }) }, trailing = trailing)
     }
     item(key = "r$title") {
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -164,6 +173,42 @@ private fun androidx.compose.foundation.lazy.LazyListScope.videoRow(
                 ) { onRemove(v.videoId) }) else emptyList()
                 VideoCard(v.title, v.channelName, v.thumbnail, progress[v.videoId], v.durationSec, width = 200.dp, item = v,
                     menu = remove) { onPlay(v) }
+            }
+        }
+    }
+}
+
+/** Pause what the suggestions learn, or erase the last hour / day / week / month / everything. */
+@Composable
+private fun PreferencesDialog(onClose: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var paused by remember { mutableStateOf(com.durus.app.data.hub.Signals.pausedAt() != null) }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onClose) {
+        androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)) {
+            Column(Modifier.padding(20.dp)) {
+                Text(stringResource(R.string.prefs_title), fontSize = 18.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                Text(stringResource(R.string.prefs_text), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.prefs_pause), fontSize = 15.sp)
+                        Text(stringResource(R.string.prefs_pause_desc), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    androidx.compose.material3.Switch(paused, onCheckedChange = { paused = it; com.durus.app.data.hub.Signals.setPaused(it) })
+                }
+                androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 12.dp))
+                Text(stringResource(R.string.prefs_reset), fontSize = 15.sp)
+                val hour = 3_600_000L
+                listOf(R.string.prefs_1h to hour, R.string.prefs_1d to 24 * hour, R.string.prefs_7d to 7 * 24 * hour,
+                    R.string.prefs_30d to 30 * 24 * hour, R.string.prefs_all to Long.MAX_VALUE).forEach { (label, ms) ->
+                    androidx.compose.material3.TextButton(onClick = {
+                        com.durus.app.data.hub.Signals.reset(ms)
+                        com.durus.app.ui.components.MemCache.map.clear()
+                        android.widget.Toast.makeText(context, R.string.prefs_done, android.widget.Toast.LENGTH_SHORT).show()
+                        onClose()
+                    }) { Text(stringResource(label)) }
+                }
+                androidx.compose.material3.TextButton(onClick = onClose, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.close)) }
             }
         }
     }

@@ -67,21 +67,29 @@ object TitleTranslator {
                     list
                 }
                 if (batch.isEmpty()) break
-                runCatching { process(batch, lang) }
+                // Service busy: the titles wait and are asked again a bit later (they used to be dropped).
+                val ok = runCatching { process(batch, lang) }.getOrDefault(false)
+                if (!ok) delay((pauseUntil - System.currentTimeMillis()).coerceIn(20_000, 120_000))
             }
         }
     }
 
-    private fun process(batch: List<String>, lang: String) {
+    private fun process(batch: List<String>, lang: String): Boolean {
         val found = HashMap<String, String>()
         batch.forEach { t -> cached(lang, t)?.let { found[t] = it } }
         val missing = batch.filter { it !in found }
-        if (missing.isNotEmpty() && System.currentTimeMillis() > pauseUntil) {
-            val result = runCatching { translate(missing, lang) }.getOrNull()
-            if (result == null) pauseUntil = System.currentTimeMillis() + 2 * 60_000 // service down: retry later
+        var ok = true
+        if (missing.isNotEmpty()) {
+            val result = if (System.currentTimeMillis() > pauseUntil) runCatching { translate(missing, lang) }.getOrNull() else null
+            if (result == null) {
+                if (System.currentTimeMillis() > pauseUntil) pauseUntil = System.currentTimeMillis() + 60_000
+                synchronized(pending) { pending.addAll(missing) }
+                ok = false
+            }
             result?.forEach { (src, dst) -> store(lang, src, dst); found[src] = dst }
         }
         if (found.isNotEmpty() && _language.value == lang) _translations.value = _translations.value + found
+        return ok
     }
 
     /** Translates lines in one request (same order), or null if the service failed. */
@@ -95,7 +103,8 @@ object TitleTranslator {
         val lines = call(clean.joinToString("\n"), lang).split('\n').map { it.trim() }.filter { it.isNotEmpty() }
         if (lines.size == titles.size) return titles.zip(lines).toMap()
         // The lines did not come back one for one: translate them one by one instead.
-        return titles.zip(clean).associate { (t, c) -> t to call(c, lang).trim().ifEmpty { t } }
+        return titles.zip(clean).mapNotNull { (t, c) -> runCatching { t to call(c, lang).trim().ifEmpty { t } }.getOrNull() }.toMap()
+            .ifEmpty { throw java.io.IOException("no translation") }
     }
 
     private fun call(text: String, lang: String): String {

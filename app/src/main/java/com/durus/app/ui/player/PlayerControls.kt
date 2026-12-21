@@ -1,5 +1,6 @@
 package com.durus.app.ui.player
 
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -102,6 +103,24 @@ fun PlayerControls(
         // Top right: settings used now and then (subtitles, gear).
         var gear by remember { mutableStateOf(false) }
         Row(Modifier.align(Alignment.TopEnd), verticalAlignment = Alignment.CenterVertically) {
+            // Autoplay on / off, like YouTube: a small switch with a play or pause sign in its knob.
+            val settings by com.durus.app.core.AppGraph.settings.settings.collectAsStateWithLifecycle()
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val on = settings.autoplay
+            Box(Modifier.size(48.dp).clickable {
+                onActivity()
+                com.durus.app.core.AppGraph.settings.setAutoplay(!on)
+                android.widget.Toast.makeText(context, if (!on) R.string.autoplay_on else R.string.autoplay_off, android.widget.Toast.LENGTH_SHORT).show()
+            }, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(width = 30.dp, height = 12.dp).background(
+                    if (on) com.durus.app.ui.theme.Accent.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.4f),
+                    androidx.compose.foundation.shape.RoundedCornerShape(6.dp)))
+                Box(Modifier.offset(x = if (on) 8.dp else (-8).dp).size(18.dp)
+                    .background(if (on) com.durus.app.ui.theme.Accent else Color.White, androidx.compose.foundation.shape.CircleShape),
+                    contentAlignment = Alignment.Center) {
+                    Icon(if (on) Icons.Filled.PlayArrow else Icons.Filled.Pause, null, tint = Color.Black, modifier = Modifier.size(12.dp))
+                }
+            }
             cc()
             IconButton(onClick = { onActivity(); gear = true }) {
                 Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.video_settings), tint = Color.White)

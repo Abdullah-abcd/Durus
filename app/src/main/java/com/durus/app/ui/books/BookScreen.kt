@@ -1,5 +1,7 @@
 package com.durus.app.ui.books
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -66,6 +68,7 @@ fun BookScreen(book: Book, nav: Navigator) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(book.arabic, color = Accent, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             // Buy the book: a search on Amazon (the shop of the phone's country).
+            com.durus.app.ui.components.PinButton(com.durus.app.data.hub.Pins.isPinned(book)) { com.durus.app.data.hub.Pins.toggle(book) }
             var buying by remember { mutableStateOf(false) }
             androidx.compose.material3.OutlinedButton(onClick = { buying = true }) { Text(stringResource(R.string.buy_book)) }
             if (buying) BuyDialog(book, result.orEmpty().mapNotNull { (_, ch) ->
@@ -139,7 +142,10 @@ private fun BuyDialog(book: Book, scholars: List<String>, onClose: () -> Unit, o
             else -> "amazon.com"
         }
     }
-    fun search(q: String) = "https://www.$domain/s?k=" + android.net.Uri.encode(q)
+    // Amazon of the country, or Google (it finds more, e.g. explanations sold by Islamic bookshops).
+    var google by remember { mutableStateOf(false) }
+    fun search(q: String) = if (google) "https://www.google.com/search?q=" + android.net.Uri.encode("$q كتاب")
+        else "https://www.$domain/s?k=" + android.net.Uri.encode(q)
     @Composable fun option(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, sub: String?, url: String) {
         Row(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
             .clickable { open(url) }.padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -163,10 +169,17 @@ private fun BuyDialog(book: Book, scholars: List<String>, onClose: () -> Unit, o
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.buy_book), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Text(book.arabic + " · " + domain, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(book.arabic + " · " + (if (google) "google.com" else domain), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.material3.FilterChip(selected = !google, onClick = { google = false },
+                        label = { Text("Amazon") }, leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.ShoppingCart, null, Modifier.size(16.dp)) })
+                    androidx.compose.material3.FilterChip(selected = google, onClick = { google = true },
+                        label = { Text("Google") }, leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Search, null, Modifier.size(16.dp)) })
+                }
+                Spacer(Modifier.height(6.dp))
                 val book1 = androidx.compose.material.icons.Icons.AutoMirrored.Filled.MenuBook
                 option(book1, stringResource(R.string.buy_arabic), book.arabic, search(book.arabic))
                 option(androidx.compose.material.icons.Icons.Filled.Translate, "Version française", book.latin, search(book.latin + " français"))

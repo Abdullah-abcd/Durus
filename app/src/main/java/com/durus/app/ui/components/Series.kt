@@ -1,5 +1,10 @@
 package com.durus.app.ui.components
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -88,15 +93,33 @@ fun PlaylistThumbnail(url: String?, count: Long, course: Boolean, modifier: Modi
 @Composable
 fun PlaylistCard(
     name: String, channel: String, thumbnail: String?, count: Long, width: Dp = 230.dp,
-    progressLabel: String? = null, progress: Float? = null, onClick: () -> Unit,
+    progressLabel: String? = null, progress: Float? = null, onLongClick: (() -> Unit)? = null, onClick: () -> Unit,
 ) {
     val course = isCourse(name, count)
-    Column(Modifier.width(width).clickable(onClick = onClick)) {
+    @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+    Column(Modifier.width(width).combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
         PlaylistThumbnail(thumbnail, count, course, label = progressLabel)
         if (progress != null) LinearProgressIndicator(progress = { progress }, color = Accent,
             modifier = Modifier.fillMaxWidth().padding(top = 3.dp).height(3.dp).clip(RoundedCornerShape(2.dp)))
         Spacer(Modifier.height(6.dp))
         TitleText(name, maxLines = 2, fontWeight = FontWeight.Medium, lineHeight = 18.sp)
         Text(channel, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Pin: this series (or book) stays on top of Home, in "Your path", until it is finished. */
+@androidx.compose.runtime.Composable
+fun PinButton(pinned: Boolean, onToggle: () -> Boolean) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var on by androidx.compose.runtime.remember(pinned) { androidx.compose.runtime.mutableStateOf(pinned) }
+    androidx.compose.material3.IconButton(onClick = {
+        on = onToggle()
+        android.widget.Toast.makeText(context, if (on) com.durus.app.R.string.pinned else com.durus.app.R.string.unpinned,
+            android.widget.Toast.LENGTH_SHORT).show()
+    }) {
+        androidx.compose.material3.Icon(
+            if (on) androidx.compose.material.icons.Icons.Filled.PushPin else androidx.compose.material.icons.Icons.Outlined.PushPin,
+            contentDescription = androidx.compose.ui.res.stringResource(if (on) com.durus.app.R.string.unpin else com.durus.app.R.string.pin_series),
+            tint = if (on) com.durus.app.ui.theme.Accent else androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
     }
 }

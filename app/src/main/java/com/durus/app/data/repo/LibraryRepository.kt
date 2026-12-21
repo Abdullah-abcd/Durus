@@ -65,6 +65,7 @@ class LibraryRepository(
     fun removeFromHistory(videoId: String) {
         io.launch {
             contextDao.recent(300).filter { it.items.size == 1 && it.current?.videoId == videoId }.forEach { contextDao.delete(it.key) }
+            com.durus.app.data.hub.Signals.forget(videoId)
             _continueWatching.value = contextDao.unfinished(20).filter { it.key != SHORTS }
         }
     }
@@ -72,6 +73,8 @@ class LibraryRepository(
     /** Every series ever started (playlists, channels), finished ones included. */
     fun allSeries(): List<com.durus.app.data.model.QueueContext> =
         contextDao.recent(300).filter { it.key != SHORTS && it.items.size > 1 }
+
+    fun recentContexts(limit: Int) = contextDao.recent(limit)
 
     fun recentlyWatched(limit: Int = 100) =
         contextDao.recent(limit).filter { it.key != SHORTS }.mapNotNull { it.current }

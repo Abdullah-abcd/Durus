@@ -87,6 +87,14 @@ fun videoMenu(item: QueueItem): List<MenuAction> {
             com.durus.app.player.Playback.playNext(item)
             Toast.makeText(context, R.string.added_next, Toast.LENGTH_SHORT).show()
         } else null,
+        // Watch later, for every lesson (recommended, Home, search…).
+        run {
+            val inList = com.durus.app.core.AppGraph.library.isFavorite("wl:${item.videoId}")
+            MenuAction(Icons.Outlined.WatchLater, stringResource(if (inList) R.string.remove_from_wl else R.string.watch_later)) {
+                toggleWatchLater(item)
+                Toast.makeText(context, if (inList) R.string.removed_from_wl else R.string.added_wl, Toast.LENGTH_SHORT).show()
+            }
+        },
         MenuAction(Icons.Outlined.Download, stringResource(R.string.download)) { downloadAll(context, listOf(item)) },
         MenuAction(Icons.Filled.Share, stringResource(R.string.share)) {
             shareVideo(context, item.videoId, item.title)
