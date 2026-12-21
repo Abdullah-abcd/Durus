@@ -49,7 +49,7 @@ object CourseCheck {
 object Courses {
     val subjects = listOf(
         // The basics everybody needs first (behaviour, leaving the ways of the Jahiliyya) are for beginners.
-        CourseSubject("prayer", T("La prière", "Prayer", "الصلاة"), listOf("شرح صفة صلاة النبي", "شرح شروط الصلاة"), words = listOf("صلاة", "الصلاة")),
+        CourseSubject("prayer", T("Prière", "Prayer", "الصلاة"), listOf("شرح صفة صلاة النبي", "شرح شروط الصلاة"), words = listOf("صلاة", "الصلاة")),
         CourseSubject("aqida", T("Croyance", "Creed", "العقيدة"), listOf("شرح العقيدة", "شرح التوحيد", "الأسماء والصفات"), words = listOf("توحيد", "التوحيد", "عقيدة", "العقيدة", "الأصول الثلاثة", "الواسطية", "كشف الشبهات", "القواعد الأربع", "نواقض", "الإيمان", "أصول السنة", "الطحاوية", "التدمرية", "الحموية", "لمعة")),
         CourseSubject("akhlaq", T("Comportement", "Character", "الأخلاق والآداب"), listOf("شرح الأخلاق", "مكارم الأخلاق", "شرح الآداب"), onlyBeginner = true, words = listOf("أخلاق", "الأخلاق", "آداب", "الآداب")),
         CourseSubject("jahiliyya", T("Quitter la Jahiliyya", "Leaving the Jahiliyya", "مسائل الجاهلية"), listOf("شرح مسائل الجاهلية"), onlyBeginner = true, words = listOf("الجاهلية")),
@@ -58,7 +58,7 @@ object Courses {
         CourseSubject("tafsir", T("Tafsir", "Tafsir", "التفسير"), listOf("تفسير جزء عم", "شرح مقدمة التفسير"), words = listOf("تفسير", "التفسير", "سورة")),
         CourseSubject("sira", T("Sira et biographies", "Sira and biographies", "السيرة والتراجم"), listOf("السيرة النبوية", "قصص الأنبياء", "سير الصحابة"), words = listOf("السيرة", "سيرة", "قصص الأنبياء", "الصحابة")),
         CourseSubject("family", T("Famille", "Family", "الأسرة"), listOf("شرح أحكام النكاح", "تربية الأولاد"), words = listOf("النكاح", "الأسرة", "تربية", "الزواج")),
-        CourseSubject("hereafter", T("L'au-delà", "The Hereafter", "الآخرة"), listOf("شرح أحوال القبر", "أهوال يوم القيامة"), words = listOf("القبر", "القيامة", "الآخرة", "الجنة والنار")),
+        CourseSubject("hereafter", T("Au-delà", "The Hereafter", "الآخرة"), listOf("شرح أحوال القبر", "أهوال يوم القيامة"), words = listOf("القبر", "القيامة", "الآخرة", "الجنة والنار")),
         CourseSubject("arabic", T("Langue arabe", "Arabic", "اللغة العربية"), listOf("شرح الآجرومية", "شرح قطر الندى"), words = listOf("الآجرومية", "النحو", "قطر الندى", "الصرف")),
     )
 
