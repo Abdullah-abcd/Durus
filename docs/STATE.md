@@ -408,7 +408,7 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - ActivityMap: month contour lines.
 
 
-## v58 (pushed, waiting for CI)
+## v61 (published; v58-60 failed on small compile errors)
 - Path ("Ton parcours", ui/home/Journey.kt): left book (pinned books or last book explanation; pager over the
   explanations of that book, last watched first), right series (pinned ≤3 or last real course). Nothing started:
   Courses.bookSuggestion / Courses.suggestion (season first, beginner). Pins in kv pins_series / pins_books
