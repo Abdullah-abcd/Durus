@@ -1,5 +1,10 @@
-• End of a single video: if it belongs to a series of the channel, Durus goes on to the next episode by itself
-• End of a clip: "Full lessons of this scholar" button to go to the long lessons
-• Home: the 2 channels you watch most get their own row (their new lessons first)
-• Subjects and sciences moved up in place of the small buttons; new universes "Biographies" (prophets, Companions, Tabi'in, scholars) and "History of Islam"
-• Calendar: the hadith reference also in Latin letters; * on estimated dates (moon sighting)
+• Always visual feedback: a spinner after a seek or a resume (the button no longer wrongly says "pause")
+• End of a video: darker picture, Replay, "Full lessons", and "Looking for the next episode…" when the series is found
+• Under the video: the series folds with a tap, then "To go further" (a series on the same subject first, then lessons of the same scholar and subject)
+• Long press on a video: "Watch after this one" (small queue)
+• Playlists in YouTube style (pile, number of episodes); complete courses have a gold frame and a "Course" mark
+• "Continue your series" shows "7/24" and a gold bar; new "Start a series" card
+• Universes: a complete series first in each row
+• Subjects and sciences as picture cards, order changing every day
+• Update at the very top of Home; no second tap on Install after the permission
+• Tap the current tab again to go back to the top; sharper clip pictures

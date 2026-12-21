@@ -52,3 +52,8 @@ class Navigator : ViewModel() {
         if (canGoBack) backStack.removeAt(backStack.lastIndex)
     }
 }
+
+/** Tapping the tab you are already on: that page goes back to its top. */
+object TabReselect {
+    val events = kotlinx.coroutines.flow.MutableSharedFlow<Screen>(extraBufferCapacity = 1)
+}

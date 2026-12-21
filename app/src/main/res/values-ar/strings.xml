@@ -223,4 +223,13 @@
     <string name="date_estimated">* تاريخ تقديري: يتوقف على رؤية الهلال.</string>
     <string name="topic_biographies">السير (الأنبياء والصحابة…)</string>
     <string name="topic_history">التاريخ الإسلامي</string>
+    <string name="course">دورة</string>
+    <string name="start_series">ابدأ سلسلة</string>
+    <string name="start">ابدأ</string>
+    <string name="episodes">%1$d حلقات</string>
+    <string name="recommended">للمزيد</string>
+    <string name="finding_next">البحث عن الحلقة التالية…</string>
+    <string name="replay">إعادة</string>
+    <string name="play_next">شاهده بعد هذا</string>
+    <string name="added_next">سيُشغَّل بعد هذا</string>
 </resources>

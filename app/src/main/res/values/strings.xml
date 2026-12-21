@@ -224,4 +224,13 @@
     <string name="date_estimated">* Estimated date: it depends on the sighting of the moon.</string>
     <string name="topic_biographies">Biographies (prophets, Companions…)</string>
     <string name="topic_history">History of Islam</string>
+    <string name="course">Course</string>
+    <string name="start_series">Start a series</string>
+    <string name="start">Start</string>
+    <string name="episodes">%1$d episodes</string>
+    <string name="recommended">To go further</string>
+    <string name="finding_next">Looking for the next episode…</string>
+    <string name="replay">Replay</string>
+    <string name="play_next">Watch after this one</string>
+    <string name="added_next">Will play after this one</string>
 </resources>

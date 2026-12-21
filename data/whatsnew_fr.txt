@@ -1,5 +1,10 @@
-• Fin d'une vidéo seule : si elle fait partie d'une série de la chaîne, Durus enchaîne tout seul sur l'épisode suivant
-• Fin d'un court : bouton « Ses cours complets » pour passer aux cours longs du savant
-• Accueil : les 2 chaînes que tu regardes le plus ont leur rangée (leurs nouveaux cours d'abord)
-• Sujets et sciences remontés à la place des petits boutons ; nouveaux univers « Biographies » (prophètes, compagnons, Tabi'in, savants) et « Histoire de l'islam »
-• Calendrier : la référence du hadith aussi en lettres latines ; * sur les dates estimées (selon l'observation de la lune)
+• Toujours un retour visuel : rond de chargement après une avance rapide ou une reprise (le bouton n'indique plus « pause » à tort)
+• Fin d'une vidéo : image assombrie, bouton Revoir, « Ses cours complets », et « Recherche de l'épisode suivant… » quand la série est trouvée
+• Sous la vidéo : la série se replie d'un appui, puis « Pour aller plus loin » (une série du même sujet d'abord, puis des cours du même savant et du même sujet)
+• Appui long sur une vidéo : « Regarder après celle-ci » (petite file d'attente)
+• Playlists au style YouTube (pile de cartes, nombre d'épisodes) ; les cours complets ont un cadre doré et la marque « Cours »
+• « Continuer tes séries » montre l'épisode « 7/24 » et une barre dorée ; nouvelle carte « Commence une série »
+• Univers : une série complète en premier dans chaque rangée
+• Sujets et sciences en cartes avec image, ordre qui change chaque jour
+• Mise à jour tout en haut de l'accueil ; plus besoin de réappuyer sur Installer après l'autorisation
+• Réappuyer sur l'onglet actuel remonte en haut (Accueil, Savants, Ma liste) ; images des courts plus nettes

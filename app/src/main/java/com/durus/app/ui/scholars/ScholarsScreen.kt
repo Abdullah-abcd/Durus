@@ -40,6 +40,9 @@ import com.durus.app.ui.navigation.Screen
 @Composable
 fun ScholarsScreen(nav: Navigator) {
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        com.durus.app.ui.navigation.TabReselect.events.collect { if (it == com.durus.app.ui.navigation.Screen.Scholars) listState.animateScrollToItem(0) }
+    }
     val catalog = AppGraph.catalog
     val rows by catalog.rows.collectAsStateWithLifecycle()
     val channels by catalog.channels.collectAsStateWithLifecycle()

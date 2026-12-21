@@ -1,5 +1,7 @@
 package com.durus.app.ui.home
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -76,6 +78,7 @@ import com.durus.app.data.repo.CatalogRepository
 import com.durus.app.ui.components.Avatar
 import com.durus.app.ui.components.SectionTitle
 import com.durus.app.ui.components.VideoCard
+import com.durus.app.ui.components.PlaylistCard
 import com.durus.app.ui.navigation.Navigator
 import com.durus.app.ui.navigation.PlayActions
 import com.durus.app.ui.navigation.Screen
@@ -89,6 +92,9 @@ fun HomeScreen(
     vm: HomeViewModel = viewModel(),
     listState: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
 ) {
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        com.durus.app.ui.navigation.TabReselect.events.collect { if (it == Screen.Home) listState.animateScrollToItem(0) }
+    }
     val online by com.durus.app.core.NetworkState.online.collectAsStateWithLifecycle()
     if (!online) {
         com.durus.app.ui.downloads.OfflineHome(play)
@@ -122,6 +128,17 @@ fun HomeScreen(
                 val vids = AppGraph.catalog.channelLatest(id, 15)
                 if (vids.isEmpty()) null else ch to vids
             }
+        }
+    }
+    val startSeries by androidx.compose.runtime.produceState<Pair<com.durus.app.data.model.PlaylistRef, String>?>(null, recent) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                val topic = byInterest(Topic.entries.toList(), recent).firstOrNull()
+                val hub = topic?.let { com.durus.app.data.hub.Hub.of(it) } ?: com.durus.app.data.hub.Hub.AQIDA
+                val following = continueList.map { it.key }.toSet()
+                hub.sections.asSequence().flatMap { com.durus.app.data.hub.HubRepository.playlists(it).asSequence() }
+                    .firstOrNull { (p, _) -> p.count in 4..40 && "pl:${p.url}" !in following }
+            }.getOrNull()
         }
     }
     // Endless feed: lessons and clips ranked by what the user watches; not the ones he finished.
@@ -178,8 +195,6 @@ fun HomeScreen(
             )
         }
         item { HijriLine { nav.open(Screen.HubPage(it)) } }
-        // An Islamic season here or close: its lessons first, right under the date.
-        eventSection(nav, play, progress)
 
         update?.let { u ->
             item {
@@ -207,6 +222,12 @@ fun HomeScreen(
                     }
                     // First update: ask once to let Durus reopen by itself afterwards (Android needs this).
                     var askReopen by remember { mutableStateOf(false) }
+                    // Back from Android's permission screen: install at once, no second tap needed.
+                    var installOnReturn by remember { mutableStateOf(false) }
+                    androidx.lifecycle.compose.LifecycleResumeEffect(installOnReturn) {
+                        if (installOnReturn && !updating) { installOnReturn = false; vm.installUpdate(context) }
+                        onPauseOrDispose { }
+                    }
                     if (askReopen) androidx.compose.material3.AlertDialog(
                         onDismissRequest = { askReopen = false },
                         title = { Text(stringResource(R.string.reopen_title)) },
@@ -215,6 +236,7 @@ fun HomeScreen(
                             androidx.compose.material3.TextButton(onClick = {
                                 askReopen = false
                                 AppGraph.kv.put("asked_reopen", "1")
+                                installOnReturn = true
                                 context.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                                     android.net.Uri.parse("package:" + context.packageName)))
                             }) { Text(stringResource(R.string.allow)) }
@@ -235,6 +257,9 @@ fun HomeScreen(
                 }
             }
         }
+
+        // An Islamic season here or close: its lessons first, right under the date.
+        eventSection(nav, play, progress)
 
         if (continueVideos.isNotEmpty()) {
             item { SectionTitle(stringResource(R.string.continue_watching), boxed = true) }
@@ -267,21 +292,42 @@ fun HomeScreen(
         if (continueSeries.isNotEmpty()) {
             item { SectionTitle(stringResource(R.string.continue_playlists), boxed = true) }
             item {
+                // Series look like series (a pile, "7/24", a gold bar of the episodes done).
                 HorizontalRow(continueSeries, key = { it.key }) { ctx ->
                     val cur = ctx.current ?: return@HorizontalRow
-                    val frac = if (ctx.durationMs > 0) ctx.positionMs.toFloat() / ctx.durationMs else progress[cur.videoId]
-                    val sub = if (ctx.items.size > 1)
-                        ctx.title + " · " + stringResource(R.string.episode, ctx.index + 1, ctx.items.size)
-                    else cur.channelName
-                    VideoCard(cur.title, sub, cur.thumbnail, frac,
-                        menu = listOf(
-                            MenuAction(Icons.Outlined.Delete, stringResource(R.string.remove_from_continue)) { vm.removeFromContinue(ctx.key) },
-                            MenuAction(Icons.Outlined.Download, stringResource(R.string.download)) {
-                                com.durus.app.ui.components.downloadAll(context, listOf(cur))
-                            },
-                            MenuAction(Icons.Filled.Share, stringResource(R.string.share)) { shareVideo(context, cur.videoId, cur.title) },
-                        ),
-                        onClick = { play.resume(ctx) })
+                    PlaylistCard(ctx.title, cur.channelName, cur.thumbnail, ctx.items.size.toLong(),
+                        progressLabel = "${ctx.index + 1}/${ctx.items.size}",
+                        progress = (ctx.index + 1f) / ctx.items.size) { play.resume(ctx) }
+                }
+            }
+        }
+
+        // One complete course proposed, from the subject the user watches most: a short, clear step.
+        startSeries?.let { (p, ch) ->
+            item { SectionTitle(stringResource(R.string.start_series), boxed = true) }
+            item {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    com.durus.app.ui.components.PlaylistThumbnail(p.thumbnail, p.count,
+                        com.durus.app.ui.components.isCourse(p.name, p.count), Modifier.width(170.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        com.durus.app.ui.components.TitleText(p.name, maxLines = 3, fontWeight = FontWeight.SemiBold)
+                        Text(ch, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        if (p.count > 0) Text(stringResource(R.string.episodes, p.count.toInt()), fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        var starting by remember { mutableStateOf(false) }
+                        Button(onClick = {
+                            starting = true
+                            scope.launch {
+                                val items = withContext(Dispatchers.IO) { runCatching { AppGraph.newPipe.playlist(p.url).items }.getOrNull() }
+                                starting = false
+                                if (!items.isNullOrEmpty()) play.playList("pl:${p.url}", p.name, items, 0)
+                            }
+                        }, modifier = Modifier.padding(top = 6.dp)) {
+                            if (starting) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                            else Text(stringResource(R.string.start))
+                        }
+                    }
                 }
             }
         }
@@ -466,12 +512,32 @@ private fun ScholarBubble(row: CatalogRepository.Row, onClick: () -> Unit) {
 
 @Composable
 fun TopicChips(topics: List<Topic>, onClick: (Topic) -> Unit) {
+    // Picture cards (a recent lesson of the subject behind its name) rather than plain words:
+    // the picture changes with new lessons, and the order turns every day, so it stays worth a look.
+    val pictures by androidx.compose.runtime.produceState(emptyMap<Topic, String>(), topics) {
+        value = withContext(Dispatchers.IO) {
+            topics.associateWith { t -> AppGraph.catalog.topicVideos(t.keywords).firstOrNull()?.thumbnail.orEmpty() }
+        }
+    }
     LazyRow(
         Modifier.fillMaxWidth().sectionBottom(sectionColor()),
-        contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)
+        contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         items(topics, key = { it.name }) { t ->
-            AssistChip(onClick = { onClick(t) }, label = { Text(stringResource(t.label)) })
+            Box(
+                Modifier.width(150.dp).height(86.dp).clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant).clickable { onClick(t) }
+            ) {
+                pictures[t]?.takeIf { it.isNotEmpty() }?.let { url ->
+                    coil.compose.AsyncImage(url, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier.matchParentSize())
+                }
+                Box(Modifier.matchParentSize().background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color(0x33000000), 1f to Color(0xE6000000))))
+                Box(Modifier.align(Alignment.CenterStart).width(3.dp).height(30.dp).background(com.durus.app.ui.theme.Accent))
+                Text(stringResource(t.label), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2,
+                    lineHeight = 17.sp, modifier = Modifier.align(Alignment.BottomStart).padding(start = 10.dp, end = 8.dp, bottom = 8.dp))
+            }
         }
     }
 }
@@ -583,9 +649,15 @@ private fun Wordmark() {
     }
 }
 
-/** Topics the user watches most come first (titles matched with the topic's keywords). */
+/**
+ * Topics the user watches most come first (titles matched with the topic's keywords); the others
+ * turn every day, so the row never looks the same twice.
+ */
 private fun byInterest(topics: List<Topic>, recent: List<com.durus.app.data.model.QueueItem>): List<Topic> {
-    if (recent.isEmpty()) return topics
+    val day = (System.currentTimeMillis() / 86_400_000L).toInt()
+    val turned = if (topics.isEmpty()) topics else topics.indices.map { topics[(it + day) % topics.size] }
+    if (recent.isEmpty()) return turned
+    val topics = turned
     val titles = recent.map { com.durus.app.data.search.TextNorm.normalize(it.title) }
     return topics.sortedByDescending { t ->
         titles.count { title -> t.keywords.any { k -> title.contains(com.durus.app.data.search.TextNorm.normalize(k)) } }

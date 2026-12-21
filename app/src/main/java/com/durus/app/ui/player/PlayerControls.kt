@@ -113,12 +113,15 @@ fun PlayerControls(
             if (settings.skipButtons) RoundButton(R.drawable.ic_replay_15) {
                 onActivity(); player.seekTo((player.currentPosition - 15_000).coerceAtLeast(0))
             }
-            Box(
+            // While data is coming (after a seek / play) a spinner stands here instead of the button:
+            // the video is not paused, it is loading.
+            if (state.buffering) Box(Modifier.size(60.dp))
+            else Box(
                 Modifier.size(60.dp).clip(CircleShape).background(Color(0x66000000))
-                    .clickable { onActivity(); if (player.isPlaying) player.pause() else player.play() },
+                    .clickable { onActivity(); if (player.playWhenReady) player.pause() else player.play() },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, null,
+                Icon(if (state.isPlaying || player.playWhenReady) Icons.Filled.Pause else Icons.Filled.PlayArrow, null,
                     tint = Color.White, modifier = Modifier.size(40.dp))
             }
             if (settings.skipButtons) RoundButton(R.drawable.ic_forward_15) {

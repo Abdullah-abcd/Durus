@@ -220,7 +220,10 @@ private fun BottomTabs(nav: Navigator) {
         ).forEach { (tab, icon, label) ->
             NavigationBarItem(
                 selected = nav.tab == tab,
-                onClick = { nav.selectTab(tab) },
+                onClick = {
+                    if (nav.tab == tab && nav.current == tab) com.durus.app.ui.navigation.TabReselect.events.tryEmit(tab)
+                    nav.selectTab(tab)
+                },
                 icon = { Icon(icon, contentDescription = null) },
                 label = { Text(stringResource(label)) },
             )

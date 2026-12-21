@@ -65,7 +65,7 @@ fun PlaylistListRow(p: PlaylistRef, subtitle: String, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         LongPressMenu(menu, items, header = p.name) { menu = false }
-        Thumbnail(p.thumbnail, null, 0, Modifier.width(150.dp))
+        PlaylistThumbnail(p.thumbnail, p.count, isCourse(p.name, p.count), Modifier.width(150.dp))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             TitleText(p.name, maxLines = 3, fontWeight = FontWeight.Medium)

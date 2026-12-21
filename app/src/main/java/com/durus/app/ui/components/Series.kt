@@ -1,0 +1,102 @@
+package com.durus.app.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
+import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.durus.app.R
+import com.durus.app.ui.theme.Accent
+
+/**
+ * A complete course rather than a loose playlist: the explanation of a book, a "course", a numbered
+ * series… (words of the title). Shown with a gold frame and a "Course" mark.
+ */
+fun isCourse(name: String, count: Long): Boolean {
+    if (count in 1..2) return false
+    val words = listOf("شرح", "كتاب", "دورة", "سلسلة", "متن", "دروس في", "تفسير سورة", "course", "cours", "explanation", "sharh", "series")
+    val n = name.lowercase()
+    return words.any { it in n } || com.durus.app.data.islamic.Book.entries.any { b -> b.arabic in name }
+}
+
+/**
+ * Picture of a playlist, the YouTube way but lighter: two thin cards behind (a pile = several videos),
+ * the number of lessons in a small band at the bottom right (the picture stays visible), gold frame for
+ * complete courses.
+ */
+@Composable
+fun PlaylistThumbnail(url: String?, count: Long, course: Boolean, modifier: Modifier = Modifier, label: String? = null) {
+    Column(modifier) {
+        // The pile: two thin layers above the picture.
+        Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(3.dp).clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+            .background(if (course) Accent.copy(alpha = 0.45f) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)))
+        Spacer(Modifier.height(1.dp))
+        Box(Modifier.fillMaxWidth().padding(horizontal = 7.dp).height(3.dp).clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+            .background(if (course) Accent.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)))
+        Spacer(Modifier.height(1.dp))
+        val frame = if (course) Modifier.border(2.dp, Accent, RoundedCornerShape(8.dp)) else Modifier
+        Thumbnail(url, null, 0, frame) {
+            Row(
+                Modifier.align(Alignment.BottomEnd).padding(6.dp).background(Color(0xCC000000), RoundedCornerShape(6.dp))
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.AutoMirrored.Filled.PlaylistPlay, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(3.dp))
+                Text(label ?: if (count > 0) count.toString() else "", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            }
+            if (course) Row(
+                Modifier.align(Alignment.TopStart).padding(6.dp).background(Accent, RoundedCornerShape(6.dp))
+                    .padding(horizontal = 6.dp, vertical = 1.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Filled.Verified, null, tint = Color.Black, modifier = Modifier.size(12.dp))
+                Spacer(Modifier.width(3.dp))
+                Text(stringResource(R.string.course), color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+/** A playlist as a card (Home rows, hubs, recommendations). */
+@Composable
+fun PlaylistCard(
+    name: String, channel: String, thumbnail: String?, count: Long, width: Dp = 230.dp,
+    progressLabel: String? = null, progress: Float? = null, onClick: () -> Unit,
+) {
+    val course = isCourse(name, count)
+    Column(Modifier.width(width).clickable(onClick = onClick)) {
+        PlaylistThumbnail(thumbnail, count, course, label = progressLabel)
+        if (progress != null) LinearProgressIndicator(progress = { progress }, color = Accent,
+            modifier = Modifier.fillMaxWidth().padding(top = 3.dp).height(3.dp).clip(RoundedCornerShape(2.dp)))
+        Spacer(Modifier.height(6.dp))
+        TitleText(name, maxLines = 2, fontWeight = FontWeight.Medium, lineHeight = 18.sp)
+        Text(channel, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}

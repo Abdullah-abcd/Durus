@@ -115,13 +115,28 @@ fun ShortsGrid(clips: List<Video>, onOpen: (Video) -> Unit) {
 @Composable
 private fun ShortCell(v: Video, modifier: Modifier, onClick: () -> Unit) {
     Box(modifier.aspectRatio(3f / 4f).clip(RoundedCornerShape(12.dp)).background(Color.Black).clickable(onClick = onClick)) {
-        // Sharpest picture YouTube has (1280×720, the vertical clip in its middle); zoomed so the
-        // black side bands are cut. The usual 480×360 picture if a clip has no big one.
+        // Sharpest picture first: the clip's own vertical picture (oar2), then the big 1280×720 one,
+        // then the usual one. Landscape pictures have the vertical clip in their middle: they are
+        // zoomed so the black side bands are cut; vertical ones are shown as they are.
+        val urls = androidx.compose.runtime.remember(v.id) {
+            listOf("https://i.ytimg.com/vi/${v.id}/oar2.jpg", "https://i.ytimg.com/vi/${v.id}/maxresdefault.jpg", v.thumbnail)
+        }
+        var index by androidx.compose.runtime.remember(v.id) { androidx.compose.runtime.mutableIntStateOf(0) }
+        var landscape by androidx.compose.runtime.remember(v.id) { androidx.compose.runtime.mutableStateOf(false) }
         coil.compose.AsyncImage(
-            model = "https://i.ytimg.com/vi/${v.id}/maxresdefault.jpg", contentDescription = null,
+            model = urls[index], contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.34f; scaleY = 1.34f },
-            error = coil.compose.rememberAsyncImagePainter(v.thumbnail),
+            onSuccess = { st ->
+                val d = st.result.drawable
+                // YouTube answers a missing picture with a small grey 120×90 image: try the next one.
+                if (d.intrinsicWidth in 1..130 && index < urls.lastIndex) index++
+                else landscape = d.intrinsicWidth > d.intrinsicHeight
+            },
+            onError = { if (index < urls.lastIndex) index++ },
+            modifier = Modifier.fillMaxSize().graphicsLayer {
+                val z = if (landscape) 1.34f else 1f
+                scaleX = z; scaleY = z
+            },
         )
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color(0xDD000000))))
         Column(Modifier.align(Alignment.BottomStart).padding(8.dp)) {
@@ -178,11 +193,10 @@ fun androidx.compose.foundation.lazy.LazyListScope.eventSection(
         }
         if (videos.isEmpty()) return@item
         Column(Modifier.padding(top = 10.dp)) {
-            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(eventName(up.event)), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Accent,
-                    modifier = Modifier.weight(1f))
+            // Same title style as every section (gold bar on the left).
+            com.durus.app.ui.components.SectionTitle(stringResource(eventName(up.event)), boxed = true) {
                 androidx.compose.material3.TextButton(onClick = { nav.open(com.durus.app.ui.navigation.Screen.HubPage(hub)) }) {
-                    Text(stringResource(R.string.see_all), color = Accent)
+                    Text(stringResource(R.string.see_all))
                 }
             }
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

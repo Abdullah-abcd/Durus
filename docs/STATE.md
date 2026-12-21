@@ -295,6 +295,17 @@ Telemetry works (inbox got "version v37→v38, installer com.durus.app, Android 
 Ideas offered to the owner for long videos: link clips to their long lesson once transcripts exist
 (DurusTranscripts project), series progress goals, "start a series" card from the books.
 
+## Done in v47 (pushed; check ci-report)
+- Playback: UiState.buffering/findingNext, playNext() queue ("Watch after this one" in videoMenu).
+- Player: spinner while buffering, EndOverlay (dark, replay, full lessons, finding next), foldable
+  queue + recommendations (playlist search by topic keyword cached kv "recpl:", same channel + topic).
+- components/Series.kt: isCourse(), PlaylistThumbnail (pile, count band, gold frame + "Course"),
+  PlaylistCard; used in PlaylistListRow, Home series (7/24 + bar), hubs (series first), start series.
+- Home: update banner first, season row gold bar, "Start a series" (HubRepository.playlists of the
+  user's top topic), TopicChips = picture cards with daily rotation, TabReselect scroll to top.
+- ShortCell: oar2 → maxres → hq fallback, zoom only for landscape pictures.
+- Update: install continues by itself after returning from the overlay permission screen.
+
 ## Planned design: compilations (owner asked)
 Format (data/compilations.json in this repo, served like the whitelist): [{id, title, keywords[],
 segments:[{v: videoId, s: startSec, e: endSec, label?}]}]. Produced offline by the owner's other Claude

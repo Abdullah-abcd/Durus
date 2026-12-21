@@ -2,6 +2,8 @@
 
 package com.durus.app.ui.player
 
+import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
@@ -259,7 +261,11 @@ fun PlayerScreen(nav: Navigator) {
                         .background(Color(0x99000000), androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
                         .padding(horizontal = 16.dp, vertical = 8.dp))
             }
-            if (state.loading) CircularProgressIndicator(Modifier.align(Alignment.Center))
+            // Always a spinner while waiting (loading, after a seek, after play): never a frozen picture.
+            val mineHere = with(Playback) { state.showsRequested() }
+            if (state.loading || (state.buffering && mineHere && !state.ended)) CircularProgressIndicator(Modifier.align(Alignment.Center))
+            // End of the lesson: darker picture, replay, the next step one tap away.
+            if (state.ended && mineHere && state.error == null) EndOverlay(cur, nav)
             if (state.error != null) {
                 Column(
                     Modifier.fillMaxSize().background(Color.Black).padding(16.dp),
@@ -301,15 +307,27 @@ fun PlayerScreen(nav: Navigator) {
         }
 
 
-        if (ctx != null && ctx.items.size > 1) {
-            SectionTitle(stringResource(R.string.up_next) + " · " +
-                stringResource(R.string.episode, ctx.index + 1, ctx.items.size))
-            LazyColumn(Modifier.fillMaxSize().scrollbar(listState), state = listState) {
-                itemsIndexed(ctx.items, key = { i, v -> "$i-${v.videoId}" }) { i, v ->
+        // Below the video: the series (can be folded), then a few related lessons (not endless).
+        var queueOpen by androidx.compose.runtime.saveable.rememberSaveable(ctx?.key) { mutableStateOf(true) }
+        val recs = rememberRecommendations(cur, ctx)
+        LazyColumn(Modifier.fillMaxSize().scrollbar(listState), state = listState) {
+            if (ctx != null && ctx.items.size > 1) {
+                item(key = "queue-head") {
+                    Row(Modifier.fillMaxWidth().clickable { queueOpen = !queueOpen }.padding(end = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) {
+                            SectionTitle(stringResource(R.string.up_next) + " · " +
+                                stringResource(R.string.episode, ctx.index + 1, ctx.items.size))
+                        }
+                        Icon(if (queueOpen) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null)
+                    }
+                }
+                if (queueOpen) itemsIndexed(ctx.items, key = { i, v -> "$i-${v.videoId}" }) { i, v ->
                     VideoRow("${i + 1}. ${v.title}", v.channelName, v.thumbnail, progress[v.videoId], v.durationSec, date = v.publishedAt,
                         highlighted = i == ctx.index, item = v) { Playback.jumpTo(i) }
                 }
             }
+            recommendations(recs, nav, progress)
         }
     }
 }
@@ -487,4 +505,101 @@ private fun CaptionOverlay(controlsShown: Boolean, modifier: Modifier) {
             .background(Color(0xB3000000), androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
             .padding(horizontal = 10.dp, vertical = 4.dp)
     )
+}
+
+/** End of a lesson: the picture darkens, a replay button, and the way on (next episode, full lessons). */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.EndOverlay(cur: QueueItem?, nav: Navigator) {
+    val state by Playback.state.collectAsStateWithLifecycle()
+    Column(
+        Modifier.matchParentSize().background(Color(0xB3000000)),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+    ) {
+        if (state.findingNext) {
+            CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.dp, color = com.durus.app.ui.theme.Accent)
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.finding_next), color = Color.White, fontSize = 13.sp)
+            return@Column
+        }
+        Box(
+            Modifier.size(60.dp).clip(CircleShape).background(Color(0x66FFFFFF))
+                .clickable { Playback.player?.seekTo(0); Playback.player?.play() },
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Filled.Replay, contentDescription = stringResource(R.string.replay), tint = Color.White, modifier = Modifier.size(34.dp)) }
+        val channel = cur?.let { c -> AppGraph.catalog.channels.value.firstOrNull { it.id == c.channelId } }
+        if (channel != null) {
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = { nav.open(Screen.ChannelPage(channel)) },
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = com.durus.app.ui.theme.Accent)) {
+                Text(stringResource(R.string.full_lessons), color = Color.Black, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+private class Recs(val playlists: List<Pair<com.durus.app.data.model.PlaylistRef, String>>, val videos: List<com.durus.app.data.model.Video>)
+
+/**
+ * Related lessons under the video: first a series on the same subject (whole courses first), then
+ * lessons of the same scholar and the same subject. A short list on purpose: enough to go on, not
+ * enough to scroll for ever. No clips here.
+ */
+@Composable
+private fun rememberRecommendations(cur: QueueItem?, ctx: com.durus.app.data.model.QueueContext?): Recs? {
+    val id = cur?.videoId
+    val state = androidx.compose.runtime.produceState<Recs?>(null, id) {
+        if (cur == null) { value = null; return@produceState }
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val allowed = AppGraph.catalog.channels.value.mapNotNull { it.id }.toSet()
+            val topic = com.durus.app.data.model.Topic.entries.firstOrNull { t -> t.keywords.any { it in cur.title } }
+            val query = topic?.keywords?.first() ?: cur.title.take(40)
+            val playlists = runCatching {
+                val key = "recpl:$query"
+                val cached = AppGraph.kv.get(key)?.let { org.json.JSONObject(it) }
+                    ?.takeIf { System.currentTimeMillis() - it.getLong("at") < 3 * 86_400_000L }
+                if (cached != null) {
+                    val a = cached.getJSONArray("items")
+                    (0 until a.length()).map { a.getJSONObject(it) }.map {
+                        com.durus.app.data.model.PlaylistRef(it.getString("url"), it.getString("name"),
+                            it.optString("thumb").ifEmpty { null }, it.optLong("count")) to it.optString("ch")
+                    }
+                } else {
+                    val found = AppGraph.newPipe.searchPlaylists(query, allowed)
+                    val a = org.json.JSONArray()
+                    found.forEach { (p, ch) -> a.put(org.json.JSONObject().put("url", p.url).put("name", p.name)
+                        .put("thumb", p.thumbnail ?: "").put("count", p.count).put("ch", ch)) }
+                    AppGraph.kv.put(key, org.json.JSONObject().put("at", System.currentTimeMillis()).put("items", a).toString())
+                    found
+                }
+            }.getOrDefault(emptyList())
+                .filter { "pl:${it.first.url}" != ctx?.key }
+                .sortedByDescending { com.durus.app.ui.components.isCourse(it.first.name, it.first.count) }
+                .take(2)
+            val inQueue = ctx?.items?.map { it.videoId }?.toSet().orEmpty()
+            val sameChannel = if (cur.channelId.isNotEmpty()) AppGraph.catalog.channelLatest(cur.channelId, 8) else emptyList()
+            val sameTopic = topic?.let { AppGraph.catalog.topicVideos(it.keywords).take(40).shuffled(kotlin.random.Random(cur.videoId.hashCode())) }.orEmpty()
+            val videos = (sameChannel.take(4) + sameTopic + sameChannel.drop(4))
+                .filter { !it.isShort && it.id != cur.videoId && it.id !in inQueue }.distinctBy { it.id }.take(10)
+            Recs(playlists, videos)
+        }
+    }
+    return state.value
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.recommendations(recs: Recs?, nav: Navigator, progress: Map<String, Float>) {
+    if (recs == null || (recs.playlists.isEmpty() && recs.videos.isEmpty())) return
+    item(key = "rec-title") { SectionTitle(stringResource(R.string.recommended)) }
+    recs.playlists.forEach { (p, ch) ->
+        item(key = "rec-pl-${p.url}") {
+            com.durus.app.ui.components.PlaylistListRow(p, ch) { nav.open(Screen.PlaylistPage(p, ch)) }
+        }
+    }
+    recs.videos.forEach { v ->
+        item(key = "rec-v-${v.id}") {
+            VideoRow(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt, item = v.toQueueItem()) {
+                Playback.play(com.durus.app.data.model.QueueContext("v:${v.id}", v.title, listOf(v.toQueueItem())))
+            }
+        }
+    }
 }

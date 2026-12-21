@@ -66,6 +66,9 @@ private fun HubRow(hub: Hub, index: Int, nav: Navigator, play: PlayActions) {
     val keys = rememberLibraryKeys()
     val scope = rememberCoroutineScope()
     val videos by produceState<List<Video>?>(null, section) { value = withContext(Dispatchers.IO) { HubRepository.videos(section) } }
+    val series by produceState(emptyList<Pair<com.durus.app.data.model.PlaylistRef, String>>(), section) {
+        value = withContext(Dispatchers.IO) { HubRepository.playlists(section) }
+    }
     Column(Modifier.padding(top = 14.dp)) {
         androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically) {
@@ -82,7 +85,29 @@ private fun HubRow(hub: Hub, index: Int, nav: Navigator, play: PlayActions) {
             list.isEmpty() -> Text(stringResource(R.string.no_results), color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             else -> LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(list.take(12), key = { it.id }) { v ->
+                // A whole series first (it is what we want people to follow), then single lessons,
+                // with a second series further on — never only series in a row.
+                series.firstOrNull()?.let { (p, ch) ->
+                    item(key = "pl0") {
+                        com.durus.app.ui.components.PlaylistCard(p.name, ch, p.thumbnail, p.count, width = 210.dp) {
+                            nav.open(Screen.PlaylistPage(p, ch))
+                        }
+                    }
+                }
+                items(list.take(4), key = { it.id }) { v ->
+                    VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, width = 210.dp, date = v.publishedAt,
+                        watchLater = "wl:${v.id}" in keys, onWatchLater = { toggleWatchLater(v.toQueueItem()) }, item = v.toQueueItem()) {
+                        scope.launch { play.playVideo(v) }
+                    }
+                }
+                series.getOrNull(1)?.let { (p, ch) ->
+                    item(key = "pl1") {
+                        com.durus.app.ui.components.PlaylistCard(p.name, ch, p.thumbnail, p.count, width = 210.dp) {
+                            nav.open(Screen.PlaylistPage(p, ch))
+                        }
+                    }
+                }
+                items(list.drop(4).take(8), key = { it.id }) { v ->
                     VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, width = 210.dp, date = v.publishedAt,
                         watchLater = "wl:${v.id}" in keys, onWatchLater = { toggleWatchLater(v.toQueueItem()) }, item = v.toQueueItem()) {
                         scope.launch { play.playVideo(v) }

@@ -18,6 +18,32 @@ object HubRepository {
         return (remote + local).distinctBy { it.id }.take(limit)
     }
 
+    /** Whole series on the theme (courses first), from whitelisted channels; kept 3 days. */
+    fun playlists(section: Section): List<Pair<com.durus.app.data.model.PlaylistRef, String>> {
+        val kv = AppGraph.kv
+        val key = "hubpl:${section.query}"
+        kv.get(key)?.let { cached ->
+            runCatching {
+                val o = JSONObject(cached)
+                if (System.currentTimeMillis() - o.getLong("at") < 3 * 86_400_000L) {
+                    val a = o.getJSONArray("items")
+                    return (0 until a.length()).map { a.getJSONObject(it) }.map {
+                        com.durus.app.data.model.PlaylistRef(it.getString("url"), it.getString("name"),
+                            it.optString("thumb").ifEmpty { null }, it.optLong("count")) to it.optString("ch")
+                    }
+                }
+            }
+        }
+        val allowed = AppGraph.catalog.channels.value.mapNotNull { it.id }.toSet()
+        val found = runCatching { AppGraph.newPipe.searchPlaylists(section.query, allowed) }.getOrNull() ?: return emptyList()
+        val sorted = found.sortedByDescending { com.durus.app.ui.components.isCourse(it.first.name, it.first.count) }
+        val a = JSONArray()
+        sorted.forEach { (p, ch) -> a.put(JSONObject().put("url", p.url).put("name", p.name).put("thumb", p.thumbnail ?: "")
+            .put("count", p.count).put("ch", ch)) }
+        kv.put(key, JSONObject().put("at", System.currentTimeMillis()).put("items", a).toString())
+        return sorted
+    }
+
     private fun cachedSearch(query: String, allowed: Set<String>): List<Video> {
         val kv = AppGraph.kv
         val key = "hub:$query"

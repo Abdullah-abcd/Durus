@@ -54,6 +54,9 @@ import kotlinx.coroutines.withContext
 @Composable
 fun MyListScreen(nav: Navigator, play: PlayActions) {
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        com.durus.app.ui.navigation.TabReselect.events.collect { if (it == Screen.MyList) listState.animateScrollToItem(0) }
+    }
     val favorites by AppGraph.library.favorites.collectAsStateWithLifecycle()
     val progress by AppGraph.library.progress.collectAsStateWithLifecycle()
     val downloads by AppGraph.downloads.downloads.collectAsStateWithLifecycle()

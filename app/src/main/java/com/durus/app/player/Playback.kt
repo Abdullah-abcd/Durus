@@ -45,6 +45,10 @@ object Playback {
         val error: String? = null,
         /** The current video reached its end (clips show a replay button). */
         val ended: Boolean = false,
+        /** Waiting for data after a seek or a resume: a spinner is shown, never a frozen picture. */
+        val buffering: Boolean = false,
+        /** Looking for the next episode of the series after the end. */
+        val findingNext: Boolean = false,
     )
 
     private val _state = MutableStateFlow(UiState())
@@ -273,7 +277,9 @@ object Playback {
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
-            _state.update { it.copy(ended = playbackState == Player.STATE_ENDED) }
+            _state.update {
+                it.copy(ended = playbackState == Player.STATE_ENDED, buffering = playbackState == Player.STATE_BUFFERING)
+            }
             if (playbackState == Player.STATE_ENDED) onEnded()
         }
 
@@ -317,7 +323,9 @@ object Playback {
      * to finish; this makes the next step happen by itself.
      */
     private fun continueInSeries(item: com.durus.app.data.model.QueueItem) {
+        _state.update { it.copy(findingNext = true) }
         scope.launch {
+          try {
             val series = withContext(Dispatchers.IO) {
                 runCatching {
                     val channel = AppGraph.catalog.resolveChannel(item) ?: return@runCatching null
@@ -333,8 +341,26 @@ object Playback {
             android.widget.Toast.makeText(AppGraph.app,
                 AppGraph.app.getString(com.durus.app.R.string.next_in_series, series.title), android.widget.Toast.LENGTH_LONG).show()
             play(series, series.index, null)
+          } finally {
+            _state.update { it.copy(findingNext = false) }
+          }
         }
     }
+
+    /**
+     * "Watch after this one": puts a lesson right after the current one (a small queue). Several in a
+     * row keep their order.
+     */
+    fun playNext(item: com.durus.app.data.model.QueueItem) {
+        val ctx = _state.value.context ?: return
+        if (ctx.items.any { it.videoId == item.videoId }) return
+        val insertAt = ctx.index + 1 + queued.count { q -> ctx.items.drop(ctx.index + 1).any { it.videoId == q } }
+        val items = ctx.items.toMutableList().apply { add(insertAt.coerceAtMost(size), item) }
+        queued += item.videoId
+        val updated = ctx.copy(items = items)
+        _state.update { it.copy(context = updated, playing = if (it.playing?.key == ctx.key) updated else it.playing) }
+    }
+    private val queued = mutableListOf<String>()
 
     // ---------------------------------------------------------------- saving & ticking
 
