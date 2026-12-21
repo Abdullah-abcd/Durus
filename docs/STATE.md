@@ -452,3 +452,6 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 
 ## v67 (published)
 - French texts reviewed (values-fr), section names without articles (Hub.kt, Courses.kt); "Clips" everywhere.
+
+## v68 (pushed)
+- Downloads: downloadPlaylist(url) loads the full list then enqueues (skips saved = completes); playlistMenu (long press) on CourseRow, Home series, path cards; banner "download the N missing" on playlist page; Downloads group "complete" (kv plsize:pl:url); DownloadRepository.kick() restarts a dropped job (app start, downloads shown) + telemetry; worker outer error reported and retried.

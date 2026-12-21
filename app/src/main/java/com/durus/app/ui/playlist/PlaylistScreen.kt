@@ -1,5 +1,12 @@
 package com.durus.app.ui.playlist
 
+import com.durus.app.core.AppGraph
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.background
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -62,7 +69,7 @@ fun PlaylistScreen(
     Column(Modifier.fillMaxSize()) {
         val context = androidx.compose.ui.platform.LocalContext.current
         TopBar(com.durus.app.ui.components.rememberTitle(title), nav::back, actions = {
-            com.durus.app.ui.components.DownloadAllButton { com.durus.app.ui.components.downloadAll(context, state.items, vm.key, title) }
+            com.durus.app.ui.components.DownloadAllButton { com.durus.app.ui.components.downloadPlaylist(context, ref.url, title) }
             // A real course can be pinned in "Your path" on Home.
             if (com.durus.app.ui.components.isCourse(title, state.items.size.toLong()))
                 com.durus.app.ui.components.PinControl(ref.copy(name = title, count = state.items.size.toLong().coerceAtLeast(ref.count)),
@@ -84,6 +91,23 @@ fun PlaylistScreen(
             return@Column
         }
         LazyColumn(Modifier.fillMaxSize().scrollbar(listState), state = listState) {
+            // Some lessons of this playlist are saved, not all: offer to complete it.
+            item(key = "dl-missing") {
+                val downloads by AppGraph.downloads.downloads.collectAsStateWithLifecycle()
+                val ids = androidx.compose.runtime.remember(state.items) { state.items.map { it.videoId }.toSet() }
+                val saved = downloads.count { it.videoId in ids }
+                val missing = state.items.size - saved
+                if (!state.loading && saved > 0 && missing > 0) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                    .background(com.durus.app.ui.theme.Accent.copy(alpha = 0.12f), androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                    .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Download, null, tint = com.durus.app.ui.theme.Accent, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.downloads_progress, saved, state.items.size), fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    androidx.compose.material3.TextButton(onClick = { com.durus.app.ui.components.downloadPlaylist(context, ref.url, title) }) {
+                        Text(stringResource(R.string.download_missing, missing), color = com.durus.app.ui.theme.Accent)
+                    }
+                }
+            }
             itemsIndexed(state.items, key = { i, v -> "$i-${v.videoId}" }) { i, v ->
                 VideoRow(
                     "${i + 1}. ${v.title}", v.channelName, v.thumbnail, progress[v.videoId], v.durationSec, date = v.publishedAt,

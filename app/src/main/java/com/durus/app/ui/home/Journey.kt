@@ -160,7 +160,7 @@ private fun JourneyCard(e: JourneyEntry, nav: Navigator, play: PlayActions) {
     }
     Column(Modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF15130D))
         .border(1.dp, Accent.copy(alpha = if (e.pinned) 0.55f else 0.18f), RoundedCornerShape(18.dp))
-        .combinedClickable(onClick = open, onLongClick = { if (e.pinned) menu = true }).padding(8.dp)) {
+        .combinedClickable(onClick = open, onLongClick = { if (e.ref != null || ctx != null) menu = true }).padding(8.dp)) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 10f).clip(RoundedCornerShape(12.dp))) {
             val thumb = ctx?.current?.thumbnail ?: e.ref?.thumbnail
             if (thumb != null && !e.find) AsyncImage(thumb, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -232,10 +232,12 @@ private fun JourneyCard(e: JourneyEntry, nav: Navigator, play: PlayActions) {
         }
     }
     // Long press on a pinned one: take it off the path.
-    com.durus.app.ui.components.LongPressMenu(menu, listOf(
-        com.durus.app.ui.components.MenuAction(Icons.Outlined.PushPin, stringResource(R.string.unpin)) {
-            (e.ref?.url ?: ctx?.key?.removePrefix("pl:"))?.let { Pins.unpin(it) }
-            android.widget.Toast.makeText(context, R.string.unpinned, android.widget.Toast.LENGTH_SHORT).show()
-        },
-    ), header = ctx?.title ?: e.ref?.name) { menu = false }
+    val url = e.ref?.url ?: ctx?.key?.removePrefix("pl:")
+    val listTitle = ctx?.title ?: e.ref?.name.orEmpty()
+    val unpinLabel = stringResource(R.string.unpin)
+    val actions = (if (e.pinned && url != null) listOf(com.durus.app.ui.components.MenuAction(Icons.Outlined.PushPin, unpinLabel) {
+        Pins.unpin(url)
+        android.widget.Toast.makeText(context, R.string.unpinned, android.widget.Toast.LENGTH_SHORT).show()
+    }) else emptyList()) + (if (url != null) com.durus.app.ui.components.playlistMenu(url, listTitle) else emptyList())
+    com.durus.app.ui.components.LongPressMenu(menu, actions, header = listTitle) { menu = false }
 }

@@ -95,6 +95,23 @@ class DownloadRepository(
     /** The saved copy of a video, if complete (played instead of streaming: works offline, no data used). */
     fun local(videoId: String): Download? = dao.get(videoId)?.takeIf { it.status == Download.Status.DONE && it.audioUri != null }
 
+    /**
+     * Lessons waiting but no job running (Android dropped it): start it again, and tell us once.
+     * Called when the app opens and when the downloads are shown.
+     */
+    fun kick() {
+        io.launch {
+            val pending = dao.all().count { it.status == Download.Status.QUEUED || it.status == Download.Status.DOWNLOADING }
+            if (pending == 0) return@launch
+            val infos = runCatching { androidx.work.WorkManager.getInstance(context).getWorkInfosForUniqueWork("downloads").get() }.getOrNull()
+            val alive = infos?.any { it.state == androidx.work.WorkInfo.State.RUNNING || it.state == androidx.work.WorkInfo.State.ENQUEUED } == true
+            if (!alive) {
+                DownloadWorker.start(context)
+                runCatching { com.durus.app.core.Telemetry.send("diag", "downloads restarted: $pending waiting, job ${infos?.map { it.state }}") }
+            }
+        }
+    }
+
     // used by the worker
     internal fun next(): Download? = dao.next()
     /** False once the user cancelled it (the job then stops and removes the partial file). */

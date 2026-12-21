@@ -50,7 +50,9 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
     } catch (e: Throwable) {
-        Result.failure()
+        runCatching { com.durus.app.core.Telemetry.send("diag", "download job failed\n" +
+            com.durus.app.core.Telemetry.shorten(e.stackTraceToString()).take(2500)) }
+        Result.retry()
     }
 
     private fun download(start: Download) {

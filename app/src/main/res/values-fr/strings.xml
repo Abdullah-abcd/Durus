@@ -349,4 +349,7 @@
     <string name="install">Installer</string>
     <string name="preparing">Préparation…</string>
     <string name="check_updates">Chercher les mises à jour</string>
+    <string name="download_already">Déjà téléchargée</string>
+    <string name="download_missing">Télécharger les %1$d manquantes</string>
+    <string name="download_complete">Compléter la playlist</string>
 </resources>

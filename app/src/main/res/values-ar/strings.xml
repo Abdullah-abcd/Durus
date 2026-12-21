@@ -349,4 +349,7 @@
     <string name="install">تثبيت</string>
     <string name="preparing">جارٍ التحضير…</string>
     <string name="check_updates">البحث عن تحديثات</string>
+    <string name="download_already">محمّل مسبقًا</string>
+    <string name="download_missing">تحميل الـ%1$d الناقصة</string>
+    <string name="download_complete">إكمال القائمة</string>
 </resources>

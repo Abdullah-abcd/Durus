@@ -67,6 +67,7 @@ fun LazyListScope.downloadsSection(
     shown: MutableMap<String, Int>,
 ) {
     if (downloads.isEmpty()) return
+    item(key = "dl-kick") { androidx.compose.runtime.LaunchedEffect(Unit) { AppGraph.downloads.kick() } }
     if (showTitle) item(key = "dl-title") {
         SectionTitle(stringResource(R.string.downloads), leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.material.icons.Icons.Outlined.Download) })
     }
@@ -84,7 +85,7 @@ fun LazyListScope.downloadsSection(
                 }
             }.thenBy { it.position }.thenByDescending { it.addedAt })
             val limit = shown[key] ?: 5
-            item(key = "dl-g-$key") { GroupHeader(title, list) }
+            item(key = "dl-g-$key") { GroupHeader(title, list, key) }
             items(ordered.take(limit), key = { "dl-" + it.videoId }) { d ->
                 val ready = list.filter { it.status == Download.Status.DONE }.sortedBy { it.position }
                 DownloadRow(d, ready, key, title, play, playingId, progress)
@@ -99,9 +100,14 @@ fun LazyListScope.downloadsSection(
 }
 
 @Composable
-private fun GroupHeader(title: String, list: List<Download>) {
+private fun GroupHeader(title: String, list: List<Download>, key: String) {
     val done = list.count { it.status == Download.Status.DONE }
     val pending = list.count { it.status != Download.Status.DONE }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // A playlist only partly saved: how many are missing, and one tap to complete it.
+    val url = key.removePrefix("pl:").takeIf { key.startsWith("pl:") }
+    val size = url?.let { AppGraph.kv.get("plsize:$key")?.toIntOrNull() }
+    val missing = size?.let { it - list.size }?.takeIf { it > 0 }
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Accent, maxLines = 1)
@@ -110,7 +116,13 @@ private fun GroupHeader(title: String, list: List<Download>) {
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        if (url != null && missing != null) androidx.compose.material3.TextButton(onClick = {
+            com.durus.app.ui.components.downloadPlaylist(context, url, title)
+        }) { Text(stringResource(R.string.download_missing, missing), color = Accent, fontSize = 13.sp) }
         com.durus.app.ui.components.MoreMenu(buildList {
+            if (url != null) add(MenuAction(androidx.compose.material.icons.Icons.Outlined.Download, stringResource(R.string.download_complete)) {
+                com.durus.app.ui.components.downloadPlaylist(context, url, title)
+            })
             if (pending > 0) add(MenuAction(Icons.Filled.Close, stringResource(R.string.downloads_cancel, pending)) {
                 AppGraph.downloads.cancelPending(list.map { it.videoId })
             })

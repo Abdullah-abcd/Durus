@@ -154,13 +154,17 @@ fun PinControl(ref: com.durus.app.data.model.PlaylistRef, channel: String, modif
  * A course to choose: whole title (in the user's language), the scholar's door and Latin name, its
  * length, and the gold pin. Used where the user picks his main book or series.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @androidx.compose.runtime.Composable
 fun CourseRow(p: com.durus.app.data.model.PlaylistRef, channel: String, nav: com.durus.app.ui.navigation.Navigator,
               subject: String? = null, progress: Float? = null, onClick: () -> Unit) {
     val scholar = androidx.compose.runtime.remember(channel) {
         com.durus.app.core.AppGraph.catalog.channels.value.firstOrNull { it.name == channel }?.dedicatedTo
     }
-    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+    var menu by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    LongPressMenu(menu, playlistMenu(p.url, p.name), header = p.name) { menu = false }
+    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = { menu = true })
+        .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.Top) {
         androidx.compose.foundation.layout.Box(Modifier.width(132.dp)) {
             PlaylistThumbnail(p.thumbnail, p.count, true, Modifier.fillMaxWidth())

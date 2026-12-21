@@ -350,4 +350,7 @@
     <string name="install">Install</string>
     <string name="preparing">Preparing…</string>
     <string name="check_updates">Check for updates</string>
+    <string name="download_already">Already downloaded</string>
+    <string name="download_missing">Download the %1$d missing</string>
+    <string name="download_complete">Complete the playlist</string>
 </resources>

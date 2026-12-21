@@ -1,5 +1,6 @@
 package com.durus.app.ui.home
 
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.foundation.border
 import com.durus.app.player.Playback
 import androidx.compose.ui.res.vectorResource
@@ -311,18 +312,24 @@ fun HomeScreen(
                 // Series look like series (a pile, "7/24", a gold bar of the episodes done).
                 HorizontalRow(continueSeries, key = { it.key }) { ctx ->
                     val cur = ctx.current ?: return@HorizontalRow
-                    PlaylistCard(ctx.title, cur.channelName, cur.thumbnail, ctx.items.size.toLong(),
-                        progressLabel = "${ctx.index + 1}/${ctx.items.size}",
-                        progress = (ctx.index + 1f) / ctx.items.size, onLongClick = {
-                            // Long press: make it a main series (on top, in "Your path"), if its place is free.
-                            val r = com.durus.app.data.hub.Pins.toggle(com.durus.app.data.model.PlaylistRef(ctx.key.removePrefix("pl:"), ctx.title,
-                                cur.thumbnail, ctx.items.size.toLong()), cur.channelName)
+                    // Long press: pin it as a main series, download it all, share it.
+                    var menu by remember { mutableStateOf(false) }
+                    val url = ctx.key.removePrefix("pl:")
+                    val ref = com.durus.app.data.model.PlaylistRef(url, ctx.title, cur.thumbnail, ctx.items.size.toLong())
+                    val pinLabel = stringResource(R.string.pin_series)
+                    com.durus.app.ui.components.LongPressMenu(menu, listOf(
+                        com.durus.app.ui.components.MenuAction(Icons.Outlined.PushPin, pinLabel) {
+                            val r = com.durus.app.data.hub.Pins.toggle(ref, cur.channelName)
                             android.widget.Toast.makeText(context, when (r) {
                                 com.durus.app.data.hub.Pins.Result.PINNED -> R.string.pinned
                                 com.durus.app.data.hub.Pins.Result.UNPINNED -> R.string.unpinned
                                 com.durus.app.data.hub.Pins.Result.FULL -> R.string.pin_full_subject
                             }, android.widget.Toast.LENGTH_LONG).show()
-                        }) { play.resume(ctx) }
+                        },
+                    ) + com.durus.app.ui.components.playlistMenu(url, ctx.title), header = ctx.title) { menu = false }
+                    PlaylistCard(ctx.title, cur.channelName, cur.thumbnail, ctx.items.size.toLong(),
+                        progressLabel = "${ctx.index + 1}/${ctx.items.size}",
+                        progress = (ctx.index + 1f) / ctx.items.size, onLongClick = { menu = true }) { play.resume(ctx) }
                 }
             }
         }
