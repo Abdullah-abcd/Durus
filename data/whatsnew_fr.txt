@@ -1,10 +1,10 @@
-• « Ton parcours » en haut de l'accueil : ton livre à gauche, ta série à droite (épingle-les, ils restent jusqu'à la fin)
-• Séries par niveau : Débutant, Intermédiaire, Avancé, par matière, avec « 1 / 3 terminées »
-• Les vraies séries et livres à part ; les petites playlists vont avec les vidéos
-• Fin de vidéo : 8 secondes, avec la miniature ; « Annuler » propose la suite et la meilleure recommandation
-• Bouton lecture automatique en haut, à côté des sous-titres
-• Clips : les suivants restent liés à celui que tu as choisi (surtout depuis une recherche)
-• Tes préférences : pause ou réinitialisation (1 h, 1 jour, 7 jours, 1 mois, tout) depuis l'historique
-• « À regarder plus tard » dans l'appui long de toutes les vidéos
-• Acheter le livre : Amazon ou Google
-• Plus de « tirer pour actualiser » sur l'accueil ; corrections clips et traductions
+• Ton parcours : nouveau design, boutons alignés ; on épingle le cours (l'explication d'un livre ou une série), une série par matière, 2 livres
+• Épingle dorée partout ; si la place est prise, ça te le dit (appui long pour remplacer)
+• Seulement les vrais cours (assez longs) ; playlists à l'envers remises dans l'ordre (épisode 1 en haut)
+• Séries par niveau : 3 séries complémentaires par matière (savants différents), titre entier, savant avec sa porte
+• Savants préférés (Ma liste) : ils passent en premier partout
+• Recherche : onglet Livres pour trouver l'explication de n'importe quel livre
+• Fin de vidéo : miniatures avec le titre dessus ; « Ensuite » et « Autre choix » marqués dans les recommandations
+• Recommandations : boutons « Plus tard » et « Après celle-ci » ; retour en haut quand on change de vidéo
+• Clips : image en pause au lieu de noir, la notification ramène aux clips ; sous-titres « générés automatiquement »
+• Réglages : « Chercher les mises à jour » avec bouton Installer ; préférences plus claires avec confirmation

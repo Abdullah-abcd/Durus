@@ -3,6 +3,7 @@
 
 package com.durus.app.ui.clips
 
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.combinedClickable
 import android.view.ViewGroup
@@ -195,7 +196,7 @@ private fun ClipsPager(clips: List<Video>, nav: Navigator, startPage: Pair<Int, 
                 val sessionPlayer = Playback.sessionPlayer
                 AndroidView(
                     factory = { c ->
-                        PlayerView(c).apply {
+                        (android.view.LayoutInflater.from(c).inflate(com.durus.app.R.layout.clip_player_view, null) as PlayerView).apply {
                             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                             useController = false
                             resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
@@ -204,7 +205,13 @@ private fun ClipsPager(clips: List<Video>, nav: Navigator, startPage: Pair<Int, 
                             keepScreenOn = true
                         }
                     },
-                    update = { it.player = sessionPlayer },
+                    update = {
+                        if (it.player !== sessionPlayer) {
+                            it.player = sessionPlayer
+                            // Paused when coming back: draw its current image (not black, not the start).
+                            Playback.player?.let { p -> if (!p.isPlaying && p.playbackState == androidx.media3.common.Player.STATE_READY) p.seekTo(p.currentPosition) }
+                        }
+                    },
                     onRelease = { it.player = null },
                     modifier = Modifier.fillMaxSize().pointerInput(Unit) {
                         // Tap = pause/play; hold = 2× while held.
@@ -251,6 +258,13 @@ private fun androidx.compose.foundation.layout.BoxScope.ClipOverlay(
     // Waiting for data (start, after a seek): a spinner, so it never looks frozen.
     if (playingHere && (state.loading || (state.buffering && !state.ended))) {
         CircularProgressIndicator(Modifier.align(Alignment.Center), color = com.durus.app.ui.theme.Accent)
+    }
+    // Paused: the play sign in the middle, like YouTube (a tap plays again).
+    if (playingHere && !state.isPlaying && !state.loading && !state.buffering && !state.ended && state.error == null) {
+        Box(Modifier.align(Alignment.Center).size(72.dp).background(Color(0x66000000), androidx.compose.foundation.shape.CircleShape)
+            .clickable { Playback.togglePlay() }, contentAlignment = Alignment.Center) {
+            androidx.compose.material3.Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(44.dp))
+        }
     }
     if (playingHere && state.ended) {
         Box(

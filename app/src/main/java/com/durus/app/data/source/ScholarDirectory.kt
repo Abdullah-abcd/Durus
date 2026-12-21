@@ -41,6 +41,18 @@ class ScholarDirectory(context: Context) {
 
     fun get(name: String): Scholar? = byName[name]
 
+    /** Country and hidden order (great scholars first) from scholar_meta.json. */
+    private val meta: Pair<Map<String, String>, Map<String, Int>> = runCatching {
+        val o = JSONObject(context.assets.open("scholar_meta.json").bufferedReader().use { it.readText() })
+        val c = o.getJSONObject("country").let { j -> j.keys().asSequence().associateWith { j.getString(it) } }
+        val r = o.getJSONArray("rank").let { a -> (0 until a.length()).associate { a.getString(it) to it } }
+        c to r
+    }.getOrDefault(emptyMap<String, String>() to emptyMap())
+
+    fun country(name: String): String = meta.first[name] ?: "OTHER"
+    fun rank(name: String): Int = meta.second[name] ?: 900
+    val all: List<String> get() = meta.second.keys.toList()
+
     /** The scholar's name plus all its variants. */
     fun spellings(name: String): List<String> = listOf(name) + byName[name]?.spellings.orEmpty()
 

@@ -1,5 +1,6 @@
 package com.durus.app.update
 
+import kotlinx.coroutines.launch
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -172,7 +173,21 @@ object Updater {
     }
 
 
+    /** The file of the install in progress, and whether it was already tried again once. */
+    @Volatile private var lastApk: File? = null
+    @Volatile private var retried = false
+
+    /** Android refused the first attempt (it happened every first time): try once more by itself. */
+    fun retryOnce(context: Context): Boolean {
+        val apk = lastApk ?: return false
+        if (retried || !apk.exists()) return false
+        retried = true
+        com.durus.app.core.AppGraph.io.launch { runCatching { installWithSession(context, apk) } }
+        return true
+    }
+
     private fun installWithSession(context: Context, apk: File) {
+        if (lastApk?.path != apk.path) { lastApk = apk; retried = false }
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(context.packageName)
@@ -213,9 +228,14 @@ class InstallReceiver : BroadcastReceiver() {
                 }
             }
             PackageInstaller.STATUS_SUCCESS -> Unit
+            // An old session thrown away at start: nothing to tell.
+            PackageInstaller.STATUS_FAILURE_ABORTED -> Unit
             else -> {
+                val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -1)
                 val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "?"
-                Toast.makeText(context, "Update failed: $msg", Toast.LENGTH_LONG).show()
+                // Told to us (to find why), and tried once more by itself; the user hears only if that fails too.
+                com.durus.app.core.AppGraph.io.launch { runCatching { com.durus.app.core.Telemetry.send("update", "status=$status $msg") } }
+                if (!Updater.retryOnce(context)) Toast.makeText(context, com.durus.app.R.string.update_failed, Toast.LENGTH_LONG).show()
             }
         }
     }

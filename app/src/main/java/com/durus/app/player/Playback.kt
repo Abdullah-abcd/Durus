@@ -394,8 +394,12 @@ object Playback {
             if (ctx.key == WATCH_LATER) finishedFromWatchLater.tryEmit(item)
             if (ctx.items.size == 1 && ctx.key != com.durus.app.data.repo.LibraryRepository.SHORTS) continueInSeries(item)
             else if (ctx.key != com.durus.app.data.repo.LibraryRepository.SHORTS) {
-                // End of a playlist: what to watch next, without counting down.
-                _state.update { it.copy(endChoices = choicesFor(null, item).ifEmpty { null }) }
+                // End of a playlist: the best recommendation outside it, counted down (autoplay) or offered.
+                val except = ctx.items.map { it.videoId }
+                val rec = bestRecommendation(except)
+                if (rec != null && settings.current.autoplay)
+                    startUpNext(QueueContext("v:${rec.videoId}", rec.title, listOf(rec)), UpNextKind.RECOMMENDED, 8, item)
+                else _state.update { it.copy(endChoices = choicesFor(null, item).ifEmpty { null }) }
             }
         }
     }
@@ -405,20 +409,48 @@ object Playback {
      * play the next episode, as if the user had opened the playlist. Long series are what we want people
      * to finish; this makes the next step happen by itself.
      */
+    /** The series a single video belongs to, looked up while it plays (so the next one is known early). */
+    private val seriesCache = java.util.concurrent.ConcurrentHashMap<String, Pair<QueueContext?, Unit>>()
+
+    private fun findSeries(item: com.durus.app.data.model.QueueItem): QueueContext? {
+        seriesCache[item.videoId]?.let { return it.first }
+        val found = runCatching {
+            val channel = AppGraph.catalog.resolveChannel(item) ?: return@runCatching null
+            val ref = AppGraph.catalog.playlistOf(item, channel) ?: return@runCatching null
+            val data = AppGraph.newPipe.playlist(ref.url)
+            val i = data.items.indexOfFirst { it.videoId == item.videoId }
+            if (i < 0 || i >= data.items.lastIndex) null
+            else QueueContext("pl:${ref.url}", data.name.ifEmpty { ref.name }, data.items, i + 1)
+        }.getOrNull()
+        seriesCache[item.videoId] = found to Unit
+        return found
+    }
+
+    /** Called when a single video starts: finds now what will follow it. */
+    fun prepareNext(item: com.durus.app.data.model.QueueItem) {
+        if (seriesCache.containsKey(item.videoId)) return
+        scope.launch(Dispatchers.IO) { findSeries(item); _state.update { it.copy() } ; plannedTick.value++ }
+    }
+    val plannedTick = MutableStateFlow(0)
+
+    /** What plays after this video (first) and the other choice at the end (second), by video id. */
+    fun planned(): Pair<String?, String?> {
+        val ctx = _state.value.context ?: return null to null
+        val cur = ctx.current ?: return null to null
+        val inList = ctx.items.map { it.videoId } + cur.videoId
+        val nextInList = if (ctx.index < ctx.items.lastIndex) ctx.items[ctx.index + 1].videoId
+            else if (ctx.items.size == 1) seriesCache[cur.videoId]?.first?.current?.videoId else null
+        val except = inList + listOfNotNull(nextInList) + seriesCache[cur.videoId]?.first?.items?.map { it.videoId }.orEmpty()
+        val best = recommendedList.firstOrNull { it.videoId !in except }?.videoId
+        return if (nextInList != null) nextInList to best
+            else best to recommendedList.firstOrNull { it.videoId !in except && it.videoId != best }?.videoId
+    }
+
     private fun continueInSeries(item: com.durus.app.data.model.QueueItem) {
         _state.update { it.copy(findingNext = true) }
         scope.launch {
           try {
-            val series = withContext(Dispatchers.IO) {
-                runCatching {
-                    val channel = AppGraph.catalog.resolveChannel(item) ?: return@runCatching null
-                    val ref = AppGraph.catalog.playlistOf(item, channel) ?: return@runCatching null
-                    val data = AppGraph.newPipe.playlist(ref.url)
-                    val i = data.items.indexOfFirst { it.videoId == item.videoId }
-                    if (i < 0 || i >= data.items.lastIndex) null
-                    else QueueContext("pl:${ref.url}", data.name.ifEmpty { ref.name }, data.items, i + 1)
-                }.getOrNull()
-            }
+            val series = withContext(Dispatchers.IO) { findSeries(item) }
             // Only if the user did not start something else meanwhile.
             if (_state.value.playing?.current?.videoId != item.videoId) return@launch
             val next = series?.let { UpNext(it, UpNextKind.SERIES, 0, item) }

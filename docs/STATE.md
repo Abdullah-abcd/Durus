@@ -427,3 +427,25 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - TitleTranslator: failed titles are retried (were dropped).
 - Buy dialog: Amazon / Google chips. videoMenu: watch later.
 - NEXT idea: page ranges per episode for books (needs page counts per book).
+
+
+## v62+ (pushed, waiting for CI)
+- Pins = courses: Pins.series() with subject ("book:<BOOK or query>" or subject id). Rules: 1 per subject, 2 books;
+  FULL -> message, long press on PinControl -> replace dialog. PinControl + CourseRow in ui/components/Series.kt.
+- CourseCheck (kv plcheck:url, measured in NewPipeSource.playlist): real course = >=75 min total and avg >=8 min
+  or >=40 parts and >=3 h. EpisodeOrder.fix reverses upside-down playlists (episode numbers in titles).
+- Scholars: data/scholar_meta.json (country by index ranges of scholars.json, hidden rank with top tier).
+  ScholarRank (chosen kv pref_scholars | watched | rank), ScholarPrefsScreen (Screen.ScholarPrefs). Taste favours them.
+- SeriesScreen: per subject 3 checked courses, distinct scholars and books, "see others". Books by T title.
+- Search: Videos / Books tags (searchBooks, kv booksearch:). SearchStart.books.
+- Player: planned() next/other marks on rec cards, prepareNext (series looked up early), end choices with
+  thumbnails + shade, 700 ms debounce, end of playlist countdown to best rec. Queue header "Your queue".
+  Rec cards: watch later / play next chips. Scroll to top on new video. Subtitles labelled auto-generated.
+- Clips: TextureView layout (res/layout/clip_player_view.xml), seek on re-attach when paused, play sign; 70 %.
+- Notification -> Clips tab (ACTION_OPEN_PLAYING); update notification -> Home top.
+- Updater: InstallReceiver retries once by itself, reports status to telemetry ("update" kind), no toast on ABORTED.
+- Translator: failed titles dropped, retried only by screens still showing them (TitleTranslator.retry).
+- Home pull-to-refresh restored. Tooltips (Tip) on header and like/share.
+- REMIND the owner (when timing fits): 1) page ranges per episode for books (needs page counts);
+  2) prompt for another chat: classify each official playlist (official or not, level by prior knowledge needed,
+  dialect e.g. Egyptian vs fusha); 3) lives section (needs live status of videos).

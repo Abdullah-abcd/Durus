@@ -57,7 +57,11 @@ fun SeriesScreen(start: Level, nav: Navigator) {
         AppGraph.library.allSeries()
     }
     Column(Modifier.fillMaxSize()) {
-        TopBar(stringResource(R.string.series_and_books), nav::back)
+        TopBar(stringResource(R.string.series_and_books), nav::back) {
+            androidx.compose.material3.TextButton(onClick = { nav.open(Screen.ScholarPrefs) }) {
+                Text(stringResource(R.string.scholar_prefs_short), color = Accent)
+            }
+        }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Level.entries.forEach { l ->
                 FilterChip(selected = l == level, onClick = { level = l }, label = { Text(l.title.get()) })
@@ -65,12 +69,15 @@ fun SeriesScreen(start: Level, nav: Navigator) {
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             val books = Book.entries.filter { it.level == level }
-            if (books.isNotEmpty()) {
-                item(key = "books-$level") {
-                    Column {
-                        SectionTitle(stringResource(R.string.books_title), boxed = true)
-                        com.durus.app.ui.home.BooksRow(books) { nav.open(Screen.BookPage(it)) }
-                    }
+            item(key = "books-$level") {
+                Column {
+                    SectionTitle(stringResource(R.string.books_title), boxed = true, trailing = {
+                        // A book that is not here: search its explanations.
+                        androidx.compose.material3.TextButton(onClick = {
+                            com.durus.app.ui.search.SearchStart.books = true; nav.open(Screen.Search)
+                        }) { Text(stringResource(R.string.search_other_books)) }
+                    })
+                    if (books.isNotEmpty()) com.durus.app.ui.home.BooksRow(books) { nav.open(Screen.BookPage(it)) }
                 }
             }
             Courses.subjects.filter { level == Level.BEGINNER || !it.onlyBeginner }.forEach { subject ->
@@ -80,42 +87,47 @@ fun SeriesScreen(start: Level, nav: Navigator) {
     }
 }
 
+/**
+ * A subject at a level: three complementary series (different scholars, different books), the
+ * user's scholars and the great scholars first; checked to be real courses. "1 / 3 finished".
+ */
 @Composable
 private fun SubjectRow(subject: CourseSubject, level: Level, started: List<com.durus.app.data.model.QueueContext>, nav: Navigator) {
-    val all by rememberCached("courses.${subject.id}", emptyList<Course>(), ttlMs = 3_600_000L) { Courses.of(subject) }
-    val list = all.filter { it.level == level && Book.of(it.ref.name) == null }
+    val list by rememberCached("courses3.${subject.id}.$level", emptyList<Course>(), ttlMs = 3_600_000L) {
+        val candidates = com.durus.app.data.hub.ScholarRank.sort(
+            Courses.of(subject).filter { it.level == level && Book.of(it.ref.name) == null }) { it.channel }
+        val scholars = HashSet<String>(); val books = HashSet<String>()
+        val out = ArrayList<Course>()
+        for (c in candidates.take(16)) {
+            if (out.size >= 6) break
+            val who = AppGraph.catalog.channels.value.firstOrNull { it.name == c.channel }?.dedicatedTo ?: c.channel
+            // Not the same scholar twice, nor the same book twice: three paths that teach different things.
+            val book = com.durus.app.data.islamic.Book.of(c.ref.name)?.name ?: c.ref.name.take(18)
+            if (who in scholars || book in books) continue
+            if (!com.durus.app.data.hub.CourseCheck.verify(c.ref.url)) continue
+            scholars += who; books += book; out += c
+        }
+        out
+    }
     if (list.isEmpty()) return
+    val path = list.take(3)
+    var more by rememberSaveable("more-${subject.id}-$level") { mutableStateOf(false) }
     val byKey = started.associateBy { it.key }
-    val done = list.count { c -> byKey["pl:${c.ref.url}"]?.let { it.finished && it.index >= it.items.lastIndex } == true }
+    val done = path.count { c -> byKey["pl:${c.ref.url}"]?.let { it.finished && it.index >= it.items.lastIndex } == true }
     Column {
         SectionTitle(subject.title.get(), boxed = true, trailing = {
-            Text(stringResource(R.string.series_done, done, list.size), fontSize = 12.sp,
-                color = if (done == list.size) Accent else MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.series_done, done, path.size), fontSize = 12.sp,
+                color = if (done == path.size) Accent else MaterialTheme.colorScheme.onSurfaceVariant)
         })
-        LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(list, key = { it.ref.url }) { c -> CourseCard(c, byKey["pl:${c.ref.url}"], nav) }
+        (if (more) list else path).forEach { c ->
+            val ctx = byKey["pl:${c.ref.url}"]
+            com.durus.app.ui.components.CourseRow(c.ref, c.channel, nav, progress = ctx?.let { (it.index + 1f) / it.items.size }) {
+                nav.open(Screen.PlaylistPage(c.ref, c.channel))
+            }
         }
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun CourseCard(c: Course, ctx: com.durus.app.data.model.QueueContext?, nav: Navigator) {
-    var menu by remember { mutableStateOf(false) }
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val pinned = remember(menu) { Pins.isPinned(c.ref.url) }
-    Box {
-        com.durus.app.ui.components.PlaylistCard(c.ref.name, c.channel, c.ref.thumbnail, c.ref.count, width = 220.dp,
-            progressLabel = ctx?.let { "${it.index + 1}/${it.items.size}" },
-            progress = ctx?.let { (it.index + 1f) / it.items.size }, onLongClick = { menu = true }) { nav.open(Screen.PlaylistPage(c.ref, c.channel)) }
-        if (pinned) androidx.compose.material3.Icon(Icons.Filled.PushPin, null, tint = Accent,
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 6.dp).height(16.dp))
-        com.durus.app.ui.components.LongPressMenu(menu, listOf(
-            com.durus.app.ui.components.MenuAction(if (pinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
-                stringResource(if (pinned) R.string.unpin else R.string.pin_series)) {
-                val on = Pins.toggle(c.ref, c.channel)
-                android.widget.Toast.makeText(context, if (on) R.string.pinned else R.string.unpinned, android.widget.Toast.LENGTH_SHORT).show()
-            },
-        ), header = c.ref.name) { menu = false }
+        if (list.size > path.size) androidx.compose.material3.TextButton(onClick = { more = !more },
+            modifier = Modifier.padding(start = 8.dp)) {
+            Text(stringResource(if (more) R.string.show_less else R.string.show_other_series, list.size - path.size))
+        }
     }
 }

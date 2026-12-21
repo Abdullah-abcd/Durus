@@ -1,5 +1,8 @@
 package com.durus.app.ui.settings
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.filled.SystemUpdate
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.setValue
@@ -48,12 +51,38 @@ fun SettingsScreen(nav: Navigator) {
             refreshProgress?.let { (done, total) ->
                 Text("$done / $total", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            // Refresh the lists of videos now (it also happens by itself every 30 minutes).
-            androidx.compose.material3.IconButton(onClick = {
-                android.widget.Toast.makeText(ctx0, R.string.refreshing, android.widget.Toast.LENGTH_SHORT).show()
+            // Check for a new version (and fetch the new lessons). Found: "Install" right here.
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            var checking by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+            var found by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<com.durus.app.update.Updater.Update?>(null) }
+            var installing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Float?>(null) }
+            found?.let { u ->
+                androidx.compose.material3.Button(onClick = {
+                    installing = -1f
+                    scope.launch {
+                        val ok = runCatching { com.durus.app.update.Updater.downloadAndInstall(ctx0, u) { installing = it } }.getOrDefault(false)
+                        if (!ok) installing = null
+                    }
+                }, enabled = installing == null, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)) {
+                    val p = installing
+                    Text(if (p == null) stringResource(R.string.install) else if (p < 0f) stringResource(R.string.preparing)
+                        else "${(p * 100).toInt()} %", fontSize = 13.sp)
+                }
+            }
+            androidx.compose.material3.TextButton(onClick = {
+                checking = true
                 AppGraph.io.launch { runCatching { AppGraph.catalog.refresh() } }
-            }) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Refresh,
-                contentDescription = stringResource(R.string.refresh)) }
+                scope.launch {
+                    val u = runCatching { com.durus.app.update.Updater.check() }.getOrNull()
+                    checking = false; found = u
+                    if (u == null) android.widget.Toast.makeText(ctx0, R.string.up_to_date, android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }) {
+                if (checking) androidx.compose.material3.CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                else androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.SystemUpdate, null, modifier = Modifier.size(18.dp))
+                androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.check_updates), fontSize = 13.sp)
+            }
         })
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             SwitchRow(stringResource(R.string.setting_audio_only), stringResource(R.string.setting_audio_only_desc),

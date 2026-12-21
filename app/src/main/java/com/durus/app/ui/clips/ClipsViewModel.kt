@@ -88,7 +88,7 @@ class ClipsViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The user left a clip after watching [fraction] of it (page = the clip now on screen). */
     fun left(video: Video, fraction: Float, page: Int) {
-        if (fraction >= 0.8f) {
+        if (fraction >= 0.7f) {
             // Watched: he chose it. Clips like it come next, and it counts for his taste.
             com.durus.app.data.hub.Signals.record("clip", video.toQueueItem())
             val mine = words(video.title)

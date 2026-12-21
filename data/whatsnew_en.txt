@@ -1,10 +1,10 @@
-• "Your path" on top of Home: your book on the left, your series on the right (pin them, they stay until finished)
-• Series by level: Beginner, Intermediate, Advanced, by subject, with "1 / 3 finished"
-• Real series and books apart; small playlists go with videos
-• End of video: 8 seconds with the picture; "Cancel" offers the next one and the best recommendation
-• Autoplay switch at the top, next to subtitles
-• Clips: the next ones stay linked to the one you chose (above all from a search)
-• Your preferences: pause or reset (1 h, 1 day, 7 days, 1 month, all) from the history
-• "Watch later" in the long press of every video
-• Buy the book: Amazon or Google
-• No more "pull to refresh" on Home; clips and translation fixes
+• Your path: new design, aligned buttons; pin the course (a book's explanation or a series), one series per subject, 2 books
+• Gold pin everywhere; when the place is taken, it says so (hold to replace)
+• Only real courses (long enough); upside-down playlists put back in order (episode 1 on top)
+• Series by level: 3 complementary series per subject (different scholars), full title, scholar with his door
+• Favourite scholars (My list): they come first everywhere
+• Search: Books tab to find the explanation of any book
+• End of video: pictures with the title on them; "Next" and "Other choice" marked in recommendations
+• Recommendations: "Later" and "After this one" buttons; back to the top when the video changes
+• Clips: paused picture instead of black, the notification brings you back to clips; subtitles "auto-generated"
+• Settings: "Check for updates" with an Install button; clearer preferences with confirmation

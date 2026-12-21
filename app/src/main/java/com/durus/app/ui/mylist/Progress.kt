@@ -188,19 +188,21 @@ fun MySeries(play: PlayActions) {
         }
     }
     // Badges: one per subject where a series was finished (a to-do list you like to complete).
-    val badges = done.groupBy { c -> Topic.entries.firstOrNull { t -> t.keywords.any { it in c.title } } }
+    // Badges by subject of the course (a book counts in its subject: "Creed · 1").
+    val badges = done.groupBy { c -> com.durus.app.data.hub.Courses.subjectOf(c.title)
+        ?: com.durus.app.data.islamic.Book.of(c.title)?.let { b -> com.durus.app.data.hub.Courses.subjectOf(b.arabic) ?: com.durus.app.data.hub.Courses.subjects[1] } }
     Spacer(Modifier.height(10.dp))
     if (done.isEmpty()) Text(stringResource(R.string.first_badge), fontSize = 13.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
     else LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(badges.entries.toList(), key = { it.key?.name ?: "other" }) { (topic, list) ->
+        items(badges.entries.toList(), key = { it.key?.id ?: "other" }) { (topic, list) ->
             Row(
                 Modifier.background(Accent.copy(alpha = 0.15f), RoundedCornerShape(16.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.Filled.EmojiEvents, null, tint = Accent, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text((topic?.let { stringResource(it.label) } ?: stringResource(R.string.other_series)) + " · " + list.size,
+                Text((topic?.title?.get() ?: stringResource(R.string.other_series)) + " · " + list.size,
                     fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
         }

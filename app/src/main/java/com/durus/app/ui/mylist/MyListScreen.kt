@@ -1,5 +1,11 @@
 package com.durus.app.ui.mylist
 
+import androidx.compose.material.icons.filled.PersonSearch
+import androidx.compose.material.icons.filled.PauseCircle
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material.icons.filled.Tune
@@ -89,6 +95,11 @@ fun MyListScreen(nav: Navigator, play: PlayActions) {
             androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.my_list), fontSize = 24.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f).padding(16.dp))
+                // Favourite scholars: proposed first everywhere.
+                androidx.compose.material3.IconButton(onClick = { nav.open(Screen.ScholarPrefs) }) {
+                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.PersonSearch,
+                        contentDescription = stringResource(R.string.scholar_prefs), tint = com.durus.app.ui.theme.Accent)
+                }
                 androidx.compose.material3.IconButton(onClick = { nav.open(Screen.Settings) }) {
                     androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Settings,
                         contentDescription = stringResource(R.string.settings))
@@ -180,38 +191,69 @@ private fun androidx.compose.foundation.lazy.LazyListScope.videoRow(
     }
 }
 
-/** Pause what the suggestions learn, or erase the last hour / day / week / month / everything. */
+/** Pause what the suggestions learn, or erase the last hour / day / week / month / everything (with a confirmation). */
 @Composable
 private fun PreferencesDialog(onClose: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var paused by remember { mutableStateOf(com.durus.app.data.hub.Signals.pausedAt() != null) }
+    var confirm by remember { mutableStateOf<Pair<Int, Long>?>(null) }
+    val hour = 3_600_000L
+    val choices = listOf(Triple(R.string.prefs_1h, hour, "1h"), Triple(R.string.prefs_1d, 24 * hour, "24h"),
+        Triple(R.string.prefs_7d, 7 * 24 * hour, "7j"), Triple(R.string.prefs_30d, 30 * 24 * hour, "30j"), Triple(R.string.prefs_all, Long.MAX_VALUE, "∞"))
     androidx.compose.ui.window.Dialog(onDismissRequest = onClose) {
         androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)) {
             Column(Modifier.padding(20.dp)) {
-                Text(stringResource(R.string.prefs_title), fontSize = 18.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                Text(stringResource(R.string.prefs_text), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Tune, null, tint = com.durus.app.ui.theme.Accent)
+                    androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.prefs_title), fontSize = 18.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                }
+                Text(stringResource(R.string.prefs_text), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp, bottom = 14.dp))
+                // Pause: a clear card with its switch.
+                Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+                    .padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.PauseCircle, null,
+                        tint = if (paused) com.durus.app.ui.theme.Accent else MaterialTheme.colorScheme.onSurfaceVariant)
+                    androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.prefs_pause), fontSize = 15.sp)
                         Text(stringResource(R.string.prefs_pause_desc), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     androidx.compose.material3.Switch(paused, onCheckedChange = { paused = it; com.durus.app.data.hub.Signals.setPaused(it) })
                 }
-                androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                Text(stringResource(R.string.prefs_reset), fontSize = 15.sp)
-                val hour = 3_600_000L
-                listOf(R.string.prefs_1h to hour, R.string.prefs_1d to 24 * hour, R.string.prefs_7d to 7 * 24 * hour,
-                    R.string.prefs_30d to 30 * 24 * hour, R.string.prefs_all to Long.MAX_VALUE).forEach { (label, ms) ->
-                    androidx.compose.material3.TextButton(onClick = {
-                        com.durus.app.data.hub.Signals.reset(ms)
-                        com.durus.app.ui.components.MemCache.map.clear()
-                        android.widget.Toast.makeText(context, R.string.prefs_done, android.widget.Toast.LENGTH_SHORT).show()
-                        onClose()
-                    }) { Text(stringResource(label)) }
+                androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
+                Text(stringResource(R.string.prefs_reset), fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
+                // Each period as a round badge: seen at a glance.
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween) {
+                    choices.forEach { (label, ms, badge) ->
+                        Column(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).clickable { confirm = label to ms }
+                            .padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            androidx.compose.foundation.layout.Box(Modifier.size(46.dp)
+                                .background(com.durus.app.ui.theme.Accent.copy(alpha = if (ms == Long.MAX_VALUE) 0.35f else 0.15f), androidx.compose.foundation.shape.CircleShape),
+                                contentAlignment = Alignment.Center) {
+                                Text(badge, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = com.durus.app.ui.theme.Accent)
+                            }
+                            Text(stringResource(label), fontSize = 10.sp, maxLines = 2, lineHeight = 12.sp,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.width(56.dp).padding(top = 4.dp))
+                        }
+                    }
                 }
                 androidx.compose.material3.TextButton(onClick = onClose, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.close)) }
             }
         }
+    }
+    confirm?.let { (label, ms) ->
+        androidx.compose.material3.AlertDialog(onDismissRequest = { confirm = null },
+            title = { Text(stringResource(R.string.prefs_confirm_title)) },
+            text = { Text(stringResource(R.string.prefs_confirm_text, stringResource(label).lowercase())) },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = {
+                com.durus.app.data.hub.Signals.reset(ms)
+                com.durus.app.ui.components.MemCache.map.clear()
+                android.widget.Toast.makeText(context, R.string.prefs_done, android.widget.Toast.LENGTH_SHORT).show()
+                confirm = null; onClose()
+            }) { Text(stringResource(R.string.prefs_reset_do)) } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { confirm = null }) { Text(stringResource(R.string.cancel)) } })
     }
 }

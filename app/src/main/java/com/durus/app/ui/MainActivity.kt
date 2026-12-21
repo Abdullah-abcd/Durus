@@ -102,6 +102,8 @@ class MainActivity : ComponentActivity() {
         handleLink(intent)
     }
 
+    companion object { const val ACTION_OPEN_PLAYING = "com.durus.app.OPEN_PLAYING" }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleLink(intent)
@@ -111,7 +113,16 @@ class MainActivity : ComponentActivity() {
     private fun handleLink(intent: Intent?) {
         if (intent?.action == com.durus.app.work.Notifier.ACTION_INSTALL_UPDATE) {
             nav.selectTab(Screen.Home)
+            // Back to the very top of Home, where the update banner is.
+            com.durus.app.ui.navigation.TabReselect.events.tryEmit(Screen.Home)
             Updater.installRequested.value = true
+            return
+        }
+        if (intent?.action == ACTION_OPEN_PLAYING) {
+            // From the player notification: a clip opens the Clips tab (its picture, where it is); a lesson the player.
+            val ctx = com.durus.app.player.Playback.state.value.context
+            if (ctx?.key == com.durus.app.data.repo.LibraryRepository.SHORTS) nav.selectTab(Screen.Clips)
+            else if (ctx != null && nav.current != Screen.Player) nav.open(Screen.Player)
             return
         }
         val text = intent?.dataString ?: intent?.getStringExtra(Intent.EXTRA_TEXT) ?: return
@@ -207,6 +218,7 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
                 Screen.Inbox -> com.durus.app.ui.inbox.InboxScreen(nav, play)
                 is Screen.BookPage -> com.durus.app.ui.books.BookScreen(screen.book, nav)
                 is Screen.SeriesPage -> com.durus.app.ui.series.SeriesScreen(screen.level, nav)
+                Screen.ScholarPrefs -> com.durus.app.ui.series.ScholarPrefsScreen(nav)
                 is Screen.HubPage -> com.durus.app.ui.hub.HubScreen(screen.hub, nav, play)
                 is Screen.HubSection -> com.durus.app.ui.hub.HubSectionScreen(screen.hub, screen.index, nav, play)
             }

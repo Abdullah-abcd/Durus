@@ -1,5 +1,6 @@
 package com.durus.app.ui.home
 
+import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -171,16 +172,17 @@ private fun ShortCell(v: Video, modifier: Modifier, onClick: () -> Unit) {
 fun BooksRow(books: List<Book>, onOpen: (Book) -> Unit) {
     LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         items(books, key = { it.name }) { b ->
+            // Its name in the user's language first (most cannot read Arabic), the Arabic smaller.
             Column(
-                Modifier.width(150.dp).clip(RoundedCornerShape(12.dp))
+                Modifier.width(150.dp).height(128.dp).clip(RoundedCornerShape(12.dp))
                     .background(Brush.verticalGradient(listOf(Color(0xFF2A220C), Color(0xFF121008))))
                     .clickable { onOpen(b) }.padding(12.dp)
             ) {
                 Text(b.level.title.get(), color = Color.White.copy(alpha = 0.6f), fontSize = 10.sp, maxLines = 1)
-                Text(b.arabic, color = Accent, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 2, lineHeight = 22.sp)
-                Text(b.latin, color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp, maxLines = 2, lineHeight = 14.sp)
+                Text(b.title.get(), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 3, lineHeight = 18.sp)
+                Text(b.arabic, color = Accent, fontSize = 12.sp, maxLines = 1)
                 b.after?.let { prev ->
-                    Text(stringResource(R.string.book_after, prev.latin), color = Accent.copy(alpha = 0.8f), fontSize = 10.sp,
+                    Text(stringResource(R.string.book_after, prev.title.get()), color = Accent.copy(alpha = 0.8f), fontSize = 10.sp,
                         maxLines = 2, lineHeight = 12.sp, modifier = Modifier.padding(top = 4.dp))
                 }
             }

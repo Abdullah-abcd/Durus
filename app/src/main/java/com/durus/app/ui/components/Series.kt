@@ -1,5 +1,6 @@
 package com.durus.app.ui.components
 
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.material.icons.outlined.PushPin
@@ -107,19 +108,81 @@ fun PlaylistCard(
     }
 }
 
-/** Pin: this series (or book) stays on top of Home, in "Your path", until it is finished. */
+/**
+ * The gold pin: tap to make this course a main one (top of Home, "Your path"), tap again to take it off.
+ * When the place is taken (one series per subject, two books), it says so; a long press offers to replace.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @androidx.compose.runtime.Composable
-fun PinButton(pinned: Boolean, onToggle: () -> Boolean) {
+fun PinControl(ref: com.durus.app.data.model.PlaylistRef, channel: String, modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 40.dp,
+               subject: String? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    var on by androidx.compose.runtime.remember(pinned) { androidx.compose.runtime.mutableStateOf(pinned) }
-    androidx.compose.material3.IconButton(onClick = {
-        on = onToggle()
-        android.widget.Toast.makeText(context, if (on) com.durus.app.R.string.pinned else com.durus.app.R.string.unpinned,
-            android.widget.Toast.LENGTH_SHORT).show()
-    }) {
-        androidx.compose.material3.Icon(
-            if (on) androidx.compose.material.icons.Icons.Filled.PushPin else androidx.compose.material.icons.Icons.Outlined.PushPin,
-            contentDescription = androidx.compose.ui.res.stringResource(if (on) com.durus.app.R.string.unpin else com.durus.app.R.string.pin_series),
-            tint = if (on) com.durus.app.ui.theme.Accent else androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
+    val version by com.durus.app.data.hub.Pins.changed.collectAsState()
+    val pinned = androidx.compose.runtime.remember(version, ref.url) { com.durus.app.data.hub.Pins.isPinned(ref.url) }
+    var replaceWith by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<com.durus.app.data.hub.Pins.PinnedSeries?>(null) }
+    val full = androidx.compose.ui.res.stringResource(
+        if ((subject ?: com.durus.app.data.hub.Pins.subjectFor(ref.name)).startsWith("book:")) com.durus.app.R.string.pin_full_book else com.durus.app.R.string.pin_full_subject)
+    androidx.compose.foundation.layout.Box(modifier.size(size).clip(androidx.compose.foundation.shape.CircleShape)
+        .background(if (pinned) com.durus.app.ui.theme.Accent else Color(0x66000000))
+        .combinedClickable(onClick = {
+            when (com.durus.app.data.hub.Pins.toggle(ref, channel, subject)) {
+                com.durus.app.data.hub.Pins.Result.PINNED -> android.widget.Toast.makeText(context, com.durus.app.R.string.pinned, android.widget.Toast.LENGTH_SHORT).show()
+                com.durus.app.data.hub.Pins.Result.UNPINNED -> android.widget.Toast.makeText(context, com.durus.app.R.string.unpinned, android.widget.Toast.LENGTH_SHORT).show()
+                com.durus.app.data.hub.Pins.Result.FULL -> android.widget.Toast.makeText(context, full, android.widget.Toast.LENGTH_LONG).show()
+            }
+        }, onLongClick = { if (!pinned) replaceWith = com.durus.app.data.hub.Pins.conflict(ref.name, subject) }),
+        contentAlignment = Alignment.Center) {
+        androidx.compose.material3.Icon(if (pinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
+            androidx.compose.ui.res.stringResource(if (pinned) com.durus.app.R.string.unpin else com.durus.app.R.string.pin_series),
+            tint = if (pinned) Color.Black else com.durus.app.ui.theme.Accent, modifier = Modifier.size(size * 0.5f))
+    }
+    replaceWith?.let { old ->
+        androidx.compose.material3.AlertDialog(onDismissRequest = { replaceWith = null },
+            title = { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(com.durus.app.R.string.pin_replace_title)) },
+            text = { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(com.durus.app.R.string.pin_replace_text,
+                com.durus.app.ui.components.rememberTitle(old.ref.name), com.durus.app.ui.components.rememberTitle(ref.name))) },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = {
+                com.durus.app.data.hub.Pins.replace(ref, channel, subject); replaceWith = null
+                android.widget.Toast.makeText(context, com.durus.app.R.string.pinned, android.widget.Toast.LENGTH_SHORT).show()
+            }) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(com.durus.app.R.string.replace)) } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { replaceWith = null }) {
+                androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(com.durus.app.R.string.cancel)) } })
+    }
+}
+
+/**
+ * A course to choose: whole title (in the user's language), the scholar's door and Latin name, its
+ * length, and the gold pin. Used where the user picks his main book or series.
+ */
+@androidx.compose.runtime.Composable
+fun CourseRow(p: com.durus.app.data.model.PlaylistRef, channel: String, nav: com.durus.app.ui.navigation.Navigator,
+              subject: String? = null, progress: Float? = null, onClick: () -> Unit) {
+    val scholar = androidx.compose.runtime.remember(channel) {
+        com.durus.app.core.AppGraph.catalog.channels.value.firstOrNull { it.name == channel }?.dedicatedTo
+    }
+    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.Top) {
+        androidx.compose.foundation.layout.Box(Modifier.width(132.dp)) {
+            PlaylistThumbnail(p.thumbnail, p.count, true, Modifier.fillMaxWidth())
+            if (progress != null) androidx.compose.foundation.layout.Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp)
+                .background(Color(0x66FFFFFF))) {
+                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(progress).height(3.dp).background(com.durus.app.ui.theme.Accent))
+            }
+        }
+        androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            TitleText(p.name, maxLines = 5, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp)
+            androidx.compose.foundation.layout.Spacer(Modifier.height(6.dp))
+            androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                if (scholar != null) com.durus.app.ui.scholar.ScholarMedallion(scholar, nav, width = 26.dp, showName = false)
+                androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
+                androidx.compose.material3.Text(scholar?.let { scholarLabel(it) } ?: channel, fontSize = 13.sp,
+                    color = com.durus.app.ui.theme.Accent, maxLines = 2, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+            }
+            if (p.count > 0) androidx.compose.material3.Text(
+                androidx.compose.ui.res.stringResource(com.durus.app.R.string.lessons_count, p.count.toInt()), fontSize = 12.sp,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        PinControl(p, channel, Modifier.padding(start = 6.dp), size = 38.dp, subject = subject)
     }
 }

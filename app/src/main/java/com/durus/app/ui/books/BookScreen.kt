@@ -59,16 +59,18 @@ fun BookScreen(book: Book, nav: Navigator) {
     var result by remember { mutableStateOf<List<Pair<PlaylistRef, String>>?>(null) }
     LaunchedEffect(book) { result = withContext(Dispatchers.IO) { load(book) } }
     Column(Modifier.fillMaxSize()) {
-        TopBar(book.latin, nav::back)
+        TopBar(book.title.get(), nav::back)
         book.after?.let { prev ->
-            Text(stringResource(R.string.book_after, prev.latin), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Text(stringResource(R.string.book_after, prev.title.get()), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp))
         }
         val uri = androidx.compose.ui.platform.LocalUriHandler.current
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(book.arabic, color = Accent, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            // Buy the book: a search on Amazon (the shop of the phone's country).
-            com.durus.app.ui.components.PinButton(com.durus.app.data.hub.Pins.isPinned(book)) { com.durus.app.data.hub.Pins.toggle(book) }
+            Column(Modifier.weight(1f)) {
+                Text(book.arabic, color = Accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(book.latin + " · " + book.level.title.get(), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            // Buy the book: Amazon of the phone's country, or Google.
             var buying by remember { mutableStateOf(false) }
             androidx.compose.material3.OutlinedButton(onClick = { buying = true }) { Text(stringResource(R.string.buy_book)) }
             if (buying) BuyDialog(book, result.orEmpty().mapNotNull { (_, ch) ->
@@ -80,14 +82,12 @@ fun BookScreen(book: Book, nav: Navigator) {
             list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             list.isEmpty() -> CenteredMessage(stringResource(R.string.book_none))
             else -> LazyColumn(Modifier.fillMaxSize()) {
-                items(list, key = { it.first.url }) { (p, channel) ->
-                    // Who explains it, in your language, before anything else (titles are often cut).
-                    val scholar = androidx.compose.runtime.remember(channel) {
-                        AppGraph.catalog.channels.value.firstOrNull { it.name == channel }?.dedicatedTo
-                    }
-                    val who = scholar?.let { com.durus.app.ui.components.scholarLabel(it) } ?: channel
-                    com.durus.app.ui.components.PlaylistListRow(p,
-                        who + if (p.count > 0) " · " + stringResource(R.string.lessons_count, p.count.toInt()) else "") {
+                item { Text(stringResource(R.string.book_pin_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
+                // One explanation per scholar (the fullest), the user's scholars and the great scholars first.
+                val one = com.durus.app.data.hub.ScholarRank.sort(list.groupBy { it.second }.map { (_, v) -> v.maxBy { it.first.count } }) { it.second }
+                items(one, key = { it.first.url }) { (p, channel) ->
+                    com.durus.app.ui.components.CourseRow(p, channel, nav, subject = "book:${book.name}") {
                         nav.open(Screen.PlaylistPage(p, channel))
                     }
                 }
@@ -144,7 +144,8 @@ private fun BuyDialog(book: Book, scholars: List<String>, onClose: () -> Unit, o
     }
     // Amazon of the country, or Google (it finds more, e.g. explanations sold by Islamic bookshops).
     var google by remember { mutableStateOf(false) }
-    fun search(q: String) = if (google) "https://www.google.com/search?q=" + android.net.Uri.encode("$q كتاب")
+    // On Google, a "buy" word in the right language brings the shop offers first.
+    fun search(q: String, buy: String = "شراء كتاب") = if (google) "https://www.google.com/search?q=" + android.net.Uri.encode("$buy $q")
         else "https://www.$domain/s?k=" + android.net.Uri.encode(q)
     @Composable fun option(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, sub: String?, url: String) {
         Row(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
@@ -182,8 +183,8 @@ private fun BuyDialog(book: Book, scholars: List<String>, onClose: () -> Unit, o
                 Spacer(Modifier.height(6.dp))
                 val book1 = androidx.compose.material.icons.Icons.AutoMirrored.Filled.MenuBook
                 option(book1, stringResource(R.string.buy_arabic), book.arabic, search(book.arabic))
-                option(androidx.compose.material.icons.Icons.Filled.Translate, "Version française", book.latin, search(book.latin + " français"))
-                option(androidx.compose.material.icons.Icons.Filled.Translate, "English version", book.latin, search(book.latin + " english"))
+                option(androidx.compose.material.icons.Icons.Filled.Translate, "Version française", book.latin, search(book.latin + " français", "acheter livre"))
+                option(androidx.compose.material.icons.Icons.Filled.Translate, "English version", book.latin, search(book.latin + " english", "buy book"))
                 if (scholars.isNotEmpty()) {
                     androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 8.dp))
                     scholars.forEach { name ->
@@ -191,7 +192,7 @@ private fun BuyDialog(book: Book, scholars: List<String>, onClose: () -> Unit, o
                         val short = name.split(" ").filter { it.isNotBlank() }.takeLast(2).joinToString(" ")
                         option(androidx.compose.material.icons.Icons.Filled.School,
                             stringResource(R.string.buy_with_sharh, com.durus.app.ui.components.scholarLabel(name)), null,
-                            search("شرح " + book.arabic + " " + short))
+                            search("شرح " + book.arabic + " " + short, "شراء"))
                     }
                 }
                 androidx.compose.material3.TextButton(onClick = onClose, modifier = Modifier.align(Alignment.End)) {

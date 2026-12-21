@@ -111,13 +111,15 @@ fun rememberTitle(original: String): String {
     val map by com.durus.app.data.translate.TitleTranslator.translations.collectAsStateWithLifecycle()
     val number = androidx.compose.runtime.remember(original) { Regex("^\\d+\\. ").find(original)?.value.orEmpty() }
     val core = original.removePrefix(number)
-    androidx.compose.runtime.LaunchedEffect(core, lang) { if (lang != null) com.durus.app.data.translate.TitleTranslator.request(core) }
+    val retry by com.durus.app.data.translate.TitleTranslator.retry.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(core, lang, retry) { if (lang != null) com.durus.app.data.translate.TitleTranslator.request(core) }
     return if (lang == null) original else number + (map[core] ?: core)
 }
 
 /** Title in the chosen language; a tiny "translated" mark at its end when it was translated. */
 @Composable
-fun TitleText(original: String, maxLines: Int, fontWeight: FontWeight, lineHeight: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified) {
+fun TitleText(original: String, maxLines: Int, fontWeight: FontWeight, lineHeight: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
+              fontSize: androidx.compose.ui.unit.TextUnit = 14.sp, color: Color = Color.Unspecified, minLines: Int = 1) {
     val shown = rememberTitle(original)
     val translated = shown != original
     val text = androidx.compose.ui.text.buildAnnotatedString {
@@ -130,8 +132,8 @@ fun TitleText(original: String, maxLines: Int, fontWeight: FontWeight, lineHeigh
         Icon(Icons.Filled.Translate, contentDescription = stringResource(R.string.translated),
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), modifier = Modifier.fillMaxSize())
     })
-    Text(text, inlineContent = inline, maxLines = maxLines, overflow = TextOverflow.Ellipsis, fontSize = 14.sp,
-        fontWeight = fontWeight, lineHeight = lineHeight)
+    Text(text, inlineContent = inline, maxLines = maxLines, minLines = minLines, overflow = TextOverflow.Ellipsis, fontSize = fontSize,
+        fontWeight = fontWeight, lineHeight = lineHeight, color = color)
 }
 
 /** Big one-tap "Watch later" button drawn on a thumbnail. */
@@ -574,4 +576,15 @@ fun <T> rememberCached(
         MemCache.map[key] = MemCache.Entry(System.currentTimeMillis(), hash, v)
         value = v
     }
+}
+
+/** A long press on an icon shows what it does (like a tooltip), so no button is a mystery. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun Tip(label: String, content: @Composable () -> Unit) {
+    androidx.compose.material3.TooltipBox(
+        positionProvider = androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider(),
+        tooltip = { androidx.compose.material3.PlainTooltip { Text(label) } },
+        state = androidx.compose.material3.rememberTooltipState(),
+    ) { content() }
 }

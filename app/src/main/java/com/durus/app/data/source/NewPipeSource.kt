@@ -80,15 +80,17 @@ class NewPipeSource {
         val info = PlaylistInfo.getInfo(yt, url)
         val uploader = info.uploaderName.orEmpty()
         val items = info.relatedItems.mapNotNull { it.toQueueItem(uploader) }.toMutableList()
-        onProgress(PlaylistData(info.name, items.toList()))
+        onProgress(PlaylistData(info.name, EpisodeOrder.fix(items)))
         var next = info.nextPage
         while (next != null && Page.isValid(next) && items.size < max) {
             val more = PlaylistInfo.getMoreItems(yt, url, next)
             items += more.items.mapNotNull { it.toQueueItem(uploader) }
-            onProgress(PlaylistData(info.name, items.toList()))
+            onProgress(PlaylistData(info.name, EpisodeOrder.fix(items)))
             next = more.nextPage
         }
-        return PlaylistData(info.name, items)
+        val ordered = EpisodeOrder.fix(items)
+        com.durus.app.data.hub.CourseCheck.remember(url, ordered)
+        return PlaylistData(info.name, ordered)
     }
 
     /** What a download needs: the best sound file (m4a), its size, and the original subtitles. */
@@ -167,4 +169,29 @@ class NewPipeSource {
 
     private fun bestImage(images: List<Image>?): String? =
         images?.maxByOrNull { it.height }?.url ?: images?.firstOrNull()?.url
+}
+
+/**
+ * Some playlists are upside down (episode 40 first). Episode numbers in the titles tell it:
+ * then the list is turned over, so it always starts at episode 1, at the top.
+ */
+object EpisodeOrder {
+    private val marker = Regex("(?:الحلقة|حلقة|الدرس|درس|المجلس|مجلس|الجزء|جزء|المحاضرة|محاضرة|episode|part|lesson|#)\\s*\\(?\\s*([0-9٠-٩]{1,4})", RegexOption.IGNORE_CASE)
+    private val any = Regex("([0-9٠-٩]{1,4})")
+
+    private fun number(title: String): Int? {
+        val m = marker.find(title) ?: any.find(title) ?: return null
+        val d = m.groupValues[1].map { c -> if (c in '٠'..'٩') '0' + (c - '٠') else c }.joinToString("")
+        return d.toIntOrNull()
+    }
+
+    fun isReversed(items: List<QueueItem>): Boolean {
+        val nums = items.mapNotNull { number(it.title) }
+        if (nums.size < 3) return false
+        var down = 0; var up = 0
+        nums.zipWithNext().forEach { (a, b) -> if (b < a) down++ else if (b > a) up++ }
+        return down > up * 2
+    }
+
+    fun fix(items: List<QueueItem>): List<QueueItem> = if (isReversed(items)) items.reversed() else items.toList()
 }

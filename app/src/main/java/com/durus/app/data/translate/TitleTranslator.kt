@@ -49,6 +49,10 @@ object TitleTranslator {
         _language.value = lang
     }
 
+    private val _retry = kotlinx.coroutines.flow.MutableStateFlow(0)
+    /** Changes when titles that failed may be asked again (by the screens still showing them). */
+    val retry: kotlinx.coroutines.flow.StateFlow<Int> = _retry
+
     /** Asks for the translation of a title shown on screen (cheap to call often). */
     fun request(title: String) {
         if (_language.value == null || title.isBlank() || title in _translations.value) return
@@ -67,9 +71,17 @@ object TitleTranslator {
                     list
                 }
                 if (batch.isEmpty()) break
-                // Service busy: the titles wait and are asked again a bit later (they used to be dropped).
+                // Service busy: drop them for now; a bit later, only the titles still on screen ask again
+                // (no use translating what the user scrolled past).
                 val ok = runCatching { process(batch, lang) }.getOrDefault(false)
-                if (!ok) delay((pauseUntil - System.currentTimeMillis()).coerceIn(20_000, 120_000))
+                if (!ok) {
+                    synchronized(pending) { pending.clear() }
+                    scope.launch {
+                        delay((pauseUntil - System.currentTimeMillis()).coerceIn(15_000, 90_000))
+                        _retry.value++
+                    }
+                    break
+                }
             }
         }
     }
@@ -83,7 +95,6 @@ object TitleTranslator {
             val result = if (System.currentTimeMillis() > pauseUntil) runCatching { translate(missing, lang) }.getOrNull() else null
             if (result == null) {
                 if (System.currentTimeMillis() > pauseUntil) pauseUntil = System.currentTimeMillis() + 60_000
-                synchronized(pending) { pending.addAll(missing) }
                 ok = false
             }
             result?.forEach { (src, dst) -> store(lang, src, dst); found[src] = dst }

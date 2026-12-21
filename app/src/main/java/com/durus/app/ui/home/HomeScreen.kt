@@ -1,5 +1,6 @@
 package com.durus.app.ui.home
 
+import androidx.compose.foundation.border
 import com.durus.app.player.Playback
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.material.icons.outlined.History
@@ -182,6 +183,8 @@ fun HomeScreen(
         subscriptionVideos = withContext(Dispatchers.IO) { AppGraph.catalog.subscriptionVideos(subscriptions) }
     }
 
+    // Pull down on Home: check for an update and fetch the new lessons (no video plays here).
+    androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing = refreshing, onRefresh = { vm.refresh() }, modifier = Modifier.fillMaxSize()) {
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             Header(
@@ -311,10 +314,14 @@ fun HomeScreen(
                     PlaylistCard(ctx.title, cur.channelName, cur.thumbnail, ctx.items.size.toLong(),
                         progressLabel = "${ctx.index + 1}/${ctx.items.size}",
                         progress = (ctx.index + 1f) / ctx.items.size, onLongClick = {
-                            // Long press: make it a main series (on top, in "Your path").
-                            com.durus.app.data.hub.Pins.toggle(com.durus.app.data.model.PlaylistRef(ctx.key.removePrefix("pl:"), ctx.title,
+                            // Long press: make it a main series (on top, in "Your path"), if its place is free.
+                            val r = com.durus.app.data.hub.Pins.toggle(com.durus.app.data.model.PlaylistRef(ctx.key.removePrefix("pl:"), ctx.title,
                                 cur.thumbnail, ctx.items.size.toLong()), cur.channelName)
-                            android.widget.Toast.makeText(context, R.string.pinned, android.widget.Toast.LENGTH_SHORT).show()
+                            android.widget.Toast.makeText(context, when (r) {
+                                com.durus.app.data.hub.Pins.Result.PINNED -> R.string.pinned
+                                com.durus.app.data.hub.Pins.Result.UNPINNED -> R.string.unpinned
+                                com.durus.app.data.hub.Pins.Result.FULL -> R.string.pin_full_subject
+                            }, android.widget.Toast.LENGTH_LONG).show()
                         }) { play.resume(ctx) }
                 }
             }
@@ -325,11 +332,18 @@ fun HomeScreen(
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 com.durus.app.data.hub.Level.entries.forEachIndexed { i, l ->
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
-                        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF2A220C), Color(0xFF121008))))
+                    // Three rising steps, filled up to the level: easy to read, no words needed.
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Color(0xFF15130D))
+                        .border(1.dp, com.durus.app.ui.theme.Accent.copy(alpha = 0.25f), RoundedCornerShape(14.dp))
                         .clickable { nav.open(Screen.SeriesPage(l)) }.padding(vertical = 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("●".repeat(i + 1), color = com.durus.app.ui.theme.Accent, fontSize = 9.sp, letterSpacing = 2.sp)
+                        Row(Modifier.height(18.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            repeat(3) { k ->
+                                Box(Modifier.width(6.dp).height((6 + k * 6).dp).clip(RoundedCornerShape(2.dp))
+                                    .background(if (k <= i) com.durus.app.ui.theme.Accent else Color.White.copy(alpha = 0.18f)))
+                            }
+                        }
+                        Spacer(Modifier.height(6.dp))
                         Text(l.title.get(), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
@@ -439,6 +453,7 @@ fun HomeScreen(
             onPlay = playVideo, onClip = { ClipsStart.open(it, ClipOrigin.HOME); nav.selectTab(Screen.Clips) })
         item { Spacer(Modifier.height(16.dp)) }
     }
+    }
     
 }
 
@@ -465,17 +480,19 @@ private fun Header(
         // Refreshing: pull the page down (a small wheel shows while it works).
         if (refreshing) CircularProgressIndicator(Modifier.padding(horizontal = 8.dp).size(18.dp), strokeWidth = 2.dp)
         // Order: search (used most), bell, settings at the edge.
-        IconButton(onClick = onSearch) { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search)) }
-        IconButton(onClick = onInbox) {
+        com.durus.app.ui.components.Tip(stringResource(R.string.search)) {
+            IconButton(onClick = onSearch) { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search)) }
+        }
+        com.durus.app.ui.components.Tip(stringResource(R.string.inbox)) { IconButton(onClick = onInbox) {
             androidx.compose.material3.BadgedBox(badge = {
                 if (newCount > 0) androidx.compose.material3.Badge(containerColor = MaterialTheme.colorScheme.primary) {
                     Text(if (newCount > 99) "99+" else newCount.toString())
                 }
             }) { Icon(Icons.Filled.Notifications, contentDescription = stringResource(R.string.inbox)) }
-        }
-        IconButton(onClick = onSettings) {
+        } }
+        com.durus.app.ui.components.Tip(stringResource(R.string.settings)) { IconButton(onClick = onSettings) {
             Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings))
-        }
+        } }
     }
 }
 

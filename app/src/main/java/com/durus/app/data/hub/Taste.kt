@@ -24,10 +24,19 @@ object Taste {
     }
 
     /** Same videos, the user's channels first (stable: otherwise the order is kept). */
+    /**
+     * Watched channels first; the scholars the user chose come before all; with nothing known yet, the
+     * great scholars a little first.
+     */
     fun preferred(videos: List<Video>): List<Video> {
         refresh()
-        if (channels.isEmpty()) return videos
-        return videos.sortedByDescending { channels[it.channelId] ?: 0 }
+        val chosen = ScholarRank.chosen().toSet()
+        val byId = AppGraph.catalog.channels.value.associateBy { it.id }
+        return videos.sortedByDescending { v ->
+            val scholar = byId[v.channelId]?.dedicatedTo
+            (channels[v.channelId] ?: 0) + (if (scholar != null && scholar in chosen) 1_000 else 0) +
+                (scholar?.let { ((216 - AppGraph.scholars.rank(it)).coerceAtLeast(0)) / 40 } ?: 0)
+        }
     }
 
     /** The section of a universe closest to the user's subjects (e.g. "rulings of fasting" for a fiqh lover). */

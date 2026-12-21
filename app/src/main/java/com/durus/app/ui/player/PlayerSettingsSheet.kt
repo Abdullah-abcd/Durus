@@ -52,7 +52,9 @@ fun PlayerSettingsSheet(onDismiss: () -> Unit) {
     val qualityLabel = if (settings.maxQuality == 0) stringResource(R.string.quality_auto) else "${settings.maxQuality}p"
     val audioLabel = audios.firstOrNull { it.language == Playback.audioLanguage }?.label
         ?: stringResource(R.string.audio_original)
-    val subsLabel = if (!settings.subtitles) stringResource(R.string.off) else captions.selected?.label ?: stringResource(R.string.off)
+    // Almost all subtitles are made by a machine (YouTube or translation): said, like YouTube does.
+    val auto = stringResource(R.string.auto_generated)
+    val subsLabel = if (!settings.subtitles) stringResource(R.string.off) else captions.selected?.label?.let { "$it ($auto)" } ?: stringResource(R.string.off)
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(bottom = 24.dp)) {
             when (page) {
@@ -81,7 +83,7 @@ fun PlayerSettingsSheet(onDismiss: () -> Unit) {
                         stringResource(if (captions.loading) R.string.loading else R.string.no_subtitles),
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(20.dp))
                     captions.tracks.forEach { t ->
-                        Choice(t.label, settings.subtitles && captions.selected?.url == t.url) {
+                        Choice("${t.label} ($auto)", settings.subtitles && captions.selected?.url == t.url) {
                             Playback.setSubtitles(true); Captions.select(t); onDismiss()
                         }
                     }
