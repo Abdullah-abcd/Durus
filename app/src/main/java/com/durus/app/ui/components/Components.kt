@@ -234,9 +234,10 @@ class MenuAction(val icon: androidx.compose.ui.graphics.vector.ImageVector, val 
 /** The small menu opened by a long press (remove from a list, share...): rounded, with gold icons. */
 @Composable
 fun LongPressMenu(
-    open: Boolean, items: List<MenuAction>, header: String? = null, onDismiss: () -> Unit,
+    open: Boolean, items: List<MenuAction>, header: String? = null,
     /** Shows the scholar's door (tap = biography) to check who speaks before watching. */
     scholar: String? = null,
+    onDismiss: () -> Unit,
 ) {
     androidx.compose.material3.DropdownMenu(
         expanded = open, onDismissRequest = onDismiss,
