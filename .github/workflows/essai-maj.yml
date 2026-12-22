@@ -1,0 +1,82 @@
+name: Essai de la mise a jour
+
+# Mise a jour depuis l'app sur un Android virtuel, avec un faux serveur de versions (tests/phone/essai_maj.py).
+# Compare le code d'avant la correction (AVANT) et celui de la branche. Ne publie rien, n'ecrit rien dans le depot :
+# les adresses de test sont mises dans une copie du code, sur la machine de test seulement.
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["tests/phone/essai_maj.py", ".github/workflows/essai-maj.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maj-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  AVANT: 6a85aa2
+
+jobs:
+  compiler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.14.3" }
+      - name: Compiler (cle de test, jamais publiee)
+        run: |
+          mkdir -p /tmp/apk
+          git worktree add -q /tmp/avant "$AVANT"
+          prepare() {  # adresses de test : la version la plus recente et les diagnostics vont au faux serveur
+            python3 tests/phone/essai_maj.py preparer "$1"
+          }
+          # demande = telephone ou Android demande toujours la confirmation (Xiaomi, Android ancien...)
+          prepare . ; prepare /tmp/avant
+          b() { (cd "$1" && gradle -q :app:assembleRelease -PversionCode="$2" -PghRepo=essai/essai && cp app/build/outputs/apk/release/app-release.apk "/tmp/apk/$3.apk"); }
+          b . 90002 nouvelle
+          b . 90001 apres
+          b /tmp/avant 90001 avant
+          for d in . /tmp/avant; do sed -i 's/USER_ACTION_NOT_REQUIRED)/USER_ACTION_REQUIRED)/' "$d/app/src/main/java/com/durus/app/update/Updater.kt"; done
+          b . 90001 apres-demande
+          b /tmp/avant 90001 avant-demande
+          ls -l /tmp/apk; sha256sum /tmp/apk/*
+      - uses: actions/upload-artifact@v4
+        with: { name: apk-essai, path: /tmp/apk, retention-days: 3 }
+
+  essai:
+    needs: compiler
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 34]
+        code: [avant, apres]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk-essai, path: /tmp/apk }
+      - name: Autoriser l'acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Essayer la mise a jour
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 tests/phone/essai_maj.py essayer /tmp/apk ${{ matrix.code }} /tmp/maj
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "maj-${{ matrix.api }}-${{ matrix.code }}", path: /tmp/maj, retention-days: 14 }
