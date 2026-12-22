@@ -51,6 +51,10 @@ def appuyer(mot):
     p = textes().get(mot)
     if p: sh(f"input tap {p[0]} {p[1]}")
     return bool(p)
+def alerte():
+    """« Pixel Launcher ne repond pas » (telephone virtuel lent) cache l'app : appuyer sur Attendre."""
+    p = next((v for k, v in textes().items() if k in ("Wait", "Attendre")), None)
+    if p: sh(f"input tap {p[0]} {p[1]}"); time.sleep(3)
 def attendre(f, s, pas=1):
     fin = time.time() + s
     while time.time() < fin:
@@ -85,7 +89,7 @@ def bouton(voulu):
         time.sleep(4)
     return 0
 
-srv = Serveur(f"{OUT}/../faux"); print(srv.details)
+srv = Serveur(); print(srv.details)
 print(adb("install", "-r", "-g", APK, t=180).strip()[-200:])
 sh("settings put system accelerometer_rotation 0; settings put global hide_error_dialogs 1")
 sh(f"pm clear {PKG}; pm grant {PKG} android.permission.POST_NOTIFICATIONS; cmd locale set-app-locales {PKG} --locales fr")
@@ -94,10 +98,10 @@ adb("logcat", "-b", "all", "-c")
 def essai():
     global haut, bas, largeur
     # Temoin : app ouverte, rien touche. Si le juge dit « oui », tout l'essai est sans valeur.
-    sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1"); time.sleep(10)
+    sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1"); time.sleep(10); alerte()
     ok, m = avance(6)
     etape("temoin-rien-touche", PKG in sh("dumpsys activity activities | grep -i ResumedActivity") and not ok and not srv.depuis(0), m)
-    attendre(lambda: appuyer("Passer"), 60, 3); time.sleep(3)
+    attendre(lambda: appuyer("Passer"), 60, 3); time.sleep(3); alerte()
 
     t = time.time(); print(sh(f"am start -W -n {PKG}/com.durus.app.ui.MainActivity -a android.intent.action.VIEW -d '{VIDEO}'"))
     vu = attendre(lambda: (seconde() or 0) >= 1, 90)

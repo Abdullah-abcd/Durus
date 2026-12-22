@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Faux YouTube : fabrique une petite video a nous et la sert comme YouTube (image et son separes,
+"""Faux YouTube : sert une petite video a nous (faux_youtube/, fabriquee par « faux_youtube.py fabriquer ») comme YouTube (image et son separes,
 adresse /videoplayback, morceaux demandes par &range=a-b). Rien ne vient d'internet.
 L'image montre la seconde en cours : 10 colonnes, verte = 1, rouge = 0 (nombre binaire).
-Seul : python3 faux_youtube.py DOSSIER"""
+Rien a installer pour servir ; ffmpeg seulement pour fabriquer de nouveau les 2 fichiers."""
 import json, os, re, struct, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 BITS, SECONDES, PORT = 10, 400, 8099
+ICI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "faux_youtube")
 
-def fabriquer(d):
+def fabriquer(d=ICI):
     os.makedirs(d, exist_ok=True); v, a = f"{d}/video.mp4", f"{d}/audio.m4a"
     w = 640 // BITS
     bandes = ",".join(f"drawbox=x={i*w}:y=0:w={w}:h=360:color=0x00FF00:t=fill:enable='mod(floor(t/{2**(BITS-1-i)}),2)'" for i in range(BITS))
@@ -16,9 +17,11 @@ def fabriquer(d):
     run = lambda *c: subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *c], check=True)
     run("-f", "lavfi", "-i", f"color=0xFF0000:s=640x360:r=10:d={SECONDES}", "-vf", bandes, "-c:v", "libx264", "-profile:v", "main",
         "-level", "3.0", "-pix_fmt", "yuv420p", "-g", "50", "-keyint_min", "50", "-sc_threshold", "0", "-bf", "0", *frag, v)
-    run("-f", "lavfi", "-i", f"sine=frequency=330:sample_rate=44100:duration={SECONDES}", "-ac", "2", "-c:a", "aac", "-b:a", "96k",
+    run("-f", "lavfi", "-i", f"sine=frequency=330:sample_rate=44100:duration={SECONDES}", "-ac", "1", "-c:a", "aac", "-b:a", "24k",
         "-movflags", "+empty_moov+default_base_moof+global_sidx", "-frag_duration", "5000000", a)
-    return {"title": "Video d'essai Durus", "duration": SECONDES, "video": infos(v, "avc1.4D401E"), "audio": infos(a, "mp4a.40.2")}
+
+def fiche(d=ICI):
+    return {"title": "Video d'essai Durus", "duration": SECONDES, "video": infos(f"{d}/video.mp4", "avc1.4D401E"), "audio": infos(f"{d}/audio.m4a", "mp4a.40.2")}
 
 def infos(f, codec):
     """Place de l'en-tete et de l'index dans le fichier, comme YouTube les donne."""
@@ -31,8 +34,8 @@ def infos(f, codec):
             "initEnd": L["moov"][1], "indexStart": L["sidx"][0], "indexEnd": L["sidx"][1]}
 
 class Serveur:
-    def __init__(self, d):
-        self.details = fabriquer(d); self.demandes = []  # (heure, quoi, octets, morceau)
+    def __init__(self, d=ICI):
+        self.details = fiche(d); self.demandes = []  # (heure, quoi, octets, morceau)
         corps = {k: open(f"{d}/{n}", "rb").read() for k, n in (("video", "video.mp4"), ("audio", "audio.m4a"))}
         moi = self
         class H(BaseHTTPRequestHandler):
@@ -71,4 +74,5 @@ def lire_seconde(pixel, largeur, hauteur):
     return n if votes[n] >= 8 and votes[n] > .8 * sum(votes.values()) else None
 
 if __name__ == "__main__":
-    s = Serveur(sys.argv[1]); print(json.dumps(s.details)); time.sleep(10**6)
+    if sys.argv[1:] == ["fabriquer"]: fabriquer(); print(fiche())
+    else: Serveur(); time.sleep(10**6)

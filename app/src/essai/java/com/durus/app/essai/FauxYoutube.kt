@@ -60,7 +60,7 @@ class FauxYoutube : ContentProvider() {
         indexEnd = j.getInt("indexEnd")
         contentLength = j.getLong("size")
         approxDurationMs = j.getLong("durationMs")
-        if (number == 134) { width = 640; height = 360; fps = 10 } else { sampleRate = 44100; audioChannels = 2 }
+        if (number == 134) { width = 640; height = 360; fps = 10 } else { sampleRate = 44100; audioChannels = 1 }
     }
 
     override fun query(uri: Uri, p: Array<out String>?, s: String?, a: Array<out String>?, o: String?): Cursor? = null

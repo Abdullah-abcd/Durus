@@ -36,9 +36,8 @@ jobs:
           grep -rlq FauxYoutube /tmp/e || { echo "::error::controle sans valeur : absent aussi de la version d'essai"; exit 1; }
           if grep -rlE 'FauxYoutube|10\.0\.2\.2:8099|essai_reseau' /tmp/r; then echo "::error::code d'essai dans la version normale"; exit 1; fi
           echo "Version normale : aucun code d'essai"
-      - name: Preparer
+      - name: Autoriser l'acceleration
         run: |
-          sudo apt-get update -qq && sudo apt-get install -yqq ffmpeg imagemagick >/dev/null
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Essayer la lecture
@@ -51,9 +50,6 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: python3 tests/phone/essai_lecteur.py /tmp/essai.apk com.durus.app.essai /tmp/lecteur/out
-      - name: Reduire les captures
-        if: always()
-        run: find /tmp/lecteur/out -name '*.png' -exec mogrify -resize 480x -quality 80 -format jpg {} \; -delete || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: lecteur, path: /tmp/lecteur/out, retention-days: 14 }
