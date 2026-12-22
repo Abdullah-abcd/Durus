@@ -28,8 +28,15 @@
 ## QG des projets
 
 - Artifact `b08d2a95-c16c-40f4-9d6e-9e6dc020cebd`. Au début du travail, à chaque étape et à la fin, mets à jour une seule fiche :
-  `chats/durus` = `{project: "Durus", name, state: working|waiting|done|ready|paused, now: "8 mots au plus", updatedAt}`.
+  `chats/durus` = `{project: "Durus", name, state: working|waiting|done|ready|paused, now: "8 mots au plus", skills: ["skills en cours"], updatedAt}`.
   Une fois par étape terminée : `progress` avec `chat` (nom de ce chat). Chaque tâche a `desc` (le but, en une phrase simple) et `chat`.
-- Une question = une fiche `decisions` ou `actions`, jamais cachée dans le texte. Le travail continue pendant ce temps.
+- Une question = une fiche `decisions` ou `actions`, jamais cachée dans le texte. Une action a toujours `expect: ["ce qu'il voit si c'est bon"]` et `otherwise: "quoi faire sinon"`. Le travail continue pendant ce temps.
 - Tout ce que voit Abdullah : clean, minimaliste, soigné, compris en 2 secondes, icônes ou images plutôt que du texte. Jamais l'air d'un prototype.
 - Avant de fabriquer une fonction, vérifie si une version officielle existe. Si elle est meilleure, prends-la et dis-le.
+
+## Tester avant de montrer
+
+- Après chaque fonction ajoutée ou changée : lance l'agent `testeur`, corrige, puis lance un **nouveau** testeur. 5 tours au plus, puis dis ce qui reste.
+- « Fini » veut dire testé dans plusieurs situations, avec captures. Abdullah ne sert pas de testeur : il utilise.
+- Garde chaque cas trouvé comme test automatique, pour qu'il ne revienne pas.
+- Dis toujours ce qui n'a pas pu être vérifié sur un vrai téléphone.
