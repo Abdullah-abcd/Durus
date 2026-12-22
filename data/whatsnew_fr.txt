@@ -1,8 +1,9 @@
-• Plus simple : moins de choses à l'écran, moins de jaune
-• Nouveaux onglets : Accueil, Pour toi (vidéos et shorts, comme YouTube), Shorts, Coran, Ma liste
-• En haut de l'accueil, les visages des savants : un appui montre ses cours prêts à suivre
-• Explication d'un livre : tu choisis simplement le savant par son visage
-• Coran : choisis un récitateur, puis une sourate parmi les 114
-• Au premier lancement, choisis tes savants
-• Les événements (jours blancs…) sont présentés et expliqués, avec seulement leurs vidéos
-• « Mes cours » : les cours que tu suis, avec « Commencer » et « Suivre » sur chaque cours
+• Toute l'appli dans la langue choisie (Réglages > Langue de l'application : français, anglais, arabe)
+• Savants : noms courts connus (Ibn Bâz, Al-Fawzân…), page d'un savant sans saut, icônes partout
+• En direct : les cours diffusés en ce moment par les savants, en haut de l'accueil
+• Vidéo : flèche retour claire, boutons J'aime, Partager, Écouter, Plus tard, Télécharger sous le titre
+• Dans une playlist : plus de recommandations, bouton « Épisodes » pour dérouler
+• Casque ou écouteurs branchés : la vidéo reprend ; débranchés : pause
+• Boutons -15 s / +15 s et épisode précédent / suivant activés par défaut
+• Niveaux en couleur (vert, orange, rouge), livres lisibles en entier, flèche pour remonter en haut
+• Traductions : les noms (an-Nawawi, Ibn 'Uthaymin…) ne sont plus traduits mot à mot

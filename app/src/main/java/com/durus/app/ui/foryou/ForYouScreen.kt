@@ -1,5 +1,7 @@
 package com.durus.app.ui.foryou
 
+import com.durus.app.ui.home.ScrollTopButton
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -79,7 +81,8 @@ fun ForYouScreen(nav: Navigator, play: PlayActions) {
     val breaks = remember { (listOf(4, 8, 14, 21, 29) + (41..2000 step 12)).toSet() }
 
     androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing = false, onRefresh = { version++ }, modifier = Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.for_you), fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -110,7 +113,8 @@ fun ForYouScreen(nav: Navigator, play: PlayActions) {
                     val block = clips.drop(n * 4).take(4)
                     if (block.size == 4) item(key = "fys-$i") {
                         Column(Modifier.padding(vertical = 8.dp)) {
-                            com.durus.app.ui.components.SectionTitle(stringResource(R.string.clips), boxed = true)
+                            com.durus.app.ui.components.SectionTitle(stringResource(R.string.clips), boxed = true, leading = {
+                                com.durus.app.ui.components.SectionIcon(androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_clips)) })
                             com.durus.app.ui.home.ShortsGrid(block) { ClipsStart.open(it, ClipOrigin.HOME); nav.selectTab(Screen.Clips) }
                         }
                     }
@@ -123,5 +127,6 @@ fun ForYouScreen(nav: Navigator, play: PlayActions) {
                 }
             }
         }
+        ScrollTopButton(listState)
     }
 }

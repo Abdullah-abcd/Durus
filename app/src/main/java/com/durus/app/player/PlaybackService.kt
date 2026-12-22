@@ -42,12 +42,43 @@ class PlaybackService : MediaSessionService() {
             Intent(this, MainActivity::class.java).setAction(MainActivity.ACTION_OPEN_PLAYING).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
+        watchHeadphones(exo)
         session = MediaSession.Builder(this, player)
             .setSessionActivity(openApp)
             .setCallback(callback)
             .setCustomLayout(seekButtons)
             .build()
     }
+
+    /**
+     * Headphones plugged in or a Bluetooth headset connected: the lesson paused (by unplugging or by
+     * the user, within 2 hours) plays again. Unplugging pauses (Android's "becoming noisy").
+     */
+    private fun watchHeadphones(exo: ExoPlayer) {
+        val audio = getSystemService(android.media.AudioManager::class.java) ?: return
+        var pausedAt = 0L
+        exo.addListener(object : androidx.media3.common.Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) { if (!isPlaying) pausedAt = System.currentTimeMillis() }
+        })
+        val kinds = setOf(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET,
+            android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES, android.media.AudioDeviceInfo.TYPE_USB_HEADSET) +
+            (if (android.os.Build.VERSION.SDK_INT >= 31) setOf(android.media.AudioDeviceInfo.TYPE_BLE_HEADSET) else emptySet())
+        var first = true
+        headphones = object : android.media.AudioDeviceCallback() {
+            override fun onAudioDevicesAdded(added: Array<out android.media.AudioDeviceInfo>) {
+                // The first call lists what was already there: not a new connection.
+                if (first) { first = false; return }
+                if (added.none { it.type in kinds }) return
+                val ready = exo.mediaItemCount > 0 && exo.playbackState != androidx.media3.common.Player.STATE_ENDED
+                if (ready && !exo.isPlaying && System.currentTimeMillis() - pausedAt < 2 * 3_600_000L) {
+                    if (exo.playbackState == androidx.media3.common.Player.STATE_IDLE) exo.prepare()
+                    exo.play()
+                }
+            }
+        }
+        audio.registerAudioDeviceCallback(headphones, android.os.Handler(android.os.Looper.getMainLooper()))
+    }
+    private var headphones: android.media.AudioDeviceCallback? = null
 
     // -15 s / +15 s buttons in the notification and on the lock screen.
     private val seekBack = SessionCommand("durus.SEEK_BACK", Bundle.EMPTY)
@@ -105,6 +136,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        headphones?.let { getSystemService(android.media.AudioManager::class.java)?.unregisterAudioDeviceCallback(it) }
         Playback.detach()
         session?.run {
             player.release()

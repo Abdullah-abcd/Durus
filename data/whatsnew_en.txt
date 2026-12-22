@@ -1,8 +1,9 @@
-• Simpler: fewer things on screen, less gold
-• New tabs: Home, For you (videos and shorts, like YouTube), Shorts, Quran, My list
-• Scholars' faces on top of Home: a tap shows his courses ready to follow
-• Book explanation: just choose the scholar by his face
-• Quran: choose a reciter, then one of the 114 surahs
-• On first launch, choose your scholars
-• Events (white days…) are shown and explained, with only their videos
-• "My courses": the courses you follow, with "Start" and "Follow" on each course
+• The whole app in the chosen language (Settings > App language: French, English, Arabic)
+• Scholars: short known names (Ibn Baz, Al-Fawzan…), scholar page without a jump, icons everywhere
+• Live: lessons streamed now by the scholars, on top of Home
+• Video: clear back arrow, Like, Share, Listen, Later, Download buttons under the title
+• In a playlist: no more recommendations, an "Episodes" button to open the list
+• Headphones connected: the video resumes; unplugged: pause
+• -15 s / +15 s and previous / next episode buttons on by default
+• Levels in colour (green, orange, red), full book names, an arrow back to the top
+• Translations: names (an-Nawawi, Ibn 'Uthaymin…) are no longer translated word for word

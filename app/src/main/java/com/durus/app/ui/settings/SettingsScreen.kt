@@ -1,5 +1,10 @@
 package com.durus.app.ui.settings
 
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.filled.SystemUpdate
@@ -95,19 +100,26 @@ fun SettingsScreen(nav: Navigator) {
             SwitchRow(stringResource(R.string.setting_sponsorblock), stringResource(R.string.setting_sponsorblock_desc),
                 s.sponsorBlock) { repo.setSponsorBlock(it) }
 
-            SectionTitle(stringResource(R.string.title_language))
-            listOf(null to R.string.title_original, "fr" to R.string.title_french, "en" to R.string.title_english)
+            SectionTitle(stringResource(R.string.app_language), leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.material.icons.Icons.Outlined.Translate) })
+            // The whole app changes language (titles translated in French or English; Arabic keeps them as they are).
+            val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+            fun choose(lang: String?) {
+                repo.setTitleLanguage(lang)
+                AppGraph.kv.put("app_language", lang ?: "ar")
+                activity?.recreate()
+            }
+            listOf("fr" to "Français", "en" to "English", null to "العربية")
                 .forEach { (lang, label) ->
                     Row(
-                        Modifier.fillMaxWidth().clickable { repo.setTitleLanguage(lang) }.padding(horizontal = 8.dp),
+                        Modifier.fillMaxWidth().clickable { choose(lang) }.padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        RadioButton(selected = s.titleLanguage == lang, onClick = { repo.setTitleLanguage(lang) })
-                        Text(stringResource(label))
+                        RadioButton(selected = s.titleLanguage == lang, onClick = { choose(lang) })
+                        Text(label)
                     }
                 }
 
-            SectionTitle(stringResource(R.string.setting_theme))
+            SectionTitle(stringResource(R.string.setting_theme), leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.material.icons.Icons.Outlined.Palette) })
             listOf(
                 ThemeMode.SYSTEM to R.string.theme_system,
                 ThemeMode.DARK to R.string.theme_dark,
@@ -122,7 +134,7 @@ fun SettingsScreen(nav: Navigator) {
                 }
             }
 
-            SectionTitle(stringResource(R.string.download_folder))
+            SectionTitle(stringResource(R.string.download_folder), leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.material.icons.Icons.Outlined.Folder) })
             val context = androidx.compose.ui.platform.LocalContext.current
             val picker = androidx.activity.compose.rememberLauncherForActivityResult(
                 androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree()
@@ -152,7 +164,7 @@ fun SettingsScreen(nav: Navigator) {
                 )
             }
 
-            SectionTitle(stringResource(R.string.setting_gender))
+            SectionTitle(stringResource(R.string.setting_gender), leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.material.icons.Icons.Outlined.Person) })
             Text(stringResource(R.string.setting_gender_desc), fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
             listOf(
@@ -183,7 +195,7 @@ fun SettingsScreen(nav: Navigator) {
                 }
             }
 
-            SectionTitle(stringResource(R.string.about))
+            SectionTitle(stringResource(R.string.about), leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.material.icons.Icons.Outlined.Info) })
             Text(stringResource(R.string.version, BuildConfig.VERSION_NAME),
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             Text(

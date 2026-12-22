@@ -49,7 +49,8 @@ fun ScholarFace(
             }
         }
         Spacer(Modifier.height(6.dp))
-        Text(com.durus.app.ui.components.scholarLabel(name), fontSize = 12.sp, lineHeight = 15.sp, maxLines = 2,
+        // The short name everybody knows (the face does the rest).
+        Text(com.durus.app.ui.components.scholarShort(name), fontSize = 12.sp, lineHeight = 15.sp, maxLines = 2,
             overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, fontWeight = FontWeight.Medium)
         if (subtitle != null) Text(subtitle, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2,
             textAlign = TextAlign.Center, lineHeight = 13.sp)

@@ -16,6 +16,7 @@ class DurusApp : Application() {
         AppGraph.init(this)
         // Downloads left waiting (job dropped by Android) start again.
         AppGraph.downloads.kick()
+        com.durus.app.core.AppLocale.applyTo(this)
         com.durus.app.work.Notifier.createChannels(this)
         com.durus.app.work.RefreshWorker.schedule(this)
         com.durus.app.update.Updater.cleanStaleSessions(this)

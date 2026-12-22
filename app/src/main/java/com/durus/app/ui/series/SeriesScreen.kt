@@ -1,5 +1,18 @@
 package com.durus.app.ui.series
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material.icons.outlined.Spa
+import androidx.compose.material.icons.outlined.FamilyRestroom
+import androidx.compose.material.icons.outlined.HistoryEdu
+import androidx.compose.material.icons.outlined.FormatQuote
+import androidx.compose.material.icons.outlined.Gavel
+import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.outlined.VolunteerActivism
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Mosque
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -71,13 +84,23 @@ fun SeriesScreen(start: Level, nav: Navigator) {
             val books = Book.entries.filter { it.level == level }
             item(key = "books-$level") {
                 Column {
-                    SectionTitle(stringResource(R.string.books_title), boxed = true, trailing = {
+                    SectionTitle(stringResource(R.string.book_explanations), boxed = true,
+                        leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.MenuBook) }, trailing = {
                         // A book that is not here: search its explanations.
                         androidx.compose.material3.TextButton(onClick = {
                             com.durus.app.ui.search.SearchStart.books = true; nav.open(Screen.Search)
                         }) { Text(stringResource(R.string.search_other_books)) }
                     })
                     if (books.isNotEmpty()) com.durus.app.ui.home.BooksRow(books) { nav.open(Screen.BookPage(it)) }
+                }
+            }
+            // Then the courses, said plainly, subject by subject.
+            item(key = "courses-head-$level") {
+                Column(Modifier.padding(top = 12.dp)) {
+                    Text(stringResource(R.string.full_courses), fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 16.dp))
+                    Text(stringResource(R.string.series_by_level_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
                 }
             }
             Courses.subjects.filter { level == Level.BEGINNER || !it.onlyBeginner }.forEach { subject ->
@@ -115,7 +138,7 @@ private fun SubjectRow(subject: CourseSubject, level: Level, started: List<com.d
     val byKey = started.associateBy { it.key }
     val done = path.count { c -> byKey["pl:${c.ref.url}"]?.let { it.finished && it.index >= it.items.lastIndex } == true }
     Column {
-        SectionTitle(subject.title.get(), boxed = true, trailing = {
+        SectionTitle(subject.title.get(), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(subjectIcon(subject.id)) }, trailing = {
             Text(stringResource(R.string.series_done, done, path.size), fontSize = 12.sp,
                 color = if (done == path.size) Accent else MaterialTheme.colorScheme.onSurfaceVariant)
         })
@@ -130,4 +153,21 @@ private fun SubjectRow(subject: CourseSubject, level: Level, started: List<com.d
             Text(stringResource(if (more) R.string.show_less else R.string.show_other_series, list.size - path.size))
         }
     }
+}
+
+/** A small picture for each subject, so the eye finds it at once. */
+@Composable
+fun subjectIcon(id: String): androidx.compose.ui.graphics.vector.ImageVector = when (id) {
+    "prayer" -> androidx.compose.material.icons.Icons.Outlined.Mosque
+    "aqida" -> androidx.compose.material.icons.Icons.Outlined.AutoAwesome
+    "akhlaq" -> androidx.compose.material.icons.Icons.Outlined.VolunteerActivism
+    "jahiliyya" -> androidx.compose.material.icons.Icons.Outlined.WbSunny
+    "fiqh" -> androidx.compose.material.icons.Icons.Outlined.Gavel
+    "hadith" -> androidx.compose.material.icons.Icons.Outlined.FormatQuote
+    "tafsir" -> androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_quran)
+    "sira" -> androidx.compose.material.icons.Icons.Outlined.HistoryEdu
+    "family" -> androidx.compose.material.icons.Icons.Outlined.FamilyRestroom
+    "hereafter" -> androidx.compose.material.icons.Icons.Outlined.Spa
+    "arabic" -> androidx.compose.material.icons.Icons.Outlined.Translate
+    else -> androidx.compose.material.icons.Icons.Outlined.School
 }

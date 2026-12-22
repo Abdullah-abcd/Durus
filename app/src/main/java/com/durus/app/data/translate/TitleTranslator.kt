@@ -39,6 +39,14 @@ object TitleTranslator {
     fun init(database: SQLiteDatabase, io: CoroutineScope, lang: String?) {
         db = database
         scope = io
+        // Translations made before the glossary (names translated word for word): made again once.
+        runCatching {
+            val v = db.rawQuery("SELECT v FROM kv WHERE k = 'tr_glossary'", null).use { if (it.moveToFirst()) it.getString(0) else null }
+            if (v != "1") {
+                db.delete("translations", null, null)
+                db.execSQL("INSERT OR REPLACE INTO kv(k, v) VALUES('tr_glossary', '1')")
+            }
+        }
         _language.value = lang
     }
 
@@ -110,7 +118,10 @@ object TitleTranslator {
     }.getOrNull()
 
     private fun translate(titles: List<String>, lang: String): Map<String, String> {
-        val clean = titles.map { it.replace('\n', ' ').trim() }
+        // Names of books and scholars are put in Latin letters before translating, so the translator keeps
+        // them ("an-Nawawi", "Ibn 'Uthaymin") instead of translating them word for word.
+        val glossary = Glossary.forLang(lang)
+        val clean = titles.map { Glossary.apply(it.replace('\n', ' ').trim(), glossary) }
         val lines = call(clean.joinToString("\n"), lang).split('\n').map { it.trim() }.filter { it.isNotEmpty() }
         if (lines.size == titles.size) return titles.zip(lines).toMap()
         // The lines did not come back one for one: translate them one by one instead.
@@ -140,5 +151,39 @@ object TitleTranslator {
         db.insertWithOnConflict("translations", null,
             ContentValues().apply { put("lang", lang); put("src", src); put("dst", dst) },
             SQLiteDatabase.CONFLICT_REPLACE)
+    }
+}
+
+/** Arabic proper names → their usual Latin form, applied to titles before machine translation. */
+object Glossary {
+    private val cache = java.util.concurrent.ConcurrentHashMap<String, List<Pair<String, String>>>()
+
+    fun forLang(lang: String): List<Pair<String, String>> = cache.getOrPut(lang) {
+        val out = ArrayList<Pair<String, String>>()
+        // Books: the whole name, in the user's language (e.g. "Les quarante hadiths de an-Nawawi").
+        com.durus.app.data.islamic.Book.entries.forEach { b ->
+            val name = when (lang) { "fr" -> b.title.fr; "en" -> b.title.en; else -> null } ?: return@forEach
+            out += b.arabic to "« $name »"
+        }
+        // Scholars: their Arabic name → the short Latin name everybody knows.
+        val dir = com.durus.app.core.AppGraph.scholars
+        dir.all.forEach { latin ->
+            val ar = dir.get(latin)?.nameAr?.trim() ?: return@forEach
+            if (ar.length < 6) return@forEach
+            val short = if ("(" in latin) latin.substringAfter("(").substringBefore(")") else latin
+            out += ar to short
+        }
+        // Words that are names, never to be translated.
+        out += listOf("النووية" to "an-Nawawi", "النووي" to "an-Nawawi", "ابن تيمية" to "Ibn Taymiyya", "ابن القيم" to "Ibn al-Qayyim",
+            "البخاري" to "al-Bukhari", "مسلم" to "Muslim", "ابن باز" to "Ibn Baz", "ابن عثيمين" to "Ibn 'Uthaymin", "العثيمين" to "al-'Uthaymin",
+            "الألباني" to "al-Albani", "الفوزان" to "al-Fawzan", "السعدي" to "as-Sa'di", "محمد بن عبد الوهاب" to "Muhammad ibn 'Abd al-Wahhab")
+        // Longest first, so a full name wins over a part of it.
+        out.sortedByDescending { it.first.length }
+    }
+
+    fun apply(text: String, glossary: List<Pair<String, String>>): String {
+        var t = text
+        for ((ar, latin) in glossary) if (ar in t) t = t.replace(Regex("(?<![\\p{L}])" + Regex.escape(ar) + "(?![\\p{L}])"), " $latin ")
+        return t.replace(Regex("\\s+"), " ").trim()
     }
 }

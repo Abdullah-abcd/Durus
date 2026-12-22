@@ -73,12 +73,10 @@ fun PlaylistScreen(
         TopBar(com.durus.app.ui.components.rememberTitle(title), nav::back, actions = {
             com.durus.app.ui.components.DownloadAllButton { com.durus.app.ui.components.downloadPlaylist(context, ref.url, title) }
             // A real course can be pinned in "Your path" on Home.
-            if (com.durus.app.ui.components.isCourse(title, state.items.size.toLong()))
-                com.durus.app.ui.components.PinControl(ref.copy(name = title, count = state.items.size.toLong().coerceAtLeast(ref.count)),
-                    channelName, size = 36.dp)
             FavoriteButton(favorites.any { it.key == vm.key }, vm::toggleFavorite)
         })
-        saved?.let { s ->
+        // "Continue" only when really started (not the first time), and not for a course (its own buttons say it).
+        saved?.takeIf { (it.index > 0 || it.positionMs > 30_000) && !com.durus.app.ui.components.isCourse(title, state.items.size.toLong()) }?.let { s ->
             Button(onClick = { play.resume(s) }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Icon(Icons.Filled.PlayArrow, contentDescription = null)
                 Text(
@@ -95,15 +93,16 @@ fun PlaylistScreen(
         LazyColumn(Modifier.fillMaxSize().scrollbar(listState), state = listState) {
             // A course: two clear buttons — start (or go on) and follow it in "My courses".
             if (state.items.isNotEmpty() && com.durus.app.ui.components.isCourse(title, state.items.size.toLong())) item(key = "course-actions") {
-                val from = state.items.indexOfFirst { (progress[it.videoId] ?: 0f) < 0.9f }.coerceAtLeast(0)
+                val started = saved?.takeIf { it.index > 0 || it.positionMs > 30_000 }
+                val from = started?.index ?: state.items.indexOfFirst { (progress[it.videoId] ?: 0f) < 0.9f }.coerceAtLeast(0)
                 val pins by com.durus.app.data.hub.Pins.changed.collectAsStateWithLifecycle()
                 val pinned = androidx.compose.runtime.remember(pins) { com.durus.app.data.hub.Pins.isPinned(ref.url) }
                 val pinRef = ref.copy(name = title, count = state.items.size.toLong())
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
-                    androidx.compose.material3.Button(onClick = { play.playList(vm.key, title, state.items, from) }, modifier = Modifier.weight(1f)) {
+                    androidx.compose.material3.Button(onClick = { started?.let { play.resume(it) } ?: play.playList(vm.key, title, state.items, from) }, modifier = Modifier.weight(1f)) {
                         Icon(androidx.compose.material.icons.Icons.Filled.PlayArrow, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(stringResource(if (from > 0) R.string.resume else R.string.start_course))
+                        Text(if (started != null || from > 0) stringResource(R.string.resume_episode, from + 1) else stringResource(R.string.start_course))
                     }
                     androidx.compose.material3.OutlinedButton(onClick = {
                         val r = com.durus.app.data.hub.Pins.toggle(pinRef, channelName)

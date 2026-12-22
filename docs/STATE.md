@@ -462,3 +462,14 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - Book page: scholar faces grid (CourseCheck.info lessons + avg length), buy in top bar. Playlist page: Start + Follow buttons for courses.
 - Scholar page: his book explanations and courses (channel playlists), bio button, latest, channels.
 - Onboarding: ScholarPrefsScreen(onboarding) grid of faces, kv onboarded. Shorts swipe hint (kv swipe_hint). ForYou long-press tip. Activity map explained.
+
+## v73+ (pushed)
+- AppLocale (core): whole UI in kv app_language (fr/en/ar), MainActivity.attachBaseContext, recreate on change.
+- scholarShort() (known short names, clash -> first name). ScholarScreen waits for courses (no flash), icons on all sections, subjectIcon().
+- Lives (data/hub/Lives.kt, NewPipeSource.liveNow, 30 top channels, 10 min cache, no 24/7) -> Home "En direct".
+- Player: ArrowBack, ActionPills (like/share/listen/later/download) under title, title tap area spaced, no recs in playlists, "Episodes" chip. Rec blocks.
+- Headphones: AudioDeviceCallback in PlaybackService resumes (paused <2 h). Skip/episode buttons default on.
+- Level colours (Level.color), book cards taller, event "Today" + "x / y watched" (5 videos), whoSays() scholar short names on Home cards.
+- Translator Glossary (books, scholars, names) + one-time retranslation (kv tr_glossary).
+- Playlist page: Start first time, "Resume (episode N)" after; old continue banner only for non-courses.
+- REMIND: logo redesign once the owner picks a name/idea; page ranges per episode; prompt to classify playlists.

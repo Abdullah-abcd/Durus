@@ -69,6 +69,11 @@ import com.durus.app.update.Updater
 import com.google.common.util.concurrent.ListenableFuture
 
 class MainActivity : ComponentActivity() {
+    // The app's own language (Settings), whatever the phone's language.
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.durus.app.core.AppLocale.wrap(newBase))
+    }
+
     private val nav: Navigator by viewModels()
     private var controller: ListenableFuture<MediaController>? = null
     private lateinit var play: PlayActions

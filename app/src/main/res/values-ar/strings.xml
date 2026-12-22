@@ -379,4 +379,15 @@
     <string name="skip">تخطّي</string>
     <string name="continue_with">متابعة (%1$d)</string>
     <string name="activity_explain">كل مربع يوم؛ كلما كان ذهبيًا أكثر استمعت أكثر.</string>
+    <string name="new_on_channel">الجديد على قناته في يوتيوب</string>
+    <string name="event_today">اليوم</string>
+    <string name="watched_of">%1$d / %2$d شوهدت</string>
+    <string name="listen_only">استماع فقط</string>
+    <string name="show_episodes">الحلقات</string>
+    <string name="hide_episodes">إخفاء</string>
+    <string name="resume_episode">متابعة (الحلقة %1$d)</string>
+    <string name="app_language">لغة التطبيق</string>
+    <string name="live_now">مباشر الآن</string>
+    <string name="live_badge">مباشر</string>
+    <string name="back_to_top">العودة للأعلى</string>
 </resources>

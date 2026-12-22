@@ -28,11 +28,11 @@ class SettingsRepository(private val kv: KvDao) {
         /** Speeds the speed button cycles through (after 1×). */
         val speedSteps: List<Float> = listOf(1.5f),
         /** −15 s / +15 s buttons on the video (off: double tap does it). */
-        val skipButtons: Boolean = false,
+        val skipButtons: Boolean = true,
         /** Highest video quality (height in pixels); 0 = automatic (720p). */
         val maxQuality: Int = 0,
         /** Previous / next episode buttons on the video (off by default). */
-        val episodeButtons: Boolean = false,
+        val episodeButtons: Boolean = true,
         /** At the end of a lesson, the next one starts after a 5 s countdown (can be cancelled). */
         val autoplay: Boolean = true,
     )
@@ -51,9 +51,9 @@ class SettingsRepository(private val kv: KvDao) {
         // Old default (1.5, 1.75, 2) replaced by the new one: just 1× ↔ 1.5×.
         speedSteps = kv.get("speed_steps")?.takeIf { it != "1.5,1.75,2.0" && it != "1.5,1.75,2" }?.split(',')?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.isNotEmpty() }
             ?: listOf(1.5f),
-        skipButtons = kv.get("skip_buttons") == "1",
+        skipButtons = kv.get("skip_buttons") != "0",
         maxQuality = kv.get("max_quality")?.toIntOrNull() ?: 0,
-        episodeButtons = kv.get("episode_buttons") == "1",
+        episodeButtons = kv.get("episode_buttons") != "0",
         autoplay = kv.get("autoplay") != "0",
         // First start: titles in the phone's language when it is French or English.
         titleLanguage = (kv.get("title_language") ?: java.util.Locale.getDefault().language.takeIf { it == "fr" || it == "en" } ?: "")

@@ -45,6 +45,18 @@ class NewPipeSource {
         return PageResult(items.filterIsInstance<StreamInfoItem>().mapNotNull { it.toQueueItem(channel.name) }, next)
     }
 
+    /** What the channel streams live right now (its "Live" tab, only streams that are on air). */
+    fun liveNow(channel: Channel): List<com.durus.app.data.model.Video> {
+        val handler = tab(channel.url, ChannelTabs.LIVESTREAMS) ?: return emptyList()
+        val (items, _) = loadTab(handler, null)
+        return items.filterIsInstance<StreamInfoItem>()
+            .filter { it.streamType == org.schabi.newpipe.extractor.stream.StreamType.LIVE_STREAM }
+            .mapNotNull { item ->
+                val id = videoIdFromUrl(item.url) ?: return@mapNotNull null
+                com.durus.app.data.model.Video(id, item.name, channel.id ?: "", channel.name, System.currentTimeMillis(), 0)
+            }
+    }
+
     /** The channel's short videos (its "Shorts" tab), newest first. */
     fun channelShorts(channel: Channel): List<com.durus.app.data.model.Video> {
         val handler = tab(channel.url, ChannelTabs.SHORTS) ?: return emptyList()

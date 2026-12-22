@@ -592,3 +592,39 @@ fun Tip(label: String, content: @Composable () -> Unit) {
         state = androidx.compose.material3.rememberTooltipState(),
     ) { content() }
 }
+
+/**
+ * The short name everybody knows: "Ibn Bâz", "Al-Fawzân", "Ibn 'Outheymine" (the name in brackets when
+ * there is one). Two scholars with the same short name keep their first name too ("Rabî' Al-Madkhalî").
+ */
+fun scholarShort(name: String): String {
+    val ar = java.util.Locale.getDefault().language == "ar"
+    return ScholarShort.get(name, ar)
+}
+
+private object ScholarShort {
+    private val cache = java.util.concurrent.ConcurrentHashMap<String, String>()
+    @Volatile private var built: Map<String, String>? = null
+
+    private fun raw(full: String, ar: Boolean): String {
+        if (!ar && "(" in full) return full.substringAfter("(").substringBefore(")").trim()
+        val t = full.substringBefore(" (").trim().split(Regex("\\s+"))
+        if (t.size < 2) return full.trim()
+        val prev = t[t.size - 2]
+        val joiners = if (ar) setOf("بن", "ابن", "آل", "أبو", "أبي") else setOf("Ibn", "Ibnou", "Abou", "Âl", "Aal", "Abû", "Abu")
+        return if (prev in joiners) "${if (ar && prev == "بن") "ابن" else prev} ${t.last()}" else t.last()
+    }
+
+    fun get(name: String, ar: Boolean): String {
+        val key = "$ar|$name"
+        cache[key]?.let { return it }
+        val dir = com.durus.app.core.AppGraph.scholars
+        val full = if (ar) dir.get(name)?.nameAr ?: name else name
+        var short = raw(full, ar)
+        // Same short name as another scholar: add his first name.
+        val clash = dir.all.count { other -> other != name && raw(if (ar) dir.get(other)?.nameAr ?: other else other, ar) == short } > 0
+        if (clash) short = full.substringBefore(" (").trim().split(Regex("\\s+")).first() + " " + short
+        cache[key] = short
+        return short
+    }
+}

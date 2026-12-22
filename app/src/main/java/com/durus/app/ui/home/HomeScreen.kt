@@ -1,5 +1,7 @@
 package com.durus.app.ui.home
 
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.Sensors
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.foundation.border
 import com.durus.app.player.Playback
@@ -252,6 +254,29 @@ fun HomeScreen(
             }
         }
 
+        // A lesson streamed live now by a scholar: first, it does not wait.
+        item(key = "lives") {
+            val lives by com.durus.app.ui.components.rememberCached("home.lives", emptyList<Video>(), ttlMs = 10 * 60_000L) {
+                runCatching { com.durus.app.data.hub.Lives.now() }.getOrDefault(emptyList())
+            }
+            if (lives.isNotEmpty()) Column {
+                SectionTitle(stringResource(R.string.live_now), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.Outlined.Sensors) })
+                androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                    items(lives, key = { "live" + it.id }) { v ->
+                        Box {
+                            VideoCard(v.title, whoSays(v.channelId), v.thumbnail, null, 0, width = 240.dp, item = v.toQueueItem()) {
+                                scope.launch { play.playVideo(v) }
+                            }
+                            Text(stringResource(R.string.live_badge), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.align(Alignment.TopStart).padding(8.dp)
+                                    .background(Color(0xFFD93025), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp))
+                        }
+                    }
+                }
+            }
+        }
+
         // Like Netflix's big picture on top: your book and your series (or the ones we propose to begin).
         journey?.takeIf { j -> (j.books + j.series).any { it.pinned || it.ctx != null } }?.let { j ->
             item(key = "journey") {
@@ -278,7 +303,7 @@ fun HomeScreen(
                     val frac = if (ctx.durationMs > 0) ctx.positionMs.toFloat() / ctx.durationMs else progress[cur.videoId]
                     val sub = if (ctx.items.size > 1)
                         ctx.title + " · " + stringResource(R.string.episode, ctx.index + 1, ctx.items.size)
-                    else cur.channelName
+                    else whoSays(cur.channelId)
                     VideoCard(cur.title, sub, cur.thumbnail, frac,
                         menu = listOf(
                             MenuAction(Icons.Outlined.Delete, stringResource(R.string.remove_from_continue)) { vm.removeFromContinue(ctx.key) },
@@ -339,7 +364,7 @@ fun HomeScreen(
                         Row(Modifier.height(18.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                             repeat(3) { k ->
                                 Box(Modifier.width(6.dp).height((6 + k * 6).dp).clip(RoundedCornerShape(2.dp))
-                                    .background(if (k <= i) com.durus.app.ui.theme.Accent else Color.White.copy(alpha = 0.18f)))
+                                    .background(if (k <= i) Color(l.color) else Color.White.copy(alpha = 0.18f)))
                             }
                         }
                         Spacer(Modifier.height(6.dp))
@@ -383,6 +408,8 @@ fun HomeScreen(
 
         item { Spacer(Modifier.height(16.dp)) }
     }
+    // A small arrow back to the top (people do not know that tapping "Home" does it).
+    ScrollTopButton(listState)
     }
     
 }
@@ -644,4 +671,18 @@ private fun shortAgeOrChannel(v: Video): String = v.channelName
 fun SectionHint(text: String) {
     Text(text, fontSize = 12.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 6.dp))
+}
+
+/** Small arrow at the bottom right, shown once scrolled down: back to the top of the page. */
+@Composable
+fun androidx.compose.foundation.layout.BoxScope.ScrollTopButton(state: androidx.compose.foundation.lazy.LazyListState) {
+    val scope = rememberCoroutineScope()
+    val show by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf { state.firstVisibleItemIndex > 4 } }
+    androidx.compose.animation.AnimatedVisibility(show, Modifier.align(Alignment.BottomEnd).padding(16.dp),
+        enter = androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut()) {
+        androidx.compose.material3.SmallFloatingActionButton(onClick = { scope.launch { state.animateScrollToItem(0) } },
+            containerColor = MaterialTheme.colorScheme.surfaceVariant) {
+            Icon(Icons.Filled.KeyboardArrowUp, contentDescription = stringResource(R.string.back_to_top))
+        }
+    }
 }

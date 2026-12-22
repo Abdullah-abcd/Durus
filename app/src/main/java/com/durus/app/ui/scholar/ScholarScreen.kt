@@ -1,5 +1,10 @@
 package com.durus.app.ui.scholar
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material.icons.outlined.NewReleases
+import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material.icons.outlined.Flag
@@ -75,7 +80,7 @@ fun ScholarScreen(name: String, nav: Navigator, play: PlayActions) {
         })
         // His courses ready to follow (books explained, complete courses), then his latest videos;
         // his channels at the end. Not a channel with 60 000 videos to sort out alone.
-        val courses by com.durus.app.ui.components.rememberCached("scholar.pl.$name", emptyList<Pair<com.durus.app.data.model.PlaylistRef, String>>(),
+        val loaded by com.durus.app.ui.components.rememberCached<List<Pair<com.durus.app.data.model.PlaylistRef, String>>?>("scholar.pl.$name", null,
             name, ttlMs = 6 * 3_600_000L) {
             channels.take(4).flatMap { ch ->
                 runCatching { AppGraph.newPipe.channelPlaylists(ch, null).items }.getOrDefault(emptyList()).map { it to ch.name }
@@ -99,29 +104,40 @@ fun ScholarScreen(name: String, nav: Navigator, play: PlayActions) {
                     }
                 }
             }
+            // While his courses load: a wheel, nothing else (no channel list flashing first).
+            val courses = loaded
+            if (courses == null) {
+                item { Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
+                    androidx.compose.material3.CircularProgressIndicator(color = com.durus.app.ui.theme.Accent) } }
+                return@LazyColumn
+            }
             val books = courses.filter { com.durus.app.data.islamic.Book.of(it.first.name) != null }
             val others = courses.filter { com.durus.app.data.islamic.Book.of(it.first.name) == null }
             if (books.isNotEmpty()) {
-                item { SectionTitle(stringResource(R.string.book_explanations), boxed = true) }
+                item { SectionTitle(stringResource(R.string.book_explanations), boxed = true,
+                    leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.MenuBook) }) }
                 items(books, key = { "b" + it.first.url }) { (p, ch) ->
                     com.durus.app.ui.components.CourseRow(p, ch, nav) { nav.open(Screen.PlaylistPage(p, ch)) }
                 }
             }
             if (others.isNotEmpty()) {
-                item { SectionTitle(stringResource(R.string.full_courses), boxed = true) }
+                item { SectionTitle(stringResource(R.string.full_courses), boxed = true,
+                    leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.material.icons.Icons.Outlined.School) }) }
                 items(others.take(12), key = { "o" + it.first.url }) { (p, ch) ->
                     com.durus.app.ui.components.CourseRow(p, ch, nav) { nav.open(Screen.PlaylistPage(p, ch)) }
                 }
             }
             if (videos.isNotEmpty()) {
-                item { SectionTitle(stringResource(R.string.latest_videos), boxed = true) }
+                item { SectionTitle(stringResource(R.string.new_on_channel), boxed = true,
+                    leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.material.icons.Icons.Outlined.NewReleases) }) }
                 items(videos.take(15), key = { "v" + it.id }) { v ->
                     VideoRow(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt, item = v.toQueueItem()) {
                         scope.launch { play.playVideo(v) }
                     }
                 }
             }
-            item { SectionTitle(stringResource(R.string.channels_count, channels.size)) }
+            item { SectionTitle(stringResource(R.string.channels_count, channels.size), boxed = true,
+                leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.material.icons.Icons.Outlined.VideoLibrary) }) }
             items(channels, key = { "c" + it.url }) { ch ->
                 ChannelRow(ch) { nav.open(Screen.ChannelPage(ch)) }
             }

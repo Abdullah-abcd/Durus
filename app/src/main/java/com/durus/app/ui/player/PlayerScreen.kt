@@ -3,6 +3,9 @@
 
 package com.durus.app.ui.player
 
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.filled.QueuePlayNext
@@ -140,36 +143,15 @@ fun PlayerScreen(nav: Navigator) {
     androidx.activity.compose.BackHandler(enabled = fullscreen) { Playback.setFullscreen(context, false) }
 
     Column(Modifier.fillMaxSize()) {
-        if (!fullscreen) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = nav::back) {
-                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = stringResource(R.string.back))
+        if (!fullscreen) Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
+            // A clear arrow to go back, where every app has it.
+            IconButton(onClick = nav::back, modifier = Modifier.size(52.dp)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), modifier = Modifier.size(28.dp))
             }
-            Text(ctx?.title.orEmpty(), maxLines = 1, fontSize = 14.sp,
+            Text(ctx?.title?.let { com.durus.app.ui.components.rememberTitle(it) }.orEmpty(), maxLines = 1, fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
             if (cur != null) {
-                val keys = favorites.mapTo(HashSet()) { it.key }
-                val fav = Favorite.video(cur)
-                // Listening mode: sound only, image off (saves data). Gold when on.
-                IconButton(onClick = { Playback.setAudioOnly(!settings.audioOnly) }) {
-                    Icon(if (settings.audioOnly) Icons.Filled.Headphones else Icons.Outlined.Headphones,
-                        contentDescription = stringResource(R.string.audio_only),
-                        tint = if (settings.audioOnly) com.durus.app.ui.theme.Accent else MaterialTheme.colorScheme.onSurface)
-                }
-                // While watching: like and share at hand; download / watch later / report in "⋮".
-                com.durus.app.ui.components.Tip(stringResource(R.string.like)) {
-                    FavoriteButton(fav.key in keys) { AppGraph.library.toggleFavorite(fav) }
-                }
-                com.durus.app.ui.components.Tip(stringResource(R.string.share)) {
-                    IconButton(onClick = { shareVideo(context, cur.videoId, cur.title) }) {
-                        Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.share))
-                    }
-                }
-                val later = "wl:${cur.videoId}" in keys
                 com.durus.app.ui.components.MoreMenu(listOf(
-                    com.durus.app.ui.components.MenuAction(Icons.Outlined.Download,
-                        stringResource(R.string.download)) { com.durus.app.ui.components.downloadAll(context, listOf(cur)) },
-                    com.durus.app.ui.components.MenuAction(Icons.Outlined.WatchLater,
-                        stringResource(if (later) R.string.remove_watch_later else R.string.watch_later)) { toggleWatchLater(cur) },
                     com.durus.app.ui.components.MenuAction(androidx.compose.material.icons.Icons.Outlined.Flag,
                         stringResource(R.string.report)) {
                         com.durus.app.ui.report.Reports.ask(com.durus.app.ui.report.ReportTarget(
@@ -349,8 +331,9 @@ fun PlayerScreen(nav: Navigator) {
         val series = ctx?.takeIf { it.items.size > 1 }
         LazyColumn(Modifier.fillMaxSize().scrollbar(listState), state = listState) {
             item(key = "title") {
-                if (cur != null) Column(Modifier.fillMaxWidth().clickable { titleOpen = !titleOpen }
-                    .padding(horizontal = 16.dp, vertical = 10.dp)) {
+                // Some space under the video, so a tap low on the video never folds the title by mistake.
+                if (cur != null) Column(Modifier.fillMaxWidth().padding(top = 12.dp).clickable { titleOpen = !titleOpen }
+                    .padding(horizontal = 16.dp, vertical = 6.dp)) {
                     Text(com.durus.app.ui.components.rememberTitle(cur.title), fontSize = 17.sp, fontWeight = FontWeight.Bold,
                         lineHeight = 22.sp, maxLines = if (titleOpen) 10 else 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     if (titleOpen && com.durus.app.ui.components.rememberTitle(cur.title) != cur.title)
@@ -359,6 +342,8 @@ fun PlayerScreen(nav: Navigator) {
                 }
             }
             item(key = "channel") { if (cur != null) ChannelBar(cur, nav, fromPlaylist = ctx?.key?.startsWith("pl:") == true) }
+            // Like YouTube: the actions as labelled buttons under the title (like, share, listen, later, download).
+            item(key = "actions") { if (cur != null) ActionPills(cur, settings.audioOnly) }
             if (series != null) {
                 stickyHeader(key = "series") {
                     SeriesHeader(series, progress, queueOpen, queueMode = queued.isNotEmpty() || series.key.startsWith("v:"),
@@ -383,7 +368,8 @@ fun PlayerScreen(nav: Navigator) {
                     androidx.compose.material3.HorizontalDivider()
                 }
             }
-            recommendations(recs, recShown, nav, progress, planned) { recShown += 6 }
+            // Inside a playlist the next lesson is the next episode: no recommendations to get lost in.
+            if (series == null || series.key.startsWith("v:")) recommendations(recs, recShown, nav, progress, planned) { recShown += 6 }
         }
     }
 }
@@ -414,7 +400,12 @@ private fun SeriesHeader(
             if (ctx.key.startsWith("pl:")) IconButton(onClick = onOpenPage) {
                 Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(20.dp))
             }
-            Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null)
+            // Said in words: this list opens.
+            Row(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+                .padding(start = 10.dp, end = 4.dp, top = 3.dp, bottom = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(if (open) R.string.hide_episodes else R.string.show_episodes), fontSize = 12.sp)
+                Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(18.dp))
+            }
         }
         Text(stringResource(R.string.episode, ctx.index + 1, ctx.items.size) + " · " +
             stringResource(R.string.series_watched, watched.count { it }, ctx.items.size),
@@ -783,7 +774,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.recommendations(
     if (recs == null) return
     val wide = @Composable { androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp - 32.dp }
     @Composable fun card(v: com.durus.app.data.model.Video) {
-        Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        // One block: the video and its two buttons together, clearly apart from the next video.
+        Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f), androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+            .padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 8.dp)) {
             Column {
                 Box {
                     com.durus.app.ui.components.VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec,
@@ -985,5 +979,40 @@ private fun RecAction(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
         Icon(icon, null, tint = if (on) com.durus.app.ui.theme.Accent else MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(5.dp))
         Text(label, fontSize = 12.sp)
+    }
+}
+
+/** YouTube-like row of labelled buttons under the title. */
+@Composable
+private fun ActionPills(cur: QueueItem, audioOnly: Boolean) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val favorites by AppGraph.library.favorites.collectAsStateWithLifecycle()
+    val keys = favorites.mapTo(HashSet()) { it.key }
+    val fav = Favorite.video(cur)
+    val liked = fav.key in keys
+    val later = "wl:${cur.videoId}" in keys
+    androidx.compose.foundation.lazy.LazyRow(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        item { Pill(if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, stringResource(R.string.like), liked) {
+            AppGraph.library.toggleFavorite(fav) } }
+        item { Pill(Icons.Filled.Share, stringResource(R.string.share), false) { shareVideo(context, cur.videoId, cur.title) } }
+        // Listen only (sound, no image): said in words, the headphones alone were not understood.
+        item { Pill(if (audioOnly) Icons.Filled.Headphones else Icons.Outlined.Headphones, stringResource(R.string.listen_only), audioOnly) {
+            Playback.setAudioOnly(!audioOnly) } }
+        item { Pill(Icons.Outlined.WatchLater, stringResource(if (later) R.string.removed_short else R.string.watch_later), later) {
+            toggleWatchLater(cur) } }
+        item { Pill(Icons.Outlined.Download, stringResource(R.string.download), false) {
+            com.durus.app.ui.components.downloadAll(context, listOf(cur)) } }
+    }
+}
+
+@Composable
+private fun Pill(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, on: Boolean, onClick: () -> Unit) {
+    Row(Modifier.height(36.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+        .background(if (on) com.durus.app.ui.theme.Accent.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceVariant)
+        .clickable(onClick = onClick).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, modifier = Modifier.size(18.dp), tint = if (on) com.durus.app.ui.theme.Accent else MaterialTheme.colorScheme.onSurface)
+        Spacer(Modifier.width(6.dp))
+        Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium)
     }
 }

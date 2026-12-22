@@ -177,13 +177,19 @@ fun BooksRow(books: List<Book>, onOpen: (Book) -> Unit) {
         items(books, key = { it.name }) { b ->
             // Its name in the user's language first (most cannot read Arabic), the Arabic smaller.
             Column(
-                Modifier.width(150.dp).height(128.dp).clip(RoundedCornerShape(12.dp))
-                    .background(Brush.verticalGradient(listOf(Color(0xFF2A220C), Color(0xFF121008))))
+                Modifier.width(156.dp).height(170.dp).clip(RoundedCornerShape(14.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xFF24201A), Color(0xFF141210))))
                     .clickable { onOpen(b) }.padding(12.dp)
             ) {
-                Text(b.level.title.get(), color = Color.White.copy(alpha = 0.6f), fontSize = 10.sp, maxLines = 1)
-                Text(b.title.get(), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 3, lineHeight = 18.sp)
-                Text(b.arabic, color = Accent, fontSize = 12.sp, maxLines = 1)
+                // Level in colour (green, orange, red): seen at a glance.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.foundation.layout.Box(Modifier.size(8.dp).background(Color(b.level.color), androidx.compose.foundation.shape.CircleShape))
+                    Text(" " + b.level.title.get(), color = Color(b.level.color), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(b.title.get(), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 4, lineHeight = 18.sp,
+                    modifier = Modifier.weight(1f))
+                Text(b.arabic, color = Accent, fontSize = 12.sp, maxLines = 2, lineHeight = 16.sp)
                 b.after?.let { prev ->
                     Text(stringResource(R.string.book_after, prev.title.get()), color = Accent.copy(alpha = 0.8f), fontSize = 10.sp,
                         maxLines = 2, lineHeight = 12.sp, modifier = Modifier.padding(top = 4.dp))
@@ -216,7 +222,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.eventSection(
     item(key = "event") {
         val scope = androidx.compose.runtime.rememberCoroutineScope()
         val videos by com.durus.app.ui.components.rememberCached("home.event", emptyList<Video>(), up.event, ttlMs = 3_600_000L) {
-            com.durus.app.data.hub.HubRepository.videos(com.durus.app.data.hub.Taste.bestSection(hub), 15)
+            com.durus.app.data.hub.HubRepository.videos(com.durus.app.data.hub.Taste.bestSection(hub), 15).take(5)
         }
         if (videos.isEmpty()) return@item
         val section = com.durus.app.data.hub.Taste.bestSection(hub)
@@ -226,11 +232,15 @@ fun androidx.compose.foundation.lazy.LazyListScope.eventSection(
         Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp)).padding(vertical = 12.dp)) {
             Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (up.inDays == 0) stringResource(R.string.event_now) else stringResource(R.string.event_in_days, up.inDays),
+                Text(if (up.inDays == 0) stringResource(R.string.event_today) else stringResource(R.string.event_in_days, up.inDays),
                     fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(10.dp))
                         .padding(horizontal = 8.dp, vertical = 2.dp))
                 Spacer(Modifier.weight(1f))
+                // "1 / 3 watched": people like a small goal.
+                val seen = videos.count { (progress[it.id] ?: 0f) >= 0.9f }
+                Text(stringResource(R.string.watched_of, seen, videos.size), fontSize = 12.sp,
+                    color = if (seen > 0) Accent else MaterialTheme.colorScheme.onSurfaceVariant)
                 androidx.compose.material3.TextButton(onClick = { nav.open(com.durus.app.ui.navigation.Screen.HubSection(hub, index)) }) {
                     Text(stringResource(R.string.see_all))
                 }
@@ -243,7 +253,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.eventSection(
             }
             LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(videos, key = { "ev" + it.id }) { v ->
-                    com.durus.app.ui.components.VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec,
+                    com.durus.app.ui.components.VideoCard(v.title, whoSays(v.channelId), v.thumbnail, progress[v.id], v.durationSec,
                         width = 240.dp, date = v.publishedAt, item = v.toQueueItem()) {
                         scope.launch { play.playVideo(v) }
                     }
@@ -318,11 +328,11 @@ fun androidx.compose.foundation.lazy.LazyListScope.fridaySection(
                 }
             if (videos.isEmpty()) return@item
             Column {
-                com.durus.app.ui.components.SectionTitle(section.title.get(), boxed = true, color = Accent,
+                com.durus.app.ui.components.SectionTitle(section.title.get(), boxed = true,
                     leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.material.icons.Icons.Outlined.Event) })
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(videos, key = { "fr" + it.id }) { v ->
-                        com.durus.app.ui.components.VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec,
+                        com.durus.app.ui.components.VideoCard(v.title, whoSays(v.channelId), v.thumbnail, progress[v.id], v.durationSec,
                             width = 220.dp, date = v.publishedAt, item = v.toQueueItem()) { scope.launch { play.playVideo(v) } }
                     }
                 }
@@ -330,3 +340,8 @@ fun androidx.compose.foundation.lazy.LazyListScope.fridaySection(
         }
     }
 }
+
+/** On Home, who speaks (the scholar's short name), not the channel's Arabic name; nothing if unknown. */
+fun whoSays(channelId: String): String =
+    com.durus.app.core.AppGraph.catalog.channels.value.firstOrNull { it.id == channelId }?.dedicatedTo
+        ?.let { com.durus.app.ui.components.scholarShort(it) } ?: ""

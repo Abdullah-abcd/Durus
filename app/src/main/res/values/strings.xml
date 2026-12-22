@@ -380,4 +380,15 @@
     <string name="skip">Skip</string>
     <string name="continue_with">Continue (%1$d)</string>
     <string name="activity_explain">Each square is a day; the more golden, the more you listened.</string>
+    <string name="new_on_channel">Newly published on his YouTube channel</string>
+    <string name="event_today">Today</string>
+    <string name="watched_of">%1$d / %2$d watched</string>
+    <string name="listen_only">Listen only</string>
+    <string name="show_episodes">Episodes</string>
+    <string name="hide_episodes">Hide</string>
+    <string name="resume_episode">Resume (episode %1$d)</string>
+    <string name="app_language">App language</string>
+    <string name="live_now">Live now</string>
+    <string name="live_badge">LIVE</string>
+    <string name="back_to_top">Back to top</string>
 </resources>
