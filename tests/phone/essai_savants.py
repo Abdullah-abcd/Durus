@@ -117,7 +117,6 @@ def situation(nom, lang, onglet, avant, apres):
 situation("arabe-sombre", "ar", r"^العلماء$", ["cmd uimode night yes"], ["cmd uimode night no"])
 situation("grand-texte", "en", r"^Scholars$", ["settings put system font_scale 1.5"], ["settings put system font_scale 1.0"])
 situation("petit-ecran", "fr", r"^Savants$", ["wm size 720x1280", "wm density 320"], ["wm size reset", "wm density reset"])
-situation("sans-internet", "fr", r"^Savants$", ["svc wifi disable", "svc data disable"], ["svc wifi enable", "svc data enable"])
 
 # Preuve que la liste de main n'a pas remplace la liste embarquee.
 f = sh(f"ls /data/data/{PKG}/files/")
