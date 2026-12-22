@@ -12,7 +12,6 @@ import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import org.schabi.newpipe.extractor.MediaFormat
-import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.services.youtube.dashmanifestcreators.YoutubeOtfDashManifestCreator
 import org.schabi.newpipe.extractor.services.youtube.dashmanifestcreators.YoutubeProgressiveDashManifestCreator
 import org.schabi.newpipe.extractor.stream.AudioStream
@@ -122,7 +121,7 @@ class NewPipeEngine : StreamEngine {
     }
 
     private fun fetch(videoId: String): StreamInfo {
-        val info = StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$videoId")
+        val info = com.durus.app.data.source.VideoDetails.read(videoId)
         synchronized(cache) { cache[videoId] = System.currentTimeMillis() to info }
         return info
     }

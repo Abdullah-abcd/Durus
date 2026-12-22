@@ -492,6 +492,11 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
   (Http.client dns), B) PoToken, C) optional YouTube login.
 
 ## Quran page offline (T-013), published 2026-12-22 after v84
+## NOT published: branch `claude/essai-lecteur` (on top of coran-hors-ligne) — T-014: video playback trial, fake YouTube
+- Build type `essai` (app/src/essai, never in the release: checked by the workflow) + tests/phone/essai_lecteur.py, faux_youtube.py. Workflow `essai-lecteur.yml`, result = its log. Does not test YouTube itself.
+- Found: after a long network cut (about 50 s of reserve used up) the video does not restart by itself, "Réessayer" is needed (not fixed). essai.py now fails when nothing was tapped.
+
+## NOT published: branch `claude/coran-hors-ligne` (on top of the v82 branch) — T-013
 - Endless wheel on Quran (and For you) when first opened without network: ui/components/CatalogWaiting.kt (message + Retry,
   reloads by itself when the network returns). Phone trial scene `coran-hors-ligne`; the trial now also runs unit tests.
 
@@ -504,7 +509,7 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - Final review fixes: resume position kept after a network change / Retry, stale state, unreachable IPv4 (Route.goBack).
 - "Pour toi" or "Recommandé"? Advice to give: keep "Pour toi" (shorter, fits). No code.
 
-## Update install loop (T-007, branch claude/project-thread-7cgfgg, not published)
+## Update install loop (T-007, published in 1.0.87)
 - Reproduced on virtual phones (Android 11, 14, 16): Cancel, Back or Home on Android's confirm screen left the banner
   on "Installing…" about 90 s (Settings: "100 %" with no end). Closing from recents freed it. Now about 2 s everywhere.
 - The confirm screen is started with CLEAR_TASK: after Home, Android brought back the OLD screen, whose Install did nothing

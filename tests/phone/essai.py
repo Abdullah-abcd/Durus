@@ -18,11 +18,16 @@ def sh(c, t=60): return adb("shell", c, t=t)
 def shot(n):
     d = adb("exec-out", "screencap", "-p", raw=True)
     if d[:4] == b"\x89PNG": open(f"{OUT}/{n}.png", "wb").write(d)
-def nodes():
+def nodes(alerte=True):
     sh("uiautomator dump /sdcard/u.xml", 30); s = adb("exec-out", "cat", "/sdcard/u.xml")
     i = s.find("<?xml")
     try: root = ET.fromstring(s[i:s.rfind(">") + 1])
     except Exception: return []
+    # « Pixel Launcher ne repond pas » cache l'app : appuyer sur Attendre. (Un blocage de Durus reste lu dans logcat.)
+    att = [n for n in root.iter("node") if n.get("resource-id") == "android:id/aerr_wait"]
+    if att and alerte:
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", att[0].get("bounds"))); sh(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}"); time.sleep(3)
+        return nodes(False)
     par, L = {c: p for p in root.iter() for c in p}, []
     for n in root.iter("node"):
         if n.get("clickable") != "true" or n.get("package") != PKG: continue
@@ -58,8 +63,9 @@ def scene(name, before, after=(), fresh=True):
         if crash(): break
     sh("settings put system user_rotation 1"); time.sleep(2); shot(f"{name}-paysage"); sh("settings put system user_rotation 0")
     sh(f"monkey -p {PKG} --throttle 120 --pct-syskeys 0 -s 7 250", 120); time.sleep(2)
-    r["plantage"] = crash(); r["reussi"] = r["ouvert"] and not r["plantage"]
-    [sh(c) for c in after]; print(name, "OK" if r["reussi"] else "ECHEC", len(r["gestes"]), "gestes", flush=True); return r
+    r["plantage"] = crash(); r["touches"] = sum(1 for g in r["gestes"] if g != "retour")
+    r["reussi"] = r["ouvert"] and not r["plantage"] and r["touches"] >= 5  # rien touche = rien prouve
+    [sh(c) for c in after]; print(name, "OK" if r["reussi"] else "ECHEC", r["touches"], "touches", flush=True); return r
 
 def coran_hors_ligne():
     """Coran ouvert la premiere fois sans internet : message + Reessayer, puis chargement seul au retour du reseau."""
@@ -96,6 +102,7 @@ def coran_hors_ligne():
 
 print(adb("install", "-r", "-g", APK, t=180).strip()[-200:])
 sh("settings put system accelerometer_rotation 0")
+sh("settings put global hide_error_dialogs 1")
 loc = lambda l: f"cmd locale set-app-locales {PKG} --locales {l}"
 R = [scene("francais", [loc("fr")]),
      scene("arabe-sombre", [loc("ar"), "cmd uimode night yes"], ["cmd uimode night no"]),
