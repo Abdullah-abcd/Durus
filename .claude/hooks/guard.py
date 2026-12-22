@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+"""Refuse un agent sans tache 'doing', et toute edition directe de tasks.json."""
+import json, os, re, sys
+ev = json.load(sys.stdin); tool = ev.get("tool_name", ""); i = ev.get("tool_input", {})
+root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+path = os.path.join(root, "tasks.json")
+def no(m): print(m, file=sys.stderr); sys.exit(2)
+if tool in ("Edit", "Write"):
+    if os.path.realpath(os.path.join(ev.get("cwd", root), i.get("file_path", ""))) == os.path.realpath(path):
+        no("tasks.json ne se modifie que par: python3 .claude/tasks.py add|set")
+elif tool in ("Agent", "Task"):
+    ids = set(re.findall(r"\bT-\d{3,}\b", i.get("description", "") + " " + i.get("prompt", "")))
+    try: doing = {t["id"] for t in json.load(open(path, encoding="utf-8"))["tasks"] if t["status"] == "doing"}
+    except (OSError, ValueError, KeyError): doing = set()
+    if not ids & doing:
+        no("Agent refuse: inscris la tache (tasks.py add), passe-la en doing (tasks.py set T-xxx doing), puis cite T-xxx dans le prompt.")
