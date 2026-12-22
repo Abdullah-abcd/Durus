@@ -51,8 +51,8 @@ class PlaybackService : MediaSessionService() {
     }
 
     /**
-     * Headphones plugged in or a Bluetooth headset connected: the lesson paused (by unplugging or by
-     * the user, within 2 hours) plays again. Unplugging pauses (Android's "becoming noisy").
+     * Headphones plugged in or a Bluetooth headset connected: the last lesson paused (within 24 hours,
+     * e.g. overnight) plays again. Unplugging pauses (Android's "becoming noisy").
      */
     private fun watchHeadphones(exo: ExoPlayer) {
         val audio = getSystemService(android.media.AudioManager::class.java) ?: return
@@ -70,7 +70,7 @@ class PlaybackService : MediaSessionService() {
                 if (first) { first = false; return }
                 if (added.none { it.type in kinds }) return
                 val ready = exo.mediaItemCount > 0 && exo.playbackState != androidx.media3.common.Player.STATE_ENDED
-                if (ready && !exo.isPlaying && System.currentTimeMillis() - pausedAt < 2 * 3_600_000L) {
+                if (ready && !exo.isPlaying && System.currentTimeMillis() - pausedAt < 24 * 3_600_000L) {
                     if (exo.playbackState == androidx.media3.common.Player.STATE_IDLE) exo.prepare()
                     exo.play()
                 }

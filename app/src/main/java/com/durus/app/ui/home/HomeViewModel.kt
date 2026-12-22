@@ -76,16 +76,16 @@ class HomeViewModel(private val app: Application) : AndroidViewModel(app) {
             Updater.openInstallPermission(context)
             return
         }
-        // Feedback at once: the bar moves from the first touch (-1 = "working", no number yet).
-        updateProgress.value = -1f
+        // Feedback at once: the bar starts at 0 and fills with the download.
+        updateProgress.value = 0f
         updating.value = true
         viewModelScope.launch {
             try {
                 val handed = Updater.downloadAndInstall(context, u) { updateProgress.value = it }
                 if (handed) {
-                    // Android installs for a few seconds (sometimes 15): keep the moving bar and the
-                    // "Durus will close and reopen" text until the app is replaced.
-                    updateProgress.value = -1f
+                    // Android installs for a few seconds: a full bar and "Durus will close and reopen"
+                    // (no endless bar: the download is done, only the swap is left).
+                    updateProgress.value = 1f
                     kotlinx.coroutines.delay(90_000)
                 }
             } catch (e: Exception) {

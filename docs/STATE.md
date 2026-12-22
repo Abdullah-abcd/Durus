@@ -473,3 +473,8 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - Translator Glossary (books, scholars, names) + one-time retranslation (kv tr_glossary).
 - Playlist page: Start first time, "Resume (episode N)" after; old continue banner only for non-courses.
 - REMIND: logo redesign once the owner picks a name/idea; page ranges per episode; prompt to classify playlists.
+
+## v76+ (pushed)
+- Updater: ReentrantLock + shared progress while waiting, size from GitHub asset, install 0.4 s after download; Home bar full during swap.
+- Downloads: SignInConfirmNotBotException (YouTube bot check on some networks, seen on a Samsung) -> stays QUEUED, retried later.
+- New launcher icon (book under arch). TopicGrid (2 columns, icons) for subjects/sciences. Shorts titles in recs. Level colours muted. Rec blocks surfaceContainerHigh + border. Headphones 24 h. ForYou refresh wheel.

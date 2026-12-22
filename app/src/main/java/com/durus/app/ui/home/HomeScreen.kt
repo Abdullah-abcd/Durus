@@ -1,5 +1,21 @@
 package com.durus.app.ui.home
 
+import androidx.compose.material.icons.outlined.EmojiPeople
+import androidx.compose.material.icons.outlined.Face3
+import androidx.compose.material.icons.outlined.Spa
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.FamilyRestroom
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Mosque
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.HistoryEdu
+import androidx.compose.material.icons.outlined.FormatQuote
+import androidx.compose.material.icons.outlined.Gavel
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Sensors
 import androidx.compose.material.icons.outlined.PushPin
@@ -393,9 +409,9 @@ fun HomeScreen(
 
         // Subjects and sciences here, between your lists and the lessons: clearer than at the bottom.
         item { SectionTitle(stringResource(R.string.subjects), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.Outlined.Category) }) }
-        item { TopicChips(byInterest(Topic.entries.filter { !it.isScience }, recent)) { nav.open(Screen.TopicPage(it)) } }
+        item { TopicGrid(byInterest(Topic.entries.filter { !it.isScience }, recent)) { nav.open(Screen.TopicPage(it)) } }
         item { SectionTitle(stringResource(R.string.sciences), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.Outlined.School) }) }
-        item { TopicChips(byInterest(Topic.entries.filter { it.isScience && it != Topic.RECITATION && it != Topic.TAJWID && it != Topic.HIFZ }, recent)) { nav.open(Screen.TopicPage(it)) } }
+        item { TopicGrid(byInterest(Topic.entries.filter { it.isScience && it != Topic.RECITATION && it != Topic.TAJWID && it != Topic.HIFZ }, recent)) { nav.open(Screen.TopicPage(it)) } }
 
 
         if (channels.isEmpty() && !refreshing) {
@@ -685,4 +701,53 @@ fun androidx.compose.foundation.layout.BoxScope.ScrollTopButton(state: androidx.
             Icon(Icons.Filled.KeyboardArrowUp, contentDescription = stringResource(R.string.back_to_top))
         }
     }
+}
+
+/**
+ * Subjects as a tidy grid of tiles (icon + name), all visible at once: nothing hidden in a row that
+ * scrolls sideways, no busy pictures behind the words.
+ */
+@Composable
+fun TopicGrid(topics: List<Topic>, onOpen: (Topic) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        topics.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                pair.forEach { t ->
+                    Row(Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .clickable { onOpen(t) }.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(30.dp).background(com.durus.app.ui.theme.Accent.copy(alpha = 0.14f), RoundedCornerShape(9.dp)),
+                            contentAlignment = Alignment.Center) {
+                            Icon(topicIcon(t), null, tint = com.durus.app.ui.theme.Accent, modifier = Modifier.size(18.dp))
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Text(stringResource(t.label), fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 2, lineHeight = 17.sp)
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+fun topicIcon(t: Topic): androidx.compose.ui.graphics.vector.ImageVector = when (t) {
+    Topic.AQIDA -> Icons.Outlined.AutoAwesome
+    Topic.FIQH -> Icons.Outlined.Gavel
+    Topic.TAFSIR, Topic.TAJWID, Topic.HIFZ, Topic.RECITATION -> androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_quran)
+    Topic.HADITH -> Icons.Outlined.FormatQuote
+    Topic.SIRA -> Icons.Outlined.HistoryEdu
+    Topic.MANHAJ -> Icons.Outlined.Explore
+    Topic.REMINDERS -> Icons.Outlined.FavoriteBorder
+    Topic.ARABIC -> Icons.Outlined.Translate
+    Topic.BIOGRAPHIES -> Icons.Outlined.Groups
+    Topic.HISTORY -> Icons.Outlined.Public
+    Topic.PRAYER -> Icons.Outlined.Mosque
+    Topic.FASTING -> Icons.Outlined.DarkMode
+    Topic.FAMILY -> Icons.Outlined.FamilyRestroom
+    Topic.MONEY -> Icons.Outlined.Payments
+    Topic.HAJJ -> Icons.Outlined.Place
+    Topic.HEREAFTER -> Icons.Outlined.Spa
+    Topic.WOMEN -> Icons.Outlined.Face3
+    Topic.YOUTH -> Icons.Outlined.EmojiPeople
 }

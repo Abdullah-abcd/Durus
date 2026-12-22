@@ -1,9 +1,8 @@
-• The whole app in the chosen language (Settings > App language: French, English, Arabic)
-• Scholars: short known names (Ibn Baz, Al-Fawzan…), scholar page without a jump, icons everywhere
-• Live: lessons streamed now by the scholars, on top of Home
-• Video: clear back arrow, Like, Share, Listen, Later, Download buttons under the title
-• In a playlist: no more recommendations, an "Episodes" button to open the list
-• Headphones connected: the video resumes; unplugged: pause
-• -15 s / +15 s and previous / next episode buttons on by default
-• Levels in colour (green, orange, red), full book names, an arrow back to the top
-• Translations: names (an-Nawawi, Ibn 'Uthaymin…) are no longer translated word for word
+• One-step update: a real download bar, then direct install, no second tap
+• New logo: an open book under an arch
+• Subjects and sciences: a clear grid with an icon each, all visible at once
+• "Shorts" always titled, also in recommendations
+• Softer level colours; recommendations better separated
+• Headphones: the last video resumes even the next morning (24 h)
+• For you: the wheel turns while refreshing
+• Downloads: when YouTube blocks for a while, they wait and retry instead of failing

@@ -9,9 +9,10 @@ import org.json.JSONObject
 
 /** Beginner, intermediate, advanced: so everyone knows where to start and what comes next. */
 enum class Level(val title: T, val color: Long) {
-    BEGINNER(T("Débutant", "Beginner", "مبتدئ"), 0xFF5DBB63),
-    INTERMEDIATE(T("Intermédiaire", "Intermediate", "متوسط"), 0xFFF0A030),
-    ADVANCED(T("Avancé", "Advanced", "متقدم"), 0xFFE5534B),
+    // Quiet, slightly greyed tones (sage, ochre, brick) that sit well with black and gold.
+    BEGINNER(T("Débutant", "Beginner", "مبتدئ"), 0xFF8FB38A),
+    INTERMEDIATE(T("Intermédiaire", "Intermediate", "متوسط"), 0xFFCFA25E),
+    ADVANCED(T("Avancé", "Advanced", "متقدم"), 0xFFC2766B),
 }
 
 /** A subject of the official series, found by these YouTube searches (limited to the list). */

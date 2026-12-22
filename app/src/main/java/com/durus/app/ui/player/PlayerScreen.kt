@@ -3,6 +3,7 @@
 
 package com.durus.app.ui.player
 
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -776,7 +777,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.recommendations(
     @Composable fun card(v: com.durus.app.data.model.Video) {
         // One block: the video and its two buttons together, clearly apart from the next video.
         Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f), androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh, androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
             .padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 8.dp)) {
             Column {
                 Box {
@@ -833,7 +835,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.recommendations(
     }
     // 2. Four clips on it.
     if (recs.shorts.size == 4) item(key = "rec-shorts") {
-        Box(Modifier.padding(vertical = 8.dp)) {
+        // Always titled "Shorts", like in For you: the same look everywhere.
+        Column(Modifier.padding(vertical = 8.dp)) {
+            com.durus.app.ui.components.SectionTitle(stringResource(R.string.clips), boxed = true, leading = {
+                com.durus.app.ui.components.SectionIcon(androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_clips)) })
             com.durus.app.ui.home.ShortsGrid(recs.shorts) { com.durus.app.ui.home.ClipsStart.open(it, com.durus.app.ui.home.ClipOrigin.HOME); nav.selectTab(Screen.Clips) }
         }
     }
@@ -865,7 +870,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.recommendations(
         if (i % 5 == 4) {
             val block = recs.forYouShorts.drop(i / 5 * 4).take(4)
             if (block.size == 4) item(key = "rec-fys-$i") {
-                Box(Modifier.padding(vertical = 8.dp)) {
+                Column(Modifier.padding(vertical = 8.dp)) {
+                    com.durus.app.ui.components.SectionTitle(stringResource(R.string.clips), boxed = true, leading = {
+                com.durus.app.ui.components.SectionIcon(androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_clips)) })
                     com.durus.app.ui.home.ShortsGrid(block) { com.durus.app.ui.home.ClipsStart.open(it, com.durus.app.ui.home.ClipOrigin.HOME); nav.selectTab(Screen.Clips) }
                 }
             }

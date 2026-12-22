@@ -1,9 +1,8 @@
-• Toute l'appli dans la langue choisie (Réglages > Langue de l'application : français, anglais, arabe)
-• Savants : noms courts connus (Ibn Bâz, Al-Fawzân…), page d'un savant sans saut, icônes partout
-• En direct : les cours diffusés en ce moment par les savants, en haut de l'accueil
-• Vidéo : flèche retour claire, boutons J'aime, Partager, Écouter, Plus tard, Télécharger sous le titre
-• Dans une playlist : plus de recommandations, bouton « Épisodes » pour dérouler
-• Casque ou écouteurs branchés : la vidéo reprend ; débranchés : pause
-• Boutons -15 s / +15 s et épisode précédent / suivant activés par défaut
-• Niveaux en couleur (vert, orange, rouge), livres lisibles en entier, flèche pour remonter en haut
-• Traductions : les noms (an-Nawawi, Ibn 'Uthaymin…) ne sont plus traduits mot à mot
+• Mise à jour en une fois : vraie barre de téléchargement, puis installation directe, sans second appui
+• Nouveau logo : un livre ouvert sous une arche
+• Sujets et matières : une grille claire avec une icône chacun, tout visible d'un coup
+• « Shorts » toujours titré, aussi dans les recommandations
+• Niveaux en tons plus doux ; recommandations mieux séparées
+• Écouteurs : la dernière vidéo reprend même le lendemain matin (24 h)
+• Pour toi : la roue tourne pendant l'actualisation
+• Téléchargements : quand YouTube bloque un moment, ils attendent et réessaient au lieu d'échouer

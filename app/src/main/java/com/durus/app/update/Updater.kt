@@ -25,7 +25,7 @@ import java.io.File
  * Once Durus itself has installed one update, the next ones can install without any prompt.
  */
 object Updater {
-    data class Update(val versionCode: Int, val versionName: String, val apkUrl: String)
+    data class Update(val versionCode: Int, val versionName: String, val apkUrl: String, val size: Long = -1L)
 
     /** Android's "Install?" screen waiting to be shown; the activity shows it as soon as it is visible. */
     val pendingConfirm = kotlinx.coroutines.flow.MutableStateFlow<Intent?>(null)
@@ -46,7 +46,7 @@ object Updater {
             val assets = json.getJSONArray("assets")
             val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
                 .firstOrNull { it.getString("name").endsWith(".apk") } ?: return@withContext null
-            Update(code, "1.0.$code", apk.getString("browser_download_url"))
+            Update(code, "1.0.$code", apk.getString("browser_download_url"), apk.optLong("size", -1L))
         } catch (e: Exception) {
             null
         }
@@ -82,8 +82,8 @@ object Updater {
         val apkCode = withContext(Dispatchers.IO) { apkVersion(context, file) }
         if (apkCode != null && apkCode <= BuildConfig.VERSION_CODE) { file.delete(); return false }
         onProgress(1f)
-        // Tell the user what happens next, then install.
-        kotlinx.coroutines.delay(1_800)
+        // Straight on to the install (no second tap).
+        kotlinx.coroutines.delay(400)
         // Stop the lesson first: the app is closed and replaced during the install.
         withContext(Dispatchers.Main) { Playback.player?.pause() }
         withContext(Dispatchers.IO) { installWithSession(context, file) }
@@ -127,14 +127,16 @@ object Updater {
      * file → "connection problem", then an Install that did nothing). Now the second one waits and
      * follows the first one's progress.
      */
-    private val downloadLock = Any()
+    private val downloadLock = java.util.concurrent.locks.ReentrantLock()
     @Volatile private var sharedProgress = 0f // last known progress of the running download
 
     private fun download(context: Context, update: Update, onProgress: (Float) -> Unit): File {
         val final = apkFile(context, update.versionCode)
-        // While another download runs, the bar keeps moving (-1) until its file is ready.
-        onProgress(-1f)
-        synchronized(downloadLock) {
+        // Another download already running (the one started in advance): show ITS progress, never an
+        // endless bar, and take over its file as soon as it is ready.
+        onProgress(sharedProgress.coerceAtLeast(0f))
+        while (!downloadLock.tryLock(300, java.util.concurrent.TimeUnit.MILLISECONDS)) onProgress(sharedProgress.coerceAtLeast(0f))
+        try {
             final.parentFile?.listFiles()?.filter { it != final && !it.name.endsWith(".part") }?.forEach { it.delete() }
             if (final.exists() && final.length() > 0 && apkVersion(context, final) != null) {
                 // Already downloaded in advance: fill the bar quickly so the user sees it is ready.
@@ -149,7 +151,8 @@ object Updater {
             Http.client.newCall(request).execute().use { resp ->
                 if (!resp.isSuccessful) throw java.io.IOException("HTTP ${resp.code}")
                 val body = resp.body!!
-                val total = body.contentLength().takeIf { it > 0 } ?: -1L
+                // Size from the server, else the size GitHub announced: the bar always shows real progress.
+                val total = body.contentLength().takeIf { it > 0 } ?: update.size
                 body.byteStream().use { input ->
                     out.outputStream().use { output ->
                         val buffer = ByteArray(64 * 1024)
@@ -169,6 +172,8 @@ object Updater {
             // A broken file is never installed (Android would refuse it silently).
             if (apkVersion(context, final) == null) { final.delete(); throw java.io.IOException("Broken update file") }
             return final
+        } finally {
+            downloadLock.unlock()
         }
     }
 

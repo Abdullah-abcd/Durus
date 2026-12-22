@@ -61,6 +61,7 @@ fun ForYouScreen(nav: Navigator, play: PlayActions) {
     val progress by AppGraph.library.progress.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var version by remember { mutableIntStateOf(0) }
+    var refreshing by remember { mutableStateOf(false) }
     val feed by rememberCached("foryou.feed", emptyList<Video>(), rows, version) {
         val recent = com.durus.app.data.hub.Signals.watched()
         val subs = AppGraph.library.subscribedChannelUrls()
@@ -80,7 +81,12 @@ fun ForYouScreen(nav: Navigator, play: PlayActions) {
     // Shorts after these many videos: 4, 4, 6, 7, 8, then every 12.
     val breaks = remember { (listOf(4, 8, 14, 21, 29) + (41..2000 step 12)).toSet() }
 
-    androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing = false, onRefresh = { version++ }, modifier = Modifier.fillMaxSize()) {
+    // Pulled down: the wheel turns until the new list is there.
+    LaunchedEffect(feed) { if (refreshing) { kotlinx.coroutines.delay(600); refreshing = false } }
+    LaunchedEffect(refreshing) { if (refreshing) { kotlinx.coroutines.delay(6_000); refreshing = false } }
+    androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing = refreshing, onRefresh = {
+        refreshing = true; com.durus.app.ui.components.MemCache.map.remove("foryou.feed"); version++
+    }, modifier = Modifier.fillMaxSize()) {
         val listState = androidx.compose.foundation.lazy.rememberLazyListState()
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
             item {

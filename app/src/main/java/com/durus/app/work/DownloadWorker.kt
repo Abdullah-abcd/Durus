@@ -39,6 +39,13 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 throw e
             } catch (e: Throwable) {
                 if (isStopped) { result = Result.retry(); break }
+                // YouTube asks to "confirm you're not a bot" for this network for a while: not the
+                // lesson's fault. Keep it waiting (no failure counted) and try again later.
+                if (e is org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException ||
+                    e.cause is org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException) {
+                    repo.save(d.copy(status = Download.Status.QUEUED))
+                    result = Result.retry(); break
+                }
                 reportFailure(d, e)
                 val failures = d.failures + 1
                 // Network hiccups: try again later (3 times) before showing "failed".
