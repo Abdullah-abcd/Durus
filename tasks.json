@@ -60,6 +60,25 @@
      "done"
     ]
    ]
+  },
+  {
+   "id": "T-004",
+   "title": "Rendre le kit compatible Windows",
+   "status": "done",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-22T12:42:49+00:00",
+   "updatedAt": "2026-12-22T12:42:49+00:00",
+   "history": [
+    [
+     "2026-12-22T12:42:49+00:00",
+     "todo"
+    ],
+    [
+     "2026-12-22T12:42:49+00:00",
+     "done"
+    ]
+   ]
   }
  ]
 }

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Refuse un agent sans tache 'doing', et toute edition directe de tasks.json."""
 import json, os, re, sys
+for f in (sys.stdin, sys.stdout, sys.stderr): f.reconfigure(encoding="utf-8")
 ev = json.load(sys.stdin); tool = ev.get("tool_name", ""); i = ev.get("tool_input", {})
 root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 path = os.path.join(root, "tasks.json")
