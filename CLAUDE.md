@@ -24,3 +24,12 @@
 - Search before reading, read ranges, let scripts handle large data.
 - When compacting, aim for about 10% of the current size. Keep: goal, decisions and reasons, open tasks, changed files,
   failing builds, next step. Drop tool output and file contents. Never ask the owner to open a new chat for this.
+
+## QG des projets
+
+- Artifact `b08d2a95-c16c-40f4-9d6e-9e6dc020cebd`. Au début du travail, à chaque étape et à la fin, mets à jour une seule fiche :
+  `chats/durus` = `{project: "Durus", name, state: working|waiting|done|ready|paused, now: "8 mots au plus", updatedAt}`.
+  Une fois par étape terminée : `progress` avec `chat` (nom de ce chat). Chaque tâche a `desc` (le but, en une phrase simple) et `chat`.
+- Une question = une fiche `decisions` ou `actions`, jamais cachée dans le texte. Le travail continue pendant ce temps.
+- Tout ce que voit Abdullah : clean, minimaliste, soigné, compris en 2 secondes, icônes ou images plutôt que du texte. Jamais l'air d'un prototype.
+- Avant de fabriquer une fonction, vérifie si une version officielle existe. Si elle est meilleure, prends-la et dis-le.
