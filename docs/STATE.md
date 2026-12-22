@@ -456,7 +456,7 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 ## v69 (published)
 - Downloads: downloadPlaylist(url) loads the full list then enqueues (skips saved = completes); playlistMenu (long press) on CourseRow, Home series, path cards; banner "download the N missing" on playlist page; Downloads group "complete" (kv plsize:pl:url); DownloadRepository.kick() restarts a dropped job (app start, downloads shown) + telemetry; worker outer error reported and retried.
 
-## v70+ (pushed)
+## v72 (published; v71 failed on imports)
 - Big simplification after user tests: tabs Home / ForYou (ui/foryou) / Shorts / Quran (ui/quran, Surahs) / MyList; Scholars tab -> page.
 - Home: faces row on top (ScholarFace, ScholarRank), update banner gold (only strong gold), Mes cours (journey only if started/pinned, neutral), event block framed + explained + opens one section, continue, book explanations (hint), full courses by level (hint), WL, subjects, sciences. Removed shorts, subscriptions, fav channels, latest, scholar rows, quran, endless feed.
 - Book page: scholar faces grid (CourseCheck.info lessons + avg length), buy in top bar. Playlist page: Start + Follow buttons for courses.
