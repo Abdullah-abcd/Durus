@@ -79,6 +79,36 @@
      "done"
     ]
    ]
+  },
+  {
+   "id": "T-005",
+   "title": "Finir la v82 (QG T-010)",
+   "status": "doing",
+   "note": "branche claude/charming-bohr-adwaoq ; publier seulement apres accord",
+   "agent": "",
+   "createdAt": "2026-12-22T14:40:47+00:00",
+   "updatedAt": "2026-12-22T14:40:47+00:00",
+   "history": [
+    [
+     "2026-12-22T14:40:47+00:00",
+     "doing"
+    ]
+   ]
+  },
+  {
+   "id": "T-006",
+   "title": "Nouvelle icone (QG T-011)",
+   "status": "blocked",
+   "note": "aucun choix enregistre dans le QG, question reposee",
+   "agent": "",
+   "createdAt": "2026-12-22T14:40:47+00:00",
+   "updatedAt": "2026-12-22T14:40:47+00:00",
+   "history": [
+    [
+     "2026-12-22T14:40:47+00:00",
+     "blocked"
+    ]
+   ]
   }
  ]
 }
