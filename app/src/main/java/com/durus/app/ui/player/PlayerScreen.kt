@@ -140,6 +140,8 @@ fun PlayerScreen(nav: Navigator) {
     val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
         android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val fullscreen = fullscreenAsked || landscape
+    var swipedDown by remember { mutableStateOf(0) }
+    LaunchedEffect(swipedDown) { if (swipedDown > 0) nav.back() }
     FullscreenEffect(fullscreen, fullscreenAsked)
     androidx.activity.compose.BackHandler(enabled = fullscreen) { Playback.setFullscreen(context, false) }
 
@@ -199,6 +201,14 @@ fun PlayerScreen(nav: Navigator) {
                                 lastSeekAt = now; seekBack = back
                                 gestureHint = (if (back) "−" else "+") + seekTotal + " s"
                                 return true
+                            }
+                            // Swipe the video down (not in full screen): it becomes the small player at the
+                            // bottom and you are back where you were, like the back arrow but within reach.
+                            override fun onFling(e1: android.view.MotionEvent?, e2: android.view.MotionEvent, vx: Float, vy: Float): Boolean {
+                                val start = e1 ?: return false
+                                val dy = e2.y - start.y; val dx = e2.x - start.x
+                                if (!Playback.fullscreen.value && dy > 120 && dy > kotlin.math.abs(dx) * 1.5f && vy > 600) { swipedDown++; return true }
+                                return false
                             }
                             override fun onLongPress(e: android.view.MotionEvent) {
                                 val p = player ?: return
@@ -777,13 +787,12 @@ private fun androidx.compose.foundation.lazy.LazyListScope.recommendations(
     @Composable fun card(v: com.durus.app.data.model.Video) {
         // One block: the video and its two buttons together, clearly apart from the next video.
         Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh, androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-            .padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 8.dp)) {
+            .background(com.durus.app.ui.theme.Card, androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+            .padding(10.dp)) {
             Column {
                 Box {
                     com.durus.app.ui.components.VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec,
-                        width = wide(), date = v.publishedAt, item = v.toQueueItem()) {
+                        width = wide() - 20.dp, date = v.publishedAt, item = v.toQueueItem()) {
                         Playback.play(com.durus.app.data.model.QueueContext("v:${v.id}", v.title, listOf(v.toQueueItem())))
                     }
                     // What plays after this video, and the other choice at the end, are marked on their picture.

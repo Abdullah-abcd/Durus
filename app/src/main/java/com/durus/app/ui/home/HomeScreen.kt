@@ -714,7 +714,7 @@ fun TopicGrid(topics: List<Topic>, onOpen: (Topic) -> Unit) {
             Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                 pair.forEach { t ->
                     Row(Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(14.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .background(com.durus.app.ui.theme.Tile)
                         .clickable { onOpen(t) }.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(30.dp).background(com.durus.app.ui.theme.Accent.copy(alpha = 0.14f), RoundedCornerShape(9.dp)),
                             contentAlignment = Alignment.Center) {

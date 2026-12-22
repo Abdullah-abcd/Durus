@@ -10,6 +10,9 @@ import com.durus.app.data.repo.SettingsRepository.ThemeMode
 
 /** Gold of the Haram's doors and minarets: the app's signature colour. */
 val Accent = Color(0xFFC9A227)
+/** Warm dark surfaces (no blue tint): a block (video + its buttons) and a subject tile. */
+val Card = Color(0xFF1C1A17)
+val Tile = Color(0xFF221F1B)
 
 private val Dark = darkColorScheme(
     primary = Color(0xFFD4AF37),
