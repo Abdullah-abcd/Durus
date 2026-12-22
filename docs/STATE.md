@@ -516,3 +516,16 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
   once its session was abandoned. An install still running after 90 s is left alone (up to 10 min more).
 - Trial: `.github/workflows/essai-maj.yml` + `tests/phone/essai_maj.py` (fake release server), report on branch `maj-report`.
 - Not checked: a real phone, a brand's own install screen (Xiaomi, Samsung), Play Protect, a slow install.
+
+## NOT published: branch `claude/project-thread-uclwc0` — T-008 (QG T-040), T-009 (QG T-015)
+- A long cut no longer stops the video. player/Recovery.kt: a Media3 `LoadErrorHandlingPolicy` tries network errors again every
+  1 to 5 s for 30 min at most; the player stays "buffering", so position, pause, wake lock and foreground service are kept.
+  Before, the player stopped and Android then killed the service with the screen off (seen in the trial on the old code).
+- Opening a video without network waits the same way; the last one chosen wins. Message "No connection. It will start again by itself."
+- Wi-Fi to mobile: the old links are refused (403), fresh ones are fetched at the same second; the service stays in the foreground
+  (PlaybackService.onUpdateNotification). The 2 automatic reloads per failure are given back after 1 min of good playback.
+- Not network (server says no, bad video): same limits as before, no loop. After 30 min: "Retry". Bot-check restart unchanged.
+- Trial essai_lecteur.py: long cut (screen on, screen off + 60 s), Wi-Fi to mobile, paused during the cut, opened offline, server refusing.
+- Trial essai.py checks the language: at least 3 texts of the wanted language (read from strings.xml), none of another; with a control scene.
+- NOT checked: a real phone (Samsung/Xiaomi battery saving, deep sleep), real YouTube links after a change of network, the 30 min limit
+  in real time (unit test only), live streams, next lesson of a playlist opened during a cut with the screen off.

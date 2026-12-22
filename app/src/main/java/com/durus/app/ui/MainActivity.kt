@@ -134,8 +134,11 @@ class MainActivity : ComponentActivity() {
         }
         val text = intent?.dataString ?: intent?.getStringExtra(Intent.EXTRA_TEXT) ?: return
         val id = videoIdFromUrl(text) ?: return
-        lifecycleScope.launch { play.playById(id) }
+        // The last link wins: on a cut network, the title of an older one could arrive later and take its place.
+        linkJob?.cancel()
+        linkJob = lifecycleScope.launch { play.playById(id) }
     }
+    private var linkJob: kotlinx.coroutines.Job? = null
 
     override fun onStart() {
         super.onStart()
