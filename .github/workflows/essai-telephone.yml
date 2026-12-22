@@ -49,6 +49,7 @@ jobs:
         run: |
           mkdir -p /tmp/essai && [ -f build.log ] && tail -c 60000 build.log > /tmp/essai/build.log
           echo "ref=${{ github.ref_name }} sha=${{ github.sha }} status=${{ job.status }}" > /tmp/essai/status.txt
+          sudo apt-get install -yqq imagemagick >/dev/null 2>&1 || true
           find /tmp/essai -name '*.png' -exec mogrify -resize 480x -quality 80 -format jpg {} \; -delete || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

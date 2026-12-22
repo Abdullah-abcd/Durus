@@ -7,6 +7,7 @@ import xml.etree.ElementTree as ET
 APK, PKG, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 TAPS = int(os.environ.get("TAPS", "14"))
 AVOID = re.compile(r"delete|supprimer|effacer|reset|install|t[ée]l[ée]charger la|partager|share|report|signaler|حذف", re.I)
+FIRST = re.compile(r"^(passer|skip|plus tard|later|continuer|continue|suivant|next|commencer|start|ok|تخط|متابعة|التالي|ابدأ)", re.I)
 os.makedirs(OUT, exist_ok=True)
 
 def adb(*a, t=60, raw=False):
@@ -27,7 +28,7 @@ def nodes():
         if n.get("clickable") != "true" or n.get("package") != PKG: continue
         x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
         w = " ".join(filter(None, [k.get(a, "") for k in n.iter("node") for a in ("text", "content-desc")]))[:60]
-        if x2 > x1 and y2 > y1: L.append((w, (x1 + x2) // 2, (y1 + y2) // 2, x2 - x1, y2 - y1))
+        if x2 > x1 and y2 > y1: L.append((w + (" [champ]" if "EditText" in n.get("class", "") else ""), (x1 + x2) // 2, (y1 + y2) // 2, x2 - x1, y2 - y1))
     return L
 def front(): return PKG in sh("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity'")
 def crash():
@@ -36,10 +37,10 @@ def crash():
 def start(): sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1"); time.sleep(6)
 
 def scene(name, before, after=(), fresh=True):
-    if fresh: sh(f"pm clear {PKG}")
+    if fresh: sh(f"pm clear {PKG}"); sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
     adb("logcat", "-b", "all", "-c"); [sh(c) for c in before]; start()
     r = {"scene": name, "ouvert": front(), "gestes": [], "petits_boutons": [], "sans_nom": 0}
-    shot(f"{name}-00"); seen = set()
+    shot(f"{name}-00"); seen, sizes = set(), {}
     dens = int(re.findall(r"\d+", sh("wm density"))[-1]) / 160
     for i in range(1, TAPS + 1):
         if not front(): start()
@@ -49,7 +50,10 @@ def scene(name, before, after=(), fresh=True):
         r["sans_nom"] = max(r["sans_nom"], sum(1 for n in L if not n[0].strip()))
         todo = [n for n in L if (n[0], n[2] // 60) not in seen and not AVOID.search(n[0])]
         if not todo: sh("input keyevent 4"); time.sleep(1); r["gestes"].append("retour"); continue
-        w, x, y, *_ = todo[0]; seen.add((w, y // 60)); sh(f"input tap {x} {y}"); time.sleep(2.5)
+        # D'abord les boutons d'accueil, puis ce qui est nouveau ; les longues listes identiques et les champs en dernier.
+        todo.sort(key=lambda n: (not FIRST.search(n[0].strip()), n[0].endswith("[champ]"), sizes.get((n[3] // 8, n[4] // 8), 0), -n[2]))
+        w, x, y, a, b = todo[0]; sizes[(a // 8, b // 8)] = sizes.get((a // 8, b // 8), 0) + 1; seen.add((w, y // 60)); sh(f"input tap {x} {y}"); time.sleep(2.5)
+        if "mInputShown=true" in sh("dumpsys input_method | grep mInputShown"): sh("input keyevent 111"); time.sleep(1)
         r["gestes"].append(w or f"({x},{y})"); shot(f"{name}-{i:02d}")
         if crash(): break
     sh("settings put system user_rotation 1"); time.sleep(2); shot(f"{name}-paysage"); sh("settings put system user_rotation 0")
