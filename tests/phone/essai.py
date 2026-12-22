@@ -61,6 +61,39 @@ def scene(name, before, after=(), fresh=True):
     r["plantage"] = crash(); r["reussi"] = r["ouvert"] and not r["plantage"]
     [sh(c) for c in after]; print(name, "OK" if r["reussi"] else "ECHEC", len(r["gestes"]), "gestes", flush=True); return r
 
+def coran_hors_ligne():
+    """Coran ouvert la premiere fois sans internet : message + Reessayer, puis chargement seul au retour du reseau."""
+    def textes():
+        sh("rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml", 30)
+        return re.findall(r'(?:text|content-desc)="([^"]+)"', adb("exec-out", "cat", "/sdcard/u.xml"))
+    def attendre(oui, s):
+        fin = time.time() + s
+        while time.time() < fin:
+            if oui(textes()): return True
+            time.sleep(3)
+        return False
+    def appuyer(mot):
+        n = [n for n in nodes() if n[0].strip().startswith(mot)]
+        if n: sh(f"input tap {n[0][1]} {n[0][2]}"); time.sleep(2)
+        return bool(n)
+    sh(f"pm clear {PKG}"); sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
+    adb("logcat", "-b", "all", "-c"); sh(loc("fr")); sh("svc wifi disable"); sh("svc data disable"); time.sleep(3); start()
+    if "mInputShown=true" in sh("dumpsys input_method | grep mInputShown"): sh("input keyevent 111"); time.sleep(1)
+    r = {"scene": "coran-hors-ligne", "ouvert": front()}
+    r["onglet"] = appuyer("Passer") and appuyer("Coran")
+    r["message"] = attendre(lambda t: "Réessayer" in t, 30); shot("coran-hors-ligne-00")
+    appuyer("Réessayer"); r["apres_reessayer"] = attendre(lambda t: "Réessayer" in t, 30)
+    sh("svc wifi enable"); sh("svc data enable")
+    # Plus de message et des recitateurs (boutons en plus des 5 onglets), sans rien toucher.
+    r["chargement_auto"] = attendre(lambda t: "Réessayer" not in t and len(nodes()) > 7, 180); shot("coran-hors-ligne-01")
+    # Donnees enregistrees : affichees sans internet.
+    sh("svc wifi disable"); sh("svc data disable"); sh(f"am force-stop {PKG}"); start()
+    r["enregistre"] = appuyer("Coran") and attendre(lambda t: "Réessayer" not in t, 15) and len(nodes()) > 7; shot("coran-hors-ligne-02")
+    sh("svc wifi enable"); sh("svc data enable")
+    r["plantage"] = crash()
+    r["reussi"] = all(r[k] for k in ("ouvert", "onglet", "message", "apres_reessayer", "chargement_auto", "enregistre")) and not r["plantage"]
+    print(r["scene"], "OK" if r["reussi"] else "ECHEC", r, flush=True); return r
+
 print(adb("install", "-r", "-g", APK, t=180).strip()[-200:])
 sh("settings put system accelerometer_rotation 0")
 loc = lambda l: f"cmd locale set-app-locales {PKG} --locales {l}"
@@ -68,6 +101,7 @@ R = [scene("francais", [loc("fr")]),
      scene("arabe-sombre", [loc("ar"), "cmd uimode night yes"], ["cmd uimode night no"]),
      scene("grand-texte", [loc("en"), "settings put system font_scale 1.5"], ["settings put system font_scale 1.0"]),
      scene("sans-internet", [loc("fr"), "svc wifi disable", "svc data disable"], ["svc wifi enable", "svc data enable"]),
-     scene("petit-ecran", [loc("fr"), "wm size 720x1280", "wm density 320"], ["wm size reset", "wm density reset"])]
+     scene("petit-ecran", [loc("fr"), "wm size 720x1280", "wm density 320"], ["wm size reset", "wm density reset"]),
+     coran_hors_ligne()]
 json.dump({"reussi": all(r["reussi"] for r in R), "scenes": R}, open(f"{OUT}/rapport.json", "w"), ensure_ascii=False, indent=1)
 sys.exit(0 if all(r["reussi"] for r in R) else 1)

@@ -59,7 +59,7 @@ fun QuranScreen(nav: Navigator) {
             modifier = Modifier.padding(start = 16.dp, top = 14.dp))
         Text(stringResource(R.string.quran_choose_reciter), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
-        if (reciters.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
+        if (reciters.isEmpty()) com.durus.app.ui.components.CatalogWaiting(Modifier.fillMaxSize())
         else LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize(), contentPadding = PaddingValues(10.dp)) {
             items(reciters, key = { it.title }) { r ->
                 Box(contentAlignment = Alignment.TopCenter) {
