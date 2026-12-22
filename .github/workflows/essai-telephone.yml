@@ -30,6 +30,9 @@ jobs:
           set -o pipefail
           gradle :app:testReleaseUnitTest :app:assembleRelease -PversionCode=99999 -PghRepo=${{ github.repository }} 2>&1 | tee build.log
           cp app/build/outputs/apk/release/app-release.apk /tmp/app.apk
+          # Depot inexistant : cette copie garde la liste embarquee (essai_savants.py).
+          gradle :app:assembleRelease -PversionCode=99999 -PghRepo=essai/aucun-depot 2>&1 | tee -a build.log
+          cp app/build/outputs/apk/release/app-release.apk /tmp/liste.apk
       - name: Autoriser l'acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -43,7 +46,9 @@ jobs:
           profile: pixel_6
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: python3 tests/phone/essai.py /tmp/app.apk com.durus.app /tmp/essai
+          script: |
+            python3 tests/phone/essai_savants.py /tmp/liste.apk com.durus.app /tmp/essai || echo "essai des savants interrompu"
+            python3 tests/phone/essai.py /tmp/app.apk com.durus.app /tmp/essai
       - name: Garder le rapport
         if: always()
         run: |
