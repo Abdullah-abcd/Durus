@@ -58,8 +58,9 @@ def scene(name, before, after=(), fresh=True):
         if crash(): break
     sh("settings put system user_rotation 1"); time.sleep(2); shot(f"{name}-paysage"); sh("settings put system user_rotation 0")
     sh(f"monkey -p {PKG} --throttle 120 --pct-syskeys 0 -s 7 250", 120); time.sleep(2)
-    r["plantage"] = crash(); r["reussi"] = r["ouvert"] and not r["plantage"]
-    [sh(c) for c in after]; print(name, "OK" if r["reussi"] else "ECHEC", len(r["gestes"]), "gestes", flush=True); return r
+    r["plantage"] = crash(); r["touches"] = sum(1 for g in r["gestes"] if g != "retour")
+    r["reussi"] = r["ouvert"] and not r["plantage"] and r["touches"] >= 5  # rien touche = rien prouve
+    [sh(c) for c in after]; print(name, "OK" if r["reussi"] else "ECHEC", r["touches"], "touches", flush=True); return r
 
 def coran_hors_ligne():
     """Coran ouvert la premiere fois sans internet : message + Reessayer, puis chargement seul au retour du reseau."""
@@ -96,6 +97,7 @@ def coran_hors_ligne():
 
 print(adb("install", "-r", "-g", APK, t=180).strip()[-200:])
 sh("settings put system accelerometer_rotation 0")
+sh("settings put global hide_error_dialogs 1")  # « Pixel Launcher ne repond pas » cachait l'app ; les blocages de Durus restent lus dans logcat
 loc = lambda l: f"cmd locale set-app-locales {PKG} --locales {l}"
 R = [scene("francais", [loc("fr")]),
      scene("arabe-sombre", [loc("ar"), "cmd uimode night yes"], ["cmd uimode night no"]),
