@@ -1,3 +1,4 @@
+• Updates: if you cancel or leave the install screen, the button comes back at once
 • When you leave a video, it glides smoothly into the small player at the bottom
 • New "Durus" word: the U is a real open book
 • New icon: an open book inside a star
