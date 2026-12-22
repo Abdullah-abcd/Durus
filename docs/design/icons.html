@@ -1,0 +1,21 @@
+<style>@font-face{font-family:NS;font-weight:700;src:url(node_modules/@fontsource/noto-serif/files/noto-serif-latin-700-normal.woff2)}
+@font-face{font-family:AM;font-weight:700;src:url(node_modules/@fontsource/amiri/files/amiri-arabic-700-normal.woff2)}
+body{margin:0;background:#26241f;color:#F2EFE6;font:600 34px Arial;width:1080px}
+.g{display:flex;flex-wrap:wrap;justify-content:center;gap:44px 60px;padding:50px 40px 30px}.c{width:300px;text-align:center}.c svg{width:300px;height:300px;border-radius:68px;display:block;margin-bottom:14px;box-shadow:0 8px 30px #0008}
+.n{color:#D4AF37}.h{background:linear-gradient(160deg,#33424d,#171d22);padding:34px 50px;display:flex;justify-content:space-between;font:400 20px Arial;text-align:center}.h svg{width:120px;height:120px;border-radius:30px;display:block;margin-bottom:8px}</style>
+<svg width=0 height=0 style="position:absolute"><defs><linearGradient id=G x1=0 y1=0 x2=1 y2=1><stop offset=0 stop-color="#F4DA82"/><stop offset=1 stop-color="#C0962A"/></linearGradient><linearGradient id=G2 gradientUnits=userSpaceOnUse x1=36 y1=50 x2=164 y2=150><stop offset=0 stop-color="#F4DA82"/><stop offset=1 stop-color="#C0962A"/></linearGradient></defs></svg><script>
+const mir=(p,W,f)=>`<path d="${p}" fill="${f}"/><path d="${p}" fill="${f}" transform="matrix(-1 0 0 1 ${W} 0)"/>`;
+const cover="M0,0 L9,0 L9,66 Q9,82 24,82 Q52,82 66,92 L66,101 Q50,92 22,92 Q0,92 0,68 Z",page="M16,0 Q34,0 42,10 L42,40 Q44,54 66,62 L66,84 Q52,75 28,75 Q16,75 16,62 Z";
+const F="url(#G)",book=(x,y,s,f=F)=>`<g transform="translate(${x} ${y}) scale(${s})">${mir(cover,136,f)}${mir(page,136,f)}</g>`;
+const bg=c=>`<rect width=200 height=200 fill="${c}"/>`;
+const sq=r=>`<rect x="${100-r}" y="${100-r}" width="${2*r}" height="${2*r}" rx=4 />`;
+// openbook silhouette with triangle cut
+const ic=[
+ ["Le U-livre",bg("#0B0B0A")+book(100-68*.86,100-50*.86,.86)],
+ ["Livre + lecture",bg("#0B0B0A")+`<mask id=m><rect width=200 height=200 fill=white /><path d="M86,74 L86,122 L125,98 Z" fill=black stroke=black stroke-width=9 stroke-linejoin=round /></mask><g mask="url(#m)"><path d="M100,64 Q76,48 38,54 L38,138 Q76,132 100,148 Q124,132 162,138 L162,54 Q124,48 100,64 Z" fill="url(#G2)" stroke="url(#G2)" stroke-width=5 stroke-linejoin=round /></g>`],
+ ["Le D en pages",bg("#0B0B0A")+`<rect x=52 y=43 width=16 height=114 rx=8 fill="${F}"/><g fill=none stroke="${F}" stroke-linecap=round stroke-linejoin=round><path d="M80,48 L92,48 A52,52 0 0 1 92,152 L80,152" stroke-width=10 /><path d="M80,68 L92,68 A32,32 0 0 1 92,132 L80,132" stroke-width=9 /><path d="M80,88 L91,88 A12,12 0 0 1 91,112 L80,112" stroke-width=8 /></g>`],
+ ["Étoile et livre",bg("#0F2A22")+`<g fill="#0F2A22" stroke="${F}" stroke-width=7 stroke-linejoin=round>${sq(51)}<g transform="rotate(45 100 100)">${sq(51)}</g></g><g fill="#0F2A22">${sq(47.5)}<g transform="rotate(45 100 100)">${sq(47.5)}</g></g>`+book(100-68*.52,100-49*.52,.52)],
+ ["Le « د » de دروس",bg("#D8B24A")+`<text x=100 y=122 text-anchor=middle font-family=AM font-weight=700 font-size=170 fill="#14110a">د</text><path d="M48,150 Q80,143 100,156 Q120,143 152,150" fill=none stroke="#14110a" stroke-width=7 stroke-linecap=round />`]];
+const sv=s=>`<svg viewBox="0 0 200 200">${s}</svg>`;
+document.write('<div class=g>'+ic.map((a,i)=>`<div class=c>${sv(a[1])}<span class=n>${i+1}.</span> ${a[0]}</div>`).join('')+'</div><div class=h>'+ic.map((a,i)=>`<div>${sv(a[1])}Durus</div>`).join('')+'</div>');
+</script>
