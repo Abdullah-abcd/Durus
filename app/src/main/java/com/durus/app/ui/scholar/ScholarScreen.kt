@@ -47,6 +47,7 @@ import com.durus.app.ui.navigation.Screen
 import kotlinx.coroutines.launch
 
 /** A scholar's page: all his channels, then his latest videos. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun ScholarScreen(name: String, nav: Navigator, play: PlayActions) {
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()

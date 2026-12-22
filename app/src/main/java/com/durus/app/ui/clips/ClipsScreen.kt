@@ -3,6 +3,7 @@
 
 package com.durus.app.ui.clips
 
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.PlayArrow

@@ -1,5 +1,6 @@
 package com.durus.app.ui.home
 
+import com.durus.app.data.islamic.info
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.height

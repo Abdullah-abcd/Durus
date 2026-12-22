@@ -52,6 +52,7 @@ import kotlinx.coroutines.launch
  * "For you": one simple endless list like YouTube — big videos, and now and then four shorts
  * (often at first, then rarer). Chosen by what the user likes, never what he finished.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun ForYouScreen(nav: Navigator, play: PlayActions) {
     val rows by AppGraph.catalog.rows.collectAsStateWithLifecycle()
