@@ -1,5 +1,7 @@
 package com.durus.app.ui.playlist
 
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.filled.PushPin
 import com.durus.app.core.AppGraph
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Row
@@ -91,6 +93,33 @@ fun PlaylistScreen(
             return@Column
         }
         LazyColumn(Modifier.fillMaxSize().scrollbar(listState), state = listState) {
+            // A course: two clear buttons — start (or go on) and follow it in "My courses".
+            if (state.items.isNotEmpty() && com.durus.app.ui.components.isCourse(title, state.items.size.toLong())) item(key = "course-actions") {
+                val from = state.items.indexOfFirst { (progress[it.videoId] ?: 0f) < 0.9f }.coerceAtLeast(0)
+                val pins by com.durus.app.data.hub.Pins.changed.collectAsStateWithLifecycle()
+                val pinned = androidx.compose.runtime.remember(pins) { com.durus.app.data.hub.Pins.isPinned(ref.url) }
+                val pinRef = ref.copy(name = title, count = state.items.size.toLong())
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                    androidx.compose.material3.Button(onClick = { play.playList(vm.key, title, state.items, from) }, modifier = Modifier.weight(1f)) {
+                        Icon(androidx.compose.material.icons.Icons.Filled.PlayArrow, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(if (from > 0) R.string.resume else R.string.start_course))
+                    }
+                    androidx.compose.material3.OutlinedButton(onClick = {
+                        val r = com.durus.app.data.hub.Pins.toggle(pinRef, channelName)
+                        android.widget.Toast.makeText(context, when (r) {
+                            com.durus.app.data.hub.Pins.Result.PINNED -> R.string.pinned
+                            com.durus.app.data.hub.Pins.Result.UNPINNED -> R.string.unpinned
+                            com.durus.app.data.hub.Pins.Result.FULL -> R.string.pin_full_subject
+                        }, android.widget.Toast.LENGTH_LONG).show()
+                    }, modifier = Modifier.weight(1f)) {
+                        Icon(if (pinned) androidx.compose.material.icons.Icons.Filled.PushPin else androidx.compose.material.icons.Icons.Outlined.PushPin,
+                            null, Modifier.size(18.dp), tint = if (pinned) com.durus.app.ui.theme.Accent else androidx.compose.ui.graphics.Color.Unspecified)
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(if (pinned) R.string.following else R.string.follow_course), maxLines = 1)
+                    }
+                }
+            }
             // Some lessons of this playlist are saved, not all: offer to complete it.
             item(key = "dl-missing") {
                 val downloads by AppGraph.downloads.downloads.collectAsStateWithLifecycle()

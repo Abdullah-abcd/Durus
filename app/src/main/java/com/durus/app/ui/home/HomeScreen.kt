@@ -140,33 +140,6 @@ fun HomeScreen(
     val continueVideos = continueList.filter { (it.items.size <= 1 || !com.durus.app.data.hub.Courses.isCourse(it)) && it.key !in inJourney }
     val continueSeries = continueList.filter { it.items.size > 1 && com.durus.app.data.hub.Courses.isCourse(it) && it.key !in inJourney }
     val recent by com.durus.app.ui.components.rememberCached("home.recent", emptyList<com.durus.app.data.model.QueueItem>(), continueList) { com.durus.app.data.hub.Signals.watched() }
-    val favouriteChannels by com.durus.app.ui.components.rememberCached("home.favch", emptyList<Pair<com.durus.app.data.model.Channel, List<Video>>>(), recent) {
-            val counts = recent.filter { it.channelId.isNotEmpty() }.groupingBy { it.channelId }.eachCount()
-                .filterValues { it >= 2 }.entries.sortedByDescending { it.value }.take(2)
-            counts.mapNotNull { (id, _) ->
-                val ch = AppGraph.catalog.channels.value.firstOrNull { it.id == id } ?: return@mapNotNull null
-                val vids = AppGraph.catalog.channelLatest(id, 15)
-                if (vids.isEmpty()) null else ch to vids
-            }
-        }
-    // Endless feed: lessons and clips ranked by what the user watches; not the ones he finished.
-    var feedBlocks by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(3) }
-    val feed by com.durus.app.ui.components.rememberCached("home.feed", emptyList<Video>(), rows, recent) {
-            val subs = AppGraph.library.subscribedChannelUrls()
-            val subIds = AppGraph.catalog.channels.value.filter { it.url in subs }.mapNotNull { it.id }.toSet()
-            val done = AppGraph.library.progress.value
-            com.durus.app.data.repo.ClipsRanker(recent, subIds).rank(AppGraph.catalog.feedVideos())
-                .filter { (done[it.id] ?: 0f) < 0.9f }
-        }
-    val feedClips by com.durus.app.ui.components.rememberCached("home.feedclips", emptyList<Video>(), rows) {
-            com.durus.app.data.repo.ClipsRanker(recent, emptySet(), com.durus.app.data.repo.SeenClips.get())
-                .rank(AppGraph.catalog.shorts(200)).drop(8)
-        }
-    val shorts by com.durus.app.ui.components.rememberCached("home.shortsgrid", emptyList<Video>(), rows) {
-            val subs = AppGraph.library.subscribedChannelUrls()
-            val subIds = AppGraph.catalog.channels.value.filter { it.url in subs }.mapNotNull { it.id }.toSet()
-            com.durus.app.data.repo.ClipsRanker(recent, subIds, com.durus.app.data.repo.SeenClips.get()).rank(AppGraph.catalog.shorts(80)).take(8)
-        }
     val scope = rememberCoroutineScope()
     val playVideo: (Video) -> Unit = { v -> scope.launch { play.playVideo(v) } }
     val keys = rememberLibraryKeys()
@@ -197,14 +170,13 @@ fun HomeScreen(
                 newCount = subscriptionVideos.count { it.publishedAt > inboxSeen },
             )
         }
-        item { HijriLine { nav.open(Screen.HubPage(it)) } }
 
         update?.let { u ->
             item {
                 LaunchedEffect(u.versionCode) { vm.prefetchUpdate(context) }
                 Row(
                     Modifier.fillMaxWidth().padding(16.dp)
-                        .background(MaterialTheme.colorScheme.secondary, RoundedCornerShape(12.dp))
+                        .background(com.durus.app.ui.theme.Accent, RoundedCornerShape(14.dp))
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -213,7 +185,7 @@ fun HomeScreen(
                             if (updating && updateProgress >= 0f && updateProgress < 1f) stringResource(R.string.update_downloading)
                             else if (updating) stringResource(R.string.update_restart_notice)
                             else stringResource(R.string.update_available, u.versionName),
-                            fontSize = 14.sp
+                            fontSize = 15.sp, color = Color.Black, fontWeight = FontWeight.SemiBold
                         )
                         if (updating) {
                             Spacer(Modifier.height(8.dp))
@@ -250,7 +222,7 @@ fun HomeScreen(
                             }) { Text(stringResource(R.string.later)) }
                         },
                     )
-                    if (!updating) Button(onClick = {
+                    if (!updating) Button(colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color.Black, contentColor = com.durus.app.ui.theme.Accent), onClick = {
                         val needAsk = android.os.Build.VERSION.SDK_INT >= 29 &&
                             !android.provider.Settings.canDrawOverlays(context) && AppGraph.kv.get("asked_reopen") != "1"
                         if (needAsk) askReopen = true else vm.installUpdate(context)
@@ -261,12 +233,32 @@ fun HomeScreen(
             }
         }
 
+        // An event opens only its main section (not ten sections at once).
+        item { HijriLine { hub -> nav.open(Screen.HubSection(hub, hub.sections.indexOf(com.durus.app.data.hub.Taste.bestSection(hub)).coerceAtLeast(0))) } }
+        // The scholars' faces on top: the user's scholars first, then the great scholars. A tap shows
+        // his courses ready to follow (not a channel with thousands of videos).
+        if (rows.isNotEmpty()) {
+            item { SectionTitle(stringResource(R.string.scholars), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.Outlined.Groups) }) { SeeAll { nav.open(Screen.Scholars) } } }
+            item {
+                val top = androidx.compose.runtime.remember(rows) {
+                    com.durus.app.data.hub.ScholarRank.sort(rows.filter { !it.haram && AppGraph.scholars.get(it.title) != null }) {
+                        AppGraph.catalog.mainChannel(it).name }.take(20)
+                }
+                androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 10.dp)) {
+                    items(top, key = { "sf" + it.title }) { row ->
+                        com.durus.app.ui.scholar.ScholarFace(row.title, nav, size = 60.dp) { nav.open(Screen.ScholarPage(row.title)) }
+                    }
+                }
+            }
+        }
+
         // Like Netflix's big picture on top: your book and your series (or the ones we propose to begin).
-        journey?.let { j ->
+        journey?.takeIf { j -> (j.books + j.series).any { it.pinned || it.ctx != null } }?.let { j ->
             item(key = "journey") {
                 Column {
                     SectionTitle(stringResource(R.string.journey_title), boxed = true,
                         leading = { com.durus.app.ui.components.SectionIcon(Icons.AutoMirrored.Outlined.MenuBook) })
+                    SectionHint(stringResource(R.string.journey_hint))
                     JourneyRow(j, nav, play)
                     Spacer(Modifier.height(8.dp))
                 }
@@ -300,12 +292,6 @@ fun HomeScreen(
             }
         }
 
-        // A taste of clips (2 × 2), then the series you follow.
-        if (shorts.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.shorts_for_you), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_clips)) }) }
-            item { ShortsGrid(shorts.take(4)) { ClipsStart.open(it, ClipOrigin.HOME); nav.selectTab(Screen.Clips) } }
-        }
-
         if (continueSeries.isNotEmpty()) {
             item { SectionTitle(stringResource(R.string.continue_playlists), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.AutoMirrored.Outlined.PlaylistPlay) }) }
             item {
@@ -334,8 +320,14 @@ fun HomeScreen(
             }
         }
 
+        // Books explained from start to end by a scholar: the word "explanation" says what it is.
+        item { SectionTitle(stringResource(R.string.book_explanations), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.AutoMirrored.Outlined.MenuBook) }) }
+        item { SectionHint(stringResource(R.string.book_explanations_hint)) }
+        item { BooksRow(com.durus.app.data.islamic.Book.entries.sortedBy { it.level }) { nav.open(Screen.BookPage(it)) } }
+
         // The three levels of the official series: the user picks where he stands.
         item { SectionTitle(stringResource(R.string.series_by_level), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.Outlined.PlayCircle) }) }
+        item { SectionHint(stringResource(R.string.series_by_level_hint)) }
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 com.durus.app.data.hub.Level.entries.forEachIndexed { i, l ->
@@ -380,57 +372,6 @@ fun HomeScreen(
         item { SectionTitle(stringResource(R.string.sciences), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.Outlined.School) }) }
         item { TopicChips(byInterest(Topic.entries.filter { it.isScience && it != Topic.RECITATION && it != Topic.TAJWID && it != Topic.HIFZ }, recent)) { nav.open(Screen.TopicPage(it)) } }
 
-        if (subscriptionVideos.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.from_subscriptions), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.Outlined.Subscriptions) }) }
-            item {
-                HorizontalRow(subscriptionVideos, key = { "s" + it.id }) { v ->
-                    VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt,
-                        watchLater = "wl:${v.id}" in keys, onWatchLater = { toggleWatchLater(v.toQueueItem()) }, item = v.toQueueItem()) { playVideo(v) }
-                }
-            }
-        }
-
-        // The 2 channels the user watches most: their new lessons first (often a channel with
-        // subtitles in his language, or his favourite teacher).
-        favouriteChannels.forEach { (ch, videos) ->
-            item(key = "fc-t-${ch.url}") {
-                // One precise channel: its round picture, and the scholar's name in your language.
-                val label = ch.dedicatedTo?.let { com.durus.app.ui.components.scholarLabel(it) } ?: ch.name
-                SectionTitle(label, boxed = true, leading = { Avatar(ch.avatar, 26.dp) }) { SeeAll { nav.open(Screen.ChannelPage(ch)) } }
-            }
-            item(key = "fc-r-${ch.url}") {
-                HorizontalRow(videos, key = { "fc" + it.id }) { v ->
-                    VideoCard(v.title, shortAgeOrChannel(v), v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt,
-                        watchLater = "wl:${v.id}" in keys, onWatchLater = { toggleWatchLater(v.toQueueItem()) }, item = v.toQueueItem()) {
-                        playVideo(v)
-                    }
-                }
-            }
-        }
-
-        if (shorts.size > 4) item { Spacer(Modifier.height(10.dp)); ShortsGrid(shorts.drop(4).take(4)) { ClipsStart.open(it, ClipOrigin.HOME); nav.selectTab(Screen.Clips) } }
-
-        if (latest.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.latest), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.Outlined.NewReleases) }) }
-            item {
-                HorizontalRow(latest, key = { "l" + it.id }) { v ->
-                    VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt,
-                        watchLater = "wl:${v.id}" in keys, onWatchLater = { toggleWatchLater(v.toQueueItem()) }, item = v.toQueueItem()) { playVideo(v) }
-                }
-            }
-        }
-
-        item { SectionTitle(stringResource(R.string.books), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.AutoMirrored.Outlined.MenuBook) }) }
-        item { BooksRow(com.durus.app.data.islamic.Book.entries.sortedBy { it.level }) { nav.open(Screen.BookPage(it)) } }
-
-        if (rows.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.scholars), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.Outlined.Groups) }) { SeeAll { nav.selectTab(Screen.Scholars) } } }
-            item {
-                val top = rows.filter { !it.haram }.take(20)
-                LaunchedEffect(top.size) { AppGraph.catalog.ensureAvatars(top.map { AppGraph.catalog.mainChannel(it) }) }
-                HorizontalRow(top, key = { "a" + it.title }) { row -> ScholarBubble(row) { openRow(row) } }
-            }
-        }
 
         if (channels.isEmpty() && !refreshing) {
             item {
@@ -440,24 +381,6 @@ fun HomeScreen(
             }
         }
 
-        // A few scholars with their latest lessons; the full list is in the "Scholars" tab.
-        // Your scholars first (what you watch), only 3 rows; Quran and recitations at the very end.
-        val watchedChannels = recent.map { it.channelName }.toSet()
-        val mine = rows.filter { !it.haram }.sortedByDescending { r -> r.channels.count { it.name in watchedChannels } }
-        scholarRows(mine.take(3), progress, keys, playVideo, openRow)
-        // The Qur'an part: what to learn about it (tajwid, memorising, tafsir, Arabic), then recitations.
-        item { SectionTitle(stringResource(R.string.quran_learn), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_quran)) }) }
-        item { TopicChips(com.durus.app.data.model.QURAN_TOPICS) { nav.open(Screen.TopicPage(it)) } }
-        // One Quran row for all reciters (imams of the Haram and Quran channels), taking turns.
-        val quranRows = rows.filter { it.haram }
-        if (quranRows.isNotEmpty()) {
-            val mixed = (0 until 20).flatMap { i -> quranRows.mapNotNull { it.videos.getOrNull(i) } }.distinctBy { it.id }
-                .filter { AppGraph.catalog.isRecitation(it) }.take(24)
-            scholarRows(listOf(CatalogRepository.Row(quranLabel, quranRows.flatMap { it.channels },
-                mixed, true)), progress, keys, playVideo, openRow)
-        }
-        endlessFeed(feed, feedClips, feedBlocks, progress, onMore = { feedBlocks += 3 },
-            onPlay = playVideo, onClip = { ClipsStart.open(it, ClipOrigin.HOME); nav.selectTab(Screen.Clips) })
         item { Spacer(Modifier.height(16.dp)) }
     }
     }
@@ -715,3 +638,10 @@ private fun byInterest(topics: List<Topic>, recent: List<com.durus.app.data.mode
 }
 
 private fun shortAgeOrChannel(v: Video): String = v.channelName
+
+/** One quiet line under a section title, saying what it is (nobody should have to guess). */
+@Composable
+fun SectionHint(text: String) {
+    Text(text, fontSize = 12.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 6.dp))
+}

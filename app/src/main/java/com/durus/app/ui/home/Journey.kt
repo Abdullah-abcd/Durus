@@ -158,8 +158,8 @@ private fun JourneyCard(e: JourneyEntry, nav: Navigator, play: PlayActions) {
             e.book != null -> nav.open(Screen.BookPage(e.book))
         }
     }
-    Column(Modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF15130D))
-        .border(1.dp, Accent.copy(alpha = if (e.pinned) 0.55f else 0.18f), RoundedCornerShape(18.dp))
+    Column(Modifier.clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp))
         .combinedClickable(onClick = open, onLongClick = { if (e.ref != null || ctx != null) menu = true }).padding(8.dp)) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 10f).clip(RoundedCornerShape(12.dp))) {
             val thumb = ctx?.current?.thumbnail ?: e.ref?.thumbnail
@@ -181,8 +181,8 @@ private fun JourneyCard(e: JourneyEntry, nav: Navigator, play: PlayActions) {
                 e.bookSide -> R.string.journey_book
                 e.suggested -> R.string.journey_series_suggested
                 else -> R.string.journey_series
-            }), color = Color.Black, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-                modifier = Modifier.align(Alignment.TopStart).padding(6.dp).clip(RoundedCornerShape(8.dp)).background(Accent)
+            }), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                modifier = Modifier.align(Alignment.TopStart).padding(6.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xB3000000))
                     .padding(horizontal = 7.dp, vertical = 2.dp))
             if (e.pinned) androidx.compose.material3.Icon(Icons.Filled.PushPin, null, tint = Accent,
                 modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(16.dp))
@@ -216,19 +216,19 @@ private fun JourneyCard(e: JourneyEntry, nav: Navigator, play: PlayActions) {
                 scholar != null -> com.durus.app.ui.components.scholarLabel(scholar)
                 e.book != null && channelName.isBlank() -> e.book.level.title.get()
                 else -> channelName
-            }, fontSize = 11.sp, color = Accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth().height(34.dp).clip(RoundedCornerShape(10.dp)).background(Accent),
+        Row(Modifier.fillMaxWidth().height(34.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             if (!e.find && (ctx != null || e.ref != null)) androidx.compose.material3.Icon(
-                androidx.compose.material.icons.Icons.Filled.PlayArrow, null, tint = Color.Black, modifier = Modifier.size(18.dp))
+                androidx.compose.material.icons.Icons.Filled.PlayArrow, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
             Text(stringResource(when {
                 e.find -> R.string.choose
                 ctx != null -> R.string.resume
                 e.ref != null -> R.string.start
                 else -> R.string.choose_explanation
-            }), color = Color.Black, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }), color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
     // Long press on a pinned one: take it off the path.

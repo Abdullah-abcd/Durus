@@ -1,10 +1,8 @@
-• Your path: new design, aligned buttons; pin the course (a book's explanation or a series), one series per subject, 2 books
-• Gold pin everywhere; when the place is taken, it says so (hold to replace)
-• Only real courses (long enough); upside-down playlists put back in order (episode 1 on top)
-• Series by level: 3 complementary series per subject (different scholars), full title, scholar with his door
-• Favourite scholars (My list): they come first everywhere
-• Search: Books tab to find the explanation of any book
-• End of video: pictures with the title on them; "Next" and "Other choice" marked in recommendations
-• Recommendations: "Later" and "After this one" buttons; back to the top when the video changes
-• Clips: paused picture instead of black, the notification brings you back to clips; subtitles "auto-generated"
-• Settings: "Check for updates" with an Install button; clearer preferences with confirmation
+• Simpler: fewer things on screen, less gold
+• New tabs: Home, For you (videos and shorts, like YouTube), Shorts, Quran, My list
+• Scholars' faces on top of Home: a tap shows his courses ready to follow
+• Book explanation: just choose the scholar by his face
+• Quran: choose a reciter, then one of the 114 surahs
+• On first launch, choose your scholars
+• Events (white days…) are shown and explained, with only their videos
+• "My courses": the courses you follow, with "Start" and "Follow" on each course

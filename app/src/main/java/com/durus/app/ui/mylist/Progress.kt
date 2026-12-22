@@ -138,6 +138,9 @@ fun ActivityMap() {
         }
         Text(stringResource(R.string.activity_summary, active30) + if (streak > 1) " · " + stringResource(R.string.activity_streak, streak) else "",
             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+        // What the squares mean (nobody guesses it).
+        Text(stringResource(R.string.activity_explain), fontSize = 12.sp, lineHeight = 16.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
     }
 }
 

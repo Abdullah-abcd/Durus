@@ -34,7 +34,16 @@ object CourseCheck {
     }
 
     fun remember(url: String, items: List<com.durus.app.data.model.QueueItem>) {
-        runCatching { AppGraph.kv.put("plcheck:$url", if (long(items)) "1" else "0") }
+        runCatching {
+            AppGraph.kv.put("plcheck:$url", if (long(items)) "1" else "0")
+            val known = items.filter { it.durationSec > 0 }
+            if (known.isNotEmpty()) AppGraph.kv.put("plinfo:$url", "${items.size}|${known.sumOf { it.durationSec } / known.size}")
+        }
+    }
+
+    /** Number of lessons and average length (seconds), once the playlist was opened. */
+    fun info(url: String): Pair<Int, Long>? = AppGraph.kv.get("plinfo:$url")?.split('|')?.let { p ->
+        p.getOrNull(0)?.toIntOrNull()?.let { n -> n to (p.getOrNull(1)?.toLongOrNull() ?: 0L) }
     }
 
     /** true / false when known; null when never measured. */

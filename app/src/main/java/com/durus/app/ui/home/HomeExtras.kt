@@ -1,5 +1,7 @@
 package com.durus.app.ui.home
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.background
@@ -93,13 +95,13 @@ fun HijriLine(onOpenHub: (com.durus.app.data.hub.Hub) -> Unit) {
                 d.year * 12 + d.month > today.year * 12 + today.month
             }.getOrDefault(false)
             // A gold button (with an arrow), so it is clear that it opens the explanation.
-            Row(Modifier.padding(start = 10.dp).clip(RoundedCornerShape(14.dp)).background(Accent)
+            Row(Modifier.padding(start = 10.dp).clip(RoundedCornerShape(14.dp)).border(1.dp, Accent.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
                 .clickable { event = next.event }.padding(start = 10.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text(text + if (estimated) "*" else "", fontSize = 12.sp, color = Color.Black, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                Text(text + if (estimated) "*" else "", fontSize = 12.sp, color = Accent, fontWeight = FontWeight.Medium, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
-                    tint = Color.Black, modifier = Modifier.size(16.dp))
+                    tint = Accent, modifier = Modifier.size(16.dp))
             }
         }
     }
@@ -216,18 +218,32 @@ fun androidx.compose.foundation.lazy.LazyListScope.eventSection(
             com.durus.app.data.hub.HubRepository.videos(com.durus.app.data.hub.Taste.bestSection(hub), 15)
         }
         if (videos.isEmpty()) return@item
-        Column(Modifier.padding(top = 10.dp)) {
-            // Same title style as every section (gold bar on the left).
-            com.durus.app.ui.components.SectionTitle(stringResource(eventName(up.event)), boxed = true, color = Accent,
-                leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.material.icons.Icons.Outlined.Event) }) {
-                androidx.compose.material3.TextButton(onClick = { nav.open(com.durus.app.ui.navigation.Screen.HubPage(hub)) }) {
+        val section = com.durus.app.data.hub.Taste.bestSection(hub)
+        val index = hub.sections.indexOf(section).coerceAtLeast(0)
+        val info = androidx.compose.runtime.remember(up.event) { runCatching { up.event.info() }.getOrNull() }
+        // A temporary block, and it shows: a frame, "now" / "in 3 days", what the day is, then its videos.
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp)).padding(vertical = 12.dp)) {
+            Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (up.inDays == 0) stringResource(R.string.event_now) else stringResource(R.string.event_in_days, up.inDays),
+                    fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(10.dp))
+                        .padding(horizontal = 8.dp, vertical = 2.dp))
+                Spacer(Modifier.weight(1f))
+                androidx.compose.material3.TextButton(onClick = { nav.open(com.durus.app.ui.navigation.Screen.HubSection(hub, index)) }) {
                     Text(stringResource(R.string.see_all))
                 }
             }
-            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.videos_about, stringResource(eventName(up.event))), fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 14.dp))
+            info?.about?.get()?.let { about ->
+                Text(about, fontSize = 13.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 10.dp))
+            }
+            LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(videos, key = { "ev" + it.id }) { v ->
                     com.durus.app.ui.components.VideoCard(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec,
-                        width = 220.dp, date = v.publishedAt, item = v.toQueueItem()) {
+                        width = 240.dp, date = v.publishedAt, item = v.toQueueItem()) {
                         scope.launch { play.playVideo(v) }
                     }
                 }

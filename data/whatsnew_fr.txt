@@ -1,10 +1,8 @@
-• Ton parcours : nouveau design, boutons alignés ; on épingle le cours (l'explication d'un livre ou une série), une série par matière, 2 livres
-• Épingle dorée partout ; si la place est prise, ça te le dit (appui long pour remplacer)
-• Seulement les vrais cours (assez longs) ; playlists à l'envers remises dans l'ordre (épisode 1 en haut)
-• Séries par niveau : 3 séries complémentaires par matière (savants différents), titre entier, savant avec sa porte
-• Savants préférés (Ma liste) : ils passent en premier partout
-• Recherche : onglet Livres pour trouver l'explication de n'importe quel livre
-• Fin de vidéo : miniatures avec le titre dessus ; « Ensuite » et « Autre choix » marqués dans les recommandations
-• Recommandations : boutons « Plus tard » et « Après celle-ci » ; retour en haut quand on change de vidéo
-• Clips : image en pause au lieu de noir, la notification ramène aux clips ; sous-titres « générés automatiquement »
-• Réglages : « Chercher les mises à jour » avec bouton Installer ; préférences plus claires avec confirmation
+• Plus simple : moins de choses à l'écran, moins de jaune
+• Nouveaux onglets : Accueil, Pour toi (vidéos et shorts, comme YouTube), Shorts, Coran, Ma liste
+• En haut de l'accueil, les visages des savants : un appui montre ses cours prêts à suivre
+• Explication d'un livre : tu choisis simplement le savant par son visage
+• Coran : choisis un récitateur, puis une sourate parmi les 114
+• Au premier lancement, choisis tes savants
+• Les événements (jours blancs…) sont présentés et expliqués, avec seulement leurs vidéos
+• « Mes cours » : les cours que tu suis, avec « Commencer » et « Suivre » sur chaque cours

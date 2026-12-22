@@ -1,5 +1,7 @@
 package com.durus.app.ui.scholar
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -70,18 +72,57 @@ fun ScholarScreen(name: String, nav: Navigator, play: PlayActions) {
                 },
             ))
         })
+        // His courses ready to follow (books explained, complete courses), then his latest videos;
+        // his channels at the end. Not a channel with 60 000 videos to sort out alone.
+        val courses by com.durus.app.ui.components.rememberCached("scholar.pl.$name", emptyList<Pair<com.durus.app.data.model.PlaylistRef, String>>(),
+            name, ttlMs = 6 * 3_600_000L) {
+            channels.take(4).flatMap { ch ->
+                runCatching { AppGraph.newPipe.channelPlaylists(ch, null).items }.getOrDefault(emptyList()).map { it to ch.name }
+            }.filter { (p, _) -> p.count >= 3 && com.durus.app.ui.components.isCourse(p.name, p.count) &&
+                com.durus.app.data.hub.CourseCheck.known(p.url) != false }
+        }
+        var bio by remember { mutableStateOf(false) }
+        if (bio) androidx.compose.material3.ModalBottomSheet(onDismissRequest = { bio = false }) {
+            com.durus.app.ui.scholar.ScholarBio(name, nav) { bio = false }
+        }
         LazyColumn(Modifier.fillMaxSize().scrollbar(listState), state = listState) {
-            item { SectionTitle(stringResource(R.string.channels_count, channels.size)) }
-            items(channels, key = { "c" + it.url }) { ch ->
-                ChannelRow(ch) { nav.open(Screen.ChannelPage(ch)) }
+            if (AppGraph.scholars.get(name) != null) item {
+                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    com.durus.app.ui.scholar.ScholarMedallion(name, nav, width = 64.dp, showName = false) { bio = true }
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(com.durus.app.ui.components.scholarLabel(name), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        androidx.compose.material3.OutlinedButton(onClick = { bio = true }, modifier = Modifier.padding(top = 6.dp)) {
+                            Text(stringResource(R.string.see_biography))
+                        }
+                    }
+                }
+            }
+            val books = courses.filter { com.durus.app.data.islamic.Book.of(it.first.name) != null }
+            val others = courses.filter { com.durus.app.data.islamic.Book.of(it.first.name) == null }
+            if (books.isNotEmpty()) {
+                item { SectionTitle(stringResource(R.string.book_explanations), boxed = true) }
+                items(books, key = { "b" + it.first.url }) { (p, ch) ->
+                    com.durus.app.ui.components.CourseRow(p, ch, nav) { nav.open(Screen.PlaylistPage(p, ch)) }
+                }
+            }
+            if (others.isNotEmpty()) {
+                item { SectionTitle(stringResource(R.string.full_courses), boxed = true) }
+                items(others.take(12), key = { "o" + it.first.url }) { (p, ch) ->
+                    com.durus.app.ui.components.CourseRow(p, ch, nav) { nav.open(Screen.PlaylistPage(p, ch)) }
+                }
             }
             if (videos.isNotEmpty()) {
-                item { SectionTitle(stringResource(R.string.latest_videos)) }
-                items(videos, key = { "v" + it.id }) { v ->
+                item { SectionTitle(stringResource(R.string.latest_videos), boxed = true) }
+                items(videos.take(15), key = { "v" + it.id }) { v ->
                     VideoRow(v.title, v.channelName, v.thumbnail, progress[v.id], v.durationSec, date = v.publishedAt, item = v.toQueueItem()) {
                         scope.launch { play.playVideo(v) }
                     }
                 }
+            }
+            item { SectionTitle(stringResource(R.string.channels_count, channels.size)) }
+            items(channels, key = { "c" + it.url }) { ch ->
+                ChannelRow(ch) { nav.open(Screen.ChannelPage(ch)) }
             }
         }
     }

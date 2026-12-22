@@ -48,50 +48,76 @@ import com.durus.app.ui.theme.Accent
  * others by country. Inside a country the order follows the great scholars first, never said.
  */
 @Composable
-fun ScholarPrefsScreen(nav: Navigator) {
+fun ScholarPrefsScreen(nav: Navigator, onboarding: Boolean = false, onDone: () -> Unit = {}) {
     var chosen by remember { mutableStateOf(ScholarRank.chosen().toSet()) }
     var query by remember { mutableStateOf("") }
     val watched by rememberCached("prefs.watched", emptyList<Pair<String, Int>>(), ttlMs = 60_000L) { ScholarRank.watched() }
-    val all = remember {
-        AppGraph.catalog.channels.value.mapNotNull { it.dedicatedTo }.distinct()
+    val channels by AppGraph.catalog.channels.collectAsStateWithLifecycle()
+    val all = remember(channels) {
+        channels.mapNotNull { it.dedicatedTo }.distinct().filter { AppGraph.scholars.get(it) != null }
             .sortedBy { AppGraph.scholars.rank(it) }
     }
     fun save(set: Set<String>) { chosen = set; ScholarRank.setChosen(set.toList()) }
     val q = query.trim()
     fun match(name: String) = q.isEmpty() || name.contains(q, true) || AppGraph.scholars.get(name)?.nameAr?.contains(q) == true
-    val frequent = watched.filter { it.second >= 2 }.map { it.first }.filter(::match)
+    val frequent = watched.filter { it.second >= 2 }.map { it.first }.filter { it in all && match(it) }
     val countries = listOf("SA", "YE", "KW", "SHAM", "EG", "DZ", "MA", "IQ", "IN", "OTHER")
     val byCountry = all.filter { it !in frequent && match(it) }.groupBy { AppGraph.scholars.country(it) }
+    val full = androidx.compose.foundation.lazy.grid.GridItemSpan(3)
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(stringResource(R.string.scholar_prefs), nav::back)
-        Text(stringResource(R.string.scholar_prefs_text), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp))
+        if (onboarding) {
+            Text(stringResource(R.string.onboard_title), fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp))
+        } else TopBar(stringResource(R.string.scholar_prefs), nav::back)
+        Text(stringResource(if (onboarding) R.string.onboard_text else R.string.scholar_prefs_text), fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         OutlinedTextField(query, { query = it }, singleLine = true, leadingIcon = { Icon(Icons.Filled.Search, null) },
             placeholder = { Text(stringResource(R.string.search_scholar)) }, shape = RoundedCornerShape(24.dp),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
+            Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
             if (frequent.isNotEmpty()) {
-                item(key = "freq-title") {
-                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                item(key = "freq-title", span = { full }) {
+                    Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.scholars_you_listen), fontWeight = FontWeight.Bold, color = Accent, modifier = Modifier.weight(1f))
                         TextButton(onClick = { save(chosen + frequent) }) { Text(stringResource(R.string.select_all)) }
                     }
                 }
-                items(frequent, key = { "f-$it" }) { name ->
-                    ScholarRow(name, name in chosen, nav, gold = true) { on -> save(if (on) chosen + name else chosen - name) }
+                frequent.forEach { name ->
+                    item(key = "f-$name") {
+                        androidx.compose.foundation.layout.Box(Modifier.background(Accent.copy(alpha = 0.08f), RoundedCornerShape(14.dp)),
+                            contentAlignment = Alignment.TopCenter) {
+                            com.durus.app.ui.scholar.ScholarFace(name, nav, size = 62.dp, selected = name in chosen) {
+                                save(if (name in chosen) chosen - name else chosen + name)
+                            }
+                        }
+                    }
                 }
             }
             countries.forEach { c ->
                 val list = byCountry[c].orEmpty()
                 if (list.isEmpty()) return@forEach
-                item(key = "c-$c") {
+                item(key = "c-$c", span = { full }) {
                     Text(stringResource(countryName(c)), fontWeight = FontWeight.Bold, fontSize = 14.sp,
-                        modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp))
+                        modifier = Modifier.padding(start = 8.dp, top = 14.dp, bottom = 2.dp))
                 }
-                items(list, key = { "s-$it" }) { name ->
-                    ScholarRow(name, name in chosen, nav, gold = false) { on -> save(if (on) chosen + name else chosen - name) }
+                list.forEach { name ->
+                    item(key = "s-$name") {
+                        androidx.compose.foundation.layout.Box(contentAlignment = Alignment.TopCenter) {
+                            com.durus.app.ui.scholar.ScholarFace(name, nav, size = 62.dp, selected = name in chosen) {
+                                save(if (name in chosen) chosen - name else chosen + name)
+                            }
+                        }
+                    }
                 }
+            }
+        }
+        if (onboarding) Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onDone) { Text(stringResource(R.string.skip)) }
+            Spacer(Modifier.weight(1f))
+            androidx.compose.material3.Button(onClick = onDone, enabled = chosen.isNotEmpty()) {
+                Text(stringResource(R.string.continue_with, chosen.size))
             }
         }
     }

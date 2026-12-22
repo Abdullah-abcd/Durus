@@ -1,5 +1,7 @@
 package com.durus.app.ui
 
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.material.icons.filled.VideoLibrary
 import android.Manifest
 import android.content.ComponentName
 import android.os.Build
@@ -168,6 +170,18 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
     val homeScrolled by androidx.compose.runtime.remember {
         androidx.compose.runtime.derivedStateOf { homeList.firstVisibleItemIndex > 0 || homeList.firstVisibleItemScrollOffset > 0 }
     }
+    // First open: choose your scholars (faces), so everything is about them from the start.
+    var onboarding by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(AppGraph.kv.get("onboarded") == null) }
+    if (onboarding) {
+        androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Box(Modifier.fillMaxSize().systemBarsPadding()) {
+                com.durus.app.ui.series.ScholarPrefsScreen(nav, onboarding = true) {
+                    AppGraph.kv.put("onboarded", "1"); onboarding = false
+                }
+            }
+        }
+        return
+    }
     WhatsNewDialog()
     CrashReportDialog()
     com.durus.app.ui.report.ReportDialogHost()
@@ -219,6 +233,9 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
                 is Screen.BookPage -> com.durus.app.ui.books.BookScreen(screen.book, nav)
                 is Screen.SeriesPage -> com.durus.app.ui.series.SeriesScreen(screen.level, nav)
                 Screen.ScholarPrefs -> com.durus.app.ui.series.ScholarPrefsScreen(nav)
+                Screen.ForYou -> com.durus.app.ui.foryou.ForYouScreen(nav, play)
+                Screen.Quran -> com.durus.app.ui.quran.QuranScreen(nav)
+                is Screen.ReciterPage -> com.durus.app.ui.quran.ReciterScreen(screen.name, nav, play)
                 is Screen.HubPage -> com.durus.app.ui.hub.HubScreen(screen.hub, nav, play)
                 is Screen.HubSection -> com.durus.app.ui.hub.HubSectionScreen(screen.hub, screen.index, nav, play)
             }
@@ -233,8 +250,9 @@ private fun BottomTabs(nav: Navigator) {
     NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
         listOf(
             Triple(Screen.Home, Icons.Filled.Home, R.string.home),
+            Triple(Screen.ForYou, Icons.Filled.VideoLibrary, R.string.for_you),
             Triple(Screen.Clips, androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_clips), R.string.clips),
-            Triple(Screen.Scholars, Icons.Filled.People, R.string.scholars),
+            Triple(Screen.Quran, androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_quran), R.string.quran_tab),
             Triple(Screen.MyList, Icons.AutoMirrored.Filled.List, R.string.my_list),
         ).forEach { (tab, icon, label) ->
             NavigationBarItem(

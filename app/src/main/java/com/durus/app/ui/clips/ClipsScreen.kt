@@ -3,6 +3,8 @@
 
 package com.durus.app.ui.clips
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.combinedClickable
@@ -100,8 +102,33 @@ fun ClipsScreen(nav: Navigator) {
             LaunchedEffect(Unit) {
                 vm.refreshIfOld(Playback.state.value.context?.takeIf { it.key == LibraryRepository.SHORTS }?.index ?: 0)
             }
-            ClipsPager(clips, nav, startPage, vm)
+            Box(Modifier.fillMaxSize()) {
+                ClipsPager(clips, nav, startPage, vm)
+                SwipeHint()
+            }
         }
+    }
+}
+
+/** The first times: a hand moving up shows that you swipe up for the next short (like TikTok/YouTube). */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.SwipeHint() {
+    var show by remember { mutableStateOf((com.durus.app.core.AppGraph.kv.get("swipe_hint")?.toIntOrNull() ?: 0) < 3) }
+    if (!show) return
+    LaunchedEffect(Unit) {
+        val n = (com.durus.app.core.AppGraph.kv.get("swipe_hint")?.toIntOrNull() ?: 0) + 1
+        com.durus.app.core.AppGraph.kv.put("swipe_hint", n.toString())
+        kotlinx.coroutines.delay(4_000); show = false
+    }
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "swipe")
+    val y by t.animateFloat(40f, -40f, androidx.compose.animation.core.infiniteRepeatable(
+        androidx.compose.animation.core.tween(900), androidx.compose.animation.core.RepeatMode.Restart), label = "y")
+    Column(Modifier.align(Alignment.Center).background(Color(0x99000000), androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+        .clickable { show = false }.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        androidx.compose.material3.Icon(Icons.Filled.TouchApp, null, tint = Color.White,
+            modifier = Modifier.size(48.dp).offset(y = y.dp))
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(R.string.swipe_up_hint), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 

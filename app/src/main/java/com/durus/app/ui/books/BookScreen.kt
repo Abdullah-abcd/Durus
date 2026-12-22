@@ -1,5 +1,6 @@
 package com.durus.app.ui.books
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.School
@@ -58,43 +59,63 @@ import org.json.JSONObject
 fun BookScreen(book: Book, nav: Navigator) {
     var result by remember { mutableStateOf<List<Pair<PlaylistRef, String>>?>(null) }
     LaunchedEffect(book) { result = withContext(Dispatchers.IO) { load(book) } }
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    var buying by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
-        TopBar(book.title.get(), nav::back)
-        book.after?.let { prev ->
-            Text(stringResource(R.string.book_after, prev.title.get()), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp))
-        }
-        val uri = androidx.compose.ui.platform.LocalUriHandler.current
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(book.arabic, color = Accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text(book.latin + " · " + book.level.title.get(), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // Says what it is: the explanation of a book (not the book itself).
+        TopBar(stringResource(R.string.book_explanation), nav::back) {
+            androidx.compose.material3.TextButton(onClick = { buying = true }) {
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.ShoppingCart, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.buy_short))
             }
-            // Buy the book: Amazon of the phone's country, or Google.
-            var buying by remember { mutableStateOf(false) }
-            androidx.compose.material3.OutlinedButton(onClick = { buying = true }) { Text(stringResource(R.string.buy_book)) }
-            if (buying) BuyDialog(book, result.orEmpty().mapNotNull { (_, ch) ->
-                AppGraph.catalog.channels.value.firstOrNull { it.name == ch }?.dedicatedTo
-            }.distinct().take(4), { buying = false }) { url -> buying = false; uri.openUri(url) }
+        }
+        if (buying) BuyDialog(book, result.orEmpty().mapNotNull { (_, ch) ->
+            AppGraph.catalog.channels.value.firstOrNull { it.name == ch }?.dedicatedTo
+        }.distinct().take(4), { buying = false }) { url -> buying = false; uri.openUri(url) }
+        // The book, plainly.
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF231C0B), Color(0xFF141109))),
+                androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+            .padding(16.dp)) {
+            Text(book.title.get(), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(book.arabic, fontSize = 15.sp, color = Accent, modifier = Modifier.padding(top = 2.dp))
+            Text(book.level.title.get() + (book.after?.let { " · " + stringResource(R.string.book_after, it.title.get()) } ?: ""),
+                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
         }
         val list = result
         when {
-            list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
             list.isEmpty() -> CenteredMessage(stringResource(R.string.book_none))
-            else -> LazyColumn(Modifier.fillMaxSize()) {
-                item { Text(stringResource(R.string.book_pin_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
-                // One explanation per scholar (the fullest), the user's scholars and the great scholars first.
+            else -> {
+                // The book is chosen: now only the scholar. Faces, one per scholar, yours and the great scholars first.
+                Text(stringResource(R.string.choose_scholar_for_book), fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
+                Text(stringResource(R.string.tap_face_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp))
                 val one = com.durus.app.data.hub.ScholarRank.sort(list.groupBy { it.second }.map { (_, v) -> v.maxBy { it.first.count } }) { it.second }
-                items(one, key = { it.first.url }) { (p, channel) ->
-                    com.durus.app.ui.components.CourseRow(p, channel, nav, subject = "book:${book.name}") {
-                        nav.open(Screen.PlaylistPage(p, channel))
+                androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
+                    Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp)) {
+                    items(one.size, key = { one[it].first.url }) { n ->
+                        val (p, channel) = one[n]
+                        val scholar = remember(channel) { AppGraph.catalog.channels.value.firstOrNull { it.name == channel }?.dedicatedTo }
+                        val info = remember(p.url) { com.durus.app.data.hub.CourseCheck.info(p.url) }
+                        val count = info?.first ?: p.count.toInt()
+                        val sub = stringResource(R.string.lessons_count, count) + (info?.second?.takeIf { it > 0 }?.let { " · ~" + minutes(it) } ?: "")
+                        Box(contentAlignment = Alignment.TopCenter) {
+                            com.durus.app.ui.scholar.ScholarFace(scholar ?: channel, nav, size = 70.dp, subtitle = sub) {
+                                nav.open(Screen.PlaylistPage(p, channel))
+                            }
+                        }
                     }
                 }
             }
         }
     }
 }
+
+/** "45 min" or "1 h 20". */
+private fun minutes(sec: Long): String = if (sec >= 3600) "${sec / 3600} h ${(sec % 3600) / 60}" else "${sec / 60} min"
 
 private fun load(book: Book): List<Pair<PlaylistRef, String>> {
     val kv = AppGraph.kv

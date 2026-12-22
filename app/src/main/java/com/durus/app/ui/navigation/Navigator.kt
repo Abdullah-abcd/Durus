@@ -21,12 +21,15 @@ sealed interface Screen {
     data class BookPage(val book: com.durus.app.data.islamic.Book) : Screen
     data class SeriesPage(val level: com.durus.app.data.hub.Level) : Screen
     data object ScholarPrefs : Screen
+    data object ForYou : Screen
+    data object Quran : Screen
+    data class ReciterPage(val name: String) : Screen
     data class HubPage(val hub: com.durus.app.data.hub.Hub) : Screen
     data class HubSection(val hub: com.durus.app.data.hub.Hub, val index: Int) : Screen
 
     companion object {
         /** Bottom bar tabs. */
-        val tabs = listOf(Home, Clips, Scholars, MyList)
+        val tabs = listOf(Home, ForYou, Clips, Quran, MyList)
     }
 }
 
