@@ -490,3 +490,16 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
   On the blocked Samsung 5 other clients were refused too (inbox, subtitles) -> the block is by network address.
   Options shown to the owner (waiting for his choice, nothing coded): A) explain + retry on network change + IPv4/IPv6 switch
   (Http.client dns), B) PoToken, C) optional YouTube login.
+
+## IN PROGRESS (saved 2026-12-22, NOT published): v82 on branch `check`
+- Branch `check` = main + v82 code. The app code compiles there; nothing tried on a phone. Not merged.
+- Done in code: leaving animation (ui/player/PlayerExit.kt, video shrinks into the mini player; swipe, arrow, back button);
+  new "Durus" word, U = open book (HomeScreen.Wordmark); solution A chosen by the owner (core/Route.kt, core/Ipv4Connection.kt,
+  Http.Downloader: retry through IPv4 when YouTube says "a bot"; message + automatic restart on network change); whatsnew texts for v82.
+- Left: 1) app/src/test/.../RouteTest.kt does not compile (com.sun.net.httpserver is not visible in Android tests): rewrite with a raw
+  ServerSocket, get it green (report in branch `check-report`). 2) Bring to main WITHOUT the temporary parts: on `check`,
+  .github/workflows/build.yml was deleted and check.yml, RouteTest, the junit line were added. Restore build.yml! 3) Push main, check
+  ci-report, send the link. 4) Delete branches check and check-report.
+- Icon: owner dislikes the door+book icon. 5 proposals in docs/design/icons.png on `check` (1 U-book, 2 book+play, 3 D in pages,
+  4 star+book, 5 Arabic dal). Shown to nobody yet: SEND THE PICTURE (last time he could not see them), wait for his choice.
+- "Pour toi" or "Recommandé"? Advice to give: keep "Pour toi" (shorter, fits). No code.
