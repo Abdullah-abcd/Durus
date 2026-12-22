@@ -45,7 +45,14 @@ object Http {
             val host = request.url().substringAfter("://").substringBefore('/')
             if (!Route.onRefused(ipv4, host)) { tell(ipv4, "no other way"); return response }
             val nowIpv4 = Route.ipv4Only
-            val second = send(request, client)
+            val second = try {
+                send(request, client)
+            } catch (e: java.io.IOException) {
+                // The other address does not work at all: go back, or everything else would fail too.
+                Route.goBack(ipv4)
+                tell(ipv4, "other address unreachable")
+                return response
+            }
             if (saysBot(second)) Route.onRefused(nowIpv4, host) else Route.onAccepted()
             tell(ipv4, if (saysBot(second)) "other address refused too" else "other address WORKS")
             return second

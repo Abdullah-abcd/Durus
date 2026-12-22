@@ -63,6 +63,15 @@ object Route {
         return true
     }
 
+    /** The other address could not be reached: use [toIpv4] again; this network has no way to YouTube. */
+    @Synchronized
+    fun goBack(toIpv4: Boolean) {
+        val now = System.currentTimeMillis()
+        if (toIpv4) refusedNormal = now else refusedIpv4 = now
+        ipv4Only = toIpv4
+        _refused.value = true
+    }
+
     /** YouTube accepted a request. */
     fun onAccepted() { _refused.value = false }
 

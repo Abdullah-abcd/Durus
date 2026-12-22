@@ -227,7 +227,7 @@ object Playback {
         val p = player ?: return
         when {
             p.isPlaying -> p.pause()
-            p.playbackState == Player.STATE_IDLE -> loadCurrent(_state.value.context?.positionMs, false)
+            p.playbackState == Player.STATE_IDLE -> loadCurrent(_state.value.context?.positionMs?.takeIf { it > 0 }, false)
             else -> p.play()
         }
     }

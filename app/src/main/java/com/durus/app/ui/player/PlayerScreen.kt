@@ -154,10 +154,13 @@ fun PlayerScreen(nav: Navigator) {
     val networkChanges by com.durus.app.core.NetworkState.changes.collectAsStateWithLifecycle()
     val changesSeen = remember { networkChanges }
     LaunchedEffect(networkChanges) {
-        val now = Playback.state.value
-        if (networkChanges != changesSeen && now.error.orEmpty().startsWith(Playback.NETWORK_REFUSED)) {
+        fun refused() = Playback.state.value.error.orEmpty().startsWith(Playback.NETWORK_REFUSED)
+        if (networkChanges != changesSeen && refused()) {
             kotlinx.coroutines.delay(1_500) // let the new network settle
-            now.context?.let { c -> Playback.play(c, c.index, c.positionMs) }
+            // Read again: another video may have been started meanwhile. Position 0 = unknown: use the saved one.
+            if (refused()) Playback.state.value.context?.let { c ->
+                Playback.play(c, c.index, c.positionMs.takeIf { it > 0 })
+            }
         }
     }
     FullscreenEffect(fullscreen, fullscreenAsked)
@@ -341,7 +344,7 @@ fun PlayerScreen(nav: Navigator) {
                     // Small technical code: helps to understand a failure when it is reported.
                     if (!refused) Text(state.error.orEmpty(), color = Color.Gray, fontSize = 11.sp, maxLines = 2)
                     Spacer(Modifier.height(12.dp))
-                    Button(onClick = { ctx?.let { c -> Playback.play(c, c.index, c.positionMs) } }) {
+                    Button(onClick = { ctx?.let { c -> Playback.play(c, c.index, c.positionMs.takeIf { it > 0 }) } }) {
                         Icon(Icons.Filled.Refresh, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.retry))

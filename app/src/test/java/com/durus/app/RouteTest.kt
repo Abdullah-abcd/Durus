@@ -41,6 +41,8 @@ class RouteTest {
         // One address only: refused at once.
         assertFalse(Route.onRefused(false, "127.0.0.1")); assertTrue(Route.refused.value)
         Route.reset(); assertFalse(Route.refused.value)
+        // The other address does not work: back to the first one, and the app says so.
+        Route.goBack(false); assertFalse(Route.ipv4Only); assertTrue(Route.refused.value); Route.reset()
         assertTrue(Ipv4Connection.open(URL("https://a.b/videoplayback?x=1&ip=1.2.3.4&y")) !is Ipv4Connection)
     }
 
