@@ -13,7 +13,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Agent|Task|Edit|Write",
+        "matcher": "Agent|Task|SendMessage|Edit|Write",
         "hooks": [
           {
             "type": "command",
@@ -41,5 +41,10 @@
         ]
       }
     ]
+  },
+  "outputStyle": "Concise",
+  "env": {
+    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet",
+    "CLAUDE_CODE_GOAL_CHECKIN_MINUTES": "0"
   }
 }

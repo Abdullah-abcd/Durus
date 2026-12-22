@@ -3,6 +3,7 @@
 import datetime, json, os, sys
 ORANGE, ROUGE = 100_000, 200_000      # taille du contexte
 GROS = 8_000                          # tokens estimes pour un seul resultat
+COLLE = "Colle dans ce chat : /compact Résume à environ 10 % : objectif, décisions et raisons, tâches ouvertes, fichiers modifiés, erreurs en cours, prochaine étape. Supprime les sorties d'outils."
 MAX_LECTURE = 60_000                  # octets, sans offset ni limit
 
 def mesure(path):
@@ -31,9 +32,9 @@ def main():
         if not r or r[0] < ORANGE: return
         k, froid = round(r[0] / 1000), r[1] > 60
         if r[0] >= ROUGE:
-            t = f"🔴 Contexte : {k}K tokens. " + ("Cache froid : ouvre une nouvelle session avec le handover." if froid else "Tape /compact maintenant.")
+            t = f"🔴 Contexte : {k}K tokens. " + COLLE
         else:
-            t = f"🟠 Contexte : {k}K tokens" + (", cache froid" if froid else "") + ". Tape /compact quand cette tâche est finie."
+            t = f"🟠 Contexte : {k}K tokens" + (", cache froid" if froid else "") + ". Quand cette tâche est finie : /compact"
         print(json.dumps({"systemMessage": t, "hookSpecificOutput": {"hookEventName": nom, "additionalContext": "Commence ta réponse par cette ligne exacte, puis réponds : " + t}}, ensure_ascii=False))
     elif nom == "PostToolUse":
         n = len(json.dumps(ev.get("tool_response", ""), ensure_ascii=False)) // 4
