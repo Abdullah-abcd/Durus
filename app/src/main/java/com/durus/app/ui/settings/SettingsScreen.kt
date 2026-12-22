@@ -65,8 +65,8 @@ fun SettingsScreen(nav: Navigator) {
                 androidx.compose.material3.Button(onClick = {
                     installing = -1f
                     scope.launch {
-                        val ok = runCatching { com.durus.app.update.Updater.downloadAndInstall(ctx0, u) { installing = it } }.getOrDefault(false)
-                        if (!ok) installing = null
+                        runCatching { com.durus.app.update.Updater.downloadAndInstall(ctx0, u) { installing = it } }
+                        installing = null
                     }
                 }, enabled = installing == null, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)) {
                     val p = installing

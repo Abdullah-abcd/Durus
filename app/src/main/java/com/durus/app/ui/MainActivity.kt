@@ -100,7 +100,7 @@ class MainActivity : ComponentActivity() {
                 Updater.pendingConfirm.collect { confirm ->
                     if (confirm != null) {
                         Updater.pendingConfirm.value = null
-                        runCatching { startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                        runCatching { startActivity(confirm) }
                         androidx.core.app.NotificationManagerCompat.from(this@MainActivity).cancel(1003)
                     }
                 }
@@ -145,6 +145,11 @@ class MainActivity : ComponentActivity() {
         ).buildAsync()
         Playback.setForeground(true)
         com.durus.app.core.AppVisibility.foreground = true
+        // Back in the app while Android's install screen was left without an answer (Home button).
+        lifecycleScope.launch {
+            kotlinx.coroutines.delay(1_500)
+            if (lifecycle.currentState == androidx.lifecycle.Lifecycle.State.RESUMED) Updater.confirmLeft(this@MainActivity)
+        }
     }
 
     override fun onStop() {

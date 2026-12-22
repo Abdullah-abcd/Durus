@@ -1,8 +1,8 @@
 name: Essai de la mise a jour
 
 # Mise a jour depuis l'app sur un Android virtuel, avec un faux serveur de versions (tests/phone/essai_maj.py).
-# Compare le code d'avant la correction (AVANT) et celui de la branche. Ne publie rien, n'ecrit rien dans le depot :
-# les adresses de test sont mises dans une copie du code, sur la machine de test seulement.
+# Compare le code d'avant la correction (AVANT) et celui de la branche. Ne publie aucune version ;
+# resultat : branche maj-report. Les adresses de test sont mises dans une copie du code, sur la machine de test seulement.
 on:
   push:
     branches: ["claude/**"]
@@ -57,7 +57,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [30, 34]
+        api: [30, 34, 36]
         code: [avant, apres]
     steps:
       - uses: actions/checkout@v4
@@ -80,3 +80,23 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "maj-${{ matrix.api }}-${{ matrix.code }}", path: /tmp/maj, retention-days: 14 }
+
+  rapport:
+    needs: essai
+    if: always() && needs.essai.result != 'skipped'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "maj-*", path: /tmp/maj }
+      - name: Garder les captures (branche maj-report)
+        run: |
+          sudo apt-get install -yqq imagemagick >/dev/null
+          find /tmp/maj -name '*.png' -exec mogrify -resize 480x -quality 75 -format jpg {} \; -delete
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan maj-report && git rm -rfq . && git clean -fdxq
+          cp -r /tmp/maj/* . && echo "sha=${{ github.sha }}" > status.txt
+          git add -A && git commit -qm "Essai mise a jour : ${{ needs.essai.result }}" && git push -qf origin HEAD:maj-report

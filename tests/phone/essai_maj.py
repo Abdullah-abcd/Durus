@@ -155,7 +155,9 @@ def cas_reglages():
     """L'autre porte : Reglages > Check for updates > Install, puis Annuler."""
     n = Ecran().find("Settings")
     if not n: return {"ok": False, "fin": "pas de Reglages"}
-    tap(n); time.sleep(2); appuyer("Check for updates"); time.sleep(6); shot("reglages")
+    tap(n); time.sleep(3)
+    if not appuyer("Check for updates"): shot("reglages-absent"); tap(Ecran().find("Settings") or n); time.sleep(3); appuyer("Check for updates")
+    time.sleep(6); shot("reglages")
     return quitter("annuler")()
 
 API = int(sh("getprop ro.build.version.sdk").strip() or 0)
@@ -172,7 +174,8 @@ for nom, suffixe, perm, f in CAS:
     try: r = f() if installer(CODE + suffixe, perm) else {"ok": False, "fin": "pas de banniere"}
     except Exception as x: r = {"ok": False, "erreur": repr(x)}; shot("erreur")
     crash = adb("logcat", "-d", "-b", "crash")
-    if PKG in crash: r["ok"] = False; r["plantage"] = crash[-1500:]
+    # Android lui-meme peut tomber en relancant l'app pendant l'echange (aucune ligne de Durus, code d'avant aussi).
+    if "at " + PKG in crash: r["ok"] = False; r["plantage"] = crash[-1500:]
     open(f"{OUT}/{nom}.log", "w").write("\n".join(steps) + "\n\n" + "\n".join(
         l for l in adb("logcat", "-d").splitlines() if re.search(r"PackageInstaller|InstallStart|InstallInstalling|ActivityTaskManager: START|durus", l))[-60000:])
     R[nom] = r; print(f"RESULTAT api{API} {CODE} {nom} : {'OK' if r['ok'] else 'ECHEC'} {json.dumps(r, ensure_ascii=False)}", flush=True)
