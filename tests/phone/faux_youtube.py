@@ -35,7 +35,10 @@ def infos(f, codec):
 
 class Serveur:
     def __init__(self, d=ICI):
-        self.details = fiche(d); self.demandes = []  # (heure, quoi, octets, morceau)
+        self.details = fiche(d); self.demandes = []  # (heure, quoi, octets, morceau, video)
+        # jeton : change quand le telephone change de reseau, les anciens liens sont alors refuses (403), comme chez YouTube.
+        # panne : True = tous les morceaux sont refuses (403) alors que le reseau marche.
+        self.jeton, self.panne = 0, False
         corps = {k: open(f"{d}/{n}", "rb").read() for k, n in (("video", "video.mp4"), ("audio", "audio.m4a"))}
         moi = self
         class H(BaseHTTPRequestHandler):
@@ -43,13 +46,14 @@ class Serveur:
             def do_GET(self):
                 self.rfile.read(int(self.headers.get("Content-Length") or 0))
                 u = urlparse(self.path); q = {k: x[0] for k, x in parse_qs(u.query).items()}; b, code = b"", 200
-                if u.path == "/details": b, typ, quoi = json.dumps(moi.details).encode(), "application/json", "details"
+                if u.path == "/details": b, typ, quoi = json.dumps({**moi.details, "jeton": moi.jeton}).encode(), "application/json", "details"
+                elif u.path == "/videoplayback" and (moi.panne or q.get("jeton") != str(moi.jeton)): code, typ, quoi = 403, "text/plain", "refus"
                 elif u.path == "/videoplayback" and q.get("kind") in corps:
                     quoi = q["kind"]; b = corps[quoi]; typ = f"{quoi}/mp4"
                     m = re.match(r"(\d+)-(\d*)$", q.get("range", ""))
                     if m: b = b[int(m[1]):int(m[2]) + 1 if m[2] else None]
                 else: code, typ, quoi = 404, "text/plain", "inconnu " + u.path
-                moi.demandes.append((time.time(), quoi, len(b), q.get("range", "")))
+                moi.demandes.append((time.time(), quoi, len(b), q.get("range", ""), q.get("v", "")))
                 self.send_response(code); self.send_header("Content-Type", typ); self.send_header("Content-Length", str(len(b))); self.end_headers()
                 try: self.wfile.write(b)
                 except OSError: pass

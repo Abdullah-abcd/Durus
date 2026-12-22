@@ -68,6 +68,18 @@ def crash():
     c = adb("logcat", "-d", "-b", "crash"); a = sh(f"logcat -d -s ActivityManager:E | grep 'ANR in {PKG}'")
     return (c[-3000:] if PKG in c else "") + (a if "ANR in" in a else "")
 def reseau(on): sh(f"svc wifi {'enable' if on else 'disable'}; svc data {'enable' if on else 'disable'}")
+def ouvrir(n): sh(f"am start -W -n {PKG}/com.durus.app.ui.MainActivity -a android.intent.action.VIEW -d '{VIDEO[:-1]}{n}'")
+def premier_plan():
+    """Android garde le service de lecture vivant ecran eteint (service de premier plan)."""
+    return "isForeground=true" in sh(f"dumpsys activity services {PKG}/com.durus.app.player.PlaybackService")
+def avance_son(duree=12):
+    """Ecran eteint : pas d'image a lire. Android dit « lecture » et la position avance."""
+    t0, (e0, p0) = time.time(), lecteur(); time.sleep(duree)
+    t1, (e1, p1) = time.time(), lecteur(); dt = t1 - t0
+    return e0 == e1 == 3 and dt * .6 <= p1 - p0 <= dt * 1.4 + 1, {"android": [[e0, p0], [e1, p1]], "service_garde": premier_plan()}
+def vide():
+    """Coupure jusqu'a ce que la reserve soit vide : le lecteur ne lit plus. Rend (etat, position)."""
+    attendre(lambda: lecteur()[0] != 3, 150, 2); time.sleep(3); return lecteur()
 
 def avance(duree=12):
     """Juge unique de « la video avance ». Sert aussi au temoin ou rien n'a ete touche : il doit dire non."""
@@ -93,7 +105,7 @@ def bouton(voulu):
 
 srv = Serveur(); print(srv.details)
 print(adb("install", "-r", "-g", APK, t=180).strip()[-200:])
-sh("settings put system accelerometer_rotation 0; settings put global hide_error_dialogs 1")
+sh("settings put system accelerometer_rotation 0; settings put global hide_error_dialogs 1; locksettings set-disabled true")
 sh(f"pm clear {PKG}; pm grant {PKG} android.permission.POST_NOTIFICATIONS; cmd locale set-app-locales {PKG} --locales fr")
 adb("logcat", "-b", "all", "-c")
 
@@ -132,16 +144,53 @@ def essai():
         return time.time() - dernier[1] > 25
     stop = attendre(arretee, 200, 2); arret = dernier[0]; vus = [x for x in textes() if len(x) > 3][:6]
     etape("coupure-longue", stop and not srv.depuis(t), {"arret_image": arret, "lecteur": lecteur(), "ecran": vus, "demandes": srv.depuis(t)})
+    etape("message-coupure", any("reprendra tout seul" in x for x in vus) and "Réessayer" not in vus, vus)
+    # Au retour du reseau, personne ne touche l'ecran.
     t = time.time(); reseau(True)
     seul = attendre(lambda: lecteur()[0] == 3 and seconde() is not None and srv.depuis(t), 60, 2)
-    if not seul:
-        R["a_savoir"].append("Apres une longue coupure, la video ne repart pas seule en 60 s : il faut appuyer sur Reessayer."); photo("retour-sans-toucher")
-        appuyer("Réessayer") or bouton(3); attendre(lambda: lecteur()[0] == 3 and seconde() is not None, 60, 2)
+    if not seul: photo("retour-sans-toucher")
     s = seconde(); time.sleep(4); ok, m = avance()
-    etape("retour-reseau", ok and s is not None and arret is not None and arret - 6 <= s <= arret + 20 and srv.depuis(t),
+    etape("retour-reseau", seul and ok and s is not None and arret is not None and arret - 6 <= s <= arret + 20 and srv.depuis(t),
           {"seul": bool(seul), "arret": arret, "reprise": s, "demandes": srv.depuis(t), **m})
+    if not seul: appuyer("Réessayer") or bouton(3); attendre(lambda: lecteur()[0] == 3, 60, 2)  # pour essayer quand meme la suite
 
-ATTENDU = ["temoin-rien-touche", "ouverture", "lecture-avance", "pause", "reprise", "coupure-courte", "apres-coupure-courte", "coupure-longue", "retour-reseau"]
+    # Ecran eteint (son seul), coupure longue de plus d'une minute apres la fin de la reserve.
+    sh("input keyevent 223"); time.sleep(8); t = time.time(); ok, m = avance_son(20)
+    etape("ecran-eteint", ok and m["service_garde"] and not srv.depuis(t, ("video",)), {**m, "demandes_image": srv.depuis(t, ("video",))})
+    reseau(False); e, arret = vide(); time.sleep(60); e2, arret2 = lecteur(); garde = premier_plan(); t = time.time(); reseau(True)
+    seul = attendre(lambda: lecteur()[0] == 3, 60, 2); s = lecteur()[1]; ok, m = avance_son()
+    etape("ecran-eteint-retour-reseau", e == e2 == 6 and garde and seul and ok and m["service_garde"] and abs(s - arret) < 8 and srv.depuis(t, ("audio",)),
+          {"pendant": [e, arret, e2, arret2], "service_garde_pendant": garde, "delai": round(time.time() - t - 12, 1), "reprise": s, **m})
+
+    # Autre video. Ecran eteint, passage du Wi-Fi au reseau mobile : les anciens liens sont refuses (403), il en faut de nouveaux.
+    sh("input keyevent 224; wm dismiss-keyguard"); time.sleep(2); ouvrir(2)
+    attendre(lambda: srv.depuis(t, ("details",)) and lecteur()[0] == 3 and (lecteur()[1] or 99) < 30, 60); time.sleep(3)
+    sh("input keyevent 223"); time.sleep(8); p0 = lecteur()[1]; t = time.time()
+    srv.jeton += 1; sh("svc wifi disable"); attendre(lambda: srv.depuis(t, ("details",)), 150, 2); neufs = time.time(); time.sleep(20)
+    ok, m = avance_son(); reel = time.time() - t; p1 = lecteur()[1]
+    etape("wifi-vers-mobile", ok and m["service_garde"] and srv.depuis(t, ("refus",)) and srv.depuis(neufs, ("audio",)) and reel - 20 < p1 - p0 < reel + 5,
+          {"avant": p0, "apres": p1, "secondes_reelles": round(reel), "refus": srv.depuis(t, ("refus",)), "liens_demandes": srv.depuis(t, ("details",)), **m})
+    sh("svc wifi enable"); time.sleep(8)
+
+    # Mis en pause pendant la coupure : rien ne repart au retour du reseau, puis « lecture » reprend au meme endroit.
+    reseau(False); e, arret = vide(); sh("cmd media_session dispatch pause"); time.sleep(3); e2 = lecteur()[0]
+    reseau(True); time.sleep(30); e3, p3 = lecteur(); sh("cmd media_session dispatch play")
+    repris = attendre(lambda: lecteur()[0] == 3, 30, 2); s = lecteur()[1]; ok, m = avance_son()
+    etape("pause-pendant-coupure", e == 6 and e2 == e3 == 2 and abs(p3 - arret) < 3 and repris and abs(s - arret) < 8 and ok, {"etats": [e, e2, e3], "arret": arret, "apres_retour": p3, "reprise": s, **m})
+
+    # Video ouverte sans reseau, puis une autre choisie : au retour, seule la derniere demarre.
+    sh("cmd media_session dispatch pause; input keyevent 224; wm dismiss-keyguard"); reseau(False); time.sleep(4)
+    ouvrir(3); time.sleep(8); ouvrir(4); time.sleep(20); vus = [x for x in textes() if len(x) > 3][:6]; photo("ouverture-hors-ligne"); t = time.time(); reseau(True)
+    seul = attendre(lambda: lecteur()[0] == 3 and (seconde() or 0) >= 1, 60, 2); ok, m = avance(); demandees = sorted({d[4][-1] for d in list(srv.demandes) if d[0] >= t and d[1] == "video"})
+    etape("ouverture-hors-ligne", seul and ok and demandees == ["4"], {"ecran": vus, "videos_demandees": demandees, **m})
+
+    # Refus du serveur alors que le reseau marche : quelques essais, puis un message. Jamais de boucle.
+    srv.panne = True; t = time.time(); message = attendre(lambda: "Réessayer" in textes(), 180, 3); n = srv.depuis(t, ("details", "refus")); time.sleep(40)
+    n2 = srv.depuis(t, ("details", "refus")); srv.panne = False; appuye = appuyer("Réessayer"); attendre(lambda: lecteur()[0] == 3 and seconde() is not None, 30, 2); time.sleep(3); ok, m = avance()
+    etape("refus-sans-boucle", message and n == n2 <= 40 and appuye and ok, {"demandes": n, "demandes_40s_apres": n2, **m})
+
+ATTENDU = ["temoin-rien-touche", "ouverture", "lecture-avance", "pause", "reprise", "coupure-courte", "apres-coupure-courte", "coupure-longue", "message-coupure", "retour-reseau",
+    "ecran-eteint", "ecran-eteint-retour-reseau", "wifi-vers-mobile", "pause-pendant-coupure", "ouverture-hors-ligne", "refus-sans-boucle"]
 try: essai()
 except Exception as e: R["erreur"] = repr(e); print("ERREUR", repr(e))
 finally: reseau(True)

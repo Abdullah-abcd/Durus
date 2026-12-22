@@ -32,16 +32,17 @@ class FauxYoutube : ContentProvider() {
         val json = JSONObject(Http.get("$SERVER/details?v=$id"))
         val video = json.getJSONObject("video")
         val audio = json.getJSONObject("audio")
+        val pass = json.getInt("jeton") // the links stop working when it changes, as YouTube's do on another network
         val url = "https://www.youtube.com/watch?v=$id"
         return StreamInfo(ServiceList.YouTube.serviceId, url, url, StreamType.VIDEO_STREAM, id, json.getString("title"), 0).apply {
             duration = json.getLong("duration")
             uploaderName = "Essai"
             videoOnlyStreams = listOf(
-                VideoStream.Builder().setId("134").setContent(link(id, "video"), true).setMediaFormat(MediaFormat.MPEG_4)
+                VideoStream.Builder().setId("134").setContent(link(id, "video", pass), true).setMediaFormat(MediaFormat.MPEG_4)
                     .setIsVideoOnly(true).setResolution("360p").setItagItem(itag(134, video)).build()
             )
             audioStreams = listOf(
-                AudioStream.Builder().setId("140").setContent(link(id, "audio"), true).setMediaFormat(MediaFormat.M4A)
+                AudioStream.Builder().setId("140").setContent(link(id, "audio", pass), true).setMediaFormat(MediaFormat.M4A)
                     .setAverageBitrate(128).setItagItem(itag(140, audio)).build()
             )
             videoStreams = emptyList()
@@ -49,7 +50,7 @@ class FauxYoutube : ContentProvider() {
     }
 
     /** Same shape as YouTube's links: the path matters to YoutubeHttpDataSource. */
-    private fun link(id: String, kind: String) = "$SERVER/videoplayback?v=$id&kind=$kind"
+    private fun link(id: String, kind: String, pass: Int) = "$SERVER/videoplayback?v=$id&kind=$kind&jeton=$pass"
 
     private fun itag(number: Int, j: JSONObject): ItagItem = ItagItem.getItag(number).apply {
         codec = j.getString("codec")

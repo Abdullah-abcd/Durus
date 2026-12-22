@@ -18,7 +18,7 @@ concurrency:
 jobs:
   lecteur:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -27,7 +27,7 @@ jobs:
         with: { gradle-version: "8.14.3" }
       - name: Compiler la version d'essai et la version normale
         run: |
-          gradle :app:assembleEssai :app:assembleRelease -PversionCode=99999 -PghRepo=${{ github.repository }}
+          gradle :app:testReleaseUnitTest :app:assembleEssai :app:assembleRelease -PversionCode=99999 -PghRepo=${{ github.repository }}
           cp app/build/outputs/apk/essai/app-essai.apk /tmp/essai.apk
           cp app/build/outputs/apk/release/app-release.apk /tmp/release.apk
       - name: Verifier que le faux YouTube n'est pas dans la version normale
