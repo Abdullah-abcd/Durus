@@ -104,7 +104,9 @@ fun ForYouScreen(nav: Navigator, play: PlayActions) {
                     IconButton(onClick = { tip = false; AppGraph.kv.put("tip_longpress", "1") }) { Icon(Icons.Filled.Close, null) }
                 }
             }
-            if (feed.isEmpty()) item {
+            if (rows.isEmpty()) item {
+                com.durus.app.ui.components.CatalogWaiting(Modifier.fillMaxWidth())
+            } else if (feed.isEmpty()) item {
                 Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
             }
             feed.take(shown).forEachIndexed { i, v ->

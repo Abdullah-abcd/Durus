@@ -491,6 +491,10 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
   Options shown to the owner (waiting for his choice, nothing coded): A) explain + retry on network change + IPv4/IPv6 switch
   (Http.client dns), B) PoToken, C) optional YouTube login.
 
+## NOT published: branch `claude/coran-hors-ligne` (on top of the v82 branch) — T-013
+- Endless wheel on Quran (and For you) when first opened without network: ui/components/CatalogWaiting.kt (message + Retry,
+  reloads by itself when the network returns). Phone trial scene `coran-hors-ligne`; the trial now also runs unit tests.
+
 ## IN PROGRESS (saved 2026-12-22, NOT published): v82 on branch `claude/charming-bohr-adwaoq`
 - READY, waiting for the owner's OK to publish. Tests + assembleRelease green (Actions run 51087203935). Not tried on a phone.
 - Content: leaving animation (ui/player/PlayerExit.kt); "Durus" word with U = open book; YouTube bot check: retry through IPv4
