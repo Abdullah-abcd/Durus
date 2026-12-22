@@ -502,4 +502,6 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
   ci-report, send the link. 4) Delete branches check and check-report.
 - Icon: owner dislikes the door+book icon. 5 proposals in docs/design/icons.png on `check` (1 U-book, 2 book+play, 3 D in pages,
   4 star+book, 5 Arabic dal). Shown to nobody yet: SEND THE PICTURE (last time he could not see them), wait for his choice.
+- 2026-12-22: step 1 done on branch `claude/charming-bohr-adwaoq` (v82 merged, build.yml restored, RouteTest rewritten; unit tests
+  2/2 and release Kotlin compile green, Actions run 51085339885; temporary check.yml removed). Not pushed to main: owner must approve.
 - "Pour toi" or "Recommandé"? Advice to give: keep "Pour toi" (shorter, fits). No code.
