@@ -1,8 +1,3 @@
-• New gesture: swipe the video down to go back
-• Warmer colours for recommendations and subjects, without borders
-
-Also new recently:
-• One-step update, with a real download bar
-• New logo: an open book under an arch
-• Headphones: the last video resumes even the next morning
-• Downloads: when YouTube blocks for a while, they wait and retry
+• When you leave a video, it glides smoothly into the small player at the bottom
+• New "Durus" word: the U is a real open book
+• When YouTube blocks your network, Durus tries another way by itself. If that is not enough, it tells you to switch between Wi-Fi and mobile data, then starts again by itself

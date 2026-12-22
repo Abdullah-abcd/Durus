@@ -1,8 +1,3 @@
-• Nouveau geste : glisse la vidéo vers le bas pour revenir en arrière
-• Couleurs plus chaudes pour les recommandations et les sujets, sans bordures
-
-Depuis peu aussi :
-• Mise à jour en une fois, avec une vraie barre de téléchargement
-• Nouveau logo : un livre ouvert sous une arche
-• Écouteurs : la dernière vidéo reprend même le lendemain matin
-• Téléchargements : quand YouTube bloque un moment, ils attendent et réessaient
+• En quittant une vidéo, elle glisse en douceur vers le petit lecteur en bas
+• Nouveau mot « Durus » : le U est un vrai livre ouvert
+• Quand YouTube bloque ton réseau, Durus essaie tout seul un autre chemin. Si ça ne suffit pas, il te dit de passer du Wi-Fi à la 4G et reprend tout seul

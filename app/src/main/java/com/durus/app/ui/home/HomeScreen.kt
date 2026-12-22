@@ -597,69 +597,49 @@ private fun LazyListScope.scholarRows(
     }
 }
 
+/** Half of the open book used as the first "u" of Durus (units: 136 wide, 100 high; the other half is mirrored). */
+private const val BOOK_COVER = "M0,0 L9,0 L9,66 Q9,82 24,82 Q52,82 66,92 L66,101 Q50,92 22,92 Q0,92 0,68 Z"
+private const val BOOK_PAGE = "M16,0 Q34,0 42,10 L42,40 Q44,54 66,62 L66,84 Q52,75 28,75 Q16,75 16,62 Z"
+
 /**
- * The Durus logo: the first "u" of the word is an open book seen from the front. Each page is one arm
- * of the "u", the spine is its bottom, and a darker cover under the pages gives the depth of a real book.
- * Flat and minimal, sitting on the same baseline as the letters. دروس ("lessons") underneath.
+ * The Durus logo: the first "u" of the word is an open book. The cover draws the "u", the two pages
+ * stand inside and meet at the spine. One flat colour, same height and baseline as the letters.
+ * دروس ("lessons") underneath.
  */
 @Composable
 private fun Wordmark() {
     val gold = MaterialTheme.colorScheme.primary
-    val cover = androidx.compose.ui.graphics.lerp(gold, androidx.compose.ui.graphics.Color.Black, 0.4f)
     val fontSize = 26.sp
     val style = androidx.compose.ui.text.TextStyle(
-        fontSize = fontSize, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp,
+        fontSize = fontSize, fontWeight = FontWeight.Bold,
         fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, color = gold,
     )
     val em = with(androidx.compose.ui.platform.LocalDensity.current) { fontSize.toDp() }
-    val pageH = em * 0.5f
+    val height = em * 0.536f // the height of a small letter
+    val half = androidx.compose.runtime.remember {
+        listOf(BOOK_COVER, BOOK_PAGE).map { androidx.compose.ui.graphics.vector.PathParser().parsePathString(it).toPath() }
+    }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Row {
-            Text("D", style = style, modifier = Modifier.alignByBaseline())
-            androidx.compose.foundation.Canvas(
-                Modifier.padding(horizontal = em * 0.05f).size(em * 0.6f, pageH * 1.1f)
-                    .alignBy { (it.measuredHeight / 1.1f * 0.94f).toInt() }
-            ) {
-                val w = size.width
-                val h = size.height / 1.1f
-                fun pt(x: Float, y: Float, side: Int) = androidx.compose.ui.geometry.Offset((0.5f + side * (x - 0.5f)) * w, y * h)
-                val gap = 0.02f
-                for (side in listOf(1, -1)) {
-                    val back = androidx.compose.ui.graphics.Path().apply {
-                        pt(-0.03f, 0.30f, side).let { moveTo(it.x, it.y) }
-                        val c1 = pt(-0.03f, 1.08f, side); val e1 = pt(0.5f, 1.08f, side)
-                        quadraticTo(c1.x, c1.y, e1.x, e1.y)
-                        pt(0.5f, 0.92f, side).let { lineTo(it.x, it.y) }
-                        val c2 = pt(0f, 0.94f, side); val e2 = pt(0f, 0.30f, side)
-                        quadraticTo(c2.x, c2.y, e2.x, e2.y)
-                        close()
-                    }
-                    drawPath(back, cover)
-                    val page = androidx.compose.ui.graphics.Path().apply {
-                        pt(0f, -0.02f, side).let { moveTo(it.x, it.y) }
-                        val c1 = pt(0f, 0.94f, side); val e1 = pt(0.5f - gap, 0.94f, side)
-                        quadraticTo(c1.x, c1.y, e1.x, e1.y)
-                        pt(0.5f - gap, 0.66f, side).let { lineTo(it.x, it.y) }
-                        val c2 = pt(0.25f, 0.66f, side); val e2 = pt(0.25f, 0.06f, side)
-                        quadraticTo(c2.x, c2.y, e2.x, e2.y)
-                        close()
-                    }
-                    drawPath(page, gold)
+        // Latin word: always left to right, also when the app is in Arabic.
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
+        ) {
+            Row {
+                Text("D", style = style, modifier = Modifier.alignByBaseline())
+                androidx.compose.foundation.Canvas(
+                    Modifier.padding(horizontal = em * 0.05f).size(height * 1.36f, height).alignBy { it.measuredHeight }
+                ) {
+                    val k = size.height / 100f
+                    val origin = androidx.compose.ui.geometry.Offset.Zero
+                    drawContext.canvas.save()
+                    drawContext.transform.scale(k, k, origin)
+                    half.forEach { drawPath(it, gold) }
+                    drawContext.transform.scale(-1f, 1f, androidx.compose.ui.geometry.Offset(68f, 0f))
+                    half.forEach { drawPath(it, gold) }
+                    drawContext.canvas.restore()
                 }
-                // Small star of light rising from the open book (same as the app icon).
-                val star = androidx.compose.ui.graphics.Path().apply {
-                    val cx = w / 2; val cy = h * 0.29f; val r = w * 0.13f
-                    for (i in 0 until 16) {
-                        val a = Math.PI / 2 + i * Math.PI / 8
-                        val rr = if (i % 2 == 0) r else r * 0.62f
-                        val x = cx + (rr * Math.cos(a)).toFloat(); val y = cy - (rr * Math.sin(a)).toFloat()
-                        if (i == 0) moveTo(x, y) else lineTo(x, y)
-                    }
-                    close()
-                }
-                drawPath(star, gold)
+                Text("rus", style = style, modifier = Modifier.alignByBaseline())
             }
-            Text("rus", style = style, modifier = Modifier.alignByBaseline())
         }
         Text("دروس", fontSize = 11.sp, color = gold.copy(alpha = 0.75f), lineHeight = 12.sp)
     }

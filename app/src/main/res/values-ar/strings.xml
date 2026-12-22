@@ -390,4 +390,6 @@
     <string name="live_now">مباشر الآن</string>
     <string name="live_badge">مباشر</string>
     <string name="back_to_top">العودة للأعلى</string>
+    <string name="network_refused">يوتيوب يحظر هذه الشبكة مؤقتًا. بدّل بين الواي فاي وبيانات الهاتف وسيُستأنف التشغيل تلقائيًا.</string>
+    <string name="download_refused">يوتيوب يحظر هذه الشبكة: بدّل بين الواي فاي وبيانات الهاتف</string>
 </resources>

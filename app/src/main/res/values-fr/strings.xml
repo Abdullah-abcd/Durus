@@ -390,4 +390,6 @@
     <string name="live_now">En direct</string>
     <string name="live_badge">EN DIRECT</string>
     <string name="back_to_top">Revenir en haut</string>
+    <string name="network_refused">YouTube bloque ce réseau pour le moment. Passe du Wi-Fi à la 4G (ou l\'inverse) : ça reprendra tout seul.</string>
+    <string name="download_refused">YouTube bloque ce réseau : change de Wi-Fi ou passe en 4G</string>
 </resources>

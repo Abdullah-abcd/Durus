@@ -67,6 +67,8 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import com.durus.app.R
 import kotlinx.coroutines.launch
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import kotlinx.coroutines.withContext
 import com.durus.app.ui.components.scrollbar
 import com.durus.app.core.AppGraph
@@ -141,14 +143,30 @@ fun PlayerScreen(nav: Navigator) {
         android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val fullscreen = fullscreenAsked || landscape
     var swipedDown by remember { mutableStateOf(0) }
-    LaunchedEffect(swipedDown) { if (swipedDown > 0) nav.back() }
+    val exitScope = androidx.compose.runtime.rememberCoroutineScope()
+    val leave: () -> Unit = {
+        exitScope.launch { PlayerExit.leave(context as? android.app.Activity, nav) }
+    }
+    LaunchedEffect(swipedDown) { if (swipedDown > 0) leave() }
+    // What the leaving animation needs (see PlayerExit).
+    LaunchedEffect(artwork) { PlayerExit.thumbnail = (artwork as? android.graphics.drawable.BitmapDrawable)?.bitmap }
+    // YouTube refused this network, then the phone changed network: try the video again by itself.
+    val networkChanges by com.durus.app.core.NetworkState.changes.collectAsStateWithLifecycle()
+    val changesSeen = remember { networkChanges }
+    LaunchedEffect(networkChanges) {
+        val now = Playback.state.value
+        if (networkChanges != changesSeen && now.error.orEmpty().startsWith(Playback.NETWORK_REFUSED)) {
+            kotlinx.coroutines.delay(1_500) // let the new network settle
+            now.context?.let { c -> Playback.play(c, c.index, c.positionMs) }
+        }
+    }
     FullscreenEffect(fullscreen, fullscreenAsked)
     androidx.activity.compose.BackHandler(enabled = fullscreen) { Playback.setFullscreen(context, false) }
 
     Column(Modifier.fillMaxSize()) {
         if (!fullscreen) Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
             // A clear arrow to go back, where every app has it.
-            IconButton(onClick = nav::back, modifier = Modifier.size(52.dp)) {
+            IconButton(onClick = leave, modifier = Modifier.size(52.dp)) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), modifier = Modifier.size(28.dp))
             }
             Text(ctx?.title?.let { com.durus.app.ui.components.rememberTitle(it) }.orEmpty(), maxLines = 1, fontSize = 14.sp,
@@ -168,7 +186,8 @@ fun PlayerScreen(nav: Navigator) {
             }
         }
 
-        Box((if (fullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(16f / 9f)).background(Color.Black)) {
+        Box((if (fullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(16f / 9f)).background(Color.Black)
+            .onGloballyPositioned { PlayerExit.video = it.boundsInRoot() }) {
             val sessionPlayer = Playback.sessionPlayer
             AndroidView(
                 factory = { c ->
@@ -251,6 +270,8 @@ fun PlayerScreen(nav: Navigator) {
                     val wanted = if (mine) sessionPlayer else null
                     if (view.player !== wanted) view.player = wanted
                     view.defaultArtwork = artwork
+                    PlayerExit.surface = (view.videoSurfaceView as? android.view.SurfaceView)?.let { java.lang.ref.WeakReference(it) }
+                    PlayerExit.soundOnly = !mine || settings.audioOnly
                 },
                 onRelease = { view -> view.player = null },
                 modifier = Modifier.fillMaxSize()
@@ -314,9 +335,11 @@ fun PlayerScreen(nav: Navigator) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
                 ) {
-                    Text(stringResource(R.string.playback_error), color = Color.White, fontSize = 15.sp)
+                    val refused = state.error.orEmpty().startsWith(Playback.NETWORK_REFUSED)
+                    Text(stringResource(if (refused) R.string.network_refused else R.string.playback_error),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = Color.White, fontSize = 15.sp)
                     // Small technical code: helps to understand a failure when it is reported.
-                    Text(state.error.orEmpty(), color = Color.Gray, fontSize = 11.sp, maxLines = 2)
+                    if (!refused) Text(state.error.orEmpty(), color = Color.Gray, fontSize = 11.sp, maxLines = 2)
                     Spacer(Modifier.height(12.dp))
                     Button(onClick = { ctx?.let { c -> Playback.play(c, c.index, c.positionMs) } }) {
                         Icon(Icons.Filled.Refresh, contentDescription = null)

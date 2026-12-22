@@ -288,6 +288,9 @@ object Playback {
             .build()
     }
 
+    /** [UiState.error] when YouTube asks "are you a bot?" on this network. */
+    const val NETWORK_REFUSED = "network refused"
+
     // ---------------------------------------------------------------- loading
 
     private fun loadCurrent(startMs: Long?, isRetry: Boolean) {
@@ -334,7 +337,10 @@ object Playback {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (attempt < 2) {
+                if (e is org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException) {
+                    // YouTube refuses this network: asking again at once would only make it worse.
+                    _state.update { it.copy(loading = false, error = NETWORK_REFUSED) }
+                } else if (attempt < 2) {
                     attempt++
                     loadCurrent(startMs, isRetry = true)
                 } else {

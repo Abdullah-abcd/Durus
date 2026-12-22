@@ -144,10 +144,12 @@ private fun DownloadRow(
     progress: Map<String, Float>,
 ) {
     val context = LocalContext.current
+    // YouTube refuses this network: say why it waits and what helps.
+    val refused by com.durus.app.core.Route.refused.collectAsStateWithLifecycle()
     val sub = when (d.status) {
         Download.Status.DONE -> d.channelName
         Download.Status.FAILED -> stringResource(R.string.download_failed)
-        Download.Status.QUEUED -> stringResource(R.string.download_waiting)
+        Download.Status.QUEUED -> stringResource(if (refused) R.string.download_refused else R.string.download_waiting)
         else -> stringResource(R.string.downloading) + " " + (d.progress * 100).toInt() + " %"
     }
     Column {

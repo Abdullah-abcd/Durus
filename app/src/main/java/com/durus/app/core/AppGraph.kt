@@ -1,5 +1,7 @@
 package com.durus.app.core
 
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import android.content.Context
 import com.durus.app.R
 import com.durus.app.data.db.ChannelDao
@@ -49,6 +51,13 @@ object AppGraph {
         downloads = com.durus.app.data.repo.DownloadRepository(
             context, com.durus.app.data.db.DownloadDao(db), com.durus.app.data.download.DownloadStorage(context), io
         )
+        // Another network: downloads refused on the previous one start again at once.
+        io.launch {
+            NetworkState.changes.drop(1).collect {
+                kotlinx.coroutines.delay(3_000) // let the new network settle
+                downloads.kick(now = true)
+            }
+        }
         com.durus.app.data.translate.TitleTranslator.init(db, io, settings.current.titleLanguage)
         library = LibraryRepository(ProgressDao(db), ContextDao(db), FavoriteDao(db), io)
         catalog = CatalogRepository(
