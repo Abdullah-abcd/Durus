@@ -491,17 +491,12 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
   Options shown to the owner (waiting for his choice, nothing coded): A) explain + retry on network change + IPv4/IPv6 switch
   (Http.client dns), B) PoToken, C) optional YouTube login.
 
-## IN PROGRESS (saved 2026-12-22, NOT published): v82 on branch `check`
-- Branch `check` = main + v82 code. The app code compiles there; nothing tried on a phone. Not merged.
-- Done in code: leaving animation (ui/player/PlayerExit.kt, video shrinks into the mini player; swipe, arrow, back button);
-  new "Durus" word, U = open book (HomeScreen.Wordmark); solution A chosen by the owner (core/Route.kt, core/Ipv4Connection.kt,
-  Http.Downloader: retry through IPv4 when YouTube says "a bot"; message + automatic restart on network change); whatsnew texts for v82.
-- Left: 1) app/src/test/.../RouteTest.kt does not compile (com.sun.net.httpserver is not visible in Android tests): rewrite with a raw
-  ServerSocket, get it green (report in branch `check-report`). 2) Bring to main WITHOUT the temporary parts: on `check`,
-  .github/workflows/build.yml was deleted and check.yml, RouteTest, the junit line were added. Restore build.yml! 3) Push main, check
-  ci-report, send the link. 4) Delete branches check and check-report.
-- Icon: owner dislikes the door+book icon. 5 proposals in docs/design/icons.png on `check` (1 U-book, 2 book+play, 3 D in pages,
-  4 star+book, 5 Arabic dal). Shown to nobody yet: SEND THE PICTURE (last time he could not see them), wait for his choice.
-- 2026-12-22: step 1 done on branch `claude/charming-bohr-adwaoq` (v82 merged, build.yml restored, RouteTest rewritten; unit tests
-  2/2 and release Kotlin compile green, Actions run 51085339885; temporary check.yml removed). Not pushed to main: owner must approve.
+## IN PROGRESS (saved 2026-12-22, NOT published): v82 on branch `claude/charming-bohr-adwaoq`
+- READY, waiting for the owner's OK to publish. Tests + assembleRelease green (Actions run 51087203935). Not tried on a phone.
+- Content: leaving animation (ui/player/PlayerExit.kt); "Durus" word with U = open book; YouTube bot check: retry through IPv4
+  (core/Route.kt, core/Ipv4Connection.kt, Http.Downloader), message + automatic restart on network change (only while the player
+  screen is open); new icon chosen by the owner: 4, open book in an eight-pointed star, gold on green; whatsnew texts.
+- Final review fixes: resume position kept after a network change / Retry, stale state, unreachable IPv4 (Route.goBack).
+- To publish: merge into main with a last commit WITHOUT [skip ci], push main, check ci-report, send the link. The release number
+  will be the next run number (84 or more), not 82. Then delete branches check and check-report.
 - "Pour toi" or "Recommandé"? Advice to give: keep "Pour toi" (shorter, fits). No code.
