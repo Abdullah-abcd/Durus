@@ -1,0 +1,16 @@
+name: Check
+on: { push: { branches: [check] } }
+permissions: { contents: write }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.14.3" }
+      - run: gradle :app:testReleaseUnitTest --stacktrace -PversionCode=1 -PghRepo=x/y 2>&1 | tee build.log; echo "exit ${PIPESTATUS[0]}" > status.txt; grep -rhE "<testcase|<failure" app/build/test-results >> status.txt || true
+      - run: |
+          cp build.log status.txt /tmp/; git config user.name ci; git config user.email ci@users.noreply.github.com
+          git checkout --orphan check-report; git rm -rfq . || true; cp /tmp/build.log /tmp/status.txt .; git add build.log status.txt; git commit -qm "check ${{ github.sha }}"; git push -f origin HEAD:check-report

@@ -98,16 +98,17 @@ class DownloadRepository(
     /**
      * Lessons waiting but no job running (Android dropped it): start it again, and tell us once.
      * Called when the app opens and when the downloads are shown.
+     * [now]: also a job that is only waiting for its next try (the network changed).
      */
-    fun kick() {
+    fun kick(now: Boolean = false) {
         io.launch {
             val pending = dao.all().count { it.status == Download.Status.QUEUED || it.status == Download.Status.DOWNLOADING }
             if (pending == 0) return@launch
             val infos = runCatching { androidx.work.WorkManager.getInstance(context).getWorkInfosForUniqueWork("downloads").get() }.getOrNull()
-            val alive = infos?.any { it.state == androidx.work.WorkInfo.State.RUNNING || it.state == androidx.work.WorkInfo.State.ENQUEUED } == true
+            val alive = infos?.any { it.state == androidx.work.WorkInfo.State.RUNNING || (!now && it.state == androidx.work.WorkInfo.State.ENQUEUED) } == true
             if (!alive) {
                 DownloadWorker.start(context)
-                runCatching { com.durus.app.core.Telemetry.send("diag", "downloads restarted: $pending waiting, job ${infos?.map { it.state }}") }
+                if (!now) runCatching { com.durus.app.core.Telemetry.send("diag", "downloads restarted: $pending waiting, job ${infos?.map { it.state }}") }
             }
         }
     }

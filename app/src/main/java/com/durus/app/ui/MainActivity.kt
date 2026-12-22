@@ -187,17 +187,20 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
         }
         return
     }
+    val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
     WhatsNewDialog()
     CrashReportDialog()
     com.durus.app.ui.report.ReportDialogHost()
     BackHandler(enabled = nav.canGoBack || nav.tab != Screen.Home || homeScrolled) {
         when {
+            nav.current == Screen.Player -> backScope.launch { com.durus.app.ui.player.PlayerExit.leave(activity, nav) }
             nav.canGoBack -> nav.back()
             nav.tab != Screen.Home -> nav.selectTab(Screen.Home)
             else -> backScope.launch { homeList.animateScrollToItem(0) }
         }
     }
 
+    Box(Modifier.fillMaxSize()) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
@@ -246,6 +249,8 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
             }
           }
         }
+    }
+    com.durus.app.ui.player.PlayerExitOverlay()
     }
 }
 

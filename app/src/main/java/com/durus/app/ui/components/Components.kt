@@ -36,6 +36,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -436,7 +438,11 @@ fun MiniPlayer(state: Playback.UiState, onOpen: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         AsyncImage(model = item.thumbnail, contentDescription = null, contentScale = ContentScale.Crop,
-            modifier = Modifier.width(80.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(6.dp)))
+            modifier = Modifier.width(80.dp).aspectRatio(16f / 9f)
+                .onGloballyPositioned { com.durus.app.ui.player.PlayerExit.mini = it.boundsInRoot() }
+                // Hidden while the video is flying to this place.
+                .graphicsLayer { alpha = if (com.durus.app.ui.player.PlayerExit.shot != null) 0f else 1f }
+                .clip(RoundedCornerShape(6.dp)))
         Column(Modifier.weight(1f)) {
             Text(rememberTitle(item.title), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp,
                 fontWeight = FontWeight.Medium)
