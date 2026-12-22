@@ -503,3 +503,8 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
   screen is open); new icon chosen by the owner: 4, open book in an eight-pointed star, gold on green; whatsnew texts.
 - Final review fixes: resume position kept after a network change / Retry, stale state, unreachable IPv4 (Route.goBack).
 - "Pour toi" or "Recommandé"? Advice to give: keep "Pour toi" (shorter, fits). No code.
+
+## Lists from BatchShuyukh copied (T-007, branch claude/project-thread-ue0sds, not on main)
+- 345 channels (+24, -13), 159 scholars (+6, -63), whitelist version 3. Re-copy + check: `python3 -I tools/sync_savants.py <BatchShuyukh>/output`.
+- Only output/whitelist.json (100 %); 95-99 and filtered lists stay out (app ignores hidden_videos). Bios still not copied.
+- The app downloads data/whitelist.json from main: the new channel list reaches phones only once merged into main.
