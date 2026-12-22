@@ -49,7 +49,10 @@ jobs:
           profile: pixel_6
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: python3 tests/phone/essai_lecteur.py /tmp/essai.apk com.durus.app.essai /tmp/lecteur/out
+          # La 1re ligne ouvre l'app sans lancer la video : l'essai doit alors echouer, sinon il ne prouve rien.
+          script: |
+            SANS_TOUCHER=1 python3 tests/phone/essai_lecteur.py /tmp/essai.apk com.durus.app.essai /tmp/lecteur/sans-toucher
+            python3 tests/phone/essai_lecteur.py /tmp/essai.apk com.durus.app.essai /tmp/lecteur/out
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: lecteur, path: /tmp/lecteur/out, retention-days: 14 }
+        with: { name: lecteur, path: /tmp/lecteur, retention-days: 14 }

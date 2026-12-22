@@ -491,6 +491,10 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
   Options shown to the owner (waiting for his choice, nothing coded): A) explain + retry on network change + IPv4/IPv6 switch
   (Http.client dns), B) PoToken, C) optional YouTube login.
 
+## NOT published: branch `claude/essai-lecteur` (on top of coran-hors-ligne) — T-014: video playback trial, fake YouTube
+- Build type `essai` (app/src/essai, never in the release: checked by the workflow) + tests/phone/essai_lecteur.py, faux_youtube.py. Workflow `essai-lecteur.yml`, result = its log. Does not test YouTube itself.
+- Found: after a long network cut (about 50 s of reserve used up) the video does not restart by itself, "Réessayer" is needed (not fixed). essai.py now fails when nothing was tapped.
+
 ## NOT published: branch `claude/coran-hors-ligne` (on top of the v82 branch) — T-013
 - Endless wheel on Quran (and For you) when first opened without network: ui/components/CatalogWaiting.kt (message + Retry,
   reloads by itself when the network returns). Phone trial scene `coran-hors-ligne`; the trial now also runs unit tests.

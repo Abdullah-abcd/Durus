@@ -2,10 +2,12 @@
 """Essai de la lecture video sur le telephone virtuel, avec le faux YouTube (faux_youtube.py).
 Chaque etape est jugee par 3 temoins independants : la seconde lue dans l'image a l'ecran, ce qu'Android
 sait du lecteur (dumpsys media_session) et les morceaux demandes au serveur.
+SANS_TOUCHER=1 : meme essai sans ouvrir la video ; il doit echouer (code 0 seulement s'il echoue bien pour cela).
 Usage : essai_lecteur.py APK PAQUET DOSSIER. Code de sortie 1 si une etape echoue."""
 import json, os, re, struct, subprocess, sys, time
 from faux_youtube import BITS, Serveur, lire_seconde
 APK, PKG, OUT = sys.argv[1:4]
+SANS_TOUCHER = os.environ.get("SANS_TOUCHER") == "1"
 VIDEO = "https://www.youtube.com/watch?v=ESSAI000001"
 os.makedirs(OUT, exist_ok=True)
 R = {"etapes": {}, "mesures": {}, "a_savoir": []}
@@ -103,7 +105,8 @@ def essai():
     etape("temoin-rien-touche", PKG in sh("dumpsys activity activities | grep -i ResumedActivity") and not ok and not srv.depuis(0), m)
     attendre(lambda: appuyer("Passer"), 60, 3); time.sleep(3); alerte()
 
-    t = time.time(); print(sh(f"am start -W -n {PKG}/com.durus.app.ui.MainActivity -a android.intent.action.VIEW -d '{VIDEO}'"))
+    t = time.time()
+    if not SANS_TOUCHER: print(sh(f"am start -W -n {PKG}/com.durus.app.ui.MainActivity -a android.intent.action.VIEW -d '{VIDEO}'"))
     vu = attendre(lambda: (seconde() or 0) >= 1, 90)
     if not etape("ouverture", vu and srv.depuis(t, ("video",)) and srv.depuis(t, ("audio",)), {"delai": round(time.time() - t, 1), "lecteur": lecteur()}): return
     time.sleep(4)
@@ -147,4 +150,7 @@ R["demandes"] = [[round(d[0] - srv.demandes[0][0], 1), *d[1:]] for d in srv.dema
 json.dump(R, open(f"{OUT}/lecteur.json", "w"), ensure_ascii=False, indent=1)
 open(f"{OUT}/lecteur-logcat.txt", "w").write(sh("logcat -d -t 3000 | grep -iE 'durus|exoplayer|codec' | tail -400"))
 print("RESULTAT", "OK" if R["reussi"] else "ECHEC", R["a_savoir"], R["plantage"][:1500], flush=True)
+if SANS_TOUCHER:
+    bon = not R["reussi"] and R["etapes"] == {"temoin-rien-touche": True, "ouverture": False} and "erreur" not in R and not R["plantage"]
+    print("CONTROLE sans rien toucher :", "l'essai echoue bien" if bon else "ANORMAL", flush=True); sys.exit(0 if bon else 1)
 sys.exit(0 if R["reussi"] else 1)
