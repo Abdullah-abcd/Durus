@@ -511,3 +511,5 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
   once its session was abandoned. An install still running after 90 s is left alone (up to 10 min more).
 - Trial: `.github/workflows/essai-maj.yml` + `tests/phone/essai_maj.py` (fake release server), report on branch `maj-report`.
 - Not checked: a real phone, a brand's own install screen (Xiaomi, Samsung), Play Protect, a slow install.
+
+- 2026-12-22: v87 published (update-install fix, commit 47fe2c9), owner approved (QG durus--D-024). Not yet tried on a real phone.

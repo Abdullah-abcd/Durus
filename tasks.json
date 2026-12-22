@@ -125,15 +125,19 @@
   {
    "id": "T-007",
    "title": "Réparer l'installation de la mise à jour qui tourne en boucle",
-   "status": "doing",
-   "note": "",
+   "status": "done",
+   "note": "Publiée : v1.0.87",
    "agent": "",
    "createdAt": "2026-12-22T18:34:53+00:00",
-   "updatedAt": "2026-12-22T18:34:53+00:00",
+   "updatedAt": "2026-12-22T20:23:05+00:00",
    "history": [
     [
      "2026-12-22T18:34:53+00:00",
      "doing"
+    ],
+    [
+     "2026-12-22T20:23:05+00:00",
+     "done"
     ]
    ]
   }
