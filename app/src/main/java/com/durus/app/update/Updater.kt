@@ -33,6 +33,16 @@ object Updater {
     /** Set when the user tapped the "update available" notification: install without asking again. */
     val installRequested = kotlinx.coroutines.flow.MutableStateFlow(false)
 
+    /**
+     * Goes up each time an install ends without the app being replaced (cancelled or refused), so the
+     * banner gives the Install button back at once instead of turning for nothing.
+     */
+    val installEnded = kotlinx.coroutines.flow.MutableStateFlow(0)
+
+    /** The install session the app is waiting for (-1: none, e.g. the app has just started). */
+    @Volatile var currentSession = -1
+        private set
+
     suspend fun check(): Update? = withContext(Dispatchers.IO) {
         try {
             val json = JSONObject(
@@ -100,12 +110,21 @@ object Updater {
      * install an older version later) and its old "confirm" notification.
      */
     fun cleanStaleSessions(context: Context) = runCatching {
-        val installer = context.packageManager.packageInstaller
-        installer.mySessions.forEach { runCatching { installer.abandonSession(it.sessionId) } }
-        androidx.core.app.NotificationManagerCompat.from(context).cancel(1003)
+        abandonSessions(context)
         File(context.cacheDir, "updates").listFiles()?.forEach { f ->
             if (f.name.endsWith(".part") || (apkVersion(context, f) ?: 0) <= BuildConfig.VERSION_CODE) f.delete()
         }
+    }
+
+    /**
+     * Throws away every install attempt still open. One that is waiting for an answer that never comes
+     * blocks the next one: the install turned for ever until the app was closed from the recent apps.
+     */
+    private fun abandonSessions(context: Context) {
+        val installer = context.packageManager.packageInstaller
+        installer.mySessions.forEach { runCatching { installer.abandonSession(it.sessionId) } }
+        pendingConfirm.value = null
+        androidx.core.app.NotificationManagerCompat.from(context).cancel(1003)
     }
 
     /** Reports each version change (and who installed it): explains unexpected version changes. */
@@ -191,8 +210,12 @@ object Updater {
         return true
     }
 
+    @Synchronized
     private fun installWithSession(context: Context, apk: File) {
         if (lastApk?.path != apk.path) { lastApk = apk; retried = false }
+        // Each attempt starts clean, exactly as after closing and reopening the app.
+        currentSession = -1
+        abandonSessions(context)
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(context.packageName)
@@ -201,6 +224,7 @@ object Updater {
             }
         }
         val sessionId = installer.createSession(params)
+        currentSession = sessionId
         installer.openSession(sessionId).use { session ->
             session.openWrite("durus.apk", 0, apk.length()).use { out ->
                 apk.inputStream().use { it.copyTo(out) }
@@ -220,6 +244,9 @@ object Updater {
 /** Receives the installer's answer: shows Android's confirmation screen when it is needed. */
 class InstallReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        // The answer of an attempt that was replaced by a newer one: nothing to do.
+        val session = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
+        if (Updater.currentSession != -1 && session != Updater.currentSession) return
         when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 // Starting an activity from here can be blocked by Android when the app is in the
@@ -233,14 +260,17 @@ class InstallReceiver : BroadcastReceiver() {
                 }
             }
             PackageInstaller.STATUS_SUCCESS -> Unit
-            // An old session thrown away at start: nothing to tell.
-            PackageInstaller.STATUS_FAILURE_ABORTED -> Unit
+            // "Cancel" on Android's screen, or an old session thrown away: the button comes back.
+            PackageInstaller.STATUS_FAILURE_ABORTED -> Updater.installEnded.value++
             else -> {
                 val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -1)
                 val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "?"
                 // Told to us (to find why), and tried once more by itself; the user hears only if that fails too.
                 com.durus.app.core.AppGraph.io.launch { runCatching { com.durus.app.core.Telemetry.send("update", "status=$status $msg") } }
-                if (!Updater.retryOnce(context)) Toast.makeText(context, com.durus.app.R.string.update_failed, Toast.LENGTH_LONG).show()
+                if (!Updater.retryOnce(context)) {
+                    Updater.installEnded.value++
+                    Toast.makeText(context, com.durus.app.R.string.update_failed, Toast.LENGTH_LONG).show()
+                }
             }
         }
     }

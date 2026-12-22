@@ -8,6 +8,7 @@ import com.durus.app.R
 import com.durus.app.core.AppGraph
 import com.durus.app.update.Updater
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class HomeViewModel(private val app: Application) : AndroidViewModel(app) {
@@ -71,6 +72,8 @@ class HomeViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun installUpdate(context: Context) {
         val u = update.value ?: return
+        // Two taps (banner, then notification) must not start two installs.
+        if (updating.value) return
         if (!Updater.canInstall(context)) {
             message.value = app.getString(R.string.allow_install)
             Updater.openInstallPermission(context)
@@ -80,13 +83,15 @@ class HomeViewModel(private val app: Application) : AndroidViewModel(app) {
         updateProgress.value = 0f
         updating.value = true
         viewModelScope.launch {
+            val endedBefore = Updater.installEnded.value
             try {
                 val handed = Updater.downloadAndInstall(context, u) { updateProgress.value = it }
                 if (handed) {
                     // Android installs for a few seconds: a full bar and "Durus will close and reopen"
                     // (no endless bar: the download is done, only the swap is left).
                     updateProgress.value = 1f
-                    kotlinx.coroutines.delay(90_000)
+                    // Cancelled or refused: the button comes back at once.
+                    kotlinx.coroutines.withTimeoutOrNull(90_000) { Updater.installEnded.first { it != endedBefore } }
                 }
             } catch (e: Exception) {
                 message.value = app.getString(R.string.error_loading)
