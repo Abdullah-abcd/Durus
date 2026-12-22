@@ -499,3 +499,11 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
   screen is open); new icon chosen by the owner: 4, open book in an eight-pointed star, gold on green; whatsnew texts.
 - Final review fixes: resume position kept after a network change / Retry, stale state, unreachable IPv4 (Route.goBack).
 - "Pour toi" or "Recommandé"? Advice to give: keep "Pour toi" (shorter, fits). No code.
+
+## Update install loop (T-007, branch claude/project-thread-7cgfgg, not published)
+- Reproduced on virtual phones (Android 11, 14, 16): Cancel, Back or Home on Android's confirm screen left the banner
+  on "Installing…" about 90 s (Settings: "100 %" with no end). Closing from recents freed it. Now about 2 s everywhere.
+- The confirm screen is started with CLEAR_TASK: after Home, Android brought back the OLD screen, whose Install did nothing
+  once its session was abandoned. An install still running after 90 s is left alone (up to 10 min more).
+- Trial: `.github/workflows/essai-maj.yml` + `tests/phone/essai_maj.py` (fake release server), report on branch `maj-report`.
+- Not checked: a real phone, a brand's own install screen (Xiaomi, Samsung), Play Protect, a slow install.

@@ -167,6 +167,7 @@ CAS = [("1-accepter", "", True, cas_accepter)] + ([("1b-accepter-demande", deman
     ("3b-retour", demande, True, quitter("retour")), ("3c-recents", demande, True, quitter("recents")),
     ("4-autorisation", demande, False, cas_permission), ("5-reglages", demande, True, cas_reglages)]
 threading.Thread(target=http.server.ThreadingHTTPServer(("0.0.0.0", PORT), Faux).serve_forever, daemon=True).start()
+sh("settings put global heads_up_notifications_enabled 0")  # la notification cachait le bouton Reglages
 R = {}
 for nom, suffixe, perm, f in CAS:
     cas, t0, steps, num = nom, time.time(), [], 0
