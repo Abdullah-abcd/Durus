@@ -482,3 +482,11 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 ## v79 (published)
 - Swipe the video down -> back (GestureDetector onFling in PlayerScreen). Warm colours ui/theme Card/Tile, rec blocks without border. whatsnew files updated in v81.
 - NEXT: YouTube bot check alternative (PoToken WebView like NewPipe), see handover.
+
+## v81 (published)
+- whatsnew texts updated (swipe down, warm colours). No code change.
+- YouTube bot check, checked 2026-12-22: `setPoTokenProvider` DOES NOTHING in NewPipeExtractor v0.27.2 (its Javadoc: no client uses
+  poTokens until SABR support); only the VISIONOS client is used. So PoToken = our own WebView BotGuard + own player request, uncertain.
+  On the blocked Samsung 5 other clients were refused too (inbox, subtitles) -> the block is by network address.
+  Options shown to the owner (waiting for his choice, nothing coded): A) explain + retry on network change + IPv4/IPv6 switch
+  (Http.client dns), B) PoToken, C) optional YouTube login.
