@@ -124,8 +124,23 @@
   },
   {
    "id": "T-007",
-   "title": "Copier la liste publiée de savants et chaînes (BatchShuyukh output/) dans l'appli",
+   "title": "Réparer l'installation de la mise à jour qui tourne en boucle",
    "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-22T18:34:53+00:00",
+   "updatedAt": "2026-12-22T18:34:53+00:00",
+   "history": [
+    [
+     "2026-12-22T18:34:53+00:00",
+     "doing"
+    ]
+   ]
+  },
+  {
+   "id": "T-008",
+   "title": "Copier la liste publiée de savants et chaînes (BatchShuyukh output/) dans l'appli",
+   "status": "done",
    "note": "branche claude/project-thread-ue0sds",
    "agent": "",
    "createdAt": "2026-12-22T20:37:55+00:00",

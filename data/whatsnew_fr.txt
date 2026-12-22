@@ -1,3 +1,4 @@
+• Mise à jour : si tu annules ou quittes l'écran d'installation, le bouton revient tout de suite
 • En quittant une vidéo, elle glisse en douceur vers le petit lecteur en bas
 • Nouveau mot « Durus » : le U est un vrai livre ouvert
 • Nouvelle icône : un livre ouvert dans une étoile

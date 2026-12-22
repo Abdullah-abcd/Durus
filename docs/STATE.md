@@ -504,7 +504,15 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - Final review fixes: resume position kept after a network change / Retry, stale state, unreachable IPv4 (Route.goBack).
 - "Pour toi" or "Recommandé"? Advice to give: keep "Pour toi" (shorter, fits). No code.
 
-## Lists from BatchShuyukh copied (T-007, branch claude/project-thread-ue0sds, not on main)
+## Update install loop (T-007, branch claude/project-thread-7cgfgg, not published)
+- Reproduced on virtual phones (Android 11, 14, 16): Cancel, Back or Home on Android's confirm screen left the banner
+  on "Installing…" about 90 s (Settings: "100 %" with no end). Closing from recents freed it. Now about 2 s everywhere.
+- The confirm screen is started with CLEAR_TASK: after Home, Android brought back the OLD screen, whose Install did nothing
+  once its session was abandoned. An install still running after 90 s is left alone (up to 10 min more).
+- Trial: `.github/workflows/essai-maj.yml` + `tests/phone/essai_maj.py` (fake release server), report on branch `maj-report`.
+- Not checked: a real phone, a brand's own install screen (Xiaomi, Samsung), Play Protect, a slow install.
+
+## Lists from BatchShuyukh copied (branch claude/project-thread-ue0sds, not on main)
 - 345 channels (+24, -13), 159 scholars (+6, -63), whitelist version 3. Re-copy + check: `python3 -I tools/sync_savants.py <BatchShuyukh>/output`.
 - Only output/whitelist.json (100 %); 95-99 and filtered lists stay out (app ignores hidden_videos). Bios still not copied.
 - The app downloads data/whitelist.json from main: the new channel list reaches phones only once merged into main.

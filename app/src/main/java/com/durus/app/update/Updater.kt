@@ -15,7 +15,9 @@ import com.durus.app.BuildConfig
 import com.durus.app.core.Http
 import com.durus.app.player.Playback
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.io.File
 
@@ -32,6 +34,42 @@ object Updater {
 
     /** Set when the user tapped the "update available" notification: install without asking again. */
     val installRequested = kotlinx.coroutines.flow.MutableStateFlow(false)
+
+    /**
+     * Goes up each time an install ends without the app being replaced (cancelled or refused), so the
+     * banner gives the Install button back at once instead of turning for nothing.
+     */
+    val installEnded = kotlinx.coroutines.flow.MutableStateFlow(0)
+
+    /** The install session the app is waiting for (-1: none, e.g. the app has just started; 0: being prepared). */
+    @Volatile var currentSession = -1
+        private set
+
+    /** Progress of [currentSession] when Android asked the user to confirm (null: it did not ask). */
+    @Volatile private var progressAtConfirm: Float? = null
+
+    private fun sessionInfo(context: Context) =
+        currentSession.takeIf { it > 0 }?.let { id -> runCatching { context.packageManager.packageInstaller.getSessionInfo(id) }.getOrNull() }
+
+    /** Android needs the user's answer for [currentSession]. */
+    fun confirmNeeded(context: Context, confirm: Intent) {
+        progressAtConfirm = sessionInfo(context)?.progress ?: 0f
+        // CLEAR_TASK: a confirm screen left open earlier (Home button) would come back instead of the
+        // new one, and its "Install" would do nothing.
+        confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        pendingConfirm.value = confirm
+    }
+
+    /** True while Android is really installing (not waiting for the user's answer). */
+    private fun isInstalling(context: Context): Boolean {
+        val info = sessionInfo(context) ?: return false
+        return progressAtConfirm?.let { info.progress > it } ?: true
+    }
+
+    /** The user is back in the app without having answered Android's screen: give the Install button back. */
+    fun confirmLeft(context: Context) {
+        if (progressAtConfirm != null && pendingConfirm.value == null && sessionInfo(context) != null && !isInstalling(context)) installEnded.value++
+    }
 
     suspend fun check(): Update? = withContext(Dispatchers.IO) {
         try {
@@ -71,8 +109,11 @@ object Updater {
         runCatching { download(context, update) {} }
     }
 
-    /** Returns true once the install was handed to Android (it then takes some seconds). */
-    suspend fun downloadAndInstall(context: Context, requested: Update, onProgress: (Float) -> Unit = {}): Boolean {
+    /**
+     * Downloads, hands the install to Android and waits. When it works the app is replaced and this
+     * never returns: it returns only when the Install button must come back.
+     */
+    suspend fun downloadAndInstall(context: Context, requested: Update, onProgress: (Float) -> Unit = {}) {
         // A newer version may have been published since the banner appeared: take the newest.
         onProgress(-1f)
         val update = check()?.takeIf { it.versionCode >= requested.versionCode } ?: requested
@@ -80,14 +121,17 @@ object Updater {
         val file = withContext(Dispatchers.IO) { download(context, update, onProgress) }
         // Never install an older or identical version (protects against stale files or sessions).
         val apkCode = withContext(Dispatchers.IO) { apkVersion(context, file) }
-        if (apkCode != null && apkCode <= BuildConfig.VERSION_CODE) { file.delete(); return false }
+        if (apkCode != null && apkCode <= BuildConfig.VERSION_CODE) { file.delete(); return }
         onProgress(1f)
         // Straight on to the install (no second tap).
         kotlinx.coroutines.delay(400)
         // Stop the lesson first: the app is closed and replaced during the install.
         withContext(Dispatchers.Main) { Playback.player?.pause() }
+        val endedBefore = installEnded.value
         withContext(Dispatchers.IO) { installWithSession(context, file) }
-        return true
+        suspend fun waitEnd(ms: Long) = withTimeoutOrNull(ms) { installEnded.first { it != endedBefore } }
+        // A slow phone still installing is left alone: a second try would throw its work away.
+        if (waitEnd(90_000) == null && isInstalling(context)) waitEnd(600_000)
     }
 
     private fun apkVersion(context: Context, apk: File): Long? = runCatching {
@@ -100,12 +144,21 @@ object Updater {
      * install an older version later) and its old "confirm" notification.
      */
     fun cleanStaleSessions(context: Context) = runCatching {
-        val installer = context.packageManager.packageInstaller
-        installer.mySessions.forEach { runCatching { installer.abandonSession(it.sessionId) } }
-        androidx.core.app.NotificationManagerCompat.from(context).cancel(1003)
+        abandonSessions(context)
         File(context.cacheDir, "updates").listFiles()?.forEach { f ->
             if (f.name.endsWith(".part") || (apkVersion(context, f) ?: 0) <= BuildConfig.VERSION_CODE) f.delete()
         }
+    }
+
+    /**
+     * Throws away every install attempt still open. One that is waiting for an answer that never comes
+     * blocks the next one: the install turned for ever until the app was closed from the recent apps.
+     */
+    private fun abandonSessions(context: Context) {
+        val installer = context.packageManager.packageInstaller
+        installer.mySessions.forEach { runCatching { installer.abandonSession(it.sessionId) } }
+        pendingConfirm.value = null
+        androidx.core.app.NotificationManagerCompat.from(context).cancel(1003)
     }
 
     /** Reports each version change (and who installed it): explains unexpected version changes. */
@@ -191,8 +244,13 @@ object Updater {
         return true
     }
 
+    @Synchronized
     private fun installWithSession(context: Context, apk: File) {
         if (lastApk?.path != apk.path) { lastApk = apk; retried = false }
+        // Each attempt starts clean, exactly as after closing and reopening the app.
+        currentSession = 0
+        progressAtConfirm = null
+        abandonSessions(context)
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(context.packageName)
@@ -201,6 +259,7 @@ object Updater {
             }
         }
         val sessionId = installer.createSession(params)
+        currentSession = sessionId
         installer.openSession(sessionId).use { session ->
             session.openWrite("durus.apk", 0, apk.length()).use { out ->
                 apk.inputStream().use { it.copyTo(out) }
@@ -220,12 +279,15 @@ object Updater {
 /** Receives the installer's answer: shows Android's confirmation screen when it is needed. */
 class InstallReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        // The answer of an attempt that was replaced by a newer one: nothing to do.
+        val session = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
+        if (Updater.currentSession != -1 && session != Updater.currentSession) return
         when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 // Starting an activity from here can be blocked by Android when the app is in the
                 // background: hand it to the visible activity, and also offer it as a notification.
                 IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)?.let {
-                    Updater.pendingConfirm.value = it
+                    Updater.confirmNeeded(context, it)
                     // Only when the app is not visible; otherwise Android's install screen appears directly.
                     if (!com.durus.app.core.AppVisibility.foreground) {
                         com.durus.app.work.Notifier.confirmInstall(context, Intent(it))
@@ -233,14 +295,17 @@ class InstallReceiver : BroadcastReceiver() {
                 }
             }
             PackageInstaller.STATUS_SUCCESS -> Unit
-            // An old session thrown away at start: nothing to tell.
-            PackageInstaller.STATUS_FAILURE_ABORTED -> Unit
+            // "Cancel" on Android's screen, or an old session thrown away: the button comes back.
+            PackageInstaller.STATUS_FAILURE_ABORTED -> Updater.installEnded.value++
             else -> {
                 val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -1)
                 val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "?"
                 // Told to us (to find why), and tried once more by itself; the user hears only if that fails too.
                 com.durus.app.core.AppGraph.io.launch { runCatching { com.durus.app.core.Telemetry.send("update", "status=$status $msg") } }
-                if (!Updater.retryOnce(context)) Toast.makeText(context, com.durus.app.R.string.update_failed, Toast.LENGTH_LONG).show()
+                if (!Updater.retryOnce(context)) {
+                    Updater.installEnded.value++
+                    Toast.makeText(context, com.durus.app.R.string.update_failed, Toast.LENGTH_LONG).show()
+                }
             }
         }
     }

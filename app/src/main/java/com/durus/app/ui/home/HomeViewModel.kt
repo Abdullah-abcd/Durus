@@ -71,6 +71,8 @@ class HomeViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun installUpdate(context: Context) {
         val u = update.value ?: return
+        // Two taps (banner, then notification) must not start two installs.
+        if (updating.value) return
         if (!Updater.canInstall(context)) {
             message.value = app.getString(R.string.allow_install)
             Updater.openInstallPermission(context)
@@ -81,13 +83,9 @@ class HomeViewModel(private val app: Application) : AndroidViewModel(app) {
         updating.value = true
         viewModelScope.launch {
             try {
-                val handed = Updater.downloadAndInstall(context, u) { updateProgress.value = it }
-                if (handed) {
-                    // Android installs for a few seconds: a full bar and "Durus will close and reopen"
-                    // (no endless bar: the download is done, only the swap is left).
-                    updateProgress.value = 1f
-                    kotlinx.coroutines.delay(90_000)
-                }
+                // Full bar and "Durus will close and reopen" during the swap; cancelled, refused or left:
+                // it returns and the button comes back.
+                Updater.downloadAndInstall(context, u) { updateProgress.value = it }
             } catch (e: Exception) {
                 message.value = app.getString(R.string.error_loading)
             } finally {
