@@ -463,7 +463,7 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - Scholar page: his book explanations and courses (channel playlists), bio button, latest, channels.
 - Onboarding: ScholarPrefsScreen(onboarding) grid of faces, kv onboarded. Shorts swipe hint (kv swipe_hint). ForYou long-press tip. Activity map explained.
 
-## v73+ (pushed)
+## v75 (published)
 - AppLocale (core): whole UI in kv app_language (fr/en/ar), MainActivity.attachBaseContext, recreate on change.
 - scholarShort() (known short names, clash -> first name). ScholarScreen waits for courses (no flash), icons on all sections, subjectIcon().
 - Lives (data/hub/Lives.kt, NewPipeSource.liveNow, 30 top channels, 10 min cache, no 24/7) -> Home "En direct".
