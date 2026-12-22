@@ -83,11 +83,11 @@
   {
    "id": "T-005",
    "title": "Finir la v82 (QG T-010)",
-   "status": "blocked",
-   "note": "pret et verifie, attend l'accord pour publier",
+   "status": "done",
+   "note": "publiee : 1.0.84",
    "agent": "",
    "createdAt": "2026-12-22T14:40:47+00:00",
-   "updatedAt": "2026-12-22T14:52:28+00:00",
+   "updatedAt": "2026-12-22T17:59:56+00:00",
    "history": [
     [
      "2026-12-22T14:40:47+00:00",
@@ -96,6 +96,10 @@
     [
      "2026-12-22T14:52:28+00:00",
      "blocked"
+    ],
+    [
+     "2026-12-22T17:59:56+00:00",
+     "done"
     ]
    ]
   },

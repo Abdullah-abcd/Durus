@@ -491,12 +491,11 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
   Options shown to the owner (waiting for his choice, nothing coded): A) explain + retry on network change + IPv4/IPv6 switch
   (Http.client dns), B) PoToken, C) optional YouTube login.
 
-## IN PROGRESS (saved 2026-12-22, NOT published): v82 on branch `claude/charming-bohr-adwaoq`
-- READY, waiting for the owner's OK to publish. Tests + assembleRelease green (Actions run 51087203935). Not tried on a phone.
+## v84 (published 2026-12-22; called "v82" while in progress)
+- Tests + assembleRelease green. Trial on a virtual phone green (workflow essai-telephone, run 3, same commit). YouTube block: the IPv4
+  route is not confirmed on a really blocked phone; look for "[diag] youtube refused" in the inbox.
 - Content: leaving animation (ui/player/PlayerExit.kt); "Durus" word with U = open book; YouTube bot check: retry through IPv4
   (core/Route.kt, core/Ipv4Connection.kt, Http.Downloader), message + automatic restart on network change (only while the player
   screen is open); new icon chosen by the owner: 4, open book in an eight-pointed star, gold on green; whatsnew texts.
 - Final review fixes: resume position kept after a network change / Retry, stale state, unreachable IPv4 (Route.goBack).
-- To publish: merge into main with a last commit WITHOUT [skip ci], push main, check ci-report, send the link. The release number
-  will be the next run number (84 or more), not 82. Then delete branches check and check-report.
 - "Pour toi" or "Recommandé"? Advice to give: keep "Pour toi" (shorter, fits). No code.
