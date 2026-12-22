@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Gardien des tokens. Mesure le contexte, signale les gros resultats, bloque les lectures geantes."""
 import datetime, json, os, sys
+for f in (sys.stdin, sys.stdout, sys.stderr): f.reconfigure(encoding="utf-8")
 ORANGE, ROUGE = 100_000, 200_000      # taille du contexte
 GROS = 8_000                          # tokens estimes pour un seul resultat
 COLLE = "Colle dans ce chat : /compact Résume à environ 10 % : objectif, décisions et raisons, tâches ouvertes, fichiers modifiés, erreurs en cours, prochaine étape. Supprime les sorties d'outils."

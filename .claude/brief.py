@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Resume de docs/STATE.md : vision, decisions, plan, et les 3 dernieres versions. --all v25 : une section precise."""
 import os, re, sys
+sys.stdout.reconfigure(encoding="utf-8")
 p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "STATE.md")
 parts = re.split(r"(?m)^(?=## )", open(p, encoding="utf-8").read())
 ver = [s for s in parts if re.match(r"## (Done in )?v\d", s)]

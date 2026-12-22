@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/tokens.py\""
+            "command": "python3 -c 1 2>/dev/null && exec python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/tokens.py\"; exec python \"$CLAUDE_PROJECT_DIR/.claude/hooks/tokens.py\""
           }
         ]
       }
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\""
+            "command": "python3 -c 1 2>/dev/null && exec python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\"; exec python \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\""
           }
         ]
       },
@@ -26,7 +26,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/tokens.py\""
+            "command": "python3 -c 1 2>/dev/null && exec python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/tokens.py\"; exec python \"$CLAUDE_PROJECT_DIR/.claude/hooks/tokens.py\""
           }
         ]
       }
@@ -36,7 +36,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/tokens.py\""
+            "command": "python3 -c 1 2>/dev/null && exec python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/tokens.py\"; exec python \"$CLAUDE_PROJECT_DIR/.claude/hooks/tokens.py\""
           }
         ]
       }

@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Seule porte d'entree de tasks.json. python3 .claude/tasks.py --help"""
-import argparse, datetime, fcntl, json, os, re, sys, tempfile
+import argparse, datetime, json, os, re, sys, tempfile
+try: import fcntl
+except ImportError: fcntl = None  # Windows
+for f in (sys.stdin, sys.stdout, sys.stderr): f.reconfigure(encoding="utf-8")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILE = os.path.join(ROOT, "tasks.json")
 STATUS = ("todo", "doing", "blocked", "later", "done")
@@ -19,7 +22,7 @@ def load():
 
 def save(data):
     fd, tmp = tempfile.mkstemp(dir=ROOT)
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
+    with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
         f.write("\n")
     os.chmod(tmp, 0o644)
@@ -33,7 +36,9 @@ def main():
     x = p.parse_args()
     now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
     with open(os.path.join(ROOT, ".claude", ".tasks.lock"), "w") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+        if fcntl: fcntl.flock(lock, fcntl.LOCK_EX)
+        else:
+            import msvcrt; lock.seek(0); msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
         d = load(); T = d["tasks"]
         if x.cmd == "add":
             if not x.title.strip(): sys.exit("titre vide")
