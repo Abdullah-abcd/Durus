@@ -28,7 +28,7 @@ jobs:
       - name: Compiler (cle de test, jamais publiee)
         run: |
           set -o pipefail
-          gradle :app:assembleRelease -PversionCode=99999 -PghRepo=${{ github.repository }} 2>&1 | tee build.log
+          gradle :app:testReleaseUnitTest :app:assembleRelease -PversionCode=99999 -PghRepo=${{ github.repository }} 2>&1 | tee build.log
           cp app/build/outputs/apk/release/app-release.apk /tmp/app.apk
       - name: Autoriser l'acceleration
         run: |

@@ -491,6 +491,10 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
   Options shown to the owner (waiting for his choice, nothing coded): A) explain + retry on network change + IPv4/IPv6 switch
   (Http.client dns), B) PoToken, C) optional YouTube login.
 
+## Quran page offline (T-013), published 2026-12-22 after v84
+- Endless wheel on Quran (and For you) when first opened without network: ui/components/CatalogWaiting.kt (message + Retry,
+  reloads by itself when the network returns). Phone trial scene `coran-hors-ligne`; the trial now also runs unit tests.
+
 ## v84 (published 2026-12-22; called "v82" while in progress)
 - Tests + assembleRelease green. Trial on a virtual phone green (workflow essai-telephone, run 3, same commit). YouTube block: the IPv4
   route is not confirmed on a really blocked phone; look for "[diag] youtube refused" in the inbox.
