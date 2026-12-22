@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Essai automatique sur un telephone Android virtuel. Sans IA, sans token.
+Installe l'APK, ouvre l'app dans plusieurs situations, appuie sur les boutons, garde des captures,
+et ecrit rapport.json. Code de sortie 1 si l'app plante ou se bloque."""
+import json, os, re, subprocess, sys, time
+import xml.etree.ElementTree as ET
+APK, PKG, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
+TAPS = int(os.environ.get("TAPS", "14"))
+AVOID = re.compile(r"delete|supprimer|effacer|reset|install|t[ée]l[ée]charger la|partager|share|report|signaler|حذف", re.I)
+os.makedirs(OUT, exist_ok=True)
+
+def adb(*a, t=60, raw=False):
+    try: r = subprocess.run(["adb", *a], capture_output=True, timeout=t)
+    except subprocess.TimeoutExpired: return b"" if raw else ""
+    return r.stdout if raw else (r.stdout + r.stderr).decode("utf8", "replace")
+def sh(c, t=60): return adb("shell", c, t=t)
+def shot(n):
+    d = adb("exec-out", "screencap", "-p", raw=True)
+    if d[:4] == b"\x89PNG": open(f"{OUT}/{n}.png", "wb").write(d)
+def nodes():
+    sh("uiautomator dump /sdcard/u.xml", 30); s = adb("exec-out", "cat", "/sdcard/u.xml")
+    i = s.find("<?xml")
+    try: root = ET.fromstring(s[i:s.rfind(">") + 1])
+    except Exception: return []
+    par, L = {c: p for p in root.iter() for c in p}, []
+    for n in root.iter("node"):
+        if n.get("clickable") != "true" or n.get("package") != PKG: continue
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+        w = " ".join(filter(None, [k.get(a, "") for k in n.iter("node") for a in ("text", "content-desc")]))[:60]
+        if x2 > x1 and y2 > y1: L.append((w, (x1 + x2) // 2, (y1 + y2) // 2, x2 - x1, y2 - y1))
+    return L
+def front(): return PKG in sh("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity'")
+def crash():
+    c = adb("logcat", "-d", "-b", "crash"); a = sh("logcat -d | grep 'ANR in " + PKG + "'")
+    return (c[-3000:] if PKG in c else "") + (a if "ANR in" in a and "grep" not in a else "")
+def start(): sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1"); time.sleep(6)
+
+def scene(name, before, after=(), fresh=True):
+    if fresh: sh(f"pm clear {PKG}")
+    adb("logcat", "-b", "all", "-c"); [sh(c) for c in before]; start()
+    r = {"scene": name, "ouvert": front(), "gestes": [], "petits_boutons": [], "sans_nom": 0}
+    shot(f"{name}-00"); seen = set()
+    dens = int(re.findall(r"\d+", sh("wm density"))[-1]) / 160
+    for i in range(1, TAPS + 1):
+        if not front(): start()
+        L = nodes()
+        for w, x, y, a, b in L:
+            if min(a, b) / dens < 40 and w and w not in r["petits_boutons"]: r["petits_boutons"].append(w)
+        r["sans_nom"] = max(r["sans_nom"], sum(1 for n in L if not n[0].strip()))
+        todo = [n for n in L if (n[0], n[2] // 60) not in seen and not AVOID.search(n[0])]
+        if not todo: sh("input keyevent 4"); time.sleep(1); r["gestes"].append("retour"); continue
+        w, x, y, *_ = todo[0]; seen.add((w, y // 60)); sh(f"input tap {x} {y}"); time.sleep(2.5)
+        r["gestes"].append(w or f"({x},{y})"); shot(f"{name}-{i:02d}")
+        if crash(): break
+    sh("settings put system user_rotation 1"); time.sleep(2); shot(f"{name}-paysage"); sh("settings put system user_rotation 0")
+    sh(f"monkey -p {PKG} --throttle 120 --pct-syskeys 0 -s 7 250", 120); time.sleep(2)
+    r["plantage"] = crash(); r["reussi"] = r["ouvert"] and not r["plantage"]
+    [sh(c) for c in after]; print(name, "OK" if r["reussi"] else "ECHEC", len(r["gestes"]), "gestes", flush=True); return r
+
+print(adb("install", "-r", "-g", APK, t=180).strip()[-200:])
+sh("settings put system accelerometer_rotation 0")
+loc = lambda l: f"cmd locale set-app-locales {PKG} --locales {l}"
+R = [scene("francais", [loc("fr")]),
+     scene("arabe-sombre", [loc("ar"), "cmd uimode night yes"], ["cmd uimode night no"]),
+     scene("grand-texte", [loc("en"), "settings put system font_scale 1.5"], ["settings put system font_scale 1.0"]),
+     scene("sans-internet", [loc("fr"), "svc wifi disable", "svc data disable"], ["svc wifi enable", "svc data enable"]),
+     scene("petit-ecran", [loc("fr"), "wm size 720x1280", "wm density 320"], ["wm size reset", "wm density reset"])]
+json.dump({"reussi": all(r["reussi"] for r in R), "scenes": R}, open(f"{OUT}/rapport.json", "w"), ensure_ascii=False, indent=1)
+sys.exit(0 if all(r["reussi"] for r in R) else 1)
