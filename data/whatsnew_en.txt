@@ -1,3 +1,4 @@
 • When you leave a video, it glides smoothly into the small player at the bottom
 • New "Durus" word: the U is a real open book
+• New icon: an open book inside a star
 • When YouTube blocks your network, Durus tries another way by itself. If that is not enough, it tells you to switch between Wi-Fi and mobile data, then starts again by itself

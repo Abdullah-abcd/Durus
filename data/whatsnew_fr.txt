@@ -1,3 +1,4 @@
 • En quittant une vidéo, elle glisse en douceur vers le petit lecteur en bas
 • Nouveau mot « Durus » : le U est un vrai livre ouvert
+• Nouvelle icône : un livre ouvert dans une étoile
 • Quand YouTube bloque ton réseau, Durus essaie tout seul un autre chemin. Si ça ne suffit pas, il te dit de passer du Wi-Fi à la 4G et reprend tout seul
