@@ -529,3 +529,7 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - Trial essai.py checks the language: at least 3 texts of the wanted language (read from strings.xml), none of another; with a control scene.
 - NOT checked: a real phone (Samsung/Xiaomi battery saving, deep sleep), real YouTube links after a change of network, the 30 min limit
   in real time (unit test only), live streams, next lesson of a playlist opened during a cut with the screen off.
+## Lists from BatchShuyukh copied (branch claude/project-thread-ue0sds, not on main)
+- 345 channels (+24, -13), 159 scholars (+6, -63), whitelist version 3. Re-copy + check: `python3 -I tools/sync_savants.py <BatchShuyukh>/output`.
+- Only output/whitelist.json (100 %); 95-99 and filtered lists stay out (app ignores hidden_videos). Bios still not copied.
+- The app downloads data/whitelist.json from main: the new channel list reaches phones only once merged into main.
