@@ -1,8 +1,8 @@
-• Mise à jour en une fois : vraie barre de téléchargement, puis installation directe, sans second appui
+• Nouveau geste : glisse la vidéo vers le bas pour revenir en arrière
+• Couleurs plus chaudes pour les recommandations et les sujets, sans bordures
+
+Depuis peu aussi :
+• Mise à jour en une fois, avec une vraie barre de téléchargement
 • Nouveau logo : un livre ouvert sous une arche
-• Sujets et matières : une grille claire avec une icône chacun, tout visible d'un coup
-• « Shorts » toujours titré, aussi dans les recommandations
-• Niveaux en tons plus doux ; recommandations mieux séparées
-• Écouteurs : la dernière vidéo reprend même le lendemain matin (24 h)
-• Pour toi : la roue tourne pendant l'actualisation
-• Téléchargements : quand YouTube bloque un moment, ils attendent et réessaient au lieu d'échouer
+• Écouteurs : la dernière vidéo reprend même le lendemain matin
+• Téléchargements : quand YouTube bloque un moment, ils attendent et réessaient

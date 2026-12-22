@@ -1,8 +1,8 @@
-• One-step update: a real download bar, then direct install, no second tap
+• New gesture: swipe the video down to go back
+• Warmer colours for recommendations and subjects, without borders
+
+Also new recently:
+• One-step update, with a real download bar
 • New logo: an open book under an arch
-• Subjects and sciences: a clear grid with an icon each, all visible at once
-• "Shorts" always titled, also in recommendations
-• Softer level colours; recommendations better separated
-• Headphones: the last video resumes even the next morning (24 h)
-• For you: the wheel turns while refreshing
-• Downloads: when YouTube blocks for a while, they wait and retry instead of failing
+• Headphones: the last video resumes even the next morning
+• Downloads: when YouTube blocks for a while, they wait and retry

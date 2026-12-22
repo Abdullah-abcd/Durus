@@ -480,5 +480,5 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - New launcher icon (book under arch). TopicGrid (2 columns, icons) for subjects/sciences. Shorts titles in recs. Level colours muted. Rec blocks surfaceContainerHigh + border. Headphones 24 h. ForYou refresh wheel.
 
 ## v79 (published)
-- Swipe the video down -> back (GestureDetector onFling in PlayerScreen). Warm colours ui/theme Card/Tile, rec blocks without border. whatsnew files NOT updated for v79 (still v77 text).
+- Swipe the video down -> back (GestureDetector onFling in PlayerScreen). Warm colours ui/theme Card/Tile, rec blocks without border. whatsnew files updated in v81.
 - NEXT: YouTube bot check alternative (PoToken WebView like NewPipe), see handover.
