@@ -14,6 +14,29 @@
      "todo"
     ]
    ]
+  },
+  {
+   "id": "T-002",
+   "title": "Agents : Sonnet par défaut, une tâche chacun, limite sur /goal",
+   "status": "done",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-22T06:03:09+00:00",
+   "updatedAt": "2026-12-22T06:03:09+00:00",
+   "history": [
+    [
+     "2026-12-22T06:03:09+00:00",
+     "todo"
+    ],
+    [
+     "2026-12-22T06:03:09+00:00",
+     "doing"
+    ],
+    [
+     "2026-12-22T06:03:09+00:00",
+     "done"
+    ]
+   ]
   }
  ]
 }
