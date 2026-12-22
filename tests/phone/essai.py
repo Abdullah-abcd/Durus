@@ -32,7 +32,7 @@ def shot(n):
     d = adb("exec-out", "screencap", "-p", raw=True)
     if d[:4] == b"\x89PNG": open(f"{OUT}/{n}.png", "wb").write(d)
 def nodes(alerte=True):
-    sh("uiautomator dump /sdcard/u.xml", 30); s = adb("exec-out", "cat", "/sdcard/u.xml")
+    sh("rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml", 30); s = adb("exec-out", "cat", "/sdcard/u.xml")
     i = s.find("<?xml")
     try: root = ET.fromstring(s[i:s.rfind(">") + 1])
     except Exception: return []

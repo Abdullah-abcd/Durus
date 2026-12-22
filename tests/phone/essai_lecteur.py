@@ -182,7 +182,8 @@ def essai():
     sh("cmd media_session dispatch pause; input keyevent 224; wm dismiss-keyguard"); reseau(False); time.sleep(4); t0 = time.time()
     ouvrir(3); time.sleep(8); ouvrir(4); time.sleep(20); vus = [x for x in textes() if len(x) > 3][:6]; photo("ouverture-hors-ligne"); t = time.time(); reseau(True)
     seul = attendre(lambda: lecteur()[0] == 3 and (seconde() or 0) >= 1, 60, 2); ok, m = avance(); demandees = sorted({d[4][-1] for d in list(srv.demandes) if d[0] >= t and d[1] == "video"})
-    etape("ouverture-hors-ligne", seul and ok and demandees == ["4"], {"ecran": vus, "videos_demandees": demandees, "reponses": [[round(d[0] - t0, 1), d[1], d[4][-1:]] for d in list(srv.demandes) if d[0] >= t0][:12], "retour_a": round(t - t0, 1), **m})
+    etape("ouverture-hors-ligne", seul and ok and "4" in demandees and "3" not in demandees, {  # « 2 » : la video en pause, qui remplit sa reserve
+         "ecran": vus, "videos_demandees": demandees, "reponses": [[round(d[0] - t0, 1), d[1], d[4][-1:]] for d in list(srv.demandes) if d[0] >= t0][:12], "retour_a": round(t - t0, 1), **m})
 
     # Refus du serveur alors que le reseau marche : quelques essais, puis un message. Jamais de boucle.
     srv.panne = True; t = time.time(); message = attendre(lambda: "Réessayer" in textes(), 180, 3); n = srv.depuis(t, ("details", "refus")); time.sleep(40)
