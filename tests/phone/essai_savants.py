@@ -48,6 +48,16 @@ def lancer(s=8): sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1"); t
 def retires(t): return [x for x in t if any(w in x.lower() for w in RETIRES)]
 def etape(nom, ok, m=None):
     R["etapes"][nom] = {"ok": bool(ok), "mesure": m}; photo(f"{len(R['etapes']):02d}-{nom}"); print("OK   " if ok else "ECHEC", nom, m, flush=True)
+def ouvrir_savants(titre):
+    """Ecran Savants : il n'a pas d'onglet, on y va par « Voir plus » a cote du titre sur l'Accueil."""
+    fin = time.time() + 60
+    while time.time() < fin:
+        L = noeuds()
+        t = [n for n in L if re.search(titre, n[0])]
+        v = [n for n in L if re.search(r"^(Voir plus|See more|عرض المزيد)$", n[0]) and t and abs(n[2] - t[0][2]) < 60]
+        if v: sh(f"input tap {v[0][1]} {v[0][2]}"); time.sleep(4); return True
+        time.sleep(3)
+    return False
 def chercher(mot, nom):
     """Onglet Savants : tape un nom, rend les textes affiches."""
     if not appuyer(r"^(Chercher un savant|Search a scholar)$"): return []
@@ -75,12 +85,11 @@ etape("grille-premier-lancement", len(vus) > 30 and not retires(vus), {"textes":
 # 2. Onglet Savants (les rangees viennent des videos : on attend la fin de l'actualisation).
 appuyer(r"^(Passer|Skip)$"); time.sleep(5)
 appuyer(r"^(OK|Fermer|Plus tard|Compris)$", 4)
-onglet = appuyer(r"^Savants$", 30); time.sleep(90)
+time.sleep(60); onglet = ouvrir_savants(r"^Savants$"); time.sleep(30)
 t = textes(); etape("onglet-savants", onglet and any("chaîne" in x for x in t), t[:30])
 tout = []
 for _ in range(6): tout += [x for x in textes() if x not in tout]; glisser()
 R["onglet"] = tout; etape("onglet-sans-retires", not retires(tout), retires(tout))
-appuyer(r"^Savants$", 5)
 for mot, nom in (("Tarifi", "recherche-retire-tarifi"), ("Houwayn", "recherche-retire-houwayni")):
     t = chercher(mot, nom); etape(nom, t and not any("chaîne" in x for x in t), t[:10]); effacer()
 
@@ -99,7 +108,7 @@ else: etape("fiche-savant", False, textes()[:25])
 # 4. Fermeture puis reouverture, dans les autres situations.
 def situation(nom, lang, onglet, avant, apres):
     sh(f"am force-stop {PKG}"); sh(f"cmd locale set-app-locales {PKG} --locales {lang}"); [sh(c) for c in avant]; lancer(10)
-    ok = appuyer(onglet, 30); t = textes(); etape(f"{nom}-onglet", ok and not retires(t), t[:25])
+    ok = ouvrir_savants(onglet); t = textes(); etape(f"{nom}-onglet", ok and not retires(t), t[:25])
     n = [n for n in noeuds() if re.search(r"(channels|chaînes|قنوات)$", n[0])]
     if n:
         w, _ = taille(); sh(f"input tap {w // 2} {n[0][2]}"); time.sleep(15); t = textes(); etape(f"{nom}-page", t and not retires(t), t[:25])
