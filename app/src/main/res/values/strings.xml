@@ -393,4 +393,5 @@
     <string name="back_to_top">Back to top</string>
     <string name="network_refused">YouTube is blocking this network for now. Switch between Wi-Fi and mobile data: it will start again by itself.</string>
     <string name="download_refused">YouTube blocks this network: switch Wi-Fi / mobile data</string>
+    <string name="waiting_network">No connection. It will start again by itself.</string>
 </resources>

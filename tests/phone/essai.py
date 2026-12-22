@@ -14,7 +14,8 @@ def phrases(dossier):
     """Les textes de l'app dans une langue, lus dans le code. Ceux avec un nombre a completer sont ignores."""
     f = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../app/src/main/res", dossier, "strings.xml")
     L = {n.get("name"): re.sub(r"\\(.)", r"\1", "".join(n.itertext())).strip() for n in ET.parse(f).getroot().iter("string")}
-    return {v for v in L.values() if len(v) > 1 and "%" not in v}
+    return {v for v in L.values() if len(v) > 1 and "%" not in v} - COMMUNS
+COMMUNS = {"الشيخ"}  # « cheikh », ecrit en arabe a cote des noms dans toutes les langues
 LANGUES = {"en": phrases("values"), "fr": phrases("values-fr"), "ar": phrases("values-ar")}
 def langue(voulue):
     """Juge la langue de l'ecran : au moins 3 textes propres a la langue voulue, et aucun propre a une autre."""

@@ -307,7 +307,14 @@ fun PlayerScreen(nav: Navigator) {
             }
             // Always a spinner while waiting (loading, after a seek, after play): never a frozen picture.
             val mineHere = with(Playback) { state.showsRequested() }
-            if (state.loading || (state.buffering && mineHere && !state.ended)) CircularProgressIndicator(Modifier.align(Alignment.Center))
+            if (state.loading || (state.buffering && mineHere && !state.ended)) {
+                CircularProgressIndicator(Modifier.align(Alignment.Center))
+                if (state.waitingNetwork) Text(stringResource(R.string.waiting_network), color = Color.White, fontSize = 14.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp, start = 16.dp, end = 16.dp)
+                        .background(Color(0x99000000), androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+                        .padding(horizontal = 14.dp, vertical = 6.dp))
+            }
             // End of the lesson: darker picture, replay, the next step one tap away.
             val choices = state.endChoices
             if (state.ended && mineHere && state.error == null && state.upNext == null && choices.isNullOrEmpty()) EndOverlay(cur, nav)

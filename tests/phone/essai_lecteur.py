@@ -187,7 +187,7 @@ def essai():
     # Refus du serveur alors que le reseau marche : quelques essais, puis un message. Jamais de boucle.
     srv.panne = True; t = time.time(); message = attendre(lambda: "Réessayer" in textes(), 180, 3); n = srv.depuis(t, ("details", "refus")); time.sleep(40)
     n2 = srv.depuis(t, ("details", "refus")); srv.panne = False; appuye = appuyer("Réessayer"); attendre(lambda: lecteur()[0] == 3 and seconde() is not None, 30, 2); time.sleep(3); ok, m = avance()
-    etape("refus-sans-boucle", message and n == n2 <= 40 and appuye and ok, {"demandes": n, "demandes_40s_apres": n2, **m})
+    etape("refus-sans-boucle", message and 0 < n == n2 <= 40 and appuye and ok, {"demandes": n, "demandes_40s_apres": n2, **m})
 
 ATTENDU = ["temoin-rien-touche", "ouverture", "lecture-avance", "pause", "reprise", "coupure-courte", "apres-coupure-courte", "coupure-longue", "message-coupure", "retour-reseau",
     "ecran-eteint", "ecran-eteint-retour-reseau", "wifi-vers-mobile", "pause-pendant-coupure", "ouverture-hors-ligne", "refus-sans-boucle"]

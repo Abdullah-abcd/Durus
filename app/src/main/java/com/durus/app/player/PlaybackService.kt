@@ -48,6 +48,7 @@ class PlaybackService : MediaSessionService() {
             .setCallback(callback)
             .setCustomLayout(seekButtons)
             .build()
+        Playback.onLoadFailed = { session?.let { if (it.player.stopped()) onUpdateNotification(it, false) } }
     }
 
     /**
@@ -126,6 +127,19 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    /**
+     * Between two videos, or while fresh links are fetched after a change of network, the player is stopped
+     * for a moment. Android must not take the service out of the foreground then: with the screen off,
+     * it might not be allowed back.
+     */
+    override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
+        if (session.player.stopped() && session.player.playWhenReady && Playback.state.value.loading) return
+        super.onUpdateNotification(session, startInForegroundRequired)
+    }
+
+    private fun androidx.media3.common.Player.stopped() =
+        playbackState == androidx.media3.common.Player.STATE_IDLE || playbackState == androidx.media3.common.Player.STATE_ENDED
+
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -137,6 +151,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         headphones?.let { getSystemService(android.media.AudioManager::class.java)?.unregisterAudioDeviceCallback(it) }
+        Playback.onLoadFailed = null
         Playback.detach()
         session?.run {
             player.release()
