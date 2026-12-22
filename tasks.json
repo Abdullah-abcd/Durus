@@ -1,0 +1,19 @@
+{
+ "tasks": [
+  {
+   "id": "T-001",
+   "title": "Importer dans tasks.json les points encore ouverts de docs/STATE.md (Next, Roadmap)",
+   "status": "todo",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-22T04:54:10+00:00",
+   "updatedAt": "2026-12-22T04:54:10+00:00",
+   "history": [
+    [
+     "2026-12-22T04:54:10+00:00",
+     "todo"
+    ]
+   ]
+  }
+ ]
+}
