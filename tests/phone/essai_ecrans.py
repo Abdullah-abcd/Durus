@@ -192,6 +192,10 @@ def essai_shorts():
 
 def essai_fenetre():
     if not etape("video-ouverte", ouvrir_video(1), lecteur()): return
+    # « Partager » ouvre un ecran par-dessus la video : ce n'est pas quitter l'app.
+    p = appuyer("^Partager$"); time.sleep(3); etape("partager-pas-de-fenetre", p and fenetre() is None, fenetre()); retour()
+    if PKG not in sh("dumpsys activity activities | grep -i ResumedActivity"): rouvrir()
+    if lecteur()[0] != 3: sh("cmd media_session dispatch play"); time.sleep(3)
     quitter(); ok, m = avance_fenetre(); etape("fenetre-sur-accueil-android", ok, m)
     # Une autre app par-dessus, comme WhatsApp.
     sh("am start -W -a android.settings.SETTINGS"); time.sleep(4); ok, m = avance_fenetre()
@@ -260,10 +264,13 @@ srv = Serveur()
 print(adb("install", "-r", "-g", APK, t=180).strip()[-200:]); adb("root"); time.sleep(5); adb("wait-for-device")
 sh("settings put system accelerometer_rotation 0; settings put global hide_error_dialogs 1; locksettings set-disabled true; settings put global auto_time 0")
 sh(f"pm clear {PKG}; pm grant {PKG} android.permission.POST_NOTIFICATIONS; cmd locale set-app-locales {PKG} --locales fr"); adb("logcat", "-b", "all", "-c")
+if int(sh("getprop ro.build.version.sdk") or 34) < 33:  # avant Android 13, pas de langue par app : tout le telephone en francais
+    sh("setprop persist.sys.locale fr-FR; stop; sleep 2; start"); time.sleep(20)
+    attendre(lambda: "1" in sh("getprop sys.boot_completed") and "package:" in sh(f"pm path {PKG}"), 120, 3); time.sleep(10); sh("input keyevent 82; wm dismiss-keyguard")
 W, H = map(int, re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1])
 PARTIES = {
     "shorts": (essai_shorts, ["shorts-ouverture", "shorts-un-par-un", "shorts-retour-sans-defiler", "shorts-suivant-apres-retour", "shorts-retour-par-accueil", "shorts-depuis-pour-toi"]),
-    "fenetre": (essai_fenetre, ["video-ouverte", "fenetre-sur-accueil-android", "fenetre-sur-autre-app", "retour-plein-ecran", "fenetre-fermee-arrete",
+    "fenetre": (essai_fenetre, ["video-ouverte", "partager-pas-de-fenetre", "fenetre-sur-accueil-android", "fenetre-sur-autre-app", "retour-plein-ecran", "fenetre-fermee-arrete",
                                 "en-pause-pas-de-fenetre", "fenetre-short", "retour-short"]),
     "listes": (essai_listes, ["historique-voir-plus", "historique-recherche", "favoris-voir-plus", "favoris-recherche", "continuer-voir-plus", "continuer-recherche"]),
     "niveaux": (essai_niveaux, ["livres-par-niveau", "cours-par-niveau"]),

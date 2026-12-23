@@ -20,8 +20,8 @@ class PipTest {
     private fun queue(key: String, vararg ids: String) =
         QueueContext(key, key, ids.map { QueueItem(it, it, "") })
 
-    private fun wanted(state: UiState, allowed: Boolean = true, audio: Boolean = false, player: Boolean = false, clips: Boolean = false) =
-        Pip.wanted(state, allowed, audio, player, clips)
+    private fun wanted(state: UiState, allowed: Boolean = true, audio: Boolean = false, player: Boolean = false, clips: Boolean = false, going: Boolean = false) =
+        Pip.wanted(state, allowed, audio, player, clips, going)
 
     @Test fun windowOnlyForAMovingPicture() {
         val lesson = queue("lesson", "a", "b")
@@ -35,6 +35,17 @@ class PipTest {
         assertFalse("nothing", wanted(UiState(), player = true, clips = true))
         // Another video was opened and is still loading: the old one is not what the screen shows.
         assertFalse(wanted(on.copy(context = queue("other", "z")), player = true))
+    }
+
+    @Test fun windowAlsoWhileWaiting() {
+        val lesson = queue("lesson", "a", "b")
+        val slow = UiState(context = lesson, playing = lesson, buffering = true)
+        assertTrue("slow network", wanted(slow, player = true, going = true))
+        assertTrue("network cut", wanted(slow.copy(buffering = false, waitingNetwork = true), player = true, going = true))
+        assertFalse("paused while it loads", wanted(slow, player = true))
+        assertTrue("next lesson loading", wanted(UiState(context = lesson.copy(index = 1), playing = lesson, loading = true), player = true, going = true))
+        assertFalse("loading, but on another page", wanted(UiState(context = lesson, loading = true), going = true))
+        assertFalse("ended", wanted(UiState(context = lesson, playing = lesson, ended = true), player = true, going = true))
     }
 
     @Test fun clipOnlyFromTheClipsPage() {

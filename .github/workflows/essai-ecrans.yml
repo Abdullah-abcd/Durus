@@ -24,6 +24,9 @@ jobs:
       matrix:
         # temoin : la version d'avant, ou les Shorts defilaient seuls. L'essai doit y echouer, sinon il ne prouve rien.
         version: [shorts, fenetre+listes, niveaux+coran, temoin]
+        android: [34]
+        # Avant Android 12, l'app ouvre elle-meme la petite fenetre : essaye a part.
+        include: [{ version: fenetre, android: 30 }]
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -43,7 +46,7 @@ jobs:
       - name: Essayer les ecrans
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.android }}
           arch: x86_64
           target: google_apis
           profile: pixel_6
@@ -53,4 +56,4 @@ jobs:
             TEMOIN=${{ matrix.version == 'temoin' && '1' || '0' }} PARTIE=${{ matrix.version == 'temoin' && 'shorts' || matrix.version }} python3 tests/phone/essai_ecrans.py /tmp/essai.apk com.durus.app.essai /tmp/ecrans
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "ecrans-${{ matrix.version }}", path: /tmp/ecrans, retention-days: 14 }
+        with: { name: "ecrans-${{ matrix.version }}-${{ matrix.android }}", path: /tmp/ecrans, retention-days: 14 }

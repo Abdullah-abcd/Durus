@@ -549,3 +549,4 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - First tester (2026-12-23), fixed: surah kept while a reciter is searched; "2" or "al" no longer lists every reciter; first letter finds
   surahs; a line removed far down a list goes away; a search in French also translates the titles never shown; "Share" does not open
   the small window (Android 8-11); offline is not "no course"; level names with big text; white names on the subject tiles (light theme).
+- Second tester, fixed: the chosen surah is freed once it plays; the small window also opens while the video loads (slow network, next lesson).

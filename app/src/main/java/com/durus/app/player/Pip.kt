@@ -13,9 +13,14 @@ object Pip {
     /** The app is now drawn in the small window: only the video must be shown. */
     val active = MutableStateFlow(false)
 
-    /** Is there a moving picture on this screen worth keeping? */
-    fun wanted(state: Playback.UiState, allowed: Boolean, audioOnly: Boolean, onPlayer: Boolean, onClips: Boolean): Boolean {
-        if (!allowed || audioOnly || !state.isPlaying || state.error != null) return false
+    /**
+     * Is there a moving picture on this screen worth keeping? Also while it waits for data or for the next
+     * lesson ([going]: the user did not pause): leaving at that second must not lose the video.
+     */
+    fun wanted(state: Playback.UiState, allowed: Boolean, audioOnly: Boolean, onPlayer: Boolean, onClips: Boolean, going: Boolean = false): Boolean {
+        val waiting = going && (state.buffering || state.loading || state.waitingNetwork)
+        if (!allowed || audioOnly || !(state.isPlaying || waiting) || state.error != null) return false
+        if (going && state.loading) return if (state.context?.key == LibraryRepository.SHORTS) onClips else onPlayer
         val clip = state.playing?.key == LibraryRepository.SHORTS
         return if (clip) onClips else onPlayer && state.playing?.current != null &&
             state.playing.current?.videoId == state.context?.current?.videoId

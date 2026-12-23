@@ -116,7 +116,7 @@ fun QuranScreen(nav: Navigator, play: PlayActions) {
             items(faces, key = { it.title }) { r ->
                 Box(contentAlignment = Alignment.TopCenter) {
                     ScholarFace(r.title, nav, size = 72.dp) {
-                        if (chosen > 0) player.play(r, chosen) else nav.open(Screen.ReciterPage(r.title))
+                        if (chosen > 0) player.play(r, chosen) { chosen = 0 } else nav.open(Screen.ReciterPage(r.title))
                     }
                     if (player.busy(r.title)) CircularProgressIndicator(Modifier.padding(top = 32.dp).size(32.dp), color = Accent)
                 }
@@ -146,13 +146,13 @@ private class SurahPlayer(
     val idle get() = now == null
     fun busy(reciter: String, surah: Int? = null) = now?.let { it.first == reciter && (surah == null || it.second == surah) } == true
 
-    fun play(row: com.durus.app.data.repo.CatalogRepository.Row?, n: Int) {
+    fun play(row: com.durus.app.data.repo.CatalogRepository.Row?, n: Int, onFound: () -> Unit = {}) {
         if (now != null) return
         now = row?.title.orEmpty() to n
         scope.launch {
             val found = try { withContext(Dispatchers.IO) { findSurah(row, n) } } finally { now = null }
             if (found == null) android.widget.Toast.makeText(context, R.string.quran_not_found, android.widget.Toast.LENGTH_SHORT).show()
-            else play.playVideo(found)
+            else { onFound(); play.playVideo(found) }
         }
     }
 }
