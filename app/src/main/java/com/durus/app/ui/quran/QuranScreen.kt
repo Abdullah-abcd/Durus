@@ -86,14 +86,14 @@ fun QuranScreen(nav: Navigator, play: PlayActions) {
         }
         SearchField(query, stringResource(R.string.search_quran)) { query = it }
         if (chosen > 0) {
-            BackHandler { chosen = 0 }
+            BackHandler { player.cancel(); chosen = 0 }
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
                 .background(Accent.copy(alpha = 0.14f), RoundedCornerShape(14.dp)).padding(start = 14.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 val name = Surahs.names[chosen - 1].let { if (LocalContext.current.resources.configuration.locales[0].language == "ar") it.first else it.second }
                 Text(stringResource(R.string.quran_pick_voice, name), fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                IconButton(onClick = { chosen = 0 }) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cancel)) }
+                IconButton(onClick = { player.cancel(); chosen = 0 }) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cancel)) }
             }
         }
         val searching = query.isNotBlank()
@@ -132,7 +132,7 @@ fun QuranScreen(nav: Navigator, play: PlayActions) {
             if (surahs.isNotEmpty()) line("surahs") { SectionTitle(stringResource(R.string.quran_surahs)) }
             items(surahs, key = { "s$it" }, span = { GridItemSpan(maxLineSpan) }) { n ->
                 val focus = LocalFocusManager.current
-                SurahRow(n, busy = false, enabled = true) { focus.clearFocus(); chosen = n; query = "" }
+                SurahRow(n, busy = false, enabled = true) { focus.clearFocus(); player.cancel(); chosen = n; query = "" }
             }
         }
     }
@@ -143,14 +143,20 @@ private class SurahPlayer(
     private val scope: kotlinx.coroutines.CoroutineScope, private val context: android.content.Context, private val play: PlayActions,
 ) {
     private var now by mutableStateOf<Pair<String, Int>?>(null)
+    private var job: kotlinx.coroutines.Job? = null
     val idle get() = now == null
+
+    /** The user changed his mind: the surah being looked for must not start. */
+    fun cancel() { job?.cancel(); now = null }
     fun busy(reciter: String, surah: Int? = null) = now?.let { it.first == reciter && (surah == null || it.second == surah) } == true
 
     fun play(row: com.durus.app.data.repo.CatalogRepository.Row?, n: Int, onFound: () -> Unit = {}) {
         if (now != null) return
-        now = row?.title.orEmpty() to n
-        scope.launch {
-            val found = try { withContext(Dispatchers.IO) { findSurah(row, n) } } finally { now = null }
+        val mine = row?.title.orEmpty() to n
+        now = mine
+        job = scope.launch {
+            // Cancelled meanwhile: a newer search may be running, it keeps its own circle.
+            val found = try { withContext(Dispatchers.IO) { findSurah(row, n) } } finally { if (now === mine) now = null }
             if (found == null) android.widget.Toast.makeText(context, R.string.quran_not_found, android.widget.Toast.LENGTH_SHORT).show()
             else { onFound(); play.playVideo(found) }
         }

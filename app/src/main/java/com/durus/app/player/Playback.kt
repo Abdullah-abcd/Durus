@@ -173,7 +173,8 @@ object Playback {
     private var cutFailures = 0
     private var cutSince = 0L
     /** What the user wants, kept while a video is loaded again: a pause made meanwhile stays a pause. */
-    internal var wantPlay = true
+    internal val going = MutableStateFlow(true)
+    private var wantPlay by going::value
     /** Set by the service: loading ended with an error, nothing will play. */
     var onLoadFailed: (() -> Unit)? = null
 

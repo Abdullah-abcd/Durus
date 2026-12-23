@@ -110,8 +110,8 @@ class MainActivity : ComponentActivity() {
         // The small window (WhatsApp on top, the video goes on): Android is told in advance.
         lifecycleScope.launch {
             kotlinx.coroutines.flow.combine(Playback.state, AppGraph.settings.settings, Playback.videoSize,
-                androidx.compose.runtime.snapshotFlow { nav.current }) { s, set, size, screen ->
-                com.durus.app.player.Pip.wanted(s, set.smallWindow, set.audioOnly, screen == Screen.Player, screen == Screen.Clips, Playback.wantPlay) to size
+                androidx.compose.runtime.snapshotFlow { nav.current }, Playback.going) { s, set, size, screen, going ->
+                com.durus.app.player.Pip.wanted(s, set.smallWindow, set.audioOnly, screen == Screen.Player, screen == Screen.Clips, going) to size
             }.distinctUntilChanged().collect { (wanted, size) ->
                 pipWanted = wanted
                 com.durus.app.player.Pip.prepare(this@MainActivity, wanted, size)

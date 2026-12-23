@@ -550,3 +550,7 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
   surahs; a line removed far down a list goes away; a search in French also translates the titles never shown; "Share" does not open
   the small window (Android 8-11); offline is not "no course"; level names with big text; white names on the subject tiles (light theme).
 - Second tester, fixed: the chosen surah is freed once it plays; the small window also opens while the video loads (slow network, next lesson).
+- Third tester, fixed: a pause made while the video loads is known at once (`Playback.going`), so no paused small window; a surah being
+  looked for is cancelled by the cross, Back or another surah (read in the code, no automatic test: needs the real network).
+- Proof for T-013: the control job films the old version (it scrolls by itself, clips 10, 25, 13, 10); the new one stays on its clip.
+- To try only some screens: `[essai: fenetre, niveaux+coran]` in the commit message.

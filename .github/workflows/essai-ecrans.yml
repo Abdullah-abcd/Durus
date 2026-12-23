@@ -16,17 +16,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # « [essai: fenetre+listes, niveaux+coran] » dans le message du commit : seulement ces parties (rien d'autre n'a change).
+  choix:
+    runs-on: ubuntu-latest
+    outputs: { liste: "${{ steps.c.outputs.liste }}" }
+    steps:
+      - id: c
+        env: { MSG: "${{ github.event.head_commit.message }}" }
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'FIN'
+          import json, os, re
+          tout = [("shorts", 34), ("fenetre+listes", 34), ("niveaux+coran", 34), ("temoin", 34), ("fenetre", 30)]  # avant Android 12, l'app ouvre elle-meme la petite fenetre : essaye a part
+          m = re.search(r"\[essai: ([^\]]+)\]", os.environ["MSG"])
+          voulu = [x.strip() for x in m[1].split(",")] if m else [v for v, _ in tout]
+          print("liste=" + json.dumps([{"version": v, "android": a} for v, a in tout if v in voulu] or [{"version": v, "android": a} for v, a in tout]))
+          FIN
   ecrans:
+    needs: choix
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         # temoin : la version d'avant, ou les Shorts defilaient seuls. L'essai doit y echouer, sinon il ne prouve rien.
-        version: [shorts, fenetre+listes, niveaux+coran, temoin]
-        android: [34]
-        # Avant Android 12, l'app ouvre elle-meme la petite fenetre : essaye a part.
-        include: [{ version: fenetre, android: 30 }]
+        include: ${{ fromJSON(needs.choix.outputs.liste) }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }

@@ -45,6 +45,7 @@ class PipTest {
         assertFalse("paused while it loads", wanted(slow, player = true))
         assertTrue("next lesson loading", wanted(UiState(context = lesson.copy(index = 1), playing = lesson, loading = true), player = true, going = true))
         assertFalse("loading, but on another page", wanted(UiState(context = lesson, loading = true), going = true))
+        assertFalse("paused while it loads", wanted(UiState(context = lesson, loading = true), player = true, going = false))
         assertFalse("ended", wanted(UiState(context = lesson, playing = lesson, ended = true), player = true, going = true))
     }
 
