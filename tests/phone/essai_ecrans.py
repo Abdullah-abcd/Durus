@@ -146,15 +146,17 @@ def remplir():
     for i in range(1, 41): contexte("v:" + vid(2000 + i), "", [(vid(2000 + i), lecon(i))], 0, i > 12, i)
     for i in range(1, 9): c.execute("INSERT OR REPLACE INTO favorites VALUES (?,?,?,?,?,?,?,?)", ("v:" + vid(2000 + i * 5), "VIDEO", lecon(i * 5), "Cheikh Essai", None, vid(2000 + i * 5), 0, maintenant - i))
     for i in range(1, 10): c.execute("INSERT OR REPLACE INTO favorites VALUES (?,?,?,?,?,?,?,?)", ("wl:" + vid(3000 + i), "WATCH_LATER", f"À voir numéro {i}", "Cheikh Essai", None, vid(3000 + i), 0, maintenant - i))
+    # Abonne a ces 3 chaines : nos shorts passent devant les vrais, que YouTube refuse de lire ici.
+    for x in CHAINES: c.execute("INSERT OR REPLACE INTO favorites VALUES (?,?,?,?,?,?,?,?)", ("ch:https://www.youtube.com/channel/" + x, "CHANNEL", "Essai", "", None, "https://www.youtube.com/channel/" + x, 0, maintenant))
     c.executemany("INSERT OR REPLACE INTO kv VALUES (?,?)", [("onboarded", "1"), ("swipe_hint", "9")])
     c.commit(); c.execute("PRAGMA wal_checkpoint(TRUNCATE)"); c.close()
     sh(f"rm -f {BASE}/durus.db-wal {BASE}/durus.db-shm"); print(adb("push", f"{d}/durus.db", f"{BASE}/durus.db").strip()[-120:])
     sh(f"chown $(stat -c %u:%g /data/data/{PKG}) {BASE}/durus.db; restorecon -R {BASE}; pm enable {PKG}"); time.sleep(3)
 
 def short():
-    """Le short montre a l'ecran (son titre)."""
-    m = [re.search(r"Petit rappel (\d+)", n[0]) for n in noeuds() if 0 < n[2] < H]
-    return next((int(x[1]) for x in m if x), None)
+    """Le short montre a l'ecran : son titre, juste au-dessus de « chaine · date »."""
+    L = noeuds()
+    return next((a[0] for a, b in zip(L, L[1:]) if " · " in b[0] and H * .55 < b[2] < H * .92), None)
 def shorts_vus(duree):
     fin, vus = time.time() + duree, []
     while time.time() < fin:
@@ -173,18 +175,20 @@ def essai_shorts():
     etape("shorts-un-par-un", None not in passes and len(set(passes)) == 5 and vus == [passes[-1]] and attendre(lambda: lecteur()[0] == 3, 20), {"passes": passes, "ensuite": vus})
     garde = passes[-1]
     # Le cas d'Abdullah : une lecon regardee, plus de 10 minutes apres il revient dans Shorts.
-    ouvrir_video(1); retour(); time.sleep(2)
-    sh("settings put global auto_time 0; date @$(( $(date +%s) + 900 ))"); t = time.time()
-    onglet("Shorts"); vus = shorts_vus(20)
+    # L'heure avance pendant la lecon : « retour » rouvre Shorts, et la liste est refaite a ce moment-la.
+    ouvrir_video(1); sh("settings put global auto_time 0; date @$(( $(date +%s) + 900 ))"); t = time.time()
+    retour(); vus = shorts_vus(20)
     etape("shorts-retour-sans-defiler", vus == [garde], {"garde": garde, "vus": vus, "videos_demandees": len({d[4] for d in list(srv.demandes) if d[0] >= t and d[1] == "video"})})
     glisser(.72, .15, 220); time.sleep(3); suivant = short(); vus = shorts_vus(8)
     etape("shorts-suivant-apres-retour", suivant not in (None, garde) and vus == [suivant], {"suivant": suivant, "vus": vus})
-    # Un short touche sur l'Accueil s'ouvre lui-meme et reste.
-    onglet("Accueil"); n = chercher_en_bas(r"^Petit rappel \d+", 14)
+    # Encore 15 minutes, par l'Accueil cette fois.
+    onglet("Accueil"); sh("date @$(( $(date +%s) + 900 ))"); garde = suivant; onglet("Shorts"); vus = shorts_vus(15)
+    etape("shorts-retour-par-accueil", vus == [garde], {"garde": garde, "vus": vus})
+    # Un short touche dans « Pour toi » s'ouvre lui-meme et reste.
+    onglet("Pour toi"); n = chercher_en_bas(r"^Petit rappel \d+", 25)
     if n:
-        voulu = int(re.search(r"\d+", n[0])[0]); photo("accueil-shorts"); toucher(n, 4); vus = shorts_vus(12)
-        etape("shorts-depuis-accueil", vus == [voulu], {"voulu": voulu, "vus": vus})
-    else: etape("shorts-depuis-accueil", False, "aucun short sur l'Accueil")
+        photo("pour-toi-shorts"); toucher(n, 4); vus = shorts_vus(12); etape("shorts-depuis-pour-toi", vus == [n[0]], {"voulu": n[0], "vus": vus})
+    else: etape("shorts-depuis-pour-toi", False, textes()[:20])
 
 def essai_fenetre():
     if not etape("video-ouverte", ouvrir_video(1), lecteur()): return
@@ -258,7 +262,7 @@ sh("settings put system accelerometer_rotation 0; settings put global hide_error
 sh(f"pm clear {PKG}; pm grant {PKG} android.permission.POST_NOTIFICATIONS; cmd locale set-app-locales {PKG} --locales fr"); adb("logcat", "-b", "all", "-c")
 W, H = map(int, re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1])
 PARTIES = {
-    "shorts": (essai_shorts, ["shorts-ouverture", "shorts-un-par-un", "shorts-retour-sans-defiler", "shorts-suivant-apres-retour", "shorts-depuis-accueil"]),
+    "shorts": (essai_shorts, ["shorts-ouverture", "shorts-un-par-un", "shorts-retour-sans-defiler", "shorts-suivant-apres-retour", "shorts-retour-par-accueil", "shorts-depuis-pour-toi"]),
     "fenetre": (essai_fenetre, ["video-ouverte", "fenetre-sur-accueil-android", "fenetre-sur-autre-app", "retour-plein-ecran", "fenetre-fermee-arrete",
                                 "en-pause-pas-de-fenetre", "fenetre-short", "retour-short"]),
     "listes": (essai_listes, ["historique-voir-plus", "historique-recherche", "favoris-voir-plus", "favoris-recherche", "continuer-voir-plus", "continuer-recherche"]),
@@ -279,6 +283,6 @@ json.dump(R, open(f"{OUT}/ecrans.json", "w"), ensure_ascii=False, indent=1)
 open(f"{OUT}/ecrans-logcat.txt", "w").write(sh("logcat -d -t 4000 | grep -iE 'durus|AndroidRuntime' | tail -400"))
 print("RESULTAT", "OK" if R["reussi"] else "ECHEC", [k for k in ATTENDU if not R["etapes"].get(k)], R["plantage"][:1500], flush=True)
 if TEMOIN:
-    bon = R["etapes"].get("shorts-ouverture") and R["etapes"].get("shorts-retour-sans-defiler") is False
+    bon = R["etapes"].get("shorts-ouverture") and False in (R["etapes"].get("shorts-retour-sans-defiler"), R["etapes"].get("shorts-retour-par-accueil"))
     print("TEMOIN :", "l'ancienne version echoue bien" if bon else "ANORMAL, l'essai ne prouve rien", flush=True); sys.exit(0 if bon else 1)
 sys.exit(0 if R["reussi"] else 1)
