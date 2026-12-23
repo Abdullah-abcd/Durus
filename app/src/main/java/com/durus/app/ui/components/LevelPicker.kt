@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -50,7 +51,7 @@ fun LevelPicker(selected: Level, modifier: Modifier = Modifier, levels: List<Lev
                     }
                 }
                 Spacer(Modifier.height(6.dp))
-                Text(l.title.get(), color = Color.White.copy(alpha = if (on) 1f else 0.75f), fontSize = 13.sp, maxLines = 1,
+                Text(l.title.get(), color = Color.White.copy(alpha = if (on) 1f else 0.75f), fontSize = with(LocalDensity.current) { (13.dp * fontScale.coerceAtMost(1.15f)).toSp() }, maxLines = 1,
                     fontWeight = if (on) FontWeight.Bold else FontWeight.Medium)
             }
         }

@@ -546,3 +546,6 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - Tests: ClipFollowTest, PipTest, ListSearchTest; tests/phone/essai_ecrans.py (workflow essai-ecrans, trial app filled through its
   database, plus a control job: the old version must fail the Shorts scene).
 - Maven Central answers 429 in the sandbox: use Google's mirror through an init script (never in the repository).
+- First tester (2026-12-23), fixed: surah kept while a reciter is searched; "2" or "al" no longer lists every reciter; first letter finds
+  surahs; a line removed far down a list goes away; a search in French also translates the titles never shown; "Share" does not open
+  the small window (Android 8-11); offline is not "no course"; level names with big text; white names on the subject tiles (light theme).

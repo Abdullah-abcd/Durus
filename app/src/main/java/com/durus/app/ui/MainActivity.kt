@@ -124,9 +124,18 @@ class MainActivity : ComponentActivity() {
     /** The small window went away while the app was not on screen: closed, unless the app comes back. */
     private var pipLeft = false
 
+    private var ownScreenAt = -10_000L
+    @Deprecated("Deprecated in Java")
+    @Suppress("DEPRECATION")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        ownScreenAt = android.os.SystemClock.elapsedRealtime()
+        super.startActivityForResult(intent, requestCode, options)
+    }
+
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (pipWanted) com.durus.app.player.Pip.enter(this, Playback.videoSize.value)
+        // Android also says "the user leaves" when the app itself opens a screen over the video ("Share").
+        if (pipWanted && android.os.SystemClock.elapsedRealtime() - ownScreenAt > 1_500) com.durus.app.player.Pip.enter(this, Playback.videoSize.value)
     }
 
     override fun onPictureInPictureModeChanged(isIn: Boolean, newConfig: android.content.res.Configuration) {

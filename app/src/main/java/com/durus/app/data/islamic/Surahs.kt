@@ -36,10 +36,13 @@ object Surahs {
         val q = com.durus.app.data.search.TextNorm.tokens(query).filter { it !in typed && it != "سوره" }.joinToString(" ")
         if (q.isEmpty()) return if (query.isBlank()) names.indices.map { it + 1 } else emptyList()
         q.toIntOrNull()?.let { n -> return names.indices.map { it + 1 }.filter { it.toString().startsWith(n.toString()) } }
-        // Two surahs are named by one letter (ص, ق): too short for the near-enough search.
-        if (q.length == 1) return names.indices.filter { com.durus.app.data.search.TextNorm.normalize(names[it].first) == q }.map { it + 1 }
         val words = com.durus.app.data.search.NameMatcher.words(q)
-        if (words.isEmpty()) return emptyList()
+        // First letters only ("k", "al", or ص and ق, two whole names): the words that begin with them, whole names first.
+        if (words.isEmpty()) {
+            fun tokens(i: Int) = searchable[i].flatMap(com.durus.app.data.search.TextNorm::tokens)
+                .flatMap { listOf(it, com.durus.app.data.search.TextNorm.stem(it)) }
+            return names.indices.filter { i -> tokens(i).any { it.startsWith(q) } }.sortedBy { i -> if (q in tokens(i)) 0 else 1 }.map { it + 1 }
+        }
         val found = names.indices.filter { com.durus.app.data.search.NameMatcher.matches(q, searchable[it]) }
         // Written the same way first, sound-alikes after.
         return found.sortedBy { i -> if (searchable[i].any { t -> com.durus.app.data.search.NameMatcher.words(t).any { it.startsWith(words[0]) } }) 0 else 1 }

@@ -2,7 +2,7 @@
 """Essai des demandes d'Abdullah du 23/12/2026 sur le telephone virtuel, avec le faux YouTube :
 petite fenetre, Shorts qui ne defilent pas seuls, recherche dans le Coran, listes completes avec recherche, niveaux.
 L'app est remplie d'avance (200 shorts, 40 lecons vues, 12 commencees, favoris) en ecrivant dans sa base.
-SEULEMENT_SHORTS=1 : seulement les Shorts, pour verifier que l'ancienne version echoue bien (temoin).
+SEULEMENT_SHORTS=1 : temoin, sur l'ancienne version. Code 0 seulement si les Shorts s'ouvrent, puis defilent seuls au retour.
 Usage : essai_ecrans.py APK PAQUET DOSSIER. Code de sortie 1 si une etape echoue."""
 import json, os, re, sqlite3, struct, subprocess, sys, time
 import xml.etree.ElementTree as ET
@@ -129,6 +129,11 @@ def remplir():
     c = sqlite3.connect(f"{d}/durus.db"); maintenant = int(time.time() * 1000)
     lecon = lambda i: "Les conditions de la prière" if i == 35 else f"Leçon de science numéro {i}"
     vid = lambda i: f"ESSAI{i:06d}"
+    # Seulement nos shorts : les vrais, que l'app va chercher sur YouTube, ne sont ni gardes ni redemandes (12 h).
+    c.execute("DELETE FROM videos WHERE short = 1")
+    connues = {x["channel_id"] for x in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../data/whitelist.json")))["channels"]}
+    connues |= {x[0] for x in c.execute("SELECT id FROM channels WHERE id IS NOT NULL")}
+    c.executemany("INSERT OR REPLACE INTO kv VALUES (?,?)", [(f"shorts:{x}", str(maintenant)) for x in connues])
     for i in range(1, 201):
         c.execute("INSERT OR REPLACE INTO videos (id,title,channel_id,channel_name,published,duration,short) VALUES (?,?,?,?,?,?,1)",
                   (vid(1000 + i), f"Petit rappel {i}", CHAINES[i % 3], "Essai", maintenant - i * 3600_000, 50))
@@ -213,14 +218,14 @@ def essai_listes():
     onglet("Accueil")
 
 def essai_niveaux():
-    onglet("Accueil"); n = chercher_en_bas("^Explications de livres par niveau$", 30, .1, .5); photo("livres-debutant")
+    onglet("Accueil"); n = chercher_en_bas("^Livres expliqués par niveau$", 30, .1, .5); photo("livres-debutant")
     def niveau(titre, nom):
         L = noeuds(); t = next((x for x in L if x[0] == titre), None)
         b = [x for x in L if x[0] == nom and t and x[2] > t[2]]
         if b: toucher(min(b, key=lambda x: x[2]), 3)
         return bool(b), [x[0] for x in noeuds() if t and t[2] < x[2] < t[2] + 900]
     a = [x[0] for x in noeuds() if n and n[2] < x[2] < n[2] + 900]
-    ok, b = niveau("Explications de livres par niveau", "Avancé"); etape("livres-par-niveau", n and ok and set(a) != set(b), {"debutant": a, "avance": b})
+    ok, b = niveau("Livres expliqués par niveau", "Avancé"); etape("livres-par-niveau", n and ok and set(a) != set(b), {"debutant": a, "avance": b})
     n = chercher_en_bas("^Cours complets par niveau$", 8, .1, .5); ok, b = niveau("Cours complets par niveau", "Intermédiaire")
     etape("cours-par-niveau", n and ok, b)
 
@@ -231,6 +236,16 @@ def essai_coran():
     champ = next((n for n in noeuds() if "EditText" in n[3]), None)
     if champ: toucher(champ, 1); sh("input keyevent 123; for i in 1 2 3 4 5 6; do input keyevent 67; done"); time.sleep(1)
     ecrire("soudays"); t = textes(); etape("coran-recitateur", any("Soudays" in x for x in t), t[:14]); retour()
+    # Le groupe « Coran et récitations » n'est pas une personne : son nom seul, dans l'onglet Coran et sur sa page.
+    onglet("Accueil"); onglet("Coran"); champ = next((n for n in noeuds() if "EditText" in n[3]), None)
+    if champ: toucher(champ, 1); sh("input keyevent 123; for i in 1 2 3 4 5 6 7 8; do input keyevent 67; done"); time.sleep(1); sh("input keyevent 111"); time.sleep(1)
+    n = chercher_en_bas(r"Coran et récitations", 12); photo("coran-groupe"); ici = [x for x in textes() if "récitations" in x]
+    if n: toucher(n, 4)
+    page = [x for x in textes() if "récitations" in x]; etape("coran-groupe-nom", n and ici and page and set(ici + page) == {"Coran et récitations"}, {"onglet": ici, "page": page}); retour()
+    # Une sourate choisie, puis un recitateur cherche par son nom : la sourate reste choisie.
+    onglet("Accueil"); onglet("Coran"); ecrire("kahf"); n = trouver("^Al-Kahf$")
+    if n: toucher(n[0], 2)
+    ecrire("soudays"); t = textes(); etape("coran-sourate-puis-voix", any("Al-Kahf" in x for x in t) and any("Soudays" in x for x in t), t[:12]); retour(); retour()
     tout = []
     onglet("Accueil"); [glisser(.35, .8, 200) for _ in range(12)]
     for _ in range(25): tout += textes(); glisser(.7, .4)
@@ -248,9 +263,12 @@ for f in ([essai_shorts] if SEULEMENT_SHORTS else [essai_shorts, essai_fenetre, 
 ATTENDU = ["shorts-ouverture", "shorts-un-par-un", "shorts-retour-sans-defiler", "shorts-suivant-apres-retour", "shorts-depuis-accueil"] + ([] if SEULEMENT_SHORTS else [
     "video-ouverte", "fenetre-sur-accueil-android", "fenetre-sur-autre-app", "retour-plein-ecran", "fenetre-fermee-arrete", "en-pause-pas-de-fenetre", "fenetre-short", "retour-short",
     "historique-voir-plus", "historique-recherche", "favoris-voir-plus", "favoris-recherche", "continuer-voir-plus", "continuer-recherche",
-    "livres-par-niveau", "cours-par-niveau", "coran-page", "coran-sourate", "coran-recitateur", "coran-sans-cheikh"])
+    "livres-par-niveau", "cours-par-niveau", "coran-page", "coran-sourate", "coran-recitateur", "coran-groupe-nom", "coran-sourate-puis-voix", "coran-sans-cheikh"])
 R["plantage"] = crash(); R["reussi"] = all(R["etapes"].get(k) for k in ATTENDU) and not R["plantage"] and "erreur" not in R
 json.dump(R, open(f"{OUT}/ecrans.json", "w"), ensure_ascii=False, indent=1)
 open(f"{OUT}/ecrans-logcat.txt", "w").write(sh("logcat -d -t 4000 | grep -iE 'durus|AndroidRuntime' | tail -400"))
 print("RESULTAT", "OK" if R["reussi"] else "ECHEC", [k for k in ATTENDU if not R["etapes"].get(k)], R["plantage"][:1500], flush=True)
+if SEULEMENT_SHORTS:
+    bon = R["etapes"].get("shorts-ouverture") and R["etapes"].get("shorts-retour-sans-defiler") is False
+    print("TEMOIN :", "l'ancienne version echoue bien" if bon else "ANORMAL, l'essai ne prouve rien", flush=True); sys.exit(0 if bon else 1)
 sys.exit(0 if R["reussi"] else 1)

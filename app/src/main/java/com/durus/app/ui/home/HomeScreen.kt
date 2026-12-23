@@ -697,7 +697,7 @@ fun TopicGrid(topics: List<Topic>, onOpen: (Topic) -> Unit) {
                             Icon(topicIcon(t), null, tint = com.durus.app.ui.theme.Accent, modifier = Modifier.size(18.dp))
                         }
                         Spacer(Modifier.width(10.dp))
-                        Text(stringResource(t.label), fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 2, lineHeight = 17.sp)
+                        Text(stringResource(t.label), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 2, lineHeight = 17.sp)
                     }
                 }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))

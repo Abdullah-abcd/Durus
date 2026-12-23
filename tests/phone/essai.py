@@ -58,8 +58,9 @@ def start(): sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1"); time.
 
 def scene(name, lang, before, after=(), fresh=True):
     if fresh: sh(f"pm clear {PKG}"); sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
-    adb("logcat", "-b", "all", "-c"); [sh(c) for c in [loc(lang), *before]]; TEXTES.clear(); start()
-    r = {"scene": name, "ouvert": front(), "gestes": [], "petits_boutons": [], "sans_nom": 0}
+    adb("logcat", "-b", "all", "-c"); [sh(c) for c in [loc(lang), *before]]; TEXTES.clear(); t0 = time.time(); start()
+    while not front() and not crash() and time.time() - t0 < 20: time.sleep(1)  # telephone virtuel lent : on mesure au lieu de deviner
+    r = {"scene": name, "ouvert": front(), "secondes_ouverture": round(time.time() - t0, 1), "gestes": [], "petits_boutons": [], "sans_nom": 0}
     shot(f"{name}-00"); seen, sizes = set(), {}
     dens = int(re.findall(r"\d+", sh("wm density"))[-1]) / 160
     for i in range(1, TAPS + 1):

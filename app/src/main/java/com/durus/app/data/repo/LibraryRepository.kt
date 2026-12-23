@@ -53,10 +53,11 @@ class LibraryRepository(
         }
     }
 
-    fun removeFromContinue(key: String) {
+    fun removeFromContinue(key: String, done: () -> Unit = {}) {
         io.launch {
             contextDao.delete(key)
             _continueWatching.value = contextDao.unfinished(20).filter { it.key != SHORTS }
+            done()
         }
     }
 

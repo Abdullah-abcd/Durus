@@ -50,7 +50,7 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
-            if [ "${{ matrix.version }}" = temoin ]; then if SEULEMENT_SHORTS=1 python3 tests/phone/essai_ecrans.py /tmp/essai.apk com.durus.app.essai /tmp/ecrans; then echo "::error::l'ancienne version reussit l'essai"; exit 1; else echo "temoin : l'ancienne version echoue bien"; fi; else python3 tests/phone/essai_ecrans.py /tmp/essai.apk com.durus.app.essai /tmp/ecrans; fi
+            SEULEMENT_SHORTS=${{ matrix.version == 'temoin' && '1' || '0' }} python3 tests/phone/essai_ecrans.py /tmp/essai.apk com.durus.app.essai /tmp/ecrans
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "ecrans-${{ matrix.version }}", path: /tmp/ecrans, retention-days: 14 }

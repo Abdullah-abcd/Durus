@@ -84,24 +84,27 @@ fun QuranScreen(nav: Navigator, play: PlayActions) {
             com.durus.app.ui.components.CatalogWaiting(Modifier.fillMaxSize())
             return@Column
         }
-        SearchField(query, stringResource(R.string.search_quran)) { query = it; chosen = 0 }
+        SearchField(query, stringResource(R.string.search_quran)) { query = it }
         if (chosen > 0) {
             BackHandler { chosen = 0 }
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
                 .background(Accent.copy(alpha = 0.14f), RoundedCornerShape(14.dp)).padding(start = 14.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.quran_pick_voice, Surahs.names[chosen - 1].second), fontSize = 14.sp,
+                val name = Surahs.names[chosen - 1].let { if (LocalContext.current.resources.configuration.locales[0].language == "ar") it.first else it.second }
+                Text(stringResource(R.string.quran_pick_voice, name), fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 IconButton(onClick = { chosen = 0 }) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cancel)) }
             }
         }
-        val searching = query.isNotBlank() && chosen == 0
+        val searching = query.isNotBlank()
+        // "2", "al" or "cheikh" name nobody: no reciter then, rather than all of them.
+        val names = remember(query) { NameMatcher.words(query).any { w -> w.any { it.isLetter() } } }
         val faces = remember(reciters, query, searching) {
-            if (!searching) reciters else reciters.filter { NameMatcher.matches(query, AppGraph.scholars.spellings(it.title)) }
+            if (!searching) reciters else if (!names) emptyList() else reciters.filter { NameMatcher.matches(query, AppGraph.scholars.spellings(it.title)) }
         }
         // Reciters who only have a channel inside a group ("Quran and recitations").
         val channels = remember(reciters, query, searching) {
-            if (!searching) emptyList() else reciters.filter { AppGraph.catalog.isGroup(it.title) }.flatMap { it.channels }
+            if (!names || chosen > 0) emptyList() else reciters.filter { AppGraph.catalog.isGroup(it.title) }.flatMap { it.channels }
                 .filter { NameMatcher.matches(query, listOf(it.name)) }
         }
         val surahs = remember(query, searching) { if (searching) Surahs.search(query) else emptyList() }
@@ -129,7 +132,7 @@ fun QuranScreen(nav: Navigator, play: PlayActions) {
             if (surahs.isNotEmpty()) line("surahs") { SectionTitle(stringResource(R.string.quran_surahs)) }
             items(surahs, key = { "s$it" }, span = { GridItemSpan(maxLineSpan) }) { n ->
                 val focus = LocalFocusManager.current
-                SurahRow(n, busy = false, enabled = true) { focus.clearFocus(); chosen = n }
+                SurahRow(n, busy = false, enabled = true) { focus.clearFocus(); chosen = n; query = "" }
             }
         }
     }

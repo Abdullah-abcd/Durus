@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.durus.app.R
 import com.durus.app.core.AppGraph
 import com.durus.app.data.hub.Course
@@ -139,7 +140,9 @@ private fun SubjectRow(subject: CourseSubject, level: Level, started: List<com.d
             SectionTitle(subject.title.get(), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(subjectIcon(subject.id)) })
             if (found == null) Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                 androidx.compose.material3.CircularProgressIndicator(color = Accent)
-            } else com.durus.app.ui.components.CenteredMessage(stringResource(R.string.no_course_level))
+            } else com.durus.app.ui.components.CenteredMessage(stringResource(
+                // Without network, nothing could be searched: not the same as "there is none".
+                if (com.durus.app.core.NetworkState.online.collectAsStateWithLifecycle().value) R.string.no_course_level else R.string.error_loading))
         }
         return
     }

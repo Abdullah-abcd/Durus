@@ -29,6 +29,14 @@ class ListSearchTest {
         finds("الكهف", 18); finds("سورة الكهف", 18); finds("البقرة", 2); finds("البقره", 2); finds("يس", 36); finds("مريم", 19)
     }
 
+    @Test fun surahByItsFirstLetters() {
+        assertEquals(38, Surahs.search("ص").first())
+        assertEquals(50, Surahs.search("ق").first())
+        assertTrue(18 in Surahs.search("k"))
+        assertTrue(2 in Surahs.search("al"))
+        assertTrue(Surahs.search("x").isEmpty())
+    }
+
     @Test fun surahListAndNothing() {
         assertEquals((1..114).toList(), Surahs.search(""))
         assertEquals((1..114).toList(), Surahs.search("   "))

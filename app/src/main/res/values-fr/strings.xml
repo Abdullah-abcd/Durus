@@ -401,6 +401,6 @@
     <string name="quran_surahs">Sourates</string>
     <string name="quran_pick_voice">%1$s : choisis un récitateur</string>
     <string name="search_surah">Sourate : nom ou numéro</string>
-    <string name="books_by_level">Explications de livres par niveau</string>
+    <string name="books_by_level">Livres expliqués par niveau</string>
     <string name="no_course_level">Pas encore de cours complet ici à ce niveau.</string>
 </resources>

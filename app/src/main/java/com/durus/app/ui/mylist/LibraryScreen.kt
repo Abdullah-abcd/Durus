@@ -104,7 +104,7 @@ fun LibraryScreen(kind: LibraryKind, nav: Navigator, play: PlayActions) {
             val part = if (ctx.items.size > 1) "${ctx.title} · ${ctx.index + 1}/${ctx.items.size}" else v.channelName
             Line(ctx.key, v, part, if (ctx.durationMs > 0) (ctx.positionMs.toFloat() / ctx.durationMs).coerceIn(0f, 1f) else progress[v.videoId],
                 texts(v.title, v.channelName, ctx.title),
-                R.string.remove_from_continue to { library.removeFromContinue(ctx.key) }) { play.resume(ctx) }
+                R.string.remove_from_continue to { library.removeFromContinue(ctx.key) { version++ } }) { play.resume(ctx) }
         }
         LibraryKind.LIKED -> ofKind(Favorite.Kind.VIDEO).map { f ->
             val v = QueueItem(f.ref, f.title, f.subtitle)
@@ -123,6 +123,11 @@ fun LibraryScreen(kind: LibraryKind, nav: Navigator, play: PlayActions) {
     }
     val thumbs = remember(favorites) { favorites.associate { it.key to it.thumbnail } }
     val shown = remember(lines, query) { lines?.filter { ListFilter.matches(query, it.texts) } }
+
+    // Searching in French must also find the Arabic titles never shown yet: they are translated once, then kept.
+    LaunchedEffect(query.isNotBlank(), lines?.size) {
+        if (query.isNotBlank()) lines?.forEach { TitleTranslator.request(it.item.title) }
+    }
 
     Column(Modifier.fillMaxSize()) {
         TopBar(stringResource(kind.title), nav::back)
