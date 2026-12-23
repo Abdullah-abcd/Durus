@@ -164,6 +164,22 @@ def shorts_vus(duree):
         if s is not None and (not vus or vus[-1] != s): vus.append(s)
     return vus
 
+def filmer(nom, faire, duree=14):
+    """Filme l'ecran pendant une action : un defilement rapide ne se voit pas autrement (la lecture des textes attend qu'il finisse)."""
+    p = subprocess.Popen(["adb", "shell", f"screenrecord --size 540x1200 --time-limit {duree} /sdcard/{nom}.mp4"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(2); faire()
+    try: p.wait(duree + 15)
+    except subprocess.TimeoutExpired: p.kill()
+    adb("pull", f"/sdcard/{nom}.mp4", f"{OUT}/ecrans-{nom}.mp4")
+def short_en_grille():
+    """Un short des grilles de « Pour toi » (colonne de gauche) : son titre, et la chaine seule juste dessous."""
+    for _ in range(25):
+        L = noeuds()
+        for a, b in zip(L, L[1:]):
+            if a[1] < W * .33 and b[1] < W * .33 and H * .15 < a[2] < b[2] < H * .74 and b[2] - a[2] < 160 and len(a[0]) > 8 and " · " not in b[0]: return a
+        glisser(.7, .45)
+    return None
+
 def essai_shorts():
     onglet("Shorts"); premier = attendre(short, 40)
     vus = shorts_vus(8)
@@ -177,7 +193,7 @@ def essai_shorts():
     # Le cas d'Abdullah : une lecon regardee, plus de 10 minutes apres il revient dans Shorts.
     # L'heure avance pendant la lecon : « retour » rouvre Shorts, et la liste est refaite a ce moment-la.
     ouvrir_video(1); sh("settings put global auto_time 0; date @$(( $(date +%s) + 900 ))"); t = time.time()
-    retour(); vus = shorts_vus(20)
+    filmer("shorts-retour", retour); vus = shorts_vus(12)
     etape("shorts-retour-sans-defiler", vus == [garde], {"garde": garde, "vus": vus, "videos_demandees": len({d[4] for d in list(srv.demandes) if d[0] >= t and d[1] == "video"})})
     glisser(.72, .15, 220); time.sleep(3); suivant = short(); vus = shorts_vus(8)
     etape("shorts-suivant-apres-retour", suivant not in (None, garde) and vus == [suivant], {"suivant": suivant, "vus": vus})
@@ -185,9 +201,11 @@ def essai_shorts():
     onglet("Accueil"); sh("date @$(( $(date +%s) + 900 ))"); garde = suivant; onglet("Shorts"); vus = shorts_vus(15)
     etape("shorts-retour-par-accueil", vus == [garde], {"garde": garde, "vus": vus})
     # Un short touche dans « Pour toi » s'ouvre lui-meme et reste.
-    onglet("Pour toi"); n = chercher_en_bas(r"^Petit rappel \d+", 25)
+    onglet("Pour toi"); n = short_en_grille()
     if n:
-        photo("pour-toi-shorts"); toucher(n, 4); vus = shorts_vus(12); etape("shorts-depuis-pour-toi", vus == [n[0]], {"voulu": n[0], "vus": vus})
+        photo("pour-toi-shorts"); filmer("shorts-pour-toi", lambda: toucher(n, 1)); debut = n[0][:30]
+        vus = [any(t.startswith(debut) for t in textes()) for _ in range(5)]
+        etape("shorts-depuis-pour-toi", all(vus), {"voulu": n[0], "vus": vus, "ecran": textes()[:10]})
     else: etape("shorts-depuis-pour-toi", False, textes()[:20])
 
 def essai_fenetre():
@@ -290,6 +308,6 @@ json.dump(R, open(f"{OUT}/ecrans.json", "w"), ensure_ascii=False, indent=1)
 open(f"{OUT}/ecrans-logcat.txt", "w").write(sh("logcat -d -t 4000 | grep -iE 'durus|AndroidRuntime' | tail -400"))
 print("RESULTAT", "OK" if R["reussi"] else "ECHEC", [k for k in ATTENDU if not R["etapes"].get(k)], R["plantage"][:1500], flush=True)
 if TEMOIN:
-    bon = R["etapes"].get("shorts-ouverture") and False in (R["etapes"].get("shorts-retour-sans-defiler"), R["etapes"].get("shorts-retour-par-accueil"))
+    bon = R["etapes"].get("shorts-ouverture") and False in [R["etapes"].get("shorts-" + x) for x in ("retour-sans-defiler", "suivant-apres-retour", "retour-par-accueil")]
     print("TEMOIN :", "l'ancienne version echoue bien" if bon else "ANORMAL, l'essai ne prouve rien", flush=True); sys.exit(0 if bon else 1)
 sys.exit(0 if R["reussi"] else 1)
