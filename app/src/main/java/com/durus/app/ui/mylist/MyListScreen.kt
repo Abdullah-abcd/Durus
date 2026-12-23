@@ -112,11 +112,12 @@ fun MyListScreen(nav: Navigator, play: PlayActions) {
         item(key = "series") { Column { MySeries(play) } }
 
         val wl = byKind[Favorite.Kind.WATCH_LATER].orEmpty().map { QueueItem(it.ref, it.title, it.subtitle) }
-        videoRow(R.string.watch_later, wl, progress, { v -> play.playList(com.durus.app.player.Playback.WATCH_LATER, wlTitle, wl, wl.indexOf(v)) })
+        videoRow(R.string.watch_later, wl, progress, { v -> play.playList(com.durus.app.player.Playback.WATCH_LATER, wlTitle, wl, wl.indexOf(v)) },
+            seeAll = { nav.open(Screen.LibraryPage(LibraryKind.WATCH_LATER)) })
         videoRow(R.string.history, history, progress, playOne, removable = true, onRemove = { id ->
             AppGraph.library.removeFromHistory(id)
             historyVersion++
-        }, trailing = {
+        }, seeAll = { nav.open(Screen.LibraryPage(LibraryKind.HISTORY)) }, trailing = {
             // What the suggestions learn from: pause it, or erase a recent part (like Google's history).
             var open by remember { mutableStateOf(false) }
             androidx.compose.material3.IconButton(onClick = { open = true }) {
@@ -124,11 +125,13 @@ fun MyListScreen(nav: Navigator, play: PlayActions) {
             }
             if (open) PreferencesDialog { open = false }
         })
-        videoRow(R.string.liked_videos, byKind[Favorite.Kind.VIDEO].orEmpty().map { QueueItem(it.ref, it.title, it.subtitle) }, progress, playOne)
+        videoRow(R.string.liked_videos, byKind[Favorite.Kind.VIDEO].orEmpty().map { QueueItem(it.ref, it.title, it.subtitle) }, progress, playOne,
+            seeAll = { nav.open(Screen.LibraryPage(LibraryKind.LIKED)) })
 
         val playlists = byKind[Favorite.Kind.PLAYLIST].orEmpty()
         if (playlists.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.playlists), leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.PlaylistPlay) }) }
+            item { SectionTitle(stringResource(R.string.playlists), leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.PlaylistPlay) }) {
+                com.durus.app.ui.components.SeeAll { nav.open(Screen.LibraryPage(LibraryKind.PLAYLISTS)) } } }
             item {
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(playlists, key = { it.key }) { fav ->
@@ -168,7 +171,7 @@ fun MyListScreen(nav: Navigator, play: PlayActions) {
 private fun androidx.compose.foundation.lazy.LazyListScope.videoRow(
     title: Int, list: List<QueueItem>, progress: Map<String, Float>, onPlay: (QueueItem) -> Unit,
     removable: Boolean = false, onRemove: (String) -> Unit = {},
-    trailing: (@Composable () -> Unit)? = null,
+    seeAll: () -> Unit, trailing: (@Composable () -> Unit)? = null,
 ) {
     if (list.isEmpty()) return
     item(key = "t$title") {
@@ -176,7 +179,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.videoRow(
             R.string.watch_later -> androidx.compose.material.icons.Icons.Outlined.WatchLater
             R.string.history -> androidx.compose.material.icons.Icons.Outlined.History
             else -> androidx.compose.material.icons.Icons.Outlined.FavoriteBorder
-        }) }, trailing = trailing)
+        }) }, trailing = { trailing?.invoke(); com.durus.app.ui.components.SeeAll(seeAll) })
     }
     item(key = "r$title") {
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

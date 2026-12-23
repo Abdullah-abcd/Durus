@@ -1,198 +1,273 @@
 {
-  "tasks": [
-    {
-      "id": "T-001",
-      "title": "Importer dans tasks.json les points encore ouverts de docs/STATE.md (Next, Roadmap)",
-      "status": "todo",
-      "note": "",
-      "agent": "",
-      "createdAt": "2026-12-22T04:54:10+00:00",
-      "updatedAt": "2026-12-22T04:54:10+00:00",
-      "history": [
-        [
-          "2026-12-22T04:54:10+00:00",
-          "todo"
-        ]
-      ]
-    },
-    {
-      "id": "T-002",
-      "title": "Agents : Sonnet par défaut, une tâche chacun, limite sur /goal",
-      "status": "done",
-      "note": "",
-      "agent": "",
-      "createdAt": "2026-12-22T06:03:09+00:00",
-      "updatedAt": "2026-12-22T06:03:09+00:00",
-      "history": [
-        [
-          "2026-12-22T06:03:09+00:00",
-          "todo"
-        ],
-        [
-          "2026-12-22T06:03:09+00:00",
-          "doing"
-        ],
-        [
-          "2026-12-22T06:03:09+00:00",
-          "done"
-        ]
-      ]
-    },
-    {
-      "id": "T-003",
-      "title": "Précision d'abord, Fable réservé aux vérifications extrêmes",
-      "status": "done",
-      "note": "",
-      "agent": "",
-      "createdAt": "2026-12-22T10:08:49+00:00",
-      "updatedAt": "2026-12-22T10:08:49+00:00",
-      "history": [
-        [
-          "2026-12-22T10:08:49+00:00",
-          "todo"
-        ],
-        [
-          "2026-12-22T10:08:49+00:00",
-          "doing"
-        ],
-        [
-          "2026-12-22T10:08:49+00:00",
-          "done"
-        ]
-      ]
-    },
-    {
-      "id": "T-004",
-      "title": "Rendre le kit compatible Windows",
-      "status": "done",
-      "note": "",
-      "agent": "",
-      "createdAt": "2026-12-22T12:42:49+00:00",
-      "updatedAt": "2026-12-22T12:42:49+00:00",
-      "history": [
-        [
-          "2026-12-22T12:42:49+00:00",
-          "todo"
-        ],
-        [
-          "2026-12-22T12:42:49+00:00",
-          "done"
-        ]
-      ]
-    },
-    {
-      "id": "T-005",
-      "title": "Finir la v82 (QG T-010)",
-      "status": "done",
-      "note": "publiee : 1.0.84",
-      "agent": "",
-      "createdAt": "2026-12-22T14:40:47+00:00",
-      "updatedAt": "2026-12-22T17:59:56+00:00",
-      "history": [
-        [
-          "2026-12-22T14:40:47+00:00",
-          "doing"
-        ],
-        [
-          "2026-12-22T14:52:28+00:00",
-          "blocked"
-        ],
-        [
-          "2026-12-22T17:59:56+00:00",
-          "done"
-        ]
-      ]
-    },
-    {
-      "id": "T-006",
-      "title": "Nouvelle icone (QG T-011)",
-      "status": "done",
-      "note": "icone 4, sera publiee avec la v82",
-      "agent": "",
-      "createdAt": "2026-12-22T14:40:47+00:00",
-      "updatedAt": "2026-12-22T14:52:28+00:00",
-      "history": [
-        [
-          "2026-12-22T14:40:47+00:00",
-          "blocked"
-        ],
-        [
-          "2026-12-22T14:52:28+00:00",
-          "done"
-        ]
-      ]
-    },
-    {
-      "id": "T-007",
-      "title": "Réparer l'installation de la mise à jour qui tourne en boucle",
-      "status": "done",
-      "note": "",
-      "agent": "",
-      "createdAt": "2026-12-22T18:34:53+00:00",
-      "updatedAt": "2026-12-22T20:25:13+00:00",
-      "history": [
-        [
-          "2026-12-22T18:34:53+00:00",
-          "doing"
-        ],
-        [
-          "2026-12-22T20:25:13+00:00",
-          "done"
-        ]
-      ]
-    },
-    {
-      "id": "T-010",
-      "title": "Vidéo : repartir seule après une longue coupure (QG T-040)",
-      "status": "done",
-      "note": "",
-      "agent": "",
-      "createdAt": "2026-12-22T20:25:08+00:00",
-      "updatedAt": "2026-12-22T20:25:08+00:00",
-      "history": [
-        [
-          "2026-12-22T20:25:08+00:00",
-          "doing"
-        ],
-        [
-          "2026-12-22T20:25:08+00:00",
-          "done"
-        ]
-      ]
-    },
-    {
-      "id": "T-011",
-      "title": "Essai sur téléphone virtuel : vérifier la langue (QG T-015)",
-      "status": "done",
-      "note": "",
-      "agent": "",
-      "createdAt": "2026-12-22T20:25:08+00:00",
-      "updatedAt": "2026-12-22T20:25:08+00:00",
-      "history": [
-        [
-          "2026-12-22T20:25:08+00:00",
-          "doing"
-        ],
-        [
-          "2026-12-22T20:25:08+00:00",
-          "done"
-        ]
-      ]
-    },
-    {
-      "id": "T-008",
-      "title": "Copier la liste publiée de savants et chaînes (BatchShuyukh output/) dans l'appli",
-      "status": "done",
-      "note": "branche claude/project-thread-ue0sds",
-      "agent": "",
-      "createdAt": "2026-12-22T20:37:55+00:00",
-      "updatedAt": "2026-12-22T20:37:55+00:00",
-      "history": [
-        [
-          "2026-12-22T20:37:55+00:00",
-          "doing"
-        ]
-      ]
-    }
-  ]
+ "tasks": [
+  {
+   "id": "T-001",
+   "title": "Importer dans tasks.json les points encore ouverts de docs/STATE.md (Next, Roadmap)",
+   "status": "todo",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-22T04:54:10+00:00",
+   "updatedAt": "2026-12-22T04:54:10+00:00",
+   "history": [
+    [
+     "2026-12-22T04:54:10+00:00",
+     "todo"
+    ]
+   ]
+  },
+  {
+   "id": "T-002",
+   "title": "Agents : Sonnet par défaut, une tâche chacun, limite sur /goal",
+   "status": "done",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-22T06:03:09+00:00",
+   "updatedAt": "2026-12-22T06:03:09+00:00",
+   "history": [
+    [
+     "2026-12-22T06:03:09+00:00",
+     "todo"
+    ],
+    [
+     "2026-12-22T06:03:09+00:00",
+     "doing"
+    ],
+    [
+     "2026-12-22T06:03:09+00:00",
+     "done"
+    ]
+   ]
+  },
+  {
+   "id": "T-003",
+   "title": "Précision d'abord, Fable réservé aux vérifications extrêmes",
+   "status": "done",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-22T10:08:49+00:00",
+   "updatedAt": "2026-12-22T10:08:49+00:00",
+   "history": [
+    [
+     "2026-12-22T10:08:49+00:00",
+     "todo"
+    ],
+    [
+     "2026-12-22T10:08:49+00:00",
+     "doing"
+    ],
+    [
+     "2026-12-22T10:08:49+00:00",
+     "done"
+    ]
+   ]
+  },
+  {
+   "id": "T-004",
+   "title": "Rendre le kit compatible Windows",
+   "status": "done",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-22T12:42:49+00:00",
+   "updatedAt": "2026-12-22T12:42:49+00:00",
+   "history": [
+    [
+     "2026-12-22T12:42:49+00:00",
+     "todo"
+    ],
+    [
+     "2026-12-22T12:42:49+00:00",
+     "done"
+    ]
+   ]
+  },
+  {
+   "id": "T-005",
+   "title": "Finir la v82 (QG T-010)",
+   "status": "done",
+   "note": "publiee : 1.0.84",
+   "agent": "",
+   "createdAt": "2026-12-22T14:40:47+00:00",
+   "updatedAt": "2026-12-22T17:59:56+00:00",
+   "history": [
+    [
+     "2026-12-22T14:40:47+00:00",
+     "doing"
+    ],
+    [
+     "2026-12-22T14:52:28+00:00",
+     "blocked"
+    ],
+    [
+     "2026-12-22T17:59:56+00:00",
+     "done"
+    ]
+   ]
+  },
+  {
+   "id": "T-006",
+   "title": "Nouvelle icone (QG T-011)",
+   "status": "done",
+   "note": "icone 4, sera publiee avec la v82",
+   "agent": "",
+   "createdAt": "2026-12-22T14:40:47+00:00",
+   "updatedAt": "2026-12-22T14:52:28+00:00",
+   "history": [
+    [
+     "2026-12-22T14:40:47+00:00",
+     "blocked"
+    ],
+    [
+     "2026-12-22T14:52:28+00:00",
+     "done"
+    ]
+   ]
+  },
+  {
+   "id": "T-007",
+   "title": "Réparer l'installation de la mise à jour qui tourne en boucle",
+   "status": "done",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-22T18:34:53+00:00",
+   "updatedAt": "2026-12-22T20:25:13+00:00",
+   "history": [
+    [
+     "2026-12-22T18:34:53+00:00",
+     "doing"
+    ],
+    [
+     "2026-12-22T20:25:13+00:00",
+     "done"
+    ]
+   ]
+  },
+  {
+   "id": "T-010",
+   "title": "Vidéo : repartir seule après une longue coupure (QG T-040)",
+   "status": "done",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-22T20:25:08+00:00",
+   "updatedAt": "2026-12-22T20:25:08+00:00",
+   "history": [
+    [
+     "2026-12-22T20:25:08+00:00",
+     "doing"
+    ],
+    [
+     "2026-12-22T20:25:08+00:00",
+     "done"
+    ]
+   ]
+  },
+  {
+   "id": "T-011",
+   "title": "Essai sur téléphone virtuel : vérifier la langue (QG T-015)",
+   "status": "done",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-22T20:25:08+00:00",
+   "updatedAt": "2026-12-22T20:25:08+00:00",
+   "history": [
+    [
+     "2026-12-22T20:25:08+00:00",
+     "doing"
+    ],
+    [
+     "2026-12-22T20:25:08+00:00",
+     "done"
+    ]
+   ]
+  },
+  {
+   "id": "T-008",
+   "title": "Copier la liste publiée de savants et chaînes (BatchShuyukh output/) dans l'appli",
+   "status": "done",
+   "note": "branche claude/project-thread-ue0sds",
+   "agent": "",
+   "createdAt": "2026-12-22T20:37:55+00:00",
+   "updatedAt": "2026-12-22T20:37:55+00:00",
+   "history": [
+    [
+     "2026-12-22T20:37:55+00:00",
+     "doing"
+    ]
+   ]
+  },
+  {
+   "id": "T-012",
+   "title": "Vidéo en petite fenêtre (PiP) quand on va sur WhatsApp",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-23T20:40:54+00:00",
+   "updatedAt": "2026-12-23T20:40:54+00:00",
+   "history": [
+    [
+     "2026-12-23T20:40:54+00:00",
+     "doing"
+    ]
+   ]
+  },
+  {
+   "id": "T-013",
+   "title": "Shorts : ne plus défiler ni sauter jusqu'à l'épisode 100",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-23T20:40:54+00:00",
+   "updatedAt": "2026-12-23T20:40:54+00:00",
+   "history": [
+    [
+     "2026-12-23T20:40:54+00:00",
+     "doing"
+    ]
+   ]
+  },
+  {
+   "id": "T-014",
+   "title": "Coran : barre de recherche, et « Cheikh » retiré devant « Coran et récitations »",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-23T20:40:54+00:00",
+   "updatedAt": "2026-12-23T20:40:54+00:00",
+   "history": [
+    [
+     "2026-12-23T20:40:54+00:00",
+     "doing"
+    ]
+   ]
+  },
+  {
+   "id": "T-015",
+   "title": "Historique, Continuer, favoris : recherche et Voir plus",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-23T20:40:54+00:00",
+   "updatedAt": "2026-12-23T20:40:54+00:00",
+   "history": [
+    [
+     "2026-12-23T20:40:54+00:00",
+     "doing"
+    ]
+   ]
+  },
+  {
+   "id": "T-016",
+   "title": "Explications de livres et cours complets par niveau",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-23T20:40:54+00:00",
+   "updatedAt": "2026-12-23T20:40:54+00:00",
+   "history": [
+    [
+     "2026-12-23T20:40:54+00:00",
+     "doing"
+    ]
+   ]
+  }
+ ]
 }

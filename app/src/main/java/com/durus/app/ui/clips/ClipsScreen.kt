@@ -37,7 +37,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.pager.VerticalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -87,6 +86,7 @@ fun ClipsScreen(nav: Navigator) {
     val start by com.durus.app.ui.home.ClipsStart.request.collectAsStateWithLifecycle()
     // (page, time): a new tap always counts, even on the same page as the last one.
     var startPage by remember { mutableStateOf<Pair<Int, Long>?>(null) }
+    val pip by com.durus.app.player.Pip.active.collectAsStateWithLifecycle()
     LaunchedEffect(start, clips != null) {
         val v = start ?: return@LaunchedEffect
         Playback.player?.pause() // the old clip stays silent while the new one loads
@@ -97,15 +97,16 @@ fun ClipsScreen(nav: Navigator) {
         }
     }
     when {
-        clips == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        // A clip was just tapped elsewhere: the page opens straight on it, once it has its place.
+        clips == null || start != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         clips.isEmpty() -> CenteredMessage(stringResource(R.string.no_clips))
         else -> {
             LaunchedEffect(Unit) {
-                vm.refreshIfOld(Playback.state.value.context?.takeIf { it.key == LibraryRepository.SHORTS }?.index ?: 0)
+                vm.refreshIfOld()
             }
             Box(Modifier.fillMaxSize()) {
                 ClipsPager(clips, nav, startPage, vm)
-                SwipeHint()
+                if (!pip) SwipeHint()
             }
         }
     }
@@ -138,7 +139,6 @@ private fun ClipsPager(clips: List<Video>, nav: Navigator, startPage: Pair<Int, 
     val state by Playback.state.collectAsStateWithLifecycle()
     val favorites by AppGraph.library.favorites.collectAsStateWithLifecycle()
     val channels by AppGraph.catalog.channels.collectAsStateWithLifecycle()
-    val pager = rememberPagerState { clips.size }
     val queue = remember(clips) {
         QueueContext(LibraryRepository.SHORTS, "Clips", clips.map { it.toQueueItem() })
     }
@@ -146,6 +146,14 @@ private fun ClipsPager(clips: List<Video>, nav: Navigator, startPage: Pair<Int, 
     // player start the clip that used to be at that place.
     val currentClips by androidx.compose.runtime.rememberUpdatedState(clips)
     val currentQueue by androidx.compose.runtime.rememberUpdatedState(queue)
+    // Opens directly on the right clip: no scroll from the first one down to it.
+    val pager = remember(startPage) {
+        val held = Playback.state.value.context?.takeIf { it.key == LibraryRepository.SHORTS }?.current?.videoId
+        androidx.compose.foundation.pager.PagerState(
+            startPage?.first?.takeIf { it < clips.size } ?: ClipFollow.openingPage(clips.map { it.id }, held, vm.onScreen)
+        ) { currentClips.size }
+    }
+    val pip by com.durus.app.player.Pip.active.collectAsStateWithLifecycle()
 
     // The page on screen is the one playing (checked by video, not only by place).
     fun playPage(page: Int) {
@@ -154,7 +162,11 @@ private fun ClipsPager(clips: List<Video>, nav: Navigator, startPage: Pair<Int, 
         val ctx = Playback.state.value.context
         if (ctx?.key != LibraryRepository.SHORTS || ctx.current?.videoId != v.id) {
             // Going back to a clip resumes where you left it.
-            if (ctx?.key == LibraryRepository.SHORTS) ctx.current?.let { ClipPositions.map[it.videoId] = Playback.player?.currentPosition ?: 0 }
+            // Only a clip the player really holds (one still loading has no place of its own yet).
+            val held = Playback.state.value.playing?.takeIf { it.key == LibraryRepository.SHORTS }?.current?.videoId
+            val p = Playback.player
+            if (held != null && p != null && p.currentMediaItem?.mediaId == held)
+                ClipPositions.map[held] = ClipFollow.resumeAt(p.currentPosition, p.duration)
             Playback.play(currentQueue, page, ClipPositions.map[v.id] ?: 0)
         }
     }
@@ -174,38 +186,36 @@ private fun ClipsPager(clips: List<Video>, nav: Navigator, startPage: Pair<Int, 
         }
     }
     LaunchedEffect(pager) {
-        // Back on the tab: show the clip that played meanwhile (from the notification, or the next by
-        // itself), never the old one — and do not start the old one again.
-        Playback.state.value.context?.takeIf { it.key == LibraryRepository.SHORTS }?.current?.videoId?.let { id ->
-            val i = currentClips.indexOfFirst { it.id == id }
-            if (i >= 0 && i != pager.currentPage) pager.scrollToPage(i)
-        }
         var last: Video? = null
-        snapshotFlow { pager.settledPage }.collect { page ->
-            last?.takeIf { it.id != currentClips.getOrNull(page)?.id }?.let { vm.left(it, watched[it.id] ?: 0f, page) }
-            last = currentClips.getOrNull(page)
+        // Each time the page stops moving, the clip on it is the one that plays.
+        snapshotFlow { if (pager.isScrollInProgress) null else pager.settledPage }.collect { page ->
+            val here = page?.let { currentClips.getOrNull(it) } ?: return@collect
+            last?.takeIf { it.id != here.id }?.let { vm.left(it, watched[it.id] ?: 0f, page) }
+            last = here
+            vm.onScreen = here.id
             playPage(page)
         }
     }
-    // A clip tapped on Home: go to it and play it, even if it landed on the page already on screen.
-    LaunchedEffect(startPage) {
-        startPage?.first?.let { if (it < clips.size) { pager.scrollToPage(it); playPage(it) } }
-    }
-    // When a clip ends, the player moves on: follow it.
-    LaunchedEffect(state.context?.index) {
-        val ctx = state.context
-        // Only when the player moved on in THIS list (an older list must never pull the page back).
-        if (ctx?.key == LibraryRepository.SHORTS) {
-            // Found by video (the list may have been reordered since).
-            val i = currentClips.indexOfFirst { it.id == ctx.current?.videoId }
-            if (i >= 0 && i != pager.currentPage) pager.animateScrollToPage(i)
+    // When a clip ends (or "next" on the headphones), the player moves on: follow it. Only when the clip
+    // changes: a new order of the list must never move the page.
+    val followed = remember(pager) { arrayOf(Playback.state.value.context?.current?.videoId) }
+    LaunchedEffect(pager, state.context?.key, state.context?.current?.videoId) {
+        val ctx = Playback.state.value.context
+        val changed = ctx?.current?.videoId != followed[0]
+        followed[0] = ctx?.current?.videoId
+        if (!changed || ctx?.key != LibraryRepository.SHORTS || pager.isScrollInProgress) return@LaunchedEffect
+        val i = currentClips.indexOfFirst { it.id == ctx.current?.videoId }
+        when (ClipFollow.move(pager.currentPage, i)) {
+            ClipFollow.Move.STAY -> Unit
+            ClipFollow.Move.SLIDE -> pager.animateScrollToPage(i)
+            ClipFollow.Move.JUMP -> pager.scrollToPage(i)
         }
     }
-    // Coming back to the tab: the clip plays again by itself — unless another clip was just tapped on
-    // Home (then nothing plays until that one is ready).
-    LaunchedEffect(Unit) {
-        if (com.durus.app.ui.home.ClipsStart.request.value == null &&
-            Playback.state.value.playing?.key == LibraryRepository.SHORTS) Playback.player?.play()
+    // Coming back to the tab: the clip plays again by itself (a clip just tapped elsewhere waits until ready).
+    LaunchedEffect(pager) {
+        val s = Playback.state.value
+        val here = currentClips.getOrNull(pager.currentPage)?.id
+        if (s.playing?.key == LibraryRepository.SHORTS && s.playing?.current?.videoId == here) Playback.player?.play()
     }
     // Leaving the tab pauses the clip (like other apps).
     DisposableEffect(Unit) {
@@ -253,7 +263,7 @@ private fun ClipsPager(clips: List<Video>, nav: Navigator, startPage: Pair<Int, 
             }
             if (state.loading && state.context?.index == page) CircularProgressIndicator(Modifier.align(Alignment.Center))
             val channel = channels.firstOrNull { it.id == v.channelId }
-            ClipOverlay(v, channel, playingHere, favorites, nav)
+            if (!pip) ClipOverlay(v, channel, playingHere, favorites, nav)
         }
     }
 }

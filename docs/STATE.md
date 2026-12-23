@@ -533,3 +533,16 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - 345 channels (+24, -13), 159 scholars (+6, -63), whitelist version 3. Re-copy + check: `python3 -I tools/sync_savants.py <BatchShuyukh>/output`.
 - Only output/whitelist.json (100 %); 95-99 and filtered lists stay out (app ignores hidden_videos). Bios still not copied.
 - The app downloads data/whitelist.json from main: the new channel list reaches phones only once merged into main.
+## NOT published: branch `claude/project-thread-45k2r6` (on top of project-thread-uclwc0) — T-012 to T-016
+- Asked by the owner on 2026-12-23 (six requests). One single version with the video repair (T-008, T-009).
+- T-012 small window: player/Pip.kt (picture-in-picture). Android 12+: auto-enter; before: onUserLeaveHint. Only while a picture
+  plays on the Player or Shorts page. Closed with its cross = paused. Setting `smallWindow`, on by default.
+- T-013 Shorts: cause = back after 10 min, the list was sorted again and the pager animated down to the clip's new place (~100).
+  Rules in ui/clips/ClipFollow.kt: the clip on screen never moves; slide only to the next page, jump otherwise; the page opens
+  directly on the right clip; no auto-next while the app is not on screen.
+- T-014 Quran: search (reciters, surahs, group channels). "Coran et récitations" is a group, not a person: no "Cheikh" before it.
+- T-015 full lists with search: ui/mylist/LibraryScreen.kt (history, continue, series, liked, watch later, playlists).
+- T-016 levels: ui/components/LevelPicker.kt on Home (books, courses), scholar page, series page. Choice kept (kv `level_*`).
+- Tests: ClipFollowTest, PipTest, ListSearchTest; tests/phone/essai_ecrans.py (workflow essai-ecrans, trial app filled through its
+  database, plus a control job: the old version must fail the Shorts scene).
+- Maven Central answers 429 in the sandbox: use Google's mirror through an init script (never in the repository).

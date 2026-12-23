@@ -28,6 +28,24 @@ object Surahs {
         "المسد" to "Al-Masad", "الإخلاص" to "Al-Ikhlas", "الفلق" to "Al-Falaq", "الناس" to "An-Nas",
     )
 
+    private val typed = setOf("sourate", "sourat", "surah", "surat", "sura", "سورة", "سوره")
+    private val searchable by lazy { names.map { (ar, latin) -> listOf(ar, latin, latin.replace(Regex("[ '-]"), "")) } }
+
+    /** Surahs (1-based) for what was typed: a number, or a name in Arabic or Latin letters, near enough. */
+    fun search(query: String): List<Int> {
+        val q = com.durus.app.data.search.TextNorm.tokens(query).filter { it !in typed && it != "سوره" }.joinToString(" ")
+        if (q.isEmpty()) return if (query.isBlank()) names.indices.map { it + 1 } else emptyList()
+        q.toIntOrNull()?.let { n -> return names.indices.map { it + 1 }.filter { it.toString().startsWith(n.toString()) } }
+        // Two surahs are named by one letter (ص, ق): too short for the near-enough search.
+        if (q.length == 1) return names.indices.filter { com.durus.app.data.search.TextNorm.normalize(names[it].first) == q }.map { it + 1 }
+        val words = com.durus.app.data.search.NameMatcher.words(q)
+        if (words.isEmpty()) return emptyList()
+        val found = names.indices.filter { com.durus.app.data.search.NameMatcher.matches(q, searchable[it]) }
+        // Written the same way first, sound-alikes after.
+        return found.sortedBy { i -> if (searchable[i].any { t -> com.durus.app.data.search.NameMatcher.words(t).any { it.startsWith(words[0]) } }) 0 else 1 }
+            .map { it + 1 }
+    }
+
     /** Does this title name surah n (1-based)? Short names need "سورة" before them to avoid false matches. */
     fun matches(title: String, n: Int): Boolean {
         val ar = names[n - 1].first

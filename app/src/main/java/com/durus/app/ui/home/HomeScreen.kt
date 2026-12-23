@@ -112,6 +112,10 @@ import com.durus.app.ui.components.Avatar
 import com.durus.app.ui.components.SectionTitle
 import com.durus.app.ui.components.VideoCard
 import com.durus.app.ui.components.PlaylistCard
+import com.durus.app.ui.components.LevelChoice
+import com.durus.app.ui.components.LevelPicker
+import com.durus.app.ui.components.SeeAll
+import com.durus.app.ui.mylist.LibraryKind
 import com.durus.app.ui.navigation.Navigator
 import com.durus.app.ui.navigation.PlayActions
 import com.durus.app.ui.navigation.Screen
@@ -312,7 +316,8 @@ fun HomeScreen(
         fridaySection(play, progress)
 
         if (continueVideos.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.continue_watching), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.Outlined.History) }) }
+            item { SectionTitle(stringResource(R.string.continue_watching), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.Outlined.History) }) {
+                SeeAll { nav.open(Screen.LibraryPage(LibraryKind.CONTINUE)) } } }
             item {
                 HorizontalRow(continueVideos, key = { it.key }) { ctx ->
                     val cur = ctx.current ?: return@HorizontalRow
@@ -334,7 +339,8 @@ fun HomeScreen(
         }
 
         if (continueSeries.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.continue_playlists), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.AutoMirrored.Outlined.PlaylistPlay) }) }
+            item { SectionTitle(stringResource(R.string.continue_playlists), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.AutoMirrored.Outlined.PlaylistPlay) }) {
+                SeeAll { nav.open(Screen.LibraryPage(LibraryKind.CONTINUE_SERIES)) } } }
             item {
                 // Series look like series (a pile, "7/24", a gold bar of the episodes done).
                 HorizontalRow(continueSeries, key = { it.key }) { ctx ->
@@ -361,39 +367,34 @@ fun HomeScreen(
             }
         }
 
-        // Books explained from start to end by a scholar: the word "explanation" says what it is.
-        item { SectionTitle(stringResource(R.string.book_explanations), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.AutoMirrored.Outlined.MenuBook) }) }
+        // Books explained from start to end by a scholar, one level at a time.
+        item { SectionTitle(stringResource(R.string.books_by_level), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.AutoMirrored.Outlined.MenuBook) }) {
+            SeeAll { nav.open(Screen.SeriesPage(LevelChoice.get("books"))) } } }
         item { SectionHint(stringResource(R.string.book_explanations_hint)) }
-        item { BooksRow(com.durus.app.data.islamic.Book.entries.sortedBy { it.level }) { nav.open(Screen.BookPage(it)) } }
+        item(key = "books-by-level") {
+            var level by remember { mutableStateOf(LevelChoice.get("books")) }
+            Column {
+                LevelPicker(level) { level = it; LevelChoice.set("books", it) }
+                BooksRow(com.durus.app.data.islamic.Book.entries.filter { it.level == level }) { nav.open(Screen.BookPage(it)) }
+            }
+        }
 
-        // The three levels of the official series: the user picks where he stands.
-        item { SectionTitle(stringResource(R.string.series_by_level), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.Outlined.PlayCircle) }) }
+        // Complete courses: the same three steps, then the subjects of that level.
+        item { SectionTitle(stringResource(R.string.series_by_level), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.Outlined.PlayCircle) }) {
+            SeeAll { nav.open(Screen.SeriesPage(LevelChoice.get("courses"), "")) } } }
         item { SectionHint(stringResource(R.string.series_by_level_hint)) }
-        item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                com.durus.app.data.hub.Level.entries.forEachIndexed { i, l ->
-                    // Three rising steps, filled up to the level: easy to read, no words needed.
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Color(0xFF15130D))
-                        .border(1.dp, com.durus.app.ui.theme.Accent.copy(alpha = 0.25f), RoundedCornerShape(14.dp))
-                        .clickable { nav.open(Screen.SeriesPage(l)) }.padding(vertical = 12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally) {
-                        Row(Modifier.height(18.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                            repeat(3) { k ->
-                                Box(Modifier.width(6.dp).height((6 + k * 6).dp).clip(RoundedCornerShape(2.dp))
-                                    .background(if (k <= i) Color(l.color) else Color.White.copy(alpha = 0.18f)))
-                            }
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        Text(l.title.get(), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                }
+        item(key = "courses-by-level") {
+            var level by remember { mutableStateOf(LevelChoice.get("courses")) }
+            Column {
+                LevelPicker(level) { level = it; LevelChoice.set("courses", it) }
+                CourseSubjectsRow(level) { nav.open(Screen.SeriesPage(level, it.id)) }
             }
         }
 
         // Watch later: what the user himself wanted to see — the best suggestions. Smaller pictures.
         val watchLater = favorites.filter { it.kind == Favorite.Kind.WATCH_LATER }
         if (watchLater.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.watch_later), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.Outlined.WatchLater) }) { SeeAll { nav.selectTab(Screen.MyList) } } }
+            item { SectionTitle(stringResource(R.string.watch_later), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(Icons.Outlined.WatchLater) }) { SeeAll { nav.open(Screen.LibraryPage(LibraryKind.WATCH_LATER)) } } }
             item {
                 HorizontalRow(watchLater, key = { "w" + it.key }) { fav ->
                     VideoCard(fav.title, fav.subtitle, fav.thumbnail, progress[fav.ref], width = 160.dp,
@@ -498,11 +499,6 @@ private fun FavoriteCard(fav: Favorite, progress: Float?, menu: List<MenuAction>
         Favorite.Kind.VIDEO, Favorite.Kind.WATCH_LATER ->
             VideoCard(fav.title, fav.subtitle, fav.thumbnail, progress, menu = menu, onClick = onClick)
     }
-}
-
-@Composable
-private fun SeeAll(onClick: () -> Unit) {
-    TextButton(onClick = onClick) { Text(stringResource(R.string.see_all)) }
 }
 
 @Composable

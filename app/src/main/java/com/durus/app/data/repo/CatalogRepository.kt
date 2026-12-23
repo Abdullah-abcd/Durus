@@ -217,6 +217,9 @@ class CatalogRepository(
         else dedicated + appears
     }
 
+    /** "Quran and recitations", "Several scholars": a group of channels, not a person (no "Shaykh", no biography). */
+    fun isGroup(name: String) = name == quranLabel || name == severalScholarsLabel
+
     /** The channel that represents a home row (for its picture). */
     fun mainChannel(row: Row): Channel = row.channels.sortedWith(byImportance).first()
 

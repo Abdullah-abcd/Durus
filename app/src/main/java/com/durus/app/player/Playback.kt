@@ -132,6 +132,9 @@ object Playback {
     var sessionPlayer: Player? = null
         private set
 
+    /** Size of the picture now playing (0 = not known yet), for the small window. */
+    val videoSize = MutableStateFlow(0 to 0)
+
     /** Video fills the screen, sideways. */
     val fullscreen = kotlinx.coroutines.flow.MutableStateFlow(false)
     fun setFullscreen(context: android.content.Context, on: Boolean) {
@@ -378,6 +381,10 @@ object Playback {
     }
 
     private val listener = object : Player.Listener {
+        override fun onVideoSizeChanged(size: androidx.media3.common.VideoSize) {
+            if (size.width > 0 && size.height > 0) videoSize.value = (size.width * size.pixelWidthHeightRatio).toInt() to size.height
+        }
+
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) { wantPlay = playWhenReady }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -419,6 +426,8 @@ object Playback {
                 com.durus.app.data.repo.SettingsRepository.ClipEnd.REPEAT -> { player?.seekTo(0); player?.play(); return }
                 com.durus.app.data.repo.SettingsRepository.ClipEnd.NEXT -> Unit
             }
+            // Nobody is looking (screen off, another app): never go through the whole list of clips.
+            if (!foreground) return
         }
         val item = ctx.current ?: return
         val dur = player?.duration?.takeIf { it > 0 } ?: (item.durationSec * 1000)

@@ -141,7 +141,11 @@ fun PlayerScreen(nav: Navigator) {
     val fullscreenAsked by Playback.fullscreen.collectAsStateWithLifecycle()
     val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
         android.content.res.Configuration.ORIENTATION_LANDSCAPE
-    val fullscreen = fullscreenAsked || landscape
+    // In the small window the picture fills everything; the full screen of before is kept for the return.
+    val pip by com.durus.app.player.Pip.active.collectAsStateWithLifecycle()
+    var wasFull by remember { mutableStateOf(false) }
+    if (!pip) androidx.compose.runtime.SideEffect { wasFull = fullscreenAsked || landscape }
+    val fullscreen = pip || fullscreenAsked || landscape
     var swipedDown by remember { mutableStateOf(0) }
     val exitScope = androidx.compose.runtime.rememberCoroutineScope()
     val leave: () -> Unit = {
@@ -163,8 +167,8 @@ fun PlayerScreen(nav: Navigator) {
             }
         }
     }
-    FullscreenEffect(fullscreen, fullscreenAsked)
-    androidx.activity.compose.BackHandler(enabled = fullscreen) { Playback.setFullscreen(context, false) }
+    FullscreenEffect(if (pip) wasFull else fullscreen, fullscreenAsked)
+    androidx.activity.compose.BackHandler(enabled = fullscreen && !pip) { Playback.setFullscreen(context, false) }
 
     Column(Modifier.fillMaxSize()) {
         if (!fullscreen) Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -290,9 +294,9 @@ fun PlayerScreen(nav: Navigator) {
             LaunchedEffect(playingId, settings.subtitles) {
                 if (playingId != null && settings.subtitles) com.durus.app.player.Captions.load(playingId)
             }
-            if (settings.subtitles && ready && !state.ended) CaptionOverlay(controlsVisible, Modifier.align(Alignment.BottomCenter))
+            if (settings.subtitles && ready && !state.ended && !pip) CaptionOverlay(controlsVisible, Modifier.align(Alignment.BottomCenter))
             PlayerControls(
-                visible = controlsVisible && ready && !state.ended, // the end screen replaces them
+                visible = controlsVisible && ready && !state.ended && !pip, // the end screen replaces them
                 fullscreen = fullscreen,
                 subtitlesOn = settings.subtitles,
                 onFullscreen = { Playback.setFullscreen(context, !fullscreen) },
@@ -309,7 +313,7 @@ fun PlayerScreen(nav: Navigator) {
             val mineHere = with(Playback) { state.showsRequested() }
             if (state.loading || (state.buffering && mineHere && !state.ended)) {
                 CircularProgressIndicator(Modifier.align(Alignment.Center))
-                if (state.waitingNetwork) Text(stringResource(R.string.waiting_network), color = Color.White, fontSize = 14.sp,
+                if (state.waitingNetwork && !pip) Text(stringResource(R.string.waiting_network), color = Color.White, fontSize = 14.sp,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp, start = 16.dp, end = 16.dp)
                         .background(Color(0x99000000), androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
@@ -317,9 +321,9 @@ fun PlayerScreen(nav: Navigator) {
             }
             // End of the lesson: darker picture, replay, the next step one tap away.
             val choices = state.endChoices
-            if (state.ended && mineHere && state.error == null && state.upNext == null && choices.isNullOrEmpty()) EndOverlay(cur, nav)
+            if (state.ended && mineHere && state.error == null && state.upNext == null && choices.isNullOrEmpty() && !pip) EndOverlay(cur, nav)
             // Next lesson in a few seconds (autoplay), with "play now" / "cancel" — also in full screen.
-            state.upNext?.let { UpNextOverlay(it, fullscreen) }
+            state.upNext?.takeIf { !pip }?.let { UpNextOverlay(it, fullscreen) }
             // No autoplay, or cancelled: what was coming (left) and the best recommendation (right).
             // Shown only once sure no countdown is coming (it used to flash for half a second before it).
             var choicesReady by remember { mutableStateOf(false) }
@@ -327,12 +331,12 @@ fun PlayerScreen(nav: Navigator) {
                 choicesReady = false
                 if (!choices.isNullOrEmpty() && state.upNext == null && !state.findingNext) { kotlinx.coroutines.delay(700); choicesReady = true }
             }
-            if (choicesReady && state.upNext == null && !choices.isNullOrEmpty() && state.ended) EndChoicesOverlay(choices, fullscreen)
+            if (choicesReady && state.upNext == null && !choices.isNullOrEmpty() && state.ended && !pip) EndChoicesOverlay(choices, fullscreen)
             // The last lesson of "watch later" ended: big prompt to take it off the list (also in full screen).
             var finishedWl by remember { mutableStateOf<QueueItem?>(null) }
             LaunchedEffect(Unit) { Playback.finishedFromWatchLater.collect { finishedWl = it } }
             LaunchedEffect(finishedWl) { if (finishedWl != null) { kotlinx.coroutines.delay(10_000); finishedWl = null } }
-            finishedWl?.let { done ->
+            finishedWl?.takeIf { !pip }?.let { done ->
                 Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().background(Color(0xE6000000)).padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.wl_remove_question), color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
@@ -351,7 +355,7 @@ fun PlayerScreen(nav: Navigator) {
                     // Small technical code: helps to understand a failure when it is reported.
                     if (!refused) Text(state.error.orEmpty(), color = Color.Gray, fontSize = 11.sp, maxLines = 2)
                     Spacer(Modifier.height(12.dp))
-                    Button(onClick = { ctx?.let { c -> Playback.play(c, c.index, c.positionMs.takeIf { it > 0 }) } }) {
+                    if (!pip) Button(onClick = { ctx?.let { c -> Playback.play(c, c.index, c.positionMs.takeIf { it > 0 }) } }) {
                         Icon(Icons.Filled.Refresh, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.retry))

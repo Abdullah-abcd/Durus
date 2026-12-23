@@ -19,7 +19,8 @@ sealed interface Screen {
     data object Clips : Screen
     data object Inbox : Screen
     data class BookPage(val book: com.durus.app.data.islamic.Book) : Screen
-    data class SeriesPage(val level: com.durus.app.data.hub.Level) : Screen
+    data class SeriesPage(val level: com.durus.app.data.hub.Level, val subject: String? = null) : Screen
+    data class LibraryPage(val kind: com.durus.app.ui.mylist.LibraryKind) : Screen
     data object ScholarPrefs : Screen
     data object ForYou : Screen
     data object Quran : Screen

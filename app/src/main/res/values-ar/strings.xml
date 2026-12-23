@@ -393,4 +393,14 @@
     <string name="network_refused">يوتيوب يحظر هذه الشبكة مؤقتًا. بدّل بين الواي فاي وبيانات الهاتف وسيُستأنف التشغيل تلقائيًا.</string>
     <string name="download_refused">يوتيوب يحظر هذه الشبكة: بدّل بين الواي فاي وبيانات الهاتف</string>
     <string name="waiting_network">لا يوجد اتصال. سيُستأنف التشغيل تلقائيًا.</string>
+    <string name="setting_small_window">نافذة صغيرة</string>
+    <string name="setting_small_window_desc">إذا خرجت من دروس أثناء المقطع (واتساب…) يستمر في نافذة صغيرة</string>
+    <string name="search_in_list">ابحث في هذه القائمة</string>
+    <string name="search_quran">قارئ أو سورة</string>
+    <string name="quran_reciters">القراء</string>
+    <string name="quran_surahs">السور</string>
+    <string name="quran_pick_voice">%1$s: اختر قارئًا</string>
+    <string name="search_surah">السورة: الاسم أو الرقم</string>
+    <string name="books_by_level">شروح الكتب حسب المستوى</string>
+    <string name="no_course_level">لا توجد دورة كاملة هنا في هذا المستوى بعد.</string>
 </resources>

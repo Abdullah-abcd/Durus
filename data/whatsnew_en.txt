@@ -1,5 +1,6 @@
-• Updates: if you cancel or leave the install screen, the button comes back at once
-• When you leave a video, it glides smoothly into the small player at the bottom
-• New "Durus" word: the U is a real open book
-• New icon: an open book inside a star
-• When YouTube blocks your network, Durus tries another way by itself. If that is not enough, it tells you to switch between Wi-Fi and mobile data, then starts again by itself
+• Small window: the video goes on when you open WhatsApp (setting "Small window")
+• Shorts: the page no longer runs down by itself, one swipe = one video
+• Quran: a bar to search a reciter or a surah
+• History, Continue watching and favorites: "See more" opens the whole list, with a search
+• Book explanations and full courses sorted by level: beginner, intermediate, advanced
+• Videos: when the network comes back, playback starts again by itself at the same place
