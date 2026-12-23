@@ -2,13 +2,13 @@
 """Essai des demandes d'Abdullah du 23/12/2026 sur le telephone virtuel, avec le faux YouTube :
 petite fenetre, Shorts qui ne defilent pas seuls, recherche dans le Coran, listes completes avec recherche, niveaux.
 L'app est remplie d'avance (200 shorts, 40 lecons vues, 12 commencees, favoris) en ecrivant dans sa base.
-SEULEMENT_SHORTS=1 : temoin, sur l'ancienne version. Code 0 seulement si les Shorts s'ouvrent, puis defilent seuls au retour.
+PARTIE=shorts, fenetre+listes... : seulement ces parties. TEMOIN=1 (avec PARTIE=shorts) : sur l'ancienne version. Code 0 seulement si les Shorts s'ouvrent, puis defilent seuls au retour.
 Usage : essai_ecrans.py APK PAQUET DOSSIER. Code de sortie 1 si une etape echoue."""
 import json, os, re, sqlite3, struct, subprocess, sys, time
 import xml.etree.ElementTree as ET
 from faux_youtube import Serveur, lire_seconde
 APK, PKG, OUT = sys.argv[1:4]
-SEULEMENT_SHORTS = os.environ.get("SEULEMENT_SHORTS") == "1"
+TEMOIN, PARTIE = os.environ.get("TEMOIN") == "1", os.environ.get("PARTIE", "")
 ACT, BASE = f"{PKG}/com.durus.app.ui.MainActivity", f"/data/data/{PKG}/databases"
 CHAINES = ["UC09AgCx5QN47QDiuMc75enw", "UCQzFG9kQmPyIFQkFjz25lrw", "UCUbM_res4CmdHobsbNfCAoA"]
 os.makedirs(OUT, exist_ok=True)
@@ -124,7 +124,8 @@ def avance_fenetre(duree=8):
 
 def remplir():
     """200 shorts, 40 lecons vues (12 commencees, 1 serie), 8 aimees, 9 a regarder plus tard."""
-    sh(f"am force-stop {PKG}"); time.sleep(1); d = "/tmp/durus-db"; subprocess.run(["rm", "-rf", d]); os.makedirs(d)
+    # App desactivee pendant l'ecriture : Android la relancait parfois tout seul, avec l'ancienne base encore ouverte.
+    sh(f"am force-stop {PKG}; pm disable {PKG}"); time.sleep(2); d = "/tmp/durus-db"; subprocess.run(["rm", "-rf", d]); os.makedirs(d)
     for f in ("durus.db", "durus.db-wal"): adb("pull", f"{BASE}/{f}", d)
     c = sqlite3.connect(f"{d}/durus.db"); maintenant = int(time.time() * 1000)
     lecon = lambda i: "Les conditions de la prière" if i == 35 else f"Leçon de science numéro {i}"
@@ -148,7 +149,7 @@ def remplir():
     c.executemany("INSERT OR REPLACE INTO kv VALUES (?,?)", [("onboarded", "1"), ("swipe_hint", "9")])
     c.commit(); c.execute("PRAGMA wal_checkpoint(TRUNCATE)"); c.close()
     sh(f"rm -f {BASE}/durus.db-wal {BASE}/durus.db-shm"); print(adb("push", f"{d}/durus.db", f"{BASE}/durus.db").strip()[-120:])
-    sh(f"chown $(stat -c %u:%g /data/data/{PKG}) {BASE}/durus.db; restorecon -R {BASE}")
+    sh(f"chown $(stat -c %u:%g /data/data/{PKG}) {BASE}/durus.db; restorecon -R {BASE}; pm enable {PKG}"); time.sleep(3)
 
 def short():
     """Le short montre a l'ecran (son titre)."""
@@ -167,7 +168,7 @@ def essai_shorts():
     if not etape("shorts-ouverture", premier and vus == [premier], {"premier": premier, "vus": vus}): return
     # Un geste = un short, jamais deux.
     passes = [premier]
-    for _ in range(4): glisser(.7, .3, 250); time.sleep(2.5); passes.append(short())
+    for _ in range(4): glisser(.72, .15, 220); time.sleep(2.5); passes.append(short())
     vus = shorts_vus(6)
     etape("shorts-un-par-un", None not in passes and len(set(passes)) == 5 and vus == [passes[-1]] and attendre(lambda: lecteur()[0] == 3, 20), {"passes": passes, "ensuite": vus})
     garde = passes[-1]
@@ -176,7 +177,7 @@ def essai_shorts():
     sh("settings put global auto_time 0; date @$(( $(date +%s) + 900 ))"); t = time.time()
     onglet("Shorts"); vus = shorts_vus(20)
     etape("shorts-retour-sans-defiler", vus == [garde], {"garde": garde, "vus": vus, "videos_demandees": len({d[4] for d in list(srv.demandes) if d[0] >= t and d[1] == "video"})})
-    glisser(.7, .3, 250); time.sleep(3); suivant = short(); vus = shorts_vus(8)
+    glisser(.72, .15, 220); time.sleep(3); suivant = short(); vus = shorts_vus(8)
     etape("shorts-suivant-apres-retour", suivant not in (None, garde) and vus == [suivant], {"suivant": suivant, "vus": vus})
     # Un short touche sur l'Accueil s'ouvre lui-meme et reste.
     onglet("Accueil"); n = chercher_en_bas(r"^Petit rappel \d+", 14)
@@ -256,19 +257,28 @@ print(adb("install", "-r", "-g", APK, t=180).strip()[-200:]); adb("root"); time.
 sh("settings put system accelerometer_rotation 0; settings put global hide_error_dialogs 1; locksettings set-disabled true; settings put global auto_time 0")
 sh(f"pm clear {PKG}; pm grant {PKG} android.permission.POST_NOTIFICATIONS; cmd locale set-app-locales {PKG} --locales fr"); adb("logcat", "-b", "all", "-c")
 W, H = map(int, re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1])
-rouvrir(); time.sleep(8); remplir(); rouvrir(); attendre(lambda: onglet("Accueil"), 60, 3); photo("accueil")
-for f in ([essai_shorts] if SEULEMENT_SHORTS else [essai_shorts, essai_fenetre, essai_listes, essai_niveaux, essai_coran]):
-    try: f()
-    except Exception as e: R["erreur"] = f"{f.__name__} {e!r}"; print("ERREUR", R["erreur"], flush=True)
-ATTENDU = ["shorts-ouverture", "shorts-un-par-un", "shorts-retour-sans-defiler", "shorts-suivant-apres-retour", "shorts-depuis-accueil"] + ([] if SEULEMENT_SHORTS else [
-    "video-ouverte", "fenetre-sur-accueil-android", "fenetre-sur-autre-app", "retour-plein-ecran", "fenetre-fermee-arrete", "en-pause-pas-de-fenetre", "fenetre-short", "retour-short",
-    "historique-voir-plus", "historique-recherche", "favoris-voir-plus", "favoris-recherche", "continuer-voir-plus", "continuer-recherche",
-    "livres-par-niveau", "cours-par-niveau", "coran-page", "coran-sourate", "coran-recitateur", "coran-groupe-nom", "coran-sourate-puis-voix", "coran-sans-cheikh"])
+PARTIES = {
+    "shorts": (essai_shorts, ["shorts-ouverture", "shorts-un-par-un", "shorts-retour-sans-defiler", "shorts-suivant-apres-retour", "shorts-depuis-accueil"]),
+    "fenetre": (essai_fenetre, ["video-ouverte", "fenetre-sur-accueil-android", "fenetre-sur-autre-app", "retour-plein-ecran", "fenetre-fermee-arrete",
+                                "en-pause-pas-de-fenetre", "fenetre-short", "retour-short"]),
+    "listes": (essai_listes, ["historique-voir-plus", "historique-recherche", "favoris-voir-plus", "favoris-recherche", "continuer-voir-plus", "continuer-recherche"]),
+    "niveaux": (essai_niveaux, ["livres-par-niveau", "cours-par-niveau"]),
+    "coran": (essai_coran, ["coran-page", "coran-sourate", "coran-recitateur", "coran-groupe-nom", "coran-sourate-puis-voix", "coran-sans-cheikh"])}
+CHOISIES = PARTIE.split("+") if PARTIE else list(PARTIES)
+rouvrir(); time.sleep(8)
+for _ in range(3):
+    remplir(); rouvrir(); pret = attendre(lambda: onglet("Accueil"), 40, 3)
+    if pret: break
+photo("accueil"); R["app_remplie"] = bool(pret); print("App remplie :", bool(pret), flush=True)
+for nom in CHOISIES if pret else []:
+    try: PARTIES[nom][0]()
+    except Exception as e: R["erreur"] = f"{nom} {e!r}"; print("ERREUR", R["erreur"], flush=True)
+ATTENDU = [e for nom in CHOISIES for e in PARTIES[nom][1]]
 R["plantage"] = crash(); R["reussi"] = all(R["etapes"].get(k) for k in ATTENDU) and not R["plantage"] and "erreur" not in R
 json.dump(R, open(f"{OUT}/ecrans.json", "w"), ensure_ascii=False, indent=1)
 open(f"{OUT}/ecrans-logcat.txt", "w").write(sh("logcat -d -t 4000 | grep -iE 'durus|AndroidRuntime' | tail -400"))
 print("RESULTAT", "OK" if R["reussi"] else "ECHEC", [k for k in ATTENDU if not R["etapes"].get(k)], R["plantage"][:1500], flush=True)
-if SEULEMENT_SHORTS:
+if TEMOIN:
     bon = R["etapes"].get("shorts-ouverture") and R["etapes"].get("shorts-retour-sans-defiler") is False
     print("TEMOIN :", "l'ancienne version echoue bien" if bon else "ANORMAL, l'essai ne prouve rien", flush=True); sys.exit(0 if bon else 1)
 sys.exit(0 if R["reussi"] else 1)

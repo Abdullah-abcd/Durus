@@ -23,7 +23,7 @@ jobs:
       fail-fast: false
       matrix:
         # temoin : la version d'avant, ou les Shorts defilaient seuls. L'essai doit y echouer, sinon il ne prouve rien.
-        version: [nouvelle, temoin]
+        version: [shorts, fenetre+listes, niveaux+coran, temoin]
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -50,7 +50,7 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
-            SEULEMENT_SHORTS=${{ matrix.version == 'temoin' && '1' || '0' }} python3 tests/phone/essai_ecrans.py /tmp/essai.apk com.durus.app.essai /tmp/ecrans
+            TEMOIN=${{ matrix.version == 'temoin' && '1' || '0' }} PARTIE=${{ matrix.version == 'temoin' && 'shorts' || matrix.version }} python3 tests/phone/essai_ecrans.py /tmp/essai.apk com.durus.app.essai /tmp/ecrans
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "ecrans-${{ matrix.version }}", path: /tmp/ecrans, retention-days: 14 }
