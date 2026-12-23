@@ -534,6 +534,7 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - Only output/whitelist.json (100 %); 95-99 and filtered lists stay out (app ignores hidden_videos). Bios still not copied.
 - The app downloads data/whitelist.json from main: the new channel list reaches phones only once merged into main.
 ## NOT published: branch `claude/project-thread-45k2r6` (on top of project-thread-uclwc0) — T-012 to T-016
+- Ready since 2026-12-23 23:05 UTC: every trial green (screens on Android 14 and 11, playback, unit tests). Waits for the owner's yes (QG durus--D-026).
 - Asked by the owner on 2026-12-23 (six requests). One single version with the video repair (T-008, T-009).
 - T-012 small window: player/Pip.kt (picture-in-picture). Android 12+: auto-enter; before: onUserLeaveHint. Only while a picture
   plays on the Player or Shorts page. Closed with its cross = paused. Setting `smallWindow`, on by default.

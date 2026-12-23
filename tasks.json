@@ -197,75 +197,95 @@
   {
    "id": "T-012",
    "title": "Vidéo en petite fenêtre (PiP) quand on va sur WhatsApp",
-   "status": "doing",
+   "status": "done",
    "note": "",
    "agent": "",
    "createdAt": "2026-12-23T20:40:54+00:00",
-   "updatedAt": "2026-12-23T20:40:54+00:00",
+   "updatedAt": "2026-12-23T23:05:51+00:00",
    "history": [
     [
      "2026-12-23T20:40:54+00:00",
      "doing"
+    ],
+    [
+     "2026-12-23T23:05:51+00:00",
+     "done"
     ]
    ]
   },
   {
    "id": "T-013",
    "title": "Shorts : ne plus défiler ni sauter jusqu'à l'épisode 100",
-   "status": "doing",
+   "status": "done",
    "note": "",
    "agent": "",
    "createdAt": "2026-12-23T20:40:54+00:00",
-   "updatedAt": "2026-12-23T20:40:54+00:00",
+   "updatedAt": "2026-12-23T23:05:52+00:00",
    "history": [
     [
      "2026-12-23T20:40:54+00:00",
      "doing"
+    ],
+    [
+     "2026-12-23T23:05:52+00:00",
+     "done"
     ]
    ]
   },
   {
    "id": "T-014",
    "title": "Coran : barre de recherche, et « Cheikh » retiré devant « Coran et récitations »",
-   "status": "doing",
+   "status": "done",
    "note": "",
    "agent": "",
    "createdAt": "2026-12-23T20:40:54+00:00",
-   "updatedAt": "2026-12-23T20:40:54+00:00",
+   "updatedAt": "2026-12-23T23:05:52+00:00",
    "history": [
     [
      "2026-12-23T20:40:54+00:00",
      "doing"
+    ],
+    [
+     "2026-12-23T23:05:52+00:00",
+     "done"
     ]
    ]
   },
   {
    "id": "T-015",
    "title": "Historique, Continuer, favoris : recherche et Voir plus",
-   "status": "doing",
+   "status": "done",
    "note": "",
    "agent": "",
    "createdAt": "2026-12-23T20:40:54+00:00",
-   "updatedAt": "2026-12-23T20:40:54+00:00",
+   "updatedAt": "2026-12-23T23:05:52+00:00",
    "history": [
     [
      "2026-12-23T20:40:54+00:00",
      "doing"
+    ],
+    [
+     "2026-12-23T23:05:52+00:00",
+     "done"
     ]
    ]
   },
   {
    "id": "T-016",
    "title": "Explications de livres et cours complets par niveau",
-   "status": "doing",
+   "status": "done",
    "note": "",
    "agent": "",
    "createdAt": "2026-12-23T20:40:54+00:00",
-   "updatedAt": "2026-12-23T20:40:54+00:00",
+   "updatedAt": "2026-12-23T23:05:52+00:00",
    "history": [
     [
      "2026-12-23T20:40:54+00:00",
      "doing"
+    ],
+    [
+     "2026-12-23T23:05:52+00:00",
+     "done"
     ]
    ]
   }
