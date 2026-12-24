@@ -97,8 +97,10 @@ class Faux:
                 return f
             return [(T("ui2_cards_position", 1, 2), rien, 0)] + ([(T("ui2_cards_review_again"), rep(True), 0), (T("ui2_cards_know"), rep(False), 0)] if s.ouverte else [(T("ui2_cards_see"), s.mettre(ouverte=True), 0)]), []
         r = [] if s.net else [(T("ui2_offline_line"), rien, 0)]
-        # Le message du lien : « On verifie… » dix secondes, la reponse quatre secondes.
-        if s.lien is not None and (d := s.temps.time() - s.lien) < 14: r += [(T("ui2_link_checking" if d < 10 else "link_not_checked"), rien, 0)]
+        # Le message du lien : « On verifie… » dix secondes, puis la reponse, qui reste jusqu'a « Fermer ».
+        if s.lien is not None:
+            d = s.temps.time() - s.lien; fini = s.pas_video or d >= 10
+            if s.panne != "efface" or d < 14: r += [(T("ui2_link_not_video" if s.pas_video else "link_not_checked" if fini else "ui2_link_checking"), rien, 0)] + ([(T("ui2_close"), s.mettre(lien=None), 0)] if fini else [])
         dos = [(T("ui2_back"), lambda: s.retour(), 0)] if len(s.pile) > 1 else []
         L = s.lecons()
         ligne = lambda l: (s.nom_(l), s.jouer(l[0], s.nom_(l)), 0)
@@ -210,7 +212,7 @@ class Faux:
         elif c == "input keyevent 3": s.appli = False
         elif c.startswith("am start -W"): froid = not s.vit; s.lancer(); return f"LaunchState: {'COLD' if froid else 'HOT'}\nTotalTime: 900"
         elif c.startswith("am start -a"):
-            s.lancer(); id = re.search(r"youtu.be/(\S+)", c)[1]
+            s.lancer(); v = re.search(r"youtu.be/(\S+)", c); id = v and v[1]; s.pas_video = not v
             if any(l[0] == id for l in s.lecons()) and s.panne != "lien": s.jouer(id, "YouTube")()
             else: s.lien = None if s.panne == "lien" else s.temps.time()
         elif c.startswith("am force-stop"): s.tuer(); s.morte = None
@@ -264,6 +266,7 @@ class Essais(unittest.TestCase):
     def test_tirage_toujours_pareil(s): s.panne("tirage", "05")
     def test_deux_titres(s): s.panne("titre", "10", ["20"])
     def test_lecon_dite_disparue(s): s.panne("disparue", "12")
+    def test_reponse_qui_s_efface(s): s.panne("efface", "12")
     def test_lien_sans_reponse(s): s.panne("lien", "12", ["17"])
     def test_carte_qui_ne_revient_pas(s): s.panne("carte", "13")
     def test_page_oubliee(s): s.panne("oubli", "18")
