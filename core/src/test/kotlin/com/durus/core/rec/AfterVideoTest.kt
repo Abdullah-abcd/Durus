@@ -70,12 +70,14 @@ class AfterVideoTest {
         assertEquals(listOf("longer", "up"), ids(after(now, rest + up + longer).further))
     }
 
-    @Test fun complementIsANeighbourSubjectByAnotherScholar() {
+    @Test fun complementIsTheSameOrANeighbourSubjectByAnotherScholar() {
         val t = listOf("tafsir")
         val videos = listOf(
             video("ok", scholar = "S2", subjects = t), video("mine", scholar = "S1", subjects = t),
             video("who", scholar = null, subjects = t), video("far", scholar = "S2", subjects = listOf("fiqh")),
         )
+        val shorter = video("again", scholar = "S3", min = 5, subjects = listOf("aqida"))
+        assertEquals(listOf("again", "ok"), ids(after(cur, videos + shorter).complement))
         assertEquals(listOf("ok"), ids(after(cur, videos).complement))
         assertEquals("unknown current scholar: another channel", listOf("mine", "ok"), ids(after(cur.copy(scholar = null), videos).complement))
     }

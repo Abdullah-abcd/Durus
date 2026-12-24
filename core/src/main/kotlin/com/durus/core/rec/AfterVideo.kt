@@ -11,7 +11,7 @@ import java.time.ZoneId
 /** "La suite". [countdownSec] is set only inside a book: nothing else ever starts by itself. */
 data class NextUp(val video: RankedVideo, val countdownSec: Int? = null)
 
-/** The three blocks at the end of a video (EXPERIENCE §7.2). A block with nothing true to say is empty. */
+/** The three blocks at the end of a video (EXPERIENCE §7.2, EXPERIENCE-2 §2.4). A block with nothing true to say is empty. */
 data class AfterVideo(val next: NextUp?, val further: List<RankedVideo>, val complement: List<RankedVideo>) {
     val all: List<RankedVideo> get() = listOfNotNull(next?.video) + further + complement
 }
@@ -55,17 +55,26 @@ fun afterVideo(
             .onEach { shown += it.key }
     }
 
-    val length = current.length
-    val level = current.level
-    val further = block {
-        // The rest of the same book is the job of "La suite".
-        it.sharesSubject(current) && (current.series == null || it.series != current.series) &&
-            ((length != null && (it.length ?: 0) > length) || (level != null && it.level == level + 1))
-    }
-    val neighbours = current.subjects.flatMap { near[it].orEmpty() }.toSet() - current.subjects.toSet()
-    val complement = block { it.subjects.any(neighbours::contains) && anotherScholar(it, current) }
+    val further = block { goesFurther(it, current) }
+    val neighbours = neighbours(current, near)
+    val complement = block { completes(it, current, neighbours) }
     return AfterVideo(next, further, complement)
 }
+
+/** « Plus loin »: same subject, longer or one level up. The rest of the same book is the job of « La suite ». */
+internal fun goesFurther(v: RankedVideo, current: RankedVideo): Boolean {
+    val length = current.length
+    val level = current.level
+    return v.sharesSubject(current) && (current.series == null || v.series != current.series) &&
+        ((length != null && (v.length ?: 0) > length) || (level != null && v.level == level + 1))
+}
+
+/** « Pour compléter » (EXPERIENCE-2 §2.4): the same subject or a neighbouring one, by another scholar. */
+internal fun completes(v: RankedVideo, current: RankedVideo, neighbours: Set<String>): Boolean =
+    anotherScholar(v, current) && (v.sharesSubject(current) || v.subjects.any(neighbours::contains))
+
+internal fun neighbours(current: RankedVideo, near: Map<String, List<String>>): Set<String> =
+    current.subjects.flatMap { near[it].orEmpty() }.toSet() - current.subjects.toSet()
 
 private sealed interface BookStep {
     data class Next(val video: RankedVideo) : BookStep
