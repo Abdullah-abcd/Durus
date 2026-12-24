@@ -22,3 +22,9 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
 }
+
+// ArchitectureTest reads the source code of every module: run it again when any of them changes.
+tasks.test {
+    inputs.files(fileTree(rootDir) { include("*/src/main/**/*.kt") }).withPropertyName("allSources")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}

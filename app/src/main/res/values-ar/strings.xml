@@ -41,6 +41,7 @@
     <string name="setting_gender_desc">سيُستخدم لاحقًا لإخفاء وجوه الجنس الآخر في المقاطع غير العلمية.</string>
     <string name="about">حول التطبيق</string>
     <string name="version">الإصدار %1$s</string>
+    <string name="version_trial">الإصدار %1$s · تجريبي</string>
     <string name="source_code">الشيفرة المصدرية (GPL-3.0)</string>
     <string name="home">الرئيسية</string>
     <string name="scholars">العلماء</string>

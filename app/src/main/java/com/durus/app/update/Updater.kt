@@ -18,7 +18,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import org.json.JSONObject
 import java.io.File
 
 /**
@@ -73,18 +72,9 @@ object Updater {
 
     suspend fun check(): Update? = withContext(Dispatchers.IO) {
         try {
-            val json = JSONObject(
-                Http.get(
-                    "https://api.github.com/repos/${BuildConfig.GITHUB_REPO}/releases/latest",
-                    mapOf("Accept" to "application/vnd.github+json")
-                )
-            )
-            val code = json.getString("tag_name").removePrefix("v").toIntOrNull() ?: return@withContext null
-            if (code <= BuildConfig.VERSION_CODE) return@withContext null
-            val assets = json.getJSONArray("assets")
-            val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
-                .firstOrNull { it.getString("name").endsWith(".apk") } ?: return@withContext null
-            Update(code, "1.0.$code", apk.getString("browser_download_url"), apk.optLong("size", -1L))
+            val family = "https://api.github.com/repos/${BuildConfig.GITHUB_REPO}/releases/latest"
+            val url = if (com.durus.app.core.AppGraph.settings.current.trialVersions) family.replace("/latest", "?per_page=20") else family
+            Releases.newest(Http.get(url, mapOf("Accept" to "application/vnd.github+json")), BuildConfig.VERSION_CODE)
         } catch (e: Exception) {
             null
         }

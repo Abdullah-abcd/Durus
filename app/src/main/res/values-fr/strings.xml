@@ -41,6 +41,7 @@
     <string name="setting_gender_desc">Servira plus tard à masquer les visages de l’autre sexe dans les vidéos hors savants.</string>
     <string name="about">À propos</string>
     <string name="version">Version %1$s</string>
+    <string name="version_trial">Version %1$s · essai</string>
     <string name="source_code">Code source (GPL-3.0)</string>
     <string name="home">Accueil</string>
     <string name="scholars">Savants</string>

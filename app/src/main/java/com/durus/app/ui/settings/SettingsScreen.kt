@@ -1,5 +1,7 @@
 package com.durus.app.ui.settings
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Folder
@@ -196,8 +198,15 @@ fun SettingsScreen(nav: Navigator) {
             }
 
             SectionTitle(stringResource(R.string.about), leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.material.icons.Icons.Outlined.Info) })
-            Text(stringResource(R.string.version, BuildConfig.VERSION_NAME),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            // 7 quick taps: this phone receives the trial versions, or no longer does.
+            val taps = androidx.compose.runtime.remember { longArrayOf(0, 0) } // how many, time of the last one
+            Text(stringResource(if (s.trialVersions) R.string.version_trial else R.string.version, BuildConfig.VERSION_NAME),
+                modifier = Modifier.hiddenTaps {
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    taps[0] = if (now - taps[1] < 1_000) taps[0] + 1 else 1
+                    taps[1] = now
+                    if (taps[0] == 7L) { taps[0] = 0; repo.setTrialVersions(!repo.current.trialVersions) }
+                }.padding(horizontal = 16.dp, vertical = 4.dp))
             Text(
                 stringResource(R.string.source_code), color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.clickable { uri.openUri("https://github.com/${BuildConfig.GITHUB_REPO}") }
@@ -206,6 +215,10 @@ fun SettingsScreen(nav: Navigator) {
         }
     }
 }
+
+/** Taps without any visible or spoken sign: only for those who were told. */
+private fun Modifier.hiddenTaps(onTap: () -> Unit) =
+    pointerInput(Unit) { detectTapGestures { onTap() } }
 
 @Composable
 private fun SwitchRow(title: String, description: String, checked: Boolean, onChange: (Boolean) -> Unit) {

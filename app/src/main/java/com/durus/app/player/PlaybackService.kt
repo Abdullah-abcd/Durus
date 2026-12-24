@@ -18,7 +18,6 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.durus.app.ui.MainActivity
-import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -65,7 +64,7 @@ class PlaybackService : MediaSessionService() {
             .build()
     }
 
-    private val scope = MainScope()
+    private val scope = com.durus.app.core.BackgroundErrors.scope(kotlinx.coroutines.Dispatchers.Main)
     private var wakeLock: PowerManager.WakeLock? = null
     /** Media3 wanted to change the notification while we were holding it. */
     private var updateSkipped = false

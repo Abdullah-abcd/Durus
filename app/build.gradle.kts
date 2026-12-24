@@ -10,6 +10,8 @@ plugins {
 // Set by the GitHub workflow: -PversionCode=<run number> -PghRepo=<owner/repo>
 val appVersionCode = (findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
 val ghRepo = (findProperty("ghRepo") as String?) ?: "OWNER/durus"
+// StrictMode, for the trials on the virtual phone: -Pstrict=true. release.yml never sets it.
+val strict = (findProperty("strict") as String?).toBoolean()
 
 android {
     namespace = "com.durus.app"
@@ -22,6 +24,7 @@ android {
         versionCode = appVersionCode
         versionName = "1.0.$appVersionCode"
         buildConfigField("String", "GITHUB_REPO", "\"$ghRepo\"")
+        buildConfigField("boolean", "STRICT", "$strict")
     }
 
     // The signing key is created by the GitHub workflow and protected by the
@@ -40,6 +43,7 @@ android {
     }
 
     buildTypes {
+        debug { buildConfigField("boolean", "STRICT", "true") }
         release {
             isMinifyEnabled = false
             signingConfig = if (keyPassword != null && keyFile.exists())
