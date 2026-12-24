@@ -5,40 +5,37 @@ import hashlib
 import json
 from pathlib import Path
 
-from . import MIN_APP, RULES, SCHEMA, adapters, classify, dups, series
+from . import MIN_APP, SCHEMA, adapters, classify, dups, series
 from .state import dump, pack, write
 
 RECENT_DAYS = 30
 PICKS = 12
 KEEP_REMOVED_DAYS = 30
+PAUSE_DAYS = 30
+SHRUNK = "closed, or many videos deleted on YouTube"
 _IMAGE_ORDER = {"V": 0, "F": 1, "P": 1, "?": 2, "T": 3}
 FIELDS = ("id", "c", "t", "tf", "d", "p", "k", "v", "b", "n", "s", "l", "g", "tr", "h", "r")
 
 
-def _facts(raw, channel, langs):
-    """One raw video -> one catalogue video (without its duplicate group)."""
-    v = {"id": raw["id"], "c": channel["channel_id"], "t": raw["t"], "k": classify.kind(raw["t"], bool(channel.get("category"))),
-         "v": raw.get("v", "?"), "r": RULES}
+def _video(raw, channel, langs, said, rules):
+    """One raw video and what its title says -> one catalogue video (without its duplicate group)."""
+    v = {"id": raw["id"], "c": channel["channel_id"], "t": raw["t"], "v": raw.get("v", "?"), "r": rules, **said}
     for key in ("d", "p", "h"):
         if raw.get(key) is not None:
             v[key] = raw[key]
     if langs:
         v["tr"] = langs
-    if v["k"] == "c":
-        b = classify.book(raw["t"])
-        if b:
-            v["b"] = b
-            n = classify.lesson_no(raw["t"])
-            if n:
-                v["n"] = n
     return v
 
 
 def _finish(v):
-    if v["k"] == "c":
-        s = classify.subjects(v["t"], v.get("b"))
-        if s:
-            v["s"] = s
+    """Subject of the book first (it may come from the playlist), level of the book. Unknown = no field."""
+    own = [classify.BOOK_BY_ID[v["b"]]["s"]] if v.get("b") else []
+    v["s"] = list(dict.fromkeys(own + v["s"]))[:3]
+    if not v["s"]:
+        del v["s"]
+    if v.get("n") and not v.get("b"):
+        del v["n"]                      # the number of a lesson means something only inside a book
     level = classify.BOOK_BY_ID.get(v.get("b"), {}).get("l")
     if level:
         v["l"] = level
@@ -114,14 +111,14 @@ def _welcome(chosen, all_series, by_id):
     return best and best[1]
 
 
-def _compilations(items, extra, by_id, warn):
+def _compilations(items, extra, by_id, removed, warn):
     """Keeps a compilation only when every piece is known; a wrong one is left out, it never blocks the day."""
     kept, extras = [], {}
     for c in items:
         problem = None
         for s in c["segments"]:
             v = by_id.get(s["v"]) or extra.get(s["v"])
-            if not v:
+            if not v or not v.get("t") or v["c"] in removed:
                 problem = f"video {s['v']} unknown"
             elif not s["s"] < s["e"] <= v.get("d", s["e"]):
                 problem = f"piece {s['v']} {s['s']}-{s['e']} outside the video ({v.get('d')} s)"
@@ -134,27 +131,38 @@ def _compilations(items, extra, by_id, warn):
         for s in c["segments"]:
             if s["v"] not in by_id:
                 x = extra[s["v"]]
-                extras[s["v"]] = {k: x[k] for k in FIELDS if k in x and k in ("id", "c", "t", "d", "p")} | {"r": RULES}
+                extras[s["v"]] = {k: x[k] for k in ("id", "c", "t", "d", "p", "h") if k in x}
     return kept, list(extras.values())
 
 
-def build(state, channels, people, details, ids, compilations, staging, clock, rules, previous=None, engine=None):
+def build(state, channels, people, details, ids, compilations, staging, clock, rules, previous=None, engine=None, core=None):
     """Writes every file and manifest.json into `staging`. Returns (manifest, notes)."""
     staging, notes = Path(staging), []
     langs_of = {c["channel_id"]: sorted(set(c.get("subtitle_languages") or []) - {"ar"}) for c in channels}
     official = {c["channel_id"] for c in channels if c.get("official")}
-    everything, playlists, seen = {}, {}, set()
+    everything, playlists, paused = {}, {}, _paused(state, clock.date().date(), len(channels))
+    raws, rows, seen = {}, [], set()
     for c in channels:
+        raws[c["channel_id"]] = here = []
+        if c["channel_id"] in paused:
+            notes.append(f"channel paused, it closed or lost many videos: {c['channel_id']}")
+            continue
         record = state.channel(c["channel_id"])
-        videos = []
         for raw in record["videos"]:
-            if raw["id"] not in seen and raw["t"]:
+            if raw["id"] not in seen and raw["t"].strip():
                 seen.add(raw["id"])
-                videos.append(_facts(raw, c, langs_of[c["channel_id"]]))
+                here.append(raw)
+        playlists[c["channel_id"]] = [dict(p) for p in record.get("playlists", [])]
+        rows += [(x["t"], c["name"], bool(c.get("category"))) for x in here + playlists[c["channel_id"]]]
+    said, rules_version = classify.facts(rows, core)
+    said = iter(said)
+    for c in channels:
+        videos = [_video(raw, c, langs_of[c["channel_id"]], next(said), rules_version) for raw in raws[c["channel_id"]]]
+        for p in playlists.get(c["channel_id"], []):
+            p["b"] = next(said).get("b")
         if not videos:
             notes.append(f"channel without video, left out: {c['channel_id']}")
             continue
-        playlists[c["channel_id"]] = record.get("playlists", [])
         series.tag_from_playlists(videos, playlists[c["channel_id"]])
         for v in videos:
             _finish(v)
@@ -209,7 +217,8 @@ def build(state, channels, people, details, ids, compilations, staging, clock, r
     files["books"] = put("books", {"schema": SCHEMA, "books": [
         {"id": b["id"], "title_ar": b["ar"], "title_fr": b.get("fr", b["la"]), "title_en": b.get("en", b["la"]), "subject": b["s"],
          **({"level": b["l"]} if b.get("l") else {})} for b in classify.BOOKS]})
-    kept, extras = _compilations(compilations, state.extra, by_id, notes.append)
+    gone = _removed(state, channels, everything, previous, rules, clock.date().date())
+    kept, extras = _compilations(compilations, state.extra, by_id, {x["channel"] for x in gone}, notes.append)
     files["compilations"] = put("compilations", {"schema": SCHEMA, "compilations": kept, "extra_videos": extras})
     if engine:
         files["engine"] = put("engine", engine)
@@ -221,26 +230,38 @@ def build(state, channels, people, details, ids, compilations, staging, clock, r
 
     today = clock.date()
     version = max(int(today.strftime("%Y%m%d")), (previous or {}).get("version", 0) + 1)
-    manifest = {"schema": SCHEMA, "version": version, "generated_at": today.strftime("%Y-%m-%dT%H:%M:%SZ"), "min_app": MIN_APP, "rules": RULES,
+    manifest = {"schema": SCHEMA, "version": version, "generated_at": today.strftime("%Y-%m-%dT%H:%M:%SZ"), "min_app": MIN_APP, "rules": rules_version,
                 "counts": {"channels": len(everything), "videos": len(flat), "scholars": len(people), "series": len(all_series),
                            "compilations": len(kept), "lemmas": 0},
-                "files": files, "removed": _removed(state, channels, everything, previous, rules, today.date())}
+                "files": files, "removed": gone}
     write(staging / "manifest.json", dump(manifest))
     notes.append(f"duplicate groups: {groups}")
     return manifest, notes
 
 
+def _paused(state, today, total):
+    """Channels that really closed or lost more than 20 % of their videos (seen on 3 days). The phone takes a channel that shrinks only if
+    the manifest names it in `removed`, and what is in `removed` may not be published: it rests for PAUSE_DAYS, then comes back."""
+    log = state.meta.setdefault("removed", {})
+    lost = state.meta.pop("shrunk", {})
+    if len(lost) > max(3, total // 20):
+        lost = {}                       # so many at once is a fault of the source, not a cleaning by the channels
+    for channel, when in lost.items():
+        log[channel] = {"reason": SHRUNK, "day": when}
+    limit = (today - dt.timedelta(days=PAUSE_DAYS)).isoformat()
+    return {c for c, x in log.items() if x["reason"] == SHRUNK and x["day"] >= limit}
+
+
 def _removed(state, channels, everything, previous, rules, today):
-    """Channels taken away or honestly shorter, said for 30 days so that a phone that slept also accepts it."""
+    """Channels that are no longer there, and why: said for 30 days so that a phone that slept also accepts it.
+    Only what the list or the rules took away is written here; a channel that vanished by accident is not, and the validator refuses."""
     log, listed, day = state.meta.setdefault("removed", {}), {c["channel_id"] for c in channels}, today.isoformat()
     for channel in (previous or {}).get("files", {}).get("channel", {}):
         if channel not in listed and channel not in log:
             why = "channel_deny" if channel in (rules.get("channel_deny") or []) else "no longer in the list"
             log[channel] = {"reason": why, "day": day}
-    for channel, when in state.meta.pop("shrunk", {}).items():
-        log[channel] = {"reason": "videos deleted on YouTube", "day": when}
     limit = (today - dt.timedelta(days=KEEP_REMOVED_DAYS)).isoformat()
-    for channel in [c for c, x in log.items() if x["day"] < limit or (c in everything and x["reason"] != "videos deleted on YouTube")]:
+    for channel in [c for c, x in log.items() if x["day"] < limit or c in everything]:
         del log[channel]
     return [{"channel": c, "reason": x["reason"]} for c, x in sorted(log.items())]
 

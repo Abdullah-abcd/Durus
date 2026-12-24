@@ -4,6 +4,7 @@ import html
 import json
 import os
 import re
+import threading
 import time
 import urllib.parse
 
@@ -106,7 +107,7 @@ class YtDlp:
         whole = not any("ncomplete" in w or "unable to" in w.lower() for w in log.warnings)
         return entries, (found or {}).get("playlist_count"), whole
 
-    def uploads(self, channel, limit=None):
+    def uploads(self, channel, limit=None, known=None):
         """(videos newest first, True when the list is whole)."""
         entries, count, whole = self._flat("https://www.youtube.com/playlist?list=UU" + channel[2:], limit)
         videos = []
@@ -145,11 +146,13 @@ class Quota:
     def __init__(self, saved, day, limit=9500):
         self.day, self.limit = day, limit
         self.used = saved.get("units", 0) if saved and saved.get("day") == day else 0
+        self._lock = threading.Lock()
 
     def spend(self, units):
-        if self.used + units > self.limit:
-            raise Refused("daily quota limit reached")
-        self.used += units
+        with self._lock:
+            if self.used + units > self.limit:
+                raise Refused("daily quota limit reached")
+            self.used += units
 
     def saved(self):
         return {"day": self.day, "units": self.used}
@@ -170,12 +173,25 @@ class Api:
         except requests.RequestException as e:
             raise Temporary(type(e).__name__) from None
         if r.status_code in (400, 401, 403, 429):
-            raise Refused(f"api {r.status_code}")
+            reason = self._reason(r)
+            if reason in self._ONE_CHANNEL:
+                raise Missing(f"api {r.status_code} {reason}")
+            raise Refused(f"api {r.status_code} {reason}")
         if r.status_code == 404:
             raise Missing("api 404")
         if r.status_code != 200:
             raise Temporary(f"api {r.status_code}")
         return r.json()
+
+    _ONE_CHANNEL = {"playlistItemsNotAccessible", "channelClosed", "channelSuspended", "playlistForbidden", "channelForbidden"}
+
+    @staticmethod
+    def _reason(r):
+        """The short code of an API error; never its text, which could quote the request."""
+        try:
+            return re.sub(r"\W", "", r.json()["error"]["errors"][0]["reason"])[:40]
+        except (ValueError, KeyError, IndexError, TypeError):
+            return ""
 
     def _pages(self, what, limit=None, **params):
         token, n = None, 0
@@ -187,14 +203,35 @@ class Api:
             if not token or (limit and n >= limit):
                 return
 
-    def uploads(self, channel, limit=None):
-        videos = []
-        for item in self._pages("playlistItems", limit, part="snippet,contentDetails", playlistId="UU" + channel[2:]):
-            title, date = item["snippet"]["title"], item["contentDetails"].get("videoPublishedAt")
-            if title in ("Private video", "Deleted video") or not date:
-                continue
-            videos.append({"id": item["contentDetails"]["videoId"], "t": title.strip(), "p": _epoch(date)})
-        return videos, not limit
+    def uploads(self, channel, limit=None, known=None):
+        """`known`: ids already in the state. The reading stops at the page that holds one of them."""
+        videos, token, n, total = [], None, 0, 0
+        while True:
+            page = self._get("playlistItems", part="snippet,contentDetails", playlistId="UU" + channel[2:],
+                             maxResults=min(50, limit or 50), **({"pageToken": token} if token else {}))
+            items, total = page.get("items", []), (page.get("pageInfo") or {}).get("totalResults", 0)
+            n += len(items)
+            for item in items:
+                title, date = item["snippet"]["title"], item["contentDetails"].get("videoPublishedAt")
+                if title in ("Private video", "Deleted video") or not date:
+                    continue
+                videos.append({"id": item["contentDetails"]["videoId"], "t": title.strip(), "p": _epoch(date)})
+            token = page.get("nextPageToken")
+            if known and any(x["contentDetails"]["videoId"] in known for x in items):
+                return videos, False
+            if not token or (limit and n >= limit):
+                return videos, not limit and n >= total * 0.9      # YouTube gives at most 20 000 videos of a channel
+
+    def lookup(self, ids):
+        """Facts of a few videos known by their id only, with the channel YouTube gives them."""
+        out = {}
+        for i in range(0, len(ids), 50):
+            for x in self._get("videos", part="contentDetails,snippet", id=",".join(ids[i:i + 50])).get("items", []):
+                v = {"id": x["id"], "t": x["snippet"]["title"].strip(), "p": _epoch(x["snippet"]["publishedAt"]),
+                     "c": x["snippet"]["channelId"], "h": int(x["contentDetails"].get("caption") == "true")}
+                d = _iso_duration(x["contentDetails"].get("duration"))
+                out[x["id"]] = {**v, **({"d": d} if d else {})}
+        return out
 
     def details(self, videos):
         """Adds length and human subtitles; drops lives that have not ended. 1 unit for 50 videos."""
@@ -215,7 +252,8 @@ class Api:
         return [v for v in videos if v["id"] not in gone]
 
     def playlists(self, channel):
-        return [{"id": x["id"], "t": x["snippet"]["title"]} for x in self._pages("playlists", part="snippet", channelId=channel)]
+        return [{"id": x["id"], "t": x["snippet"]["title"], "n": x["contentDetails"]["itemCount"]}
+                for x in self._pages("playlists", part="snippet,contentDetails", channelId=channel)]
 
     def playlist_items(self, playlist):
         return [x["contentDetails"]["videoId"] for x in self._pages("playlistItems", part="contentDetails", playlistId=playlist)]

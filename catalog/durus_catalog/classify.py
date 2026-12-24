@@ -1,17 +1,24 @@
-"""Reads a title: lesson or recitation, book, lesson number, subjects."""
+"""Reads a title: lesson or recitation, book, lesson number, subjects.
+
+The rules that count are those of :core (TitleClassifier.kt), the same as on the phone: `facts(rows, core=...)` asks its program.
+The Python rules below only serve to choose the playlists to read, and to rehearse on a machine without Java."""
 import json
+import os
 import re
+import subprocess
+import tempfile
 from pathlib import Path
 
+from . import RULES
 from .norm import fold, norm, phrase_regex
 
 _HERE = Path(__file__).parent
 BOOKS = json.loads((_HERE / "books.json").read_text(encoding="utf-8"))      # order = priority
 SUBJECTS = json.loads((_HERE / "subjects.json").read_text(encoding="utf-8"))
 BOOK_BY_ID = {b["id"]: b for b in BOOKS}
-_BOOK_RE = [(b["id"], phrase_regex(b["w"])) for b in BOOKS]
+_BOOK_RE = [(b["id"], phrase_regex(b["w"])) for b in BOOKS if b["w"]]
 _ANY_BOOK_RE = phrase_regex([w for b in BOOKS for w in b["w"]])
-_SUBJECT_RE = [(s["id"], phrase_regex(s["w"])) for s in SUBJECTS]
+_SUBJECT_RE = [(s["id"], phrase_regex(s["w"])) for s in SUBJECTS if s["w"]]
 
 # ---- lesson or recitation ----
 _SURAS = ("الفاتحة البقرة عمران النساء المائدة الأنعام الأعراف الأنفال التوبة يونس هود يوسف الرعد إبراهيم الحجر النحل "
@@ -164,3 +171,48 @@ def subjects(title, book_id=None):
 
 
 _BROAD = {"fiqh", "hadith", "reminders"}   # listed after the precise subject (a ruling on prayer is first about prayer)
+
+
+# ---- many titles at once ----
+class CoreFailed(Exception):
+    pass
+
+
+def facts(rows, core=None):
+    """rows: [(title, channel name, channel of imams?)] -> ([{"k", "b", "n", "s"}], version of the rules)."""
+    if core:
+        return _facts_core(rows, core)
+    out = []
+    for title, _, imam in rows:
+        k = kind(title, imam)
+        b = book(title) if k == "c" else None
+        n = lesson_no(title) if b else None
+        out.append({"k": k, **({"b": b} if b else {}), **({"n": n} if n else {}),
+                    "s": subjects(title, b) if k == "c" else ["recitation"]})
+    return out, RULES
+
+
+def _facts_core(rows, core):
+    """`core classify <file> --json` of :core. Its answers come in the order of the lines."""
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "titles.tsv"
+        path.write_text("".join(f"{_line(t)}\t{_line(c)}\n" for t, c, _ in rows), encoding="utf-8")
+        done = subprocess.run([os.path.abspath(core), "classify", str(path), "--json"], capture_output=True)
+    if done.returncode:
+        raise CoreFailed(f"core classify failed ({done.returncode}): {(done.stdout + done.stderr).decode(errors='replace')[-300:]}")
+    lines = [json.loads(x) for x in done.stdout.decode("utf-8").split("\n") if x.startswith("{")]
+    if len(lines) != len(rows) or any(x["t"] != _line(t) for x, (t, _, _) in zip(lines, rows)):
+        raise CoreFailed(f"core classify answered {len(lines)} lines for {len(rows)} titles")
+    known = {s["id"] for s in SUBJECTS}
+    out = []
+    for x in lines:
+        b = x.get("b") if x.get("b") in BOOK_BY_ID else None
+        if x.get("b") and not b:
+            raise CoreFailed(f"book {x['b']} is not in books.json: run catalog/tools/sync_books.py")
+        out.append({"k": x["k"], **({"b": b} if b else {}), **({"n": x["n"]} if x.get("n") else {}), "s": [s for s in x["s"] if s in known]})
+    return out, lines[0]["r"] if lines else RULES
+
+
+def _line(text):
+    """One title on one line, whatever separators it holds."""
+    return " ".join((text or "").split()).strip() or "-"

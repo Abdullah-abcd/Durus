@@ -1,4 +1,4 @@
-"""python -m durus_catalog collect|build|sign|publish  (see catalog/README.md)"""
+"""python -m durus_catalog pull|collect|build|sign|publish|push  (see catalog/README.md)"""
 import argparse
 import json
 import random
@@ -39,7 +39,7 @@ def _inputs(a):
 
 def main():
     p = argparse.ArgumentParser(prog="durus_catalog")
-    p.add_argument("command", choices=["collect", "build", "sign", "publish", "sample"])
+    p.add_argument("command", choices=["pull", "collect", "build", "sign", "publish", "push", "sample"])
     p.add_argument("--state", default="_state")
     p.add_argument("--staging", default="_staging")
     p.add_argument("--published", default="_published")
@@ -50,15 +50,29 @@ def main():
     p.add_argument("--keystore", default=str(ROOT / "app/durus.jks"))
     p.add_argument("--minutes", type=float, default=240)
     p.add_argument("--images", type=int, default=20000)
+    p.add_argument("--core", help="program of :core (core/build/install/core/bin/core): same rules for the titles as the phone")
+    p.add_argument("--certificate", help="sign: where to write the public certificate")
+    p.add_argument("--branch", help="pull, push: name of the branch")
+    p.add_argument("--folder", help="pull, push: its content")
     p.add_argument("--today", help="YYYY-MM-DD, to rehearse another day")
     p.add_argument("--only", help="file with the channel ids of a trial")
     p.add_argument("--min-channels", type=int)
     a = p.parse_args()
     if a.command == "sign":
-        publish.sign(a.staging, a.keystore)
+        publish.sign(a.staging, a.keystore, certificate_file=a.certificate)
         return print("signed and checked")
     if a.command == "publish":
         return print("published, new files:", publish.publish(a.staging, a.published))
+    if a.command in ("pull", "push"):
+        if not a.branch or not a.folder or a.branch == "main":
+            sys.exit("--branch and --folder are needed")
+        note = Path(a.folder).resolve().with_name(Path(a.folder).name + ".commit")      # beside the folder, so never published
+        if a.command == "pull":
+            seen = publish.pull(ROOT, a.branch, a.folder)
+        else:
+            seen = publish.push(ROOT, a.branch, a.folder, note.read_text().strip(), f"{a.branch} {Clock(a.today).date():%Y-%m-%d} [skip ci]")
+        note.write_text(seen or "")
+        return print(a.command, a.branch, seen or "(does not exist yet)")
     rules, channels, people, details, ids = _inputs(a)
     if a.command == "sample":            # 40 channels of every size and kind, always the same
         pool = sorted(channels, key=lambda c: (bool(c.get("category")), c.get("video_count") or 0))
@@ -72,10 +86,14 @@ def main():
         report = collector.run()
         collector.extras(used)
         report["seconds"] = round(time.monotonic() - started, 1)
-        return print(json.dumps(report, ensure_ascii=False, indent=1))
+        print(json.dumps(report, ensure_ascii=False, indent=1))
+        if not report["healthy"]:
+            print("REFUSED: less than half of the channels answered, nothing is published")
+            sys.exit(3)
+        return None
     shutil.rmtree(a.staging, ignore_errors=True)
     previous = publish.current(a.published)
-    manifest, notes = build(state, channels, people, details, ids, compilations, a.staging, clock, rules, previous, engine_file(a.data))
+    manifest, notes = build(state, channels, people, details, ids, compilations, a.staging, clock, rules, previous, engine_file(a.data), a.core)
     print("\n".join(notes))
     try:
         validate(a.staging, rules, previous)

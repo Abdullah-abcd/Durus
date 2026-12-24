@@ -2,7 +2,7 @@
 import collections
 import re
 
-from .classify import BOOK_BY_ID, book, lesson_no
+from .classify import BOOK_BY_ID, lesson_no
 from .dups import rank, signature
 from .norm import norm
 
@@ -48,10 +48,10 @@ def _from_playlist(playlist, mine):
 
 
 def tag_from_playlists(videos, playlists):
-    """A lesson without a book in its title takes the one of its playlist. Returns the ids changed."""
+    """A lesson without a book in its title takes the one of its playlist ("b" of the playlist). Returns the ids changed."""
     mine, changed = {v["id"]: v for v in videos}, []
     for p in playlists or []:
-        b = book(p["t"])
+        b = p.get("b")
         for i in p["items"] if b else []:
             v = mine.get(i)
             if v and v["k"] == "c" and not v.get("b"):
@@ -70,7 +70,7 @@ def find(channel, scholar, videos, playlists):
         if v.get("b"):
             by_book[v["b"]].append(v)
     for p in playlists or []:
-        b = book(p["t"])
+        b = p.get("b")
         items = _from_playlist(p, mine) if b else None
         if items:
             found[b].append({"playlist": p["id"], "title": p["t"], "items": items})

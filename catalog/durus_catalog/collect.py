@@ -14,8 +14,13 @@ from . import IMAGE_RULES, classify, images, sources
 RELIST_DAYS = 30          # a whole list again, to notice deleted videos and new titles
 PLAYLIST_DAYS = 30
 HEAD = 45                 # length of the short list read when RSS shows something new
-SHRINK_DAYS = 3           # a list that lost more than 20 % must say so on 3 different days before we believe it
+SHRINK_DAYS = 3           # a list that lost more than 20 %, or a closed channel, must say so on 3 different days before we believe it
 IMAGE_TRIES = 3
+NEWS_MAX = 500            # longest list read to find the last video already known
+# Units of the official API on a normal day, once every list was read a first time (they are given 10 000 a day, we need < 500)
+RELIST_UNITS = 330        # whole lists read again until here, news included
+ONE_BIG_UNITS = 480       # ... or a single very long list, so that the longest channels also get their turn
+DAY_UNITS = 480           # playlists read again until here
 
 
 class Clock:
@@ -79,14 +84,20 @@ def merge_whole(record, fresh, day, max_drop=0.2):
 def merge_head(record, fresh):
     """Adds the new videos on top and refreshes those already known. Nothing is removed. Returns how many are new."""
     old = {v["id"]: v for v in record["videos"]}
-    new = []
+    new, seen = [], set()
     for v in fresh:
         if v["id"] in old:
             old[v["id"]].update(v)
-        elif v["id"] not in {x["id"] for x in new}:
+        elif v["id"] not in seen:
+            seen.add(v["id"])
             new.append(dict(v))
     record["videos"] = new + record["videos"]
     return len(new)
+
+
+def whole_cost(record):
+    """Units to read a whole list again: 1 for 50 videos, and a few for the videos not known yet."""
+    return len(record["videos"]) // 50 + 3
 
 
 def apply_rss(record, entries, allow_new):
@@ -104,11 +115,11 @@ def apply_rss(record, entries, allow_new):
     return len(new)
 
 
-WHOLE = ("news", "first", "again")      # reasons that need the complete list
+WHOLE = ("first", "again")      # reasons that need the complete list
 
 
 def need(record, entries, now):
-    """Why a channel must be asked today: 'first', 'news' (too many new videos for RSS), 'head' (a few), 'again' (old list) or None."""
+    """Why a channel must be asked today: 'first', 'news' (more new videos than RSS shows), 'head' (a few), 'again' (old list) or None."""
     if not record.get("listed_at"):
         return "first"
     known = {v["id"] for v in record["videos"] if v.get("d")}
@@ -149,6 +160,7 @@ class Collector:
             self.log(f"refused by {what}, no more request today: {error}")
 
     def run(self):
+        self.answered = set()
         for step in (self.news, self.playlists, self.pictures):
             t = time.monotonic()
             step()
@@ -156,6 +168,10 @@ class Collector:
             if self.quota:
                 self.state.meta["quota"] = self.quota.saved()
             self.state.save()
+        self.report["answered"] = len(self.answered)
+        self.report["healthy"] = len(self.answered) >= len(self.channels) / 2      # else nothing new was seen: nothing is published
+        if self.quota:
+            self.report["units"] = self.quota.used
         return self.report
 
     # -- news and lists --
@@ -196,13 +212,15 @@ class Collector:
         listed = False
         if wanted and not self.stop_lists.is_set() and self.left(0.6) > 0:
             try:
-                fresh, whole = self.lister.uploads(channel, None if wanted == "whole" else HEAD)
+                limit = {"whole": None, "news": NEWS_MAX}.get(wanted, HEAD)
+                fresh, whole = self.lister.uploads(channel, limit, None if wanted == "whole" else {v["id"] for v in record["videos"]})
                 if hasattr(self.lister, "details"):
                     known = {v["id"] for v in record["videos"] if v.get("d")}
                     asked = [v for v in fresh if v["id"] not in known]
                     good = {v["id"] for v in self.lister.details(asked)}
                     fresh = [v for v in fresh if v["id"] in known or v["id"] in good]
                 listed = True
+                record.pop("missing", None)
                 self.report.add(f"lists_{wanted}")
                 if wanted == "whole" and whole:
                     result = merge_whole(record, fresh, day)
@@ -216,16 +234,21 @@ class Collector:
                     self.report.add("videos_new", merge_head(record, fresh))
                     if wanted == "whole":
                         self.report.note("lists_cut", channel)
-                        record.setdefault("listed_at", now)       # cut by YouTube: ask again in RELIST_DAYS, not every day
+                        record["listed_at"] = now       # cut by YouTube: ask again in RELIST_DAYS, not every day
             except sources.Refused as e:
                 self._refused(self.lister.name, e)
             except sources.Missing as e:
                 self.report.note("missing", f"{channel}: {e}")
-                record["missing"] = day
+                self.answered.add(channel)
+                record["missing"] = sorted(set(record.get("missing", [])) | {day})[-SHRINK_DAYS:]
+                if len(record["missing"]) == SHRINK_DAYS:              # closed for good: its dead videos leave the catalogue
+                    self.state.meta.setdefault("shrunk", {})[channel] = day
             except sources.Temporary as e:
                 self.report.note("list_errors", f"{channel}: {e}")
         elif wanted:
             self.report.add("lists_waiting")
+        if listed or entries is not None:
+            self.answered.add(channel)
         if entries:
             self.report.add("videos_rss_only", apply_rss(record, entries, allow_new=not listed))
         if record["videos"] or listed:
@@ -238,14 +261,30 @@ class Collector:
             channel = c["channel_id"]
             record = self.state.channel(channel)
             why = need(record, feeds.get(channel), now)
+            if self.quota and feeds.get(channel) is None and why in (None, "again"):
+                why = "head"                                   # no RSS answer today: the API tells the news, for 1 unit
             jobs[why].append((record.get("listed_at") or 0, channel, why))
-        again = sorted(jobs["again"])
-        self.report["lists_later"] = max(0, len(again) - self.relist_lot)
-        order = jobs["head"] + jobs["news"] + jobs["first"] + again[:self.relist_lot]
-        order += [(0, channel, None) for _, channel, _ in jobs[None] + again[self.relist_lot:]]
+        again, later = self._relist(sorted(jobs["again"]), 2 * len(jobs["head"]) + 12 * len(jobs["news"]))
+        self.report["lists_later"] = len(later)
+        order = jobs["head"] + jobs["news"] + jobs["first"] + again
+        order += [(0, channel, None) for _, channel, _ in jobs[None] + later]
         with cf.ThreadPoolExecutor(4) as pool:
             for _ in pool.map(lambda j: self._list(j[1], feeds.get(j[1]), j[2]), order):
                 pass
+
+    def _relist(self, again, news_units):
+        """Oldest lists first. Returns (those of today, those of another day)."""
+        if not self.quota:
+            return again[:self.relist_lot], again[self.relist_lot:]
+        units, today, later = self.quota.used + news_units, [], []
+        for job in again:
+            cost = whole_cost(self.state.channel(job[1]))
+            if units + cost <= (RELIST_UNITS if today else ONE_BIG_UNITS):
+                units += cost
+                today.append(job)
+            else:
+                later.append(job)
+        return today, later
 
     # -- playlists that explain a book --
     def playlists(self):
@@ -257,11 +296,14 @@ class Collector:
             record = self.state.channel(channel)
             if not record["videos"] or now - record.get("playlists_at", 0) < PLAYLIST_DAYS * 86400:
                 return
+            if self.quota and record.get("playlists_at") and self.quota.used >= DAY_UNITS - 20:
+                return self.report.add("playlists_later")
             try:
-                found = []
+                found, old = [], {p["id"]: p for p in record.get("playlists", [])}
                 for p in self.lister.playlists(channel):
                     if classify.book(p["t"]):
-                        found.append({**p, "items": self.lister.playlist_items(p["id"])})
+                        same = "n" in p and old.get(p["id"], {}).get("n") == p["n"]        # nothing added: not read again
+                        found.append({**p, "items": old[p["id"]]["items"] if same else self.lister.playlist_items(p["id"])})
                 record["playlists"], record["playlists_at"] = found, now
                 self.report.add("playlists", len(found))
             except sources.Refused as e:
@@ -342,6 +384,23 @@ class Collector:
                     continue
             if not self.state.extra.get(video, {}).get("d"):
                 wanted.setdefault(channel, []).append(video)
+        if hasattr(self.lister, "lookup") and wanted and not self.stop_lists.is_set():      # official API: 1 unit for 50 videos
+            asked = {video: channel for channel, videos in wanted.items() for video in videos}
+            try:
+                for video, facts in self.lister.lookup(sorted(asked)).items():
+                    if facts["c"] == asked[video]:
+                        self.state.extra[video] = facts
+                    else:
+                        self.report.note("extra_wrong_channel", video)
+                        self.state.extra.pop(video, None)
+            except sources.Refused as e:
+                self._refused(self.lister.name, e)
+            except (sources.Missing, sources.Temporary) as e:
+                self.report.note("list_errors", f"extra: {e}")
+            if self.quota:
+                self.state.meta["quota"] = self.quota.saved()
+                self.report["units"] = self.quota.used
+            wanted = {}
         for channel, videos in wanted.items():
             found = {}
             if not self.stop_lists.is_set() and self.left(0.98) > 0:
