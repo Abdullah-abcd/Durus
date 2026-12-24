@@ -29,3 +29,8 @@ Il veut le son sans Internet « meme si c'est pas permis », usage familial. Mes
 - Lots B0 à B9a fusionnés (72db4c3), essai sur téléphone virtuel vert à 4e569ad. Maquette 2 en ligne, attend durus--D-029.
 - En cours : T-025 (Aujourd'hui, lecteur, bienvenue, fil, réglages), T-026 (Explorer, matières, livre, savant), T-027 (mots, cartes) : branches `lot-ecr1` à `lot-ecr3`, poussées sur GitHub sous `wip/` seulement si besoin. Garder les sons : seulement après « Oui, construis-la » à D-029.
 - « Essai de la mise a jour » : la clé de test était cherchée au mauvais endroit, réparé, à vérifier.
+
+## Point du 24/12, 09:35 UTC
+- Écrans du jour, Explorer/savants, mots/cartes : faits, assemblés, tests verts (core 324, app 448). Toujours cachés derrière l'interrupteur d'essai.
+- En cours : T-028 (B15), T-029 (B14), T-030 (essai sur téléphone virtuel de la nouvelle interface, titres identiques partout). Ensuite testeur neuf, B11, B13, B16.
+- Fiches savants refaites à 09:01 UTC (220 fiches, `url` peut être vide = pas de « voir la source »). Pas dans l'appli sans accord écrit.

@@ -467,11 +467,11 @@
   {
    "id": "T-025",
    "title": "Refonte B9b : Aujourd'hui, lecteur, bienvenue, Mon fil, réglages",
-   "status": "doing",
+   "status": "done",
    "note": "",
    "agent": "",
    "createdAt": "2026-12-24T06:24:12+00:00",
-   "updatedAt": "2026-12-24T06:25:12+00:00",
+   "updatedAt": "2026-12-24T08:52:41+00:00",
    "history": [
     [
      "2026-12-24T06:24:12+00:00",
@@ -480,17 +480,21 @@
     [
      "2026-12-24T06:25:12+00:00",
      "doing"
+    ],
+    [
+     "2026-12-24T08:52:41+00:00",
+     "done"
     ]
    ]
   },
   {
    "id": "T-026",
    "title": "Refonte B10 : Explorer, matières, livre, savant, preuves",
-   "status": "doing",
+   "status": "done",
    "note": "",
    "agent": "",
    "createdAt": "2026-12-24T06:24:12+00:00",
-   "updatedAt": "2026-12-24T06:25:12+00:00",
+   "updatedAt": "2026-12-24T08:52:41+00:00",
    "history": [
     [
      "2026-12-24T06:24:12+00:00",
@@ -499,17 +503,21 @@
     [
      "2026-12-24T06:25:12+00:00",
      "doing"
+    ],
+    [
+     "2026-12-24T08:52:41+00:00",
+     "done"
     ]
    ]
   },
   {
    "id": "T-027",
    "title": "Refonte B12 : Mots, cartes, phrase, son et image dans le téléphone",
-   "status": "doing",
+   "status": "done",
    "note": "",
    "agent": "",
    "createdAt": "2026-12-24T06:24:12+00:00",
-   "updatedAt": "2026-12-24T06:25:12+00:00",
+   "updatedAt": "2026-12-24T08:52:41+00:00",
    "history": [
     [
      "2026-12-24T06:24:12+00:00",
@@ -517,6 +525,55 @@
     ],
     [
      "2026-12-24T06:25:12+00:00",
+     "doing"
+    ],
+    [
+     "2026-12-24T08:52:41+00:00",
+     "done"
+    ]
+   ]
+  },
+  {
+   "id": "T-028",
+   "title": "B15 : écrans Courts, Coran, Compilation, partage",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-24T09:32:17+00:00",
+   "updatedAt": "2026-12-24T09:32:17+00:00",
+   "history": [
+    [
+     "2026-12-24T09:32:17+00:00",
+     "doing"
+    ]
+   ]
+  },
+  {
+   "id": "T-029",
+   "title": "B14 : vitesse et taille (R8, profil de démarrage)",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-24T09:32:17+00:00",
+   "updatedAt": "2026-12-24T09:32:17+00:00",
+   "history": [
+    [
+     "2026-12-24T09:32:17+00:00",
+     "doing"
+    ]
+   ]
+  },
+  {
+   "id": "T-030",
+   "title": "Essai de la nouvelle interface sur téléphone virtuel + titres",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-24T09:32:17+00:00",
+   "updatedAt": "2026-12-24T09:32:17+00:00",
+   "history": [
+    [
+     "2026-12-24T09:32:17+00:00",
      "doing"
     ]
    ]
