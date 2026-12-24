@@ -47,7 +47,7 @@ class Faux:
             with db: return db.execute(q, v).fetchall()
         finally: db.close()
     # ---- l'app
-    def tuer(s): s.vit = False; s.pile = ["today"]; s.haut = 0; s.feuille = None; s.joue = None; s.lecteur = False; s.sujet = None; s.filtre = False; s.texte = ""; s.saisie = False; s.tirage = 0; s.choisi = set(); s.titre = ""; s.cartes = None; s.ouverte = False; s.fil = "coming"; s.rate = False; s.bas = 0
+    def tuer(s): s.vit = False; s.pile = ["today"]; s.piles = {}; s.garde = 0; s.lien = None; s.haut = 0; s.feuille = None; s.joue = None; s.lecteur = False; s.sujet = None; s.filtre = False; s.texte = ""; s.saisie = False; s.tirage = 0; s.choisi = set(); s.titre = ""; s.cartes = None; s.ouverte = False; s.fil = "coming"; s.rate = False; s.bas = 0
     def lancer(s):
         if not s.vit:
             m, s.morte = s.morte, None; s.tuer(); s.vit = True; s.pid += 1; s.creer()
@@ -60,7 +60,7 @@ class Faux:
         return v
     def lecons(s): return s.sql("catalog", "SELECT id, title, title_fr, subjects, duration_s FROM video") if s.sql("catalog", "SELECT 1 FROM meta WHERE key='version'") else []
     def nom_(s, l): return l[2] if s.langue == "fr" else l[1]
-    def aller(s, r): return lambda: (s.pile.append(r), setattr(s, "haut", 0))
+    def aller(s, r): return lambda: (len(s.pile) <= 1 + (s.racine() != "today") and setattr(s, "garde", s.haut), s.pile.append(r), setattr(s, "haut", 0))
     def mettre(s, **k): return lambda: [setattr(s, a, b) for a, b in k.items()]
     def jouer(s, i, t):
         def f():
@@ -97,6 +97,8 @@ class Faux:
                 return f
             return [(T("ui2_cards_position", 1, 2), rien, 0)] + ([(T("ui2_cards_review_again"), rep(True), 0), (T("ui2_cards_know"), rep(False), 0)] if s.ouverte else [(T("ui2_cards_see"), s.mettre(ouverte=True), 0)]), []
         r = [] if s.net else [(T("ui2_offline_line"), rien, 0)]
+        # Le message du lien : « On verifie… » dix secondes, la reponse quatre secondes.
+        if s.lien is not None and (d := s.temps.time() - s.lien) < 14: r += [(T("ui2_link_checking" if d < 10 else "link_not_checked"), rien, 0)]
         dos = [(T("ui2_back"), lambda: s.retour(), 0)] if len(s.pile) > 1 else []
         L = s.lecons()
         ligne = lambda l: (s.nom_(l), s.jouer(l[0], s.nom_(l)), 0)
@@ -133,11 +135,14 @@ class Faux:
         if s.joue: r = r + [("\0" + s.vrai_titre(), s.mettre(lecteur=True), 0), ("\0" + T("ui2_close_player"), lambda: None, 0)]
         return r, bas[::-1] if s.langue == "ar" else bas
     def vrai_titre(s): return next((s.nom_(l) for l in s.lecons() if l[0] == PLUIE["id"]), PLUIE["fr"])
-    def racine(s): return next(p for p in reversed(s.pile) if p in ("today", "explore", "words", "thread"))
+    def racine(s): return next((p for p in reversed(s.pile) if p in ("today", "explore", "words", "thread")), None)
     def tab(s, k):
         def f():
-            if s.racine() == k: s.texte = ""; s.filtre = False; s.sujet = None
-            s.pile = ["today"] + ([k] if k != "today" else []); s.haut = 0
+            """Un autre onglet : comme on l'a laisse. Le meme : sa premiere page ou on l'avait laissee, puis tout en haut."""
+            racine = ["today"] + ([k] if k != "today" else [])
+            if s.racine() != k: s.piles[s.racine()] = (list(s.pile), s.haut, s.garde); s.pile, s.haut, s.garde = s.piles.pop(k, (racine, 0, 0))
+            elif s.pile != racine: s.pile = racine; s.haut = s.garde
+            else: s.haut = 0; s.texte = ""; s.filtre = False; s.sujet = None
         return f
     def quitter(s):
         s.neuf = False; s.pile = ["home"]
@@ -155,7 +160,7 @@ class Faux:
     def places(s):
         """[(texte, geste, allume, cadre)] de ce qui est visible."""
         w, h = s.tailles[::-1] if s.tourne else s.tailles; r, bas = s.page(); O = []
-        petit = [x for x in r if x[0].startswith("\0")]; r = [x for x in r if not x[0].startswith("\0")]; pas = h // 18; place = 15 - len(petit)
+        petit = [x for x in r if x[0].startswith("\0")]; r = [x for x in r if not x[0].startswith("\0")]; pas = h // 18; place = 15 - 3 * bool(petit); s.zone = (pas, pas * (place + 1))
         s.haut = min(s.haut, max(0, len(r) - place))
         for i, (t, g, c) in enumerate(r[s.haut:s.haut + place]): O.append((t, g, c, (40, pas * (i + 1), w - 40, pas * (i + 2) - 4)))
         for i, (t, g, c) in enumerate(petit): O.append((t[1:], g, c, (i * w // 2, h - 3 * pas, (i + 1) * w // 2, h - 2 * pas)))
@@ -164,7 +169,7 @@ class Faux:
     def lire(s):
         if not s.appli or not s.vit: s.xml = '<?xml version="1.0"?><hierarchy><node package="launcher" text="Accueil" bounds="[0,0][9,9]"/></hierarchy>'; return
         if s.temps.time() < s.lent or s.joue and s.joue[0] == "3" and s.lecteur: s.xml = "ERROR: could not get idle state."; return
-        O, w, h = s.places(); s.xml = f'<?xml version="1.0"?><hierarchy><node package="com.durus.app" text="" bounds="[0,0][{w},{h}]">' + "".join(
+        O, w, h = s.places(); s.xml = f'<?xml version="1.0"?><hierarchy><node package="com.durus.app" text="" bounds="[0,0][{w},{h}]"><node package="com.durus.app" scrollable="true" bounds="[0,{s.zone[0]}][{w},{s.zone[1]}]"/>' + "".join(
             f'<node package="com.durus.app" checked="{str(bool(c)).lower()}" bounds="[{a[0]},{a[1]}][{a[2]},{a[3]}]"><node package="com.durus.app" text={quoteattr(chr(0x2068) + t + chr(0x2069))} bounds="[{a[0]},{a[1]}][{a[2]},{a[3]}]"/></node>' for t, _, c, a in O) + "</node></hierarchy>"
     def tap(s, x, y):
         for t, g, _, a in s.places()[0] if s.appli else ():
@@ -197,13 +202,17 @@ class Faux:
         m = c.split()
         if c.startswith("uiautomator"): s.lire()
         elif c.startswith("input tap"): s.tap(int(m[2]), int(m[3]))
+        elif c.startswith("input swipe") and s.places() and not s.zone[0] < int(m[3]) < s.zone[1]: pass
         elif c.startswith("input swipe"): s.haut = max(0, s.haut + (6 if int(m[3]) > int(m[5]) else -6))
         elif c.startswith("input text"): s.texte = {"pluie": PLUIE["fr"][:20]}.get(m[2], m[2]) if s.saisie else s.texte
         elif c == "input keyevent 66": s.saisie = False; s.bouge()
         elif c == "input keyevent 4": s.retour(); s.bouge()
         elif c == "input keyevent 3": s.appli = False
         elif c.startswith("am start -W"): froid = not s.vit; s.lancer(); return f"LaunchState: {'COLD' if froid else 'HOT'}\nTotalTime: 900"
-        elif c.startswith("am start -a"): s.lancer(); s.jouer("yt", "YouTube")(); s.pile = s.pile or ["today"]
+        elif c.startswith("am start -a"):
+            s.lancer(); id = re.search(r"youtu.be/(\S+)", c)[1]
+            if any(l[0] == id for l in s.lecons()) and s.panne != "lien": s.jouer(id, "YouTube")()
+            else: s.lien = None if s.panne == "lien" else s.temps.time()
         elif c.startswith("am force-stop"): s.tuer(); s.morte = None
         elif c.startswith("am kill"):
             if not s.appli: s.morte = list(s.pile); s.tuer()
@@ -255,6 +264,7 @@ class Essais(unittest.TestCase):
     def test_tirage_toujours_pareil(s): s.panne("tirage", "05")
     def test_deux_titres(s): s.panne("titre", "10", ["20"])
     def test_lecon_dite_disparue(s): s.panne("disparue", "12")
+    def test_lien_sans_reponse(s): s.panne("lien", "12", ["17"])
     def test_carte_qui_ne_revient_pas(s): s.panne("carte", "13")
     def test_page_oubliee(s): s.panne("oubli", "18")
     def test_sombre_qui_reste_clair(s): s.panne("clair", "19")

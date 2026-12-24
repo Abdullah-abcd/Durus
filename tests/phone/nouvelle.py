@@ -17,7 +17,8 @@ APK, PKG, OUT = sys.argv[1:4]
 ICI = os.path.dirname(os.path.abspath(__file__)); DEPOT = os.path.dirname(os.path.dirname(ICI))
 DATA = f"/data/data/{PKG}"
 LIMITE = float(os.environ.get("MINUTES", "65")) * 60  # au-dela, le reste est dit « pas essaye »
-YOUTUBE = "https://youtu.be/mo7TSY0ySdM"               # la meme lecon que dans essai.py
+LIEN = "https://youtu.be/"
+PAS_AU_CATALOGUE = "mo7TSY0ySdM"                       # la lecon de essai.py : l'app doit demander a YouTube de quelle chaine elle est
 os.makedirs(OUT, exist_ok=True)
 T0, R, MESURES = time.time(), [], {}
 etape_en_cours, num, langue = "", 0, "fr"
@@ -105,8 +106,16 @@ def voir(*quoi, s=20):
         L = ecran(); return next((b for q in quoi for b in cherche(q, L)), None)
     return attendre(un, s)
 def toucher(b): sh(f"input tap {b.x} {b.y}"); souffler(1)
-def glisser(sens=1, vite=700):
+def zone():
+    """(haut, bas) de ce qui defile sur le dernier ecran lu : sous un film ou au-dessus du petit lecteur, un geste a cote ne fait rien. None : rien ne defile."""
+    try: C = [list(map(int, re.findall(r"-?\d+", n.get("bounds")))) for n in ET.fromstring(dernier_xml[dernier_xml.find("<?xml"):]).iter("node") if n.get("scrollable") == "true" and n.get("package") == PKG]
+    except ET.ParseError: return None
+    c = max(C, key=lambda c: (c[2] - c[0]) * (c[3] - c[1]), default=None)
+    return (c[1], c[3]) if c and c[3] - c[1] > HAUT // 8 else None
+def glisser(sens=1, vite=700, partout=False):
+    """[partout] : toujours le meme geste, pour les mesures."""
     x, a, b = LARGE // 20, HAUT * 3 // 4, HAUT * 2 // 5  # au bord : pas sur une rangee qui defile de cote
+    if not partout and (z := zone()): a, b = min(a, z[1] - (z[1] - z[0]) // 8), max(b, z[0] + (z[1] - z[0]) // 8)
     if sens < 0: a, b = b, a
     sh(f"input swipe {x} {a} {x} {b} {vite}"); souffler(0.8)
 def trouver(quoi, fois=14, sens=1, note_=None):
@@ -292,7 +301,7 @@ def aller(cle):
     for essai in range(9):
         b = attendre(lambda: onglet(cle), 8 if essai in (0, 6) else 3)
         if b:
-            toucher(b); toucher(b)  # deux fois : tout en haut, et Explorer oublie la recherche
+            for _ in range(3): toucher(b)  # l'onglet, sa premiere page, puis tout en haut : Explorer oublie la recherche
             if attendre(lambda: (o := onglet(cle)) and o.choisi, 10): return
         elif essai == 5: fermer(); ouvrir()
         else: retour(); devant() or ouvrir()
@@ -394,7 +403,10 @@ def ouvrir_telechargee():
     souffler(4); media("pause"); il_faut("elle avance, puis la pause l'arrete", attendre(lambda: (e := lecteur())[1] and e[2] > 1500, 10), lecteur())  # la place n'est juste qu'en pause
 def quitter_lecteur(): media("pause"); aller("ui2_today")
 COMPILATION = next(c for c in json.load(open(f"{DEPOT}/app/src/main/assets/compilations.json"))["items"] if c["id"] == "priere-1")
+LECON_YOUTUBE = next(l for l in LECONS if l["fr"] == "Aimer le bien pour autrui")  # au catalogue, pas dans le telephone
+def lien(id): sh(f"am start -a android.intent.action.VIEW -d {LIEN}{id} -p {PKG}"); souffler(1)
 REFUS = ("ui2_play_refused", "ui2_play_gone", "ui2_play_no_network", "ui2_short_gone", "ui2_short_offline")
+REPONSES = ("link_not_in_durus", "link_not_checked", *REFUS)
 @etape("9b Courts, Coran, compilations", quitter_lecteur)
 def _():
     aller("ui2_explore"); appuyer("ui2_shorts", loin=True)
@@ -433,8 +445,13 @@ def _():
 
 @etape("12 YouTube refuse", quitter_lecteur)
 def _():
-    sh(f"am start -a android.intent.action.VIEW -d {YOUTUBE} -p {PKG}")
-    b = attendre(lambda: lecteur()[0] and not cherche(exact(ICI_TEL["fr"])) and "joue" or voir("ui2_play_refused", "ui2_play_gone", "ui2_play_no_network", s=1), 150); capture("youtube")
+    lien(PAS_AU_CATALOGUE); b = voir("ui2_link_checking", *REPONSES, s=20); f = capture("lien-verifie")[0]
+    verifie("un lien touche dehors a tout de suite une reponse dans Durus", b or lecteur()[0], [x.texte for x in ecran()][:20], f)
+    b = attendre(lambda: lecteur()[0] and "joue" or voir(*REPONSES, s=1), 90); capture("lien-reponse")
+    verifie("puis la lecon joue, ou une phrase dit pourquoi non", b, [x.texte for x in ecran()][:20])
+    if b != "joue" and b and any(motif(k).fullmatch(b.texte) for k in REFUS): appuyer("ui2_player_small")
+    media("pause"); lien(LECON_YOUTUBE["id"])
+    b = attendre(lambda: lecteur()[0] and "joue" or voir("ui2_play_refused", "ui2_play_gone", "ui2_play_no_network", s=1), 150); capture("youtube")
     il_faut("un lien YouTube joue, ou un message le dit", b, [x.texte for x in ecran()][:20])
     if b == "joue": return verifie("le message quand YouTube refuse", INCONNU, "YouTube a accepte ce serveur : le message n'a pas pu etre vu")
     il_faut("le message est celui de YouTube, pas « lecon disparue » ni « pas de reseau »", motif("ui2_play_refused").fullmatch(b.texte), b.texte)
@@ -480,7 +497,7 @@ def _():
 def _():
     aller("ui2_explore"); reseau(False); montre("« Sans Internet » s'affiche", "ui2_offline_line", 40, "sans-internet"); ouvrir_telechargee(); media("play")
     verifie("la lecon telechargee joue sans reseau", attendre(lambda: lecteur()[0], 15)); media("pause"); aller("ui2_today"); capture("sans-internet-aujourdhui")
-    sh(f"am start -a android.intent.action.VIEW -d {YOUTUBE} -p {PKG}"); montre("une lecon de YouTube dit qu'il n'y a pas de reseau", "ui2_play_no_network", 60, "sans-internet-lecteur")
+    lien(LECON_YOUTUBE["id"]); montre("une lecon de YouTube dit qu'il n'y a pas de reseau", "ui2_play_no_network", 60, "sans-internet-lecteur")
     reseau(True); aller("ui2_explore"); verifie("le reseau revient : la ligne s'en va seule", attendre(lambda: (L := ecran()) and not cherche("ui2_offline_line", L), 90))
 
 @etape("18 Processus tue")
@@ -516,9 +533,9 @@ def _():
 
 def tour(prefixe):
     """Les quatre onglets, les Reglages et le lecteur : tout doit s'ouvrir, et le bouton principal etre entier a l'ecran."""
-    for cle, attendu in (("ui2_today", re.compile("|".join(motif(k).pattern for k in ("ui2_day_watch", "ui2_day_watch_plain", "ui2_day_resume")))), ("ui2_explore", "ui2_discover"), ("ui2_words", None), ("ui2_thread", "ui2_thread_coming")):
+    for cle, principal_, attendu in (("ui2_today", "ui2_day_watch", re.compile("|".join(motif(k).pattern for k in ("ui2_day_watch", "ui2_day_watch_plain", "ui2_day_resume")))), ("ui2_explore", "ui2_discover", "ui2_discover"), ("ui2_words", None, None), ("ui2_thread", "ui2_thread_coming", "ui2_thread_coming")):
         aller(cle); capture(f"{prefixe}-{nom(dit(cle))}")
-        if attendu: b = trouver(attendu); verifie(f"{dit(cle)} : « {b.texte if b else attendu} » se lit en entier", b and b.x1 >= 0 and b.x2 <= LARGE)
+        if attendu: b = trouver(attendu); verifie(f"{dit(cle)} : « {b.texte if b else dit(principal_)} » se lit en entier", b and b.x1 >= 0 and b.x2 <= LARGE)
     reglages(); capture(f"{prefixe}-reglages"); verifie("Reglages : le bas est accessible", trouver("ui2_leave", 25)); ouvrir_telechargee(); capture(f"{prefixe}-lecteur"); verifie("lecteur : « Garder ce passage » est accessible", trouver("ui2_cards_add"))
 @etape("21 Texte a 200 %", lambda: (sh("settings put system font_scale 1.0"), souffler(3), quitter_lecteur()))
 def _(): sh("settings put system font_scale 2.0"); souffler(4); tour("texte-200")
@@ -539,7 +556,7 @@ def mesurer(n, page):
     for _ in range(6): fermer(); souffler(2); s = ouvrir(); t = re.search(r"TotalTime: (\d+)", s); T += [int(t[1])] if t and "COLD" in s else []
     m = MESURES[n] = {"demarrage_ms": T[1:], "demarrage_mediane_ms": statistics.median(T[1:]) if T[1:] else None}  # le premier rechauffe le telephone
     page(); souffler(3); sh(f"dumpsys gfxinfo {PKG} reset")
-    for s in (1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1): glisser(s, 250)
+    for s in (1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1): glisser(s, 250, partout=True)
     g = sh(f"dumpsys gfxinfo {PKG}"); v = lambda r: (x := re.search(r, g)) and x[1]
     m |= {"images": v(r"Total frames rendered: (\d+)"), "images_lentes": v(r"Janky frames: ([^\n]*)"), **{f"p{p}": v(rf"\n\s*{p}th percentile: (\w+)") for p in (50, 90, 99)}}
     capture(f"mesure-{n}"); animations(False); verifie(f"{n} : demarrage mesure", True if T[1:] else INCONNU, m); verifie(f"{n} : images mesurees", True if int(m["images"] or 0) > 60 else INCONNU, "" if int(m["images"] or 0) > 60 else f"trop peu d'images ({m['images']}) : la page ne defilait pas"); return m
