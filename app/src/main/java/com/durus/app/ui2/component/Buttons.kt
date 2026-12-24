@@ -107,7 +107,7 @@ fun InkChip(
     val color = if (selected) c.background else c.text
     Box(
         // A maximum is needed in a row that scrolls: there the width has no end, and a weight there would give nothing to the text.
-        modifier.widthIn(max = 320.dp).heightIn(min = Space.touch).pressScale(touch)
+        modifier.widthIn(min = Space.touch, max = 320.dp).heightIn(min = Space.touch).pressScale(touch)
             .selectable(selected, touch, indication = null, role = Role.Button, onClick = onClick)
             .semantics { if (isNew && newLabel != null) stateDescription = newLabel },
         contentAlignment = Alignment.Center,

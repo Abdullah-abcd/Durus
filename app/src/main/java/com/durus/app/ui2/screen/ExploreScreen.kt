@@ -149,11 +149,12 @@ private fun SearchField(ask: Ask, onText: (String) -> Unit, onFilters: () -> Uni
         Row(Modifier.weight(1f).clip(Radius.tile).background(c.surface).heightIn(min = 52.dp).padding(start = Space.l), verticalAlignment = Alignment.CenterVertically) {
             Icon(DurusIcons.Search, null, Modifier.size(24.dp), tint = c.text2)
             BasicTextField(
-                ask.text, onText, Modifier.weight(1f).heightIn(min = 52.dp).padding(horizontal = Space.m, vertical = Space.s).semantics { contentDescription = hint },
+                ask.text, onText, Modifier.weight(1f).heightIn(min = 52.dp).semantics { contentDescription = hint },
                 textStyle = Type.body.copy(color = c.text), cursorBrush = SolidColor(c.amber), singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
                 decorationBox = { field ->
-                    Box(contentAlignment = Alignment.CenterStart) {
+                    // The margins are inside: the whole height is touched.
+                    Box(Modifier.heightIn(min = 52.dp).padding(horizontal = Space.m, vertical = Space.s), contentAlignment = Alignment.CenterStart) {
                         if (ask.text.isEmpty()) Text(hint, color = c.text2, style = Type.body, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         field()
                     }
