@@ -2,16 +2,19 @@ name: Essai de la mise a jour
 
 # Mise a jour depuis l'app sur un Android virtuel, avec un faux serveur de versions (tests/phone/essai_maj.py).
 # Compare le code d'avant la correction (AVANT) et celui de la branche. Ne publie aucune version ;
-# resultat : branche maj-report. Les adresses de test sont mises dans une copie du code, sur la machine de test seulement.
+# Travail « garde-tout » : la version de la famille (1.0.87, celle de la Release) remplie, puis la nouvelle par-dessus, rien ne
+# doit manquer (tests/phone/garde_tout.py ; lire maj-garde-<api>/LISEZ-MOI.txt). Resultat : branche maj-report. Les adresses de test sont mises dans une copie du code, sur la machine de test seulement.
 on:
   push:
     branches: ["claude/**"]
-    paths: ["tests/phone/essai_maj.py", ".github/workflows/essai-maj.yml"]
+    paths: ["tests/phone/essai_maj.py", "tests/phone/garde_tout.py", ".github/workflows/essai-maj.yml",
+            "app/src/main/java/com/durus/app/data/legacy/**", "app/src/main/java/com/durus/app/data/userdb/**"]
   workflow_dispatch:
   workflow_call: # release.yml
     inputs:
       ref: { type: string, required: true }
       codes: { type: string, required: true, description: "JSON list: avant, apres" }
+      apk: { type: string, required: true, description: "artifact with the signed APK to publish: tried over the real 1.0.87" }
 
 permissions:
   contents: read
@@ -22,6 +25,10 @@ concurrency:
 
 env:
   AVANT: 6a85aa2
+  # The version on the family's phones before the rebuild. Stays 87 later too: it is the last one that has only durus.db.
+  FAMILLE: "87"
+  # The certificate that signed it (public, not a secret; the same line is in release.yml).
+  CERTIFICAT: f396263575d43b0320492ef2d94960b0263364f11a333e7541161a189c7d8c2c
 
 jobs:
   compiler:
@@ -51,6 +58,19 @@ jobs:
           b . 90001 apres-demande
           b /tmp/avant 90001 avant-demande
           ls -l /tmp/apk; sha256sum /tmp/apk/*
+      - name: La version de la famille, prise dans la Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          O=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          cert() { "$O/apksigner" verify --print-certs "$1" | grep -oP -m1 'SHA-256 digest: \K\w+'; }
+          gh release download "v$FAMILLE" -R "$GITHUB_REPOSITORY" --pattern "durus-1.0.$FAMILLE.apk" -O /tmp/apk/famille.apk
+          [ "$(cert /tmp/apk/famille.apk)" = "$CERTIFICAT" ] || { echo "::error::La 1.0.$FAMILLE de la Release n'a pas la cle attendue"; exit 1; }
+          # Android wants one key for both versions. On a branch the new one has this machine's throwaway test key, so the same
+          # code of 1.0.87 is signed again with it: no secret here. release.yml tries the two real signatures (input apk).
+          cp /tmp/apk/famille.apk /tmp/apk/famille-cle-de-test.apk
+          "$O/apksigner" sign --ks ~/.android/debug.keystore --ks-pass pass:android /tmp/apk/famille-cle-de-test.apk
+          [ "$(cert /tmp/apk/famille-cle-de-test.apk)" = "$(cert /tmp/apk/nouvelle.apk)" ] || { echo "::error::Les deux versions n'ont pas la meme cle de test"; exit 1; }
       - uses: actions/upload-artifact@v4
         with: { name: apk-essai, path: /tmp/apk, retention-days: 3 }
 
@@ -86,9 +106,50 @@ jobs:
         if: always()
         with: { name: "maj-${{ matrix.api }}-${{ matrix.code }}", path: /tmp/maj, retention-days: 14 }
 
+  garde-tout:
+    needs: compiler
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 34, 36]
+    steps:
+      # The script of today, even when release.yml publishes an older code again (inputs.ref).
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk-essai, path: /tmp/apk }
+      - uses: actions/download-artifact@v4
+        if: inputs.apk
+        with: { name: "${{ inputs.apk }}", path: /tmp/publie }
+      - name: Choisir les deux APK (vraies signatures avant une publication)
+        run: |
+          if [ -d /tmp/publie ]; then mv /tmp/apk/famille.apk /tmp/ancienne.apk; mv /tmp/publie/*.apk /tmp/nouvelle.apk
+          else mv /tmp/apk/famille-cle-de-test.apk /tmp/ancienne.apk; mv /tmp/apk/nouvelle.apk /tmp/nouvelle.apk; fi
+      - name: Autoriser l'acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Remplir la 1.0.87, mettre a jour, comparer
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis # adb root: the databases can be read
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 tests/phone/garde_tout.py essayer /tmp/ancienne.apk /tmp/nouvelle.apk /tmp/garde
+      - name: Resume
+        if: always()
+        run: cat /tmp/garde/LISEZ-MOI.txt >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "maj-garde-${{ matrix.api }}", path: /tmp/garde, retention-days: 14 }
+
   rapport:
-    needs: essai
-    if: always() && needs.essai.result != 'skipped'
+    needs: [essai, garde-tout]
+    if: always() && (needs.essai.result != 'skipped' || needs.garde-tout.result != 'skipped')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -104,4 +165,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q --orphan maj-report && git rm -rfq . && git clean -fdxq
           cp -r /tmp/maj/* . && echo "sha=${{ inputs.ref || github.sha }}" > status.txt
-          git add -A && git commit -qm "Essai mise a jour : ${{ needs.essai.result }}" && git push -qf origin HEAD:maj-report
+          git add -A && git commit -qm "Essai mise a jour : ${{ needs.essai.result }}, garde tout : ${{ needs.garde-tout.result }}" && git push -qf origin HEAD:maj-report

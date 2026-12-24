@@ -529,3 +529,14 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - Trial: closes the "Pixel Launcher isn't responding" window, waits for Android before opening the app, fails when no button was pressed.
 - D8 "metadata 2.4.0 / 2.5.0" lines: harmless while `isMinifyEnabled = false`; Kotlin 2.4 needs R8 9.1.29 (AGP 9.1+) before B14.
 - Not seen yet: a video really playing in the new player on a phone (YouTube refuses GitHub's servers).
+
+## Trial "garde tout": 1.0.87 -> rebuild loses nothing (T-024, branch lot-maj, not run yet on GitHub)
+- `tests/phone/garde_tout.py`, job `garde-tout` of `essai-maj.yml` (Android 11, 14, 16), report `maj-garde-<api>/LISEZ-MOI.txt` on
+  branch `maj-report`, with captures and a copy of both databases at each step. release.yml waits for it.
+- Real 1.0.87 of the Release, filled in the `durus.db` it made itself, then: update over it, compare the screens and `user.db`,
+  reopen twice, two gestures, refused downgrade, 1.0.87 code on the new data, update again.
+- Key: on a branch both APKs get the machine's throwaway key (1.0.87 signed again); release.yml uses the two real signatures.
+- Durus alone is cut from internet there (iptables), so nothing leaves for ntfy.
+- Going back: Android refuses a lower versionCode without uninstalling (= everything lost). Only an old code with a new number works;
+  the trial forces it with `install -d`, which only a test phone accepts.
+- Checked without a phone: the comparison against the real importer (Robolectric), the whole script against a fake adb.
