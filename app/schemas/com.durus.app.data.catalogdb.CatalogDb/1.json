@@ -1,0 +1,1007 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "3a6e01c2f14ccfe00ea85d2418b4cdbf",
+    "entities": [
+      {
+        "tableName": "channel",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `name_tr` TEXT, `avatar` TEXT, `official` INTEGER, `scholar_id` TEXT, `category` TEXT, `langs` TEXT NOT NULL, `n` INTEGER, `file_hash` TEXT, `loaded_hash` TEXT, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameTr",
+            "columnName": "name_tr",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "avatar",
+            "columnName": "avatar",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "official",
+            "columnName": "official",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "scholarId",
+            "columnName": "scholar_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "category",
+            "columnName": "category",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "langs",
+            "columnName": "langs",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "n",
+            "columnName": "n",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "fileHash",
+            "columnName": "file_hash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "loadedHash",
+            "columnName": "loaded_hash",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_channel_scholar_id",
+            "unique": false,
+            "columnNames": [
+              "scholar_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_channel_scholar_id` ON `${TABLE_NAME}` (`scholar_id`)"
+          }
+        ]
+      },
+      {
+        "tableName": "video",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`row` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `id` TEXT NOT NULL, `channel_id` TEXT NOT NULL, `title` TEXT NOT NULL, `title_fr` TEXT, `duration_s` INTEGER, `published_at` INTEGER, `kind` TEXT, `visual` TEXT, `book_id` TEXT, `lesson_no` INTEGER, `level` INTEGER, `dup_group` TEXT, `subjects` TEXT NOT NULL, `tr` TEXT NOT NULL, `human_subs` INTEGER, `rules_ver` INTEGER, `extra` INTEGER NOT NULL, `norm` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "row",
+            "columnName": "row",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "channelId",
+            "columnName": "channel_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "titleFr",
+            "columnName": "title_fr",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "durationS",
+            "columnName": "duration_s",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "publishedAt",
+            "columnName": "published_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "visual",
+            "columnName": "visual",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "bookId",
+            "columnName": "book_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lessonNo",
+            "columnName": "lesson_no",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "level",
+            "columnName": "level",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "dupGroup",
+            "columnName": "dup_group",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "subjects",
+            "columnName": "subjects",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tr",
+            "columnName": "tr",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "humanSubs",
+            "columnName": "human_subs",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "rulesVer",
+            "columnName": "rules_ver",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "extra",
+            "columnName": "extra",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "norm",
+            "columnName": "norm",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "row"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_video_id",
+            "unique": true,
+            "columnNames": [
+              "id"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_video_id` ON `${TABLE_NAME}` (`id`)"
+          },
+          {
+            "name": "index_video_channel_id_published_at",
+            "unique": false,
+            "columnNames": [
+              "channel_id",
+              "published_at"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_video_channel_id_published_at` ON `${TABLE_NAME}` (`channel_id`, `published_at`)"
+          },
+          {
+            "name": "index_video_published_at",
+            "unique": false,
+            "columnNames": [
+              "published_at"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_video_published_at` ON `${TABLE_NAME}` (`published_at`)"
+          },
+          {
+            "name": "index_video_book_id_channel_id_lesson_no",
+            "unique": false,
+            "columnNames": [
+              "book_id",
+              "channel_id",
+              "lesson_no"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_video_book_id_channel_id_lesson_no` ON `${TABLE_NAME}` (`book_id`, `channel_id`, `lesson_no`)"
+          },
+          {
+            "name": "index_video_dup_group",
+            "unique": false,
+            "columnNames": [
+              "dup_group"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_video_dup_group` ON `${TABLE_NAME}` (`dup_group`)"
+          }
+        ]
+      },
+      {
+        "tableName": "video_fts",
+        "createSql": "CREATE VIRTUAL TABLE IF NOT EXISTS `${TABLE_NAME}` USING FTS4(`norm` TEXT NOT NULL, content=`video`)",
+        "fields": [
+          {
+            "fieldPath": "norm",
+            "columnName": "norm",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": []
+        },
+        "ftsVersion": "FTS4",
+        "ftsOptions": {
+          "tokenizer": "simple",
+          "tokenizerArgs": [],
+          "contentTable": "video",
+          "languageIdColumnName": "",
+          "matchInfo": "FTS4",
+          "notIndexedColumns": [],
+          "prefixSizes": [],
+          "preferredOrder": "ASC"
+        },
+        "contentSyncTriggers": [
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_video_fts_BEFORE_UPDATE BEFORE UPDATE ON `video` BEGIN DELETE FROM `video_fts` WHERE `docid`=OLD.`rowid`; END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_video_fts_BEFORE_DELETE BEFORE DELETE ON `video` BEGIN DELETE FROM `video_fts` WHERE `docid`=OLD.`rowid`; END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_video_fts_AFTER_UPDATE AFTER UPDATE ON `video` BEGIN INSERT INTO `video_fts`(`docid`, `norm`) VALUES (NEW.`rowid`, NEW.`norm`); END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_video_fts_AFTER_INSERT AFTER INSERT ON `video` BEGIN INSERT INTO `video_fts`(`docid`, `norm`) VALUES (NEW.`rowid`, NEW.`norm`); END"
+        ]
+      },
+      {
+        "tableName": "video_subject",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`subject_id` TEXT NOT NULL, `video_id` TEXT NOT NULL, PRIMARY KEY(`subject_id`, `video_id`))",
+        "fields": [
+          {
+            "fieldPath": "subjectId",
+            "columnName": "subject_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "videoId",
+            "columnName": "video_id",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "subject_id",
+            "video_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_video_subject_video_id",
+            "unique": false,
+            "columnNames": [
+              "video_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_video_subject_video_id` ON `${TABLE_NAME}` (`video_id`)"
+          }
+        ]
+      },
+      {
+        "tableName": "subject",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `ord` INTEGER NOT NULL, `fr` TEXT NOT NULL, `en` TEXT NOT NULL, `ar` TEXT NOT NULL, `near` TEXT NOT NULL, `picks` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ord",
+            "columnName": "ord",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fr",
+            "columnName": "fr",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "en",
+            "columnName": "en",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ar",
+            "columnName": "ar",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "near",
+            "columnName": "near",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "picks",
+            "columnName": "picks",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "scholar",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `ord` INTEGER NOT NULL, `name_fr` TEXT, `name_en` TEXT, `name_ar` TEXT, `birth` INTEGER, `death` INTEGER, `country` TEXT, `level` TEXT, `photo` TEXT, `specialties` TEXT NOT NULL, `file_hash` TEXT, `loaded_hash` TEXT, `bio_fr` TEXT, `bio_en` TEXT, `bio_ar` TEXT, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ord",
+            "columnName": "ord",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameFr",
+            "columnName": "name_fr",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "nameEn",
+            "columnName": "name_en",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "nameAr",
+            "columnName": "name_ar",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "birth",
+            "columnName": "birth",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "death",
+            "columnName": "death",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "country",
+            "columnName": "country",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "level",
+            "columnName": "level",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "photo",
+            "columnName": "photo",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "specialties",
+            "columnName": "specialties",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fileHash",
+            "columnName": "file_hash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "loadedHash",
+            "columnName": "loaded_hash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "bioFr",
+            "columnName": "bio_fr",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "bioEn",
+            "columnName": "bio_en",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "bioAr",
+            "columnName": "bio_ar",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "scholar_proof",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`scholar_id` TEXT NOT NULL, `ord` INTEGER NOT NULL, `proof` TEXT NOT NULL, PRIMARY KEY(`scholar_id`, `ord`))",
+        "fields": [
+          {
+            "fieldPath": "scholarId",
+            "columnName": "scholar_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ord",
+            "columnName": "ord",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "proof",
+            "columnName": "proof",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "scholar_id",
+            "ord"
+          ]
+        }
+      },
+      {
+        "tableName": "scholar_teacher",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`scholar_id` TEXT NOT NULL, `teacher_id` TEXT NOT NULL, PRIMARY KEY(`scholar_id`, `teacher_id`))",
+        "fields": [
+          {
+            "fieldPath": "scholarId",
+            "columnName": "scholar_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "teacherId",
+            "columnName": "teacher_id",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "scholar_id",
+            "teacher_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_scholar_teacher_teacher_id",
+            "unique": false,
+            "columnNames": [
+              "teacher_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_scholar_teacher_teacher_id` ON `${TABLE_NAME}` (`teacher_id`)"
+          }
+        ]
+      },
+      {
+        "tableName": "channel_scholar",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`channel_id` TEXT NOT NULL, `scholar_id` TEXT NOT NULL, PRIMARY KEY(`channel_id`, `scholar_id`))",
+        "fields": [
+          {
+            "fieldPath": "channelId",
+            "columnName": "channel_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scholarId",
+            "columnName": "scholar_id",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "channel_id",
+            "scholar_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_channel_scholar_scholar_id",
+            "unique": false,
+            "columnNames": [
+              "scholar_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_channel_scholar_scholar_id` ON `${TABLE_NAME}` (`scholar_id`)"
+          }
+        ]
+      },
+      {
+        "tableName": "book",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `ord` INTEGER NOT NULL, `title_ar` TEXT, `title_fr` TEXT, `title_en` TEXT, `author` TEXT, `subject` TEXT, `level` INTEGER, `isbn` TEXT, `links` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ord",
+            "columnName": "ord",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "titleAr",
+            "columnName": "title_ar",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "titleFr",
+            "columnName": "title_fr",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "titleEn",
+            "columnName": "title_en",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "author",
+            "columnName": "author",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "subject",
+            "columnName": "subject",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "level",
+            "columnName": "level",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "isbn",
+            "columnName": "isbn",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "links",
+            "columnName": "links",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "series",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `book_id` TEXT NOT NULL, `channel_id` TEXT NOT NULL, `scholar_id` TEXT, `playlist` TEXT, `title` TEXT, `lessons` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bookId",
+            "columnName": "book_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "channelId",
+            "columnName": "channel_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scholarId",
+            "columnName": "scholar_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "playlist",
+            "columnName": "playlist",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lessons",
+            "columnName": "lessons",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_series_book_id",
+            "unique": false,
+            "columnNames": [
+              "book_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_series_book_id` ON `${TABLE_NAME}` (`book_id`)"
+          },
+          {
+            "name": "index_series_channel_id",
+            "unique": false,
+            "columnNames": [
+              "channel_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_series_channel_id` ON `${TABLE_NAME}` (`channel_id`)"
+          }
+        ]
+      },
+      {
+        "tableName": "series_item",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`series_id` TEXT NOT NULL, `lesson_no` INTEGER NOT NULL, `video_id` TEXT NOT NULL, PRIMARY KEY(`series_id`, `lesson_no`))",
+        "fields": [
+          {
+            "fieldPath": "seriesId",
+            "columnName": "series_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lessonNo",
+            "columnName": "lesson_no",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "videoId",
+            "columnName": "video_id",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "series_id",
+            "lesson_no"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_series_item_video_id",
+            "unique": false,
+            "columnNames": [
+              "video_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_series_item_video_id` ON `${TABLE_NAME}` (`video_id`)"
+          }
+        ]
+      },
+      {
+        "tableName": "compilation",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `ord` INTEGER NOT NULL, `title` TEXT, `title_fr` TEXT, `title_en` TEXT, `title_ar` TEXT, `subject_id` TEXT NOT NULL, `keywords` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ord",
+            "columnName": "ord",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "titleFr",
+            "columnName": "title_fr",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "titleEn",
+            "columnName": "title_en",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "titleAr",
+            "columnName": "title_ar",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "subjectId",
+            "columnName": "subject_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "keywords",
+            "columnName": "keywords",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_compilation_subject_id",
+            "unique": false,
+            "columnNames": [
+              "subject_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_compilation_subject_id` ON `${TABLE_NAME}` (`subject_id`)"
+          }
+        ]
+      },
+      {
+        "tableName": "compilation_segment",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`compilation_id` TEXT NOT NULL, `ord` INTEGER NOT NULL, `video_id` TEXT NOT NULL, `start_s` INTEGER NOT NULL, `end_s` INTEGER NOT NULL, `label` TEXT, `label_fr` TEXT, `channel_id` TEXT, `scholar_id` TEXT, `checked` TEXT, PRIMARY KEY(`compilation_id`, `ord`))",
+        "fields": [
+          {
+            "fieldPath": "compilationId",
+            "columnName": "compilation_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ord",
+            "columnName": "ord",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "videoId",
+            "columnName": "video_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "startS",
+            "columnName": "start_s",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "endS",
+            "columnName": "end_s",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "label",
+            "columnName": "label",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "labelFr",
+            "columnName": "label_fr",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "channelId",
+            "columnName": "channel_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "scholarId",
+            "columnName": "scholar_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "checked",
+            "columnName": "checked",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "compilation_id",
+            "ord"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_compilation_segment_video_id",
+            "unique": false,
+            "columnNames": [
+              "video_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_compilation_segment_video_id` ON `${TABLE_NAME}` (`video_id`)"
+          }
+        ]
+      },
+      {
+        "tableName": "lemma",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`lemma` TEXT NOT NULL, `rank` INTEGER, `root` TEXT, `cls` TEXT, `sense_en` TEXT, `sense_fr` TEXT, `sense_state` TEXT, `pack` TEXT NOT NULL, PRIMARY KEY(`lemma`))",
+        "fields": [
+          {
+            "fieldPath": "lemma",
+            "columnName": "lemma",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rank",
+            "columnName": "rank",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "root",
+            "columnName": "root",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "cls",
+            "columnName": "cls",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "senseEn",
+            "columnName": "sense_en",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "senseFr",
+            "columnName": "sense_fr",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "senseState",
+            "columnName": "sense_state",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "pack",
+            "columnName": "pack",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "lemma"
+          ]
+        }
+      },
+      {
+        "tableName": "lemma_form",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`form` TEXT NOT NULL, `lemma` TEXT NOT NULL, PRIMARY KEY(`form`, `lemma`))",
+        "fields": [
+          {
+            "fieldPath": "form",
+            "columnName": "form",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lemma",
+            "columnName": "lemma",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "form",
+            "lemma"
+          ]
+        }
+      },
+      {
+        "tableName": "meta",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`key` TEXT NOT NULL, `value` TEXT NOT NULL, PRIMARY KEY(`key`))",
+        "fields": [
+          {
+            "fieldPath": "key",
+            "columnName": "key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "value",
+            "columnName": "value",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "key"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '3a6e01c2f14ccfe00ea85d2418b4cdbf')"
+    ]
+  }
+}
