@@ -36,6 +36,7 @@ private class Life(val videos: List<RankedVideo>, var ask: DayAsk = DayAsk(15), 
     var reviewed = 0
     var threads = emptyList<DayThread>()
     var online = true
+    var inPhone = emptySet<String>()
     var noText = emptySet<String>()
     val now get() = day.atTime(LocalTime.NOON).atZone(PARIS).toInstant().toEpochMilli()
 
@@ -44,7 +45,7 @@ private class Life(val videos: List<RankedVideo>, var ask: DayAsk = DayAsk(15), 
     fun open(): DayThread {
         val l = library()
         val t = DayPlanner(l, Taste(likedSubjects = ask.subjects), plan, listOfNotNull(follow?.let(l::track)), journal, cards(), ask, threads, Clock { now }, PARIS,
-            playable = { online }, hasText = { if (it in noText) false else null }).today()
+            playable = { online || it.id in inPhone }, hasText = { if (it in noText) false else null }, online = online).today()
         if (t.lessons.isNotEmpty()) threads = threads.filter { it.day != t.day }.takeLast(7) + t
         return t
     }
@@ -234,6 +235,84 @@ class DayThreadTest {
         assertTrue(p.open().lessons.isEmpty())
         p.online = true
         assertEquals(normal, p.open().kinds())
+    }
+
+    @Test fun `begun offline, completed once when Internet is back`() {
+        val p = life(DayAsk(30), key).apply { online = false; inPhone = setOf("s3") }
+        val first = p.open()
+        assertEquals(listOf("s3", null), first.steps.map { it.videoId }); assertEquals(first, p.open())
+        p.watchTo("s3", 90_000); p.online = true
+        val t = p.open()
+        assertEquals("nothing leaves, nothing moves", first.steps, t.steps.filter { s -> s in first.steps })
+        assertEquals("the book is back", listOf("s3", "L1", null), t.steps.map { it.videoId })
+        assertTrue(t.total in 20..34)
+        p.online = false; assertEquals("frozen", t, p.open()); p.online = true; assertEquals("once", t, p.open())
+        p.finish("s3"); assertEquals(t.steps.map { it.videoId }, p.open().steps.map { it.videoId })
+    }
+
+    @Test fun `finished offline, the day stays finished`() {
+        val p = life(DayAsk(30)).apply { online = false; inPhone = setOf("s3") }
+        p.open().steps.forEach(p::step); val end = p.open(); assertTrue(end.finished)
+        p.online = true
+        assertTrue(p.open().finished); assertEquals(end.steps, p.open().steps)
+    }
+
+    @Test fun `what is done offline stays done when the rest comes`() {
+        for (minutes in listOf(15, 30, 60)) {
+            val p = life(DayAsk(minutes)).apply { online = false; inPhone = setOf("s3") }
+            p.step(p.open().steps[0]); val before = p.open(); p.online = true
+            val t = p.open()
+            assertTrue("$minutes", t.steps.first().done && t.steps.first() == before.steps.first() && t.steps.size > before.steps.size && t.steps.size <= 4)
+            assertTrue("$minutes: ${t.total}", t.total <= minutes * DayPlanner.OVER)
+        }
+    }
+
+    @Test fun `one lesson that can be played is enough - begun, planned for later, or from the middle of a book`() {
+        for (minutes in listOf(5, 15, 30, 60)) for (video in listOf("s3", "m5", "b9", "L7")) for (on in listOf(true, false)) for (kind in 0..2) {
+            val at = "$minutes $video $on $kind"
+            val p = life(DayAsk(minutes)).apply { online = on; inPhone = setOf(video) }.let { if (on) Life(it.videos.filter { v -> v.id == video }, it.ask).apply { past(); due = 12 } else it }
+            if (kind == 0) p.watched[video] = Watched(video, 120_000, false, p.now - 86_400_000)
+            if (kind == 1) p.plan = listOf(PlanItem(video, p.day.plusDays(2)))
+            val t = p.open()
+            assertEquals(at, listOf(video), t.lessons.map { it.videoId })
+            assertTrue("$at: ${t.total}", t.total <= minutes * DayPlanner.OVER)
+            if (kind == 0) assertEquals(at, 120_000L, t.lessons.single().fromMs)
+            p.step(t.lessons.single()); assertTrue(at, p.open().lessons.single().done)
+        }
+    }
+
+    /** Anything can happen during a day: other minutes, other subjects, a small day, Internet that comes and goes. */
+    @Test fun `twelve gestures at random - never more than four steps, nothing done leaves, a lesson while there is one`() {
+        val names = listOf("aqida", "fiqh", "seerah")
+        repeat(4_000) { seed ->
+            val r = Random(seed)
+            val pool = when (r.nextInt(5)) { 0 -> catalogue.shuffled(r).take(1 + r.nextInt(4)); 1 -> catalogue.filter { it.id[0] == 'b' }.take(3); 2 -> lessons.take(3); else -> catalogue + lessons }
+            val p = Life(pool, DayAsk(listOf(5, 15, 30, 60)[r.nextInt(4)], if (r.nextBoolean()) setOf(names[r.nextInt(3)]) else emptySet()), if (r.nextInt(3) == 0 && pool.any { it.book != null }) key else null)
+            if (r.nextInt(5) != 0) p.past(1L + r.nextInt(6))
+            p.due = r.nextInt(30)
+            p.inPhone = pool.shuffled(r).take(r.nextInt(4)).mapTo(HashSet()) { it.id }; p.online = r.nextInt(3) > 0
+            val log = StringBuilder("seed $seed ${pool.size} ${p.ask}")
+            repeat(12) {
+                val before = p.threads.lastOrNull { it.day == p.day.toEpochDay() }
+                val t = p.open()
+                log.append("\n " + t.steps.joinToString { "${it.kind}:${it.videoId ?: it.cards}/${it.minutes}${if (it.done) "x" else ""}" } + " [${t.minutes} online=${p.online}]")
+                val open = p.videos.filter { !p.library().isDone(it) && (p.online || it.id in p.inPhone) }
+                assertTrue("no lesson: $log", t.lessons.isNotEmpty() || open.isEmpty())
+                assertTrue("too many: $log", t.steps.size <= DayPlanner.MOST_STEPS)
+                assertEquals("twice: $log", t.lessons.size, t.lessons.map { it.videoId }.toSet().size)
+                if (t.steps.none { it.done }) assertTrue("too long: $log", t.total <= t.minutes * DayPlanner.OVER)
+                before?.steps?.filter { it.done }?.forEach { s -> assertTrue("$s left: $log", t.steps.any { it.kind == s.kind && it.videoId == s.videoId && it.done }) }
+                if (before != null && before.ask == t.ask) { assertTrue("finished no more: $log", !before.finished || t.finished); assertTrue("a step left: $log", t.steps.map { it.videoId }.containsAll(before.steps.map { it.videoId })) }
+                when (r.nextInt(7)) {
+                    0, 1 -> t.next()?.let { p.step(it); log.append(" do ${it.videoId ?: "words"}") }
+                    2 -> p.ask = p.ask.copy(minutes = listOf(5, 15, 30, 60)[r.nextInt(4)])
+                    3 -> { val s = r.nextBoolean(); p.ask = p.ask.copy(small = s, full = !s) }
+                    4 -> p.ask = p.ask.copy(subjects = setOf(names[r.nextInt(3)]))
+                    5 -> { p.sleep(1L + r.nextInt(4)); p.ask = p.ask.copy(small = false, full = false); p.due += r.nextInt(8); log.append(" sleep") }
+                    else -> p.online = !p.online
+                }
+            }
+        }
     }
 
     @Test fun `only long lessons`() {

@@ -3,6 +3,7 @@
 package com.durus.app.ui2.cards
 
 import android.app.Application
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Looper
 import android.os.SystemClock
@@ -12,12 +13,17 @@ import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.RenderersFactory
 import androidx.media3.test.utils.FakeRenderer
 import androidx.test.core.app.ApplicationProvider
+import androidx.work.Configuration
+import androidx.work.ExistingWorkPolicy
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import com.durus.app.player2.MediaSources
 import com.durus.app.player2.PlayerRig
 import com.durus.app.player2.ReceivedBytes
 import com.durus.core.cards.Card
 import com.durus.core.cards.CardState
 import com.durus.core.util.Clock
+import com.durus.core.util.Failure
 import com.durus.core.util.Outcome
 import com.durus.testing.FakeYoutube
 import java.io.File
@@ -27,6 +33,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -257,16 +266,127 @@ class KeptSoundsTest {
     @Test fun `follows the cards - from the cache at once, the internet through Android, erased a moment after`() {
         heard(PlayerRig.A, 0 until lesson.size / 2)
         val cards = MutableStateFlow(listOf(card(1, 5_000))); val by = MutableStateFlow(SoundsBy.WIFI)
-        val asked = java.util.concurrent.CopyOnWriteArrayList<Pair<SoundsBy, Boolean>>()
-        val job = SoundFollower(sounds, cards, by, { b, again -> asked += b to again }, settleMs = 20, cleanMs = 400).start(com.durus.app.core.BackgroundErrors.scope(Dispatchers.IO))
+        val asked = java.util.concurrent.CopyOnWriteArrayList<Pair<SoundsBy, Boolean>>(); val told = java.util.concurrent.CopyOnWriteArrayList<SoundsBy>()
+        val job = SoundFollower(sounds, cards, by, { told += it }, { b, new -> asked += b to new }, settleMs = 20, cleanMs = 400).start(com.durus.app.core.BackgroundErrors.scope(Dispatchers.IO))
         fun wait(what: String, ok: () -> Boolean) { val end = System.nanoTime() + 10_000_000_000; while (!ok()) { assertTrue("never: $what", System.nanoTime() < end); Thread.sleep(10) } }
         wait("made") { file(card(1, 5_000)).exists() }; assertTrue(asked.isEmpty())
-        cards.value += card(2, 50_000); wait("asked") { asked.size == 1 }; assertEquals(SoundsBy.WIFI to false, asked[0]); assertTrue("nothing by itself", parts.isEmpty())
+        cards.value += card(2, 50_000); wait("asked") { asked.size == 1 }; assertEquals(SoundsBy.WIFI to true, asked[0]); assertTrue("nothing by itself", parts.isEmpty())
         by.value = SoundsBy.ANY; wait("another network") { asked.size == 2 }; assertEquals(SoundsBy.ANY to true, asked[1])
-        by.value = SoundsBy.NEVER; Thread.sleep(200); assertEquals(2, asked.size)
+        by.value = SoundsBy.NEVER; Thread.sleep(200); assertEquals(2, asked.size); assertEquals(listOf(SoundsBy.WIFI, SoundsBy.ANY, SoundsBy.NEVER), told.toList())
         val before = cards.value; cards.value = emptyList(); Thread.sleep(150); assertTrue("« Annuler » is still possible", file(card(1, 5_000)).exists())
         cards.value = before; Thread.sleep(600); assertTrue(file(card(1, 5_000)).exists())
         cards.value = emptyList(); wait("erased") { !file(card(1, 5_000)).exists() }
         job.cancel()
+    }
+
+    // ---- the choice, the clock, the refusals ----
+
+    private val wanted = java.util.concurrent.CopyOnWriteArrayList<String>()
+    private fun id(n: Int) = "lesson%05d".format(n)
+    /** An internet that takes [ms] for each lesson. */
+    private fun slow(ms: Long, answer: LessonSounds.Answer = LessonSounds.Answer.Failed) = LessonSounds { v -> wanted += v; delay(ms); answer }
+    private fun keeper(online: LessonSounds) = KeptSounds(dir, { emptyList() }, online, Clock { now }, free = { Long.MAX_VALUE })
+    private fun notes() = File(dir, "notes.json").let { if (it.exists()) it.readText() else "" }
+
+    @Test fun `another choice stops the work at once, and it is read again before each request`() {
+        val all = (1..15).map { card(it, 5_000, id = id(it)) }
+        for ((to, end) in listOf(SoundsBy.WIFI to KeptSounds.End.LATER, SoundsBy.NEVER to KeptSounds.End.DONE)) {
+            wanted.clear(); val by = MutableStateFlow(SoundsBy.ANY)
+            runBlocking(Dispatchers.IO) {
+                // On 4G: « Wi-Fi » does not fit.
+                val work = async { keeper(slow(300, LessonSounds.Answer.NotListed)).keepAs(by, { it == SoundsBy.ANY }) { all } }
+                while (wanted.size < 3) delay(5)
+                val from = System.nanoTime(); by.value = to
+                assertEquals(end, work.await()); assertTrue("in the middle of a request", System.nanoTime() - from < 250_000_000)
+                assertEquals("$to", 3, wanted.size)
+                assertEquals(end, keeper(slow(0)).keepAs(by, { it == SoundsBy.ANY }) { all }); assertEquals(3, wanted.size)
+            }
+        }
+        var left = 3
+        assertEquals(KeptSounds.End.LATER, runBlocking { sounds.keep(listOf(card(1, 5_000), card(2, 30_000)), true) { left-- > 0 } })
+        assertEquals("links, table, one part: the second was not allowed any more", 2, parts.size)
+    }
+
+    @Test fun `each network has its own work, and Android never loses one`() {
+        assertEquals(3, SoundsBy.entries.map(SoundWorker::name).toSet().size)
+        val run = WorkInfo.State.RUNNING; val wait = WorkInfo.State.ENQUEUED; val next = WorkInfo.State.BLOCKED; val over = WorkInfo.State.SUCCEEDED
+        for (new in listOf(true, false)) {
+            assertEquals("a card added while the work ends", ExistingWorkPolicy.APPEND_OR_REPLACE, SoundWorker.policy(listOf(run), new))
+            assertEquals("one after is enough", ExistingWorkPolicy.KEEP, SoundWorker.policy(listOf(over, run, next), new))
+            assertEquals(ExistingWorkPolicy.KEEP, SoundWorker.policy(listOf(over), new)); assertEquals(ExistingWorkPolicy.KEEP, SoundWorker.policy(emptyList(), new))
+        }
+        assertEquals("a new sound does not wait for an old failure", ExistingWorkPolicy.REPLACE, SoundWorker.policy(listOf(wait), true))
+        assertEquals(ExistingWorkPolicy.KEEP, SoundWorker.policy(listOf(wait), false))
+    }
+
+    @Test fun `with the real WorkManager - one request, and none after Never`() {
+        WorkManager.initialize(context, Configuration.Builder().build()); val wm = WorkManager.getInstance(context)
+        fun open(by: SoundsBy) = runBlocking { wm.getWorkInfosForUniqueWorkFlow(SoundWorker.name(by)).first().count { !it.state.isFinished } }
+        fun settle(what: String, ok: () -> Boolean) { val end = System.nanoTime() + 10_000_000_000; while (!ok()) { assertTrue("never: $what", System.nanoTime() < end); Thread.sleep(10); shadowOf(Looper.getMainLooper()).idle() } }
+        runBlocking { SoundWorker.start(context, SoundsBy.ANY, true); SoundWorker.start(context, SoundsBy.ANY, true) }; settle("asked") { open(SoundsBy.ANY) == 1 }
+        SoundWorker.only(context, SoundsBy.WIFI); runBlocking { SoundWorker.start(context, SoundsBy.WIFI, true) }; settle("replaced") { open(SoundsBy.ANY) == 0 && open(SoundsBy.WIFI) == 1 }
+        SoundWorker.only(context, SoundsBy.WIFI); settle("the same choice changes nothing") { open(SoundsBy.WIFI) == 1 }
+        SoundWorker.only(context, SoundsBy.NEVER); settle("nothing left") { open(SoundsBy.WIFI) == 0 }
+    }
+
+    @Test fun `a sound that cannot be read, or a new card, does not wait for the work behind`() {
+        heard(PlayerRig.A); val k = KeptSounds(dir, { cachedSounds(cache, it) }, slow(1_000), Clock { now }, free = { Long.MAX_VALUE }); val bad = card(99, 5_000, id = PlayerRig.B); dir.mkdirs(); file(bad).writeText("damaged")
+        runBlocking(Dispatchers.IO) {
+            val work = launch { k.keep((1..6).map { card(it, 5_000, id = id(it)) }, true) }; while (wanted.isEmpty()) delay(5)
+            val clip = k.find(bad, true)!!; var from = System.nanoTime()
+            assertTrue(k.broken(bad, clip)); assertTrue((System.nanoTime() - from) / 1_000_000 < 500); assertFalse(file(bad).exists())
+            assertTrue("already gone: not counted twice", k.broken(bad, clip)); assertTrue(notes(), notes().contains("\"times\":1") && !notes().contains("\"times\":2"))
+            from = System.nanoTime(); k.keep(listOf(card(7, 5_000)), false); assertTrue(file(card(7, 5_000)).exists()); assertTrue("one lesson at most", (System.nanoTime() - from) / 1_000_000 < 2_500)
+            work.cancel()
+        }
+    }
+
+    @Test fun `a wrong clock - never a pause of years, never a longer one`() {
+        val right = now; val a = listOf(card(1, 5_000)); val hour = 3_600_000L
+        fun ask(answer: LessonSounds.Answer = LessonSounds.Answer.Refused): Pair<Int, Long> { val before = wanted.size; val k = keeper(slow(0, answer)); runBlocking { k.keep(a, true) }; return wanted.size - before to (k.state.value.pausedUntil ?: now) - now }
+        now = right + 9 * 365 * 24 * hour; assertEquals(1 to hour, ask())
+        now = right; assertEquals("what was left, no more", 0 to hour, ask())
+        now += hour / 2; assertEquals(0 to hour / 2, ask())
+        now -= 48 * hour; assertEquals("put back again", 0 to hour / 2, ask())
+        now += hour / 2 + 1; assertEquals(1 to 6 * hour, ask())
+        File(dir, "notes.json").writeText("""{"step":5,"until":${now + 9 * 365 * 24 * hour}}"""); assertEquals("a week at most", 0 to 168 * hour, ask())
+        File(dir, "notes.json").delete(); now = right + 9 * 365 * 24 * hour; ask(LessonSounds.Answer.Failed); now = right; ask(); now += 25 * hour; assertEquals("the tries of a lesson too", 1, ask().first)
+    }
+
+    @Test fun `not allowed is not a failure`() {
+        val no = Outcome.Fail(Failure(com.durus.core.catalog.Catalog.NOT_ALLOWED, "not in the list")); var read = false
+        fun keep() = runBlocking { keeper(YoutubeSounds(rig.engine, rig.gate, { item, _ -> if (item.videoId == PlayerRig.B) Outcome.Ok(rig.lesson(item.videoId)) else no }, listed = { read })).keep(listOf(card(2, 5_000, id = PlayerRig.B), card(1, 5_000)), true) }
+        repeat(4) { assertEquals("the catalogue is not read yet: later", KeptSounds.End.LATER, keep()) }
+        assertTrue(rig.youtube.asked.isEmpty()); assertFalse(notes().contains("times"))
+        read = true; assertEquals("this one is left alone, the others are made", KeptSounds.End.DONE, keep())
+        assertNotNull(found(card(2, 5_000, id = PlayerRig.B))); assertFalse(notes().contains("times"))
+    }
+
+    @Test fun `a first failure asks for another moment, the last one does not`() {
+        val a = listOf(card(1, 5_000)); val ends = (1..3).map { runBlocking { keeper(slow(0)).keep(a, true) }.also { now += 80 * 3_600_000L } }
+        assertEquals(listOf(KeptSounds.End.LATER, KeptSounds.End.LATER, KeptSounds.End.DONE), ends); assertEquals(3, wanted.size)
+        assertFalse(runBlocking { keeper(slow(0)).hasNew(a) }); assertTrue(runBlocking { keeper(slow(0)).hasNew(a + card(2, 9_000)) })
+    }
+
+    @Test fun `refused anywhere in the app - the next sentence is not asked for`() {
+        var asks = 0
+        // The table, then the first sentence; then the player is refused.
+        val end = runBlocking { sounds.keep(listOf(card(1, 5_000), card(2, 30_000)), true) { if (++asks == 4) rig.gate.refused(); true } }
+        assertEquals(KeptSounds.End.LATER, end); assertEquals(2, parts.size); assertEquals(1, sounds.state.value.kept); assertFalse("not the fault of the lesson", notes().contains("times"))
+        assertEquals(KeptSounds.End.LATER, keep(card(3, 5_000, id = PlayerRig.B))); assertEquals(2, parts.size)
+    }
+
+    @Test fun `a call, or the earphones taken off - the good sound stays`() {
+        heard(PlayerRig.A); val a = card(1, 20_000, 23_000); keep(a)
+        val s = CardSound(scope, listOf(sounds, LessonOnline), voice(), CardRig.FakePhone())
+        for (loss in listOf(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT, AudioManager.AUDIOFOCUS_LOSS)) {
+            s.show(a, null, online = false, start = true); until("sound") { s.state.value.step == SoundStep.PLAYING }
+            shadowOf(context.getSystemService(AudioManager::class.java)).lastAudioFocusRequest.let { r ->
+                r.listener ?: r.audioFocusRequest.let { q -> q.javaClass.methods.first { it.name == "getOnAudioFocusChangeListener" }.invoke(q) as AudioManager.OnAudioFocusChangeListener }
+            }.onAudioFocusChange(loss)
+            until("left") { s.state.value.step != SoundStep.PLAYING && s.state.value.step != SoundStep.WAITING }
+            assertEquals("not said as a failure", SoundStep.IDLE, s.state.value.step); assertTrue(file(a).exists()); assertFalse(notes().contains("times"))
+        }
+        s.release(); scope.cancel()
     }
 }

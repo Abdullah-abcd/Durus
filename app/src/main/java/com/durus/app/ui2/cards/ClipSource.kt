@@ -26,7 +26,7 @@ data class Clip(
  */
 fun interface ClipSource {
     suspend fun find(card: Card, online: Boolean): Clip?
-    /** [clip] could not be played. True: it came from here and will not be given again, so the next place may be asked. */
+    /** The player cannot read [clip]. True: it came from here and will not be given again, so the next place may be asked. */
     suspend fun broken(card: Card, clip: Clip): Boolean = false
 }
 
@@ -42,16 +42,24 @@ object LessonOnline : ClipSource {
         if (online && card.canBeHeard) Clip(card.videoId, card.startMs, card.endMs) else null
 }
 
+enum class Heard {
+    /** To its end, or left by a call or by the earphones. */
+    YES,
+    /** Too slow, no answer, another failure: it says nothing about the sound itself. */
+    NO,
+    /** A file of the phone that the player cannot read. */
+    UNREADABLE,
+}
+
 /** What plays a [Clip]. Main thread. */
 interface ClipVoice {
     /** Makes [clip] ready without a sound, so that it starts at once later. */
     fun prepare(clip: Clip)
 
     /**
-     * Returns true when the clip was heard to its end (or left by a call), false when it could not be played.
      * [tapped]: the person asked for it now. [onSound]: the voice starts. Cancelled: it is silent at once.
      */
-    suspend fun play(clip: Clip, speed: Float, tapped: Boolean, onSound: () -> Unit): Boolean
+    suspend fun play(clip: Clip, speed: Float, tapped: Boolean, onSound: () -> Unit): Heard
 
     fun release()
 }

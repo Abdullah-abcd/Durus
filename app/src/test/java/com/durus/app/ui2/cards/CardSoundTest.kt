@@ -3,6 +3,7 @@ package com.durus.app.ui2.cards
 import android.app.Application
 import android.os.Looper
 import com.durus.app.player2.LocalFile
+import com.durus.core.cards.Card
 import com.durus.core.cards.SentenceFault
 import java.time.Duration
 import kotlinx.coroutines.CoroutineScope
@@ -91,6 +92,20 @@ class CardSoundTest {
         assertEquals(SoundStep.FAILED, ui.step)
         sound.replay(); idle(); assertEquals(SoundStep.WAITING, ui.step); begin(); end(); assertEquals(SoundStep.IDLE, ui.step)
         sound.loop(); idle(); end(false); assertEquals(SoundStep.FAILED, ui.step); assertFalse(ui.loop)
+    }
+
+    @Test fun `only a sound that cannot be read is taken away`() {
+        val told = ArrayList<Clip>()
+        val kept = object : ClipSource {
+            override suspend fun find(card: Card, online: Boolean) = if (told.isEmpty()) Clip(card.videoId, 0, 4_000, LocalFile("file:///kept", 4_000)) else null
+            override suspend fun broken(card: Card, clip: Clip) = told.add(clip)
+        }
+        val s = CardSound(scope, listOf(kept, LessonOnline), voice, phone)
+        s.show(card, null, online = true, start = true); idle()
+        voice.last.end.complete(false); idle()
+        assertTrue("no answer: it stays", told.isEmpty()); assertEquals(SoundStep.FAILED, s.state.value.step); assertTrue(s.state.value.clip!!.inPhone)
+        s.replay(); idle(); voice.last.unreadable = true; voice.last.end.complete(false); idle()
+        assertEquals(1, told.size); assertFalse("the lesson in its place", voice.last.clip.inPhone); assertEquals(SoundStep.WAITING, s.state.value.step)
     }
 
     @Test fun `the voice of the phone never speaks by itself, and says the sentence`() {

@@ -7,6 +7,7 @@ import com.durus.core.day.DayCards
 import com.durus.core.day.DayPlanner
 import com.durus.core.day.DayThread
 import com.durus.core.progress.JournalType
+import com.durus.core.progress.dayOf
 import com.durus.core.util.orNull
 import com.durus.core.util.outcome
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -19,8 +20,16 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
-/** [thread] null: no lesson can be offered now (« Le fil a besoin d'Internet une fois », or no catalogue yet). */
-class DayNow(val thread: DayThread?, val cards: DayCards, val learning: Learning, val shares: Shares)
+/** Why there is no thread. */
+enum class NoThread {
+    /** This phone has not received the lessons yet: « Le fil a besoin d'Internet une fois ». The only case where Internet is named. */
+    CATALOGUE,
+    /** The lessons are known, and none can be played now: all are done, or none is in the phone. */
+    LESSON,
+}
+
+/** [thread] null: [why] says it. */
+class DayNow(val thread: DayThread?, val cards: DayCards, val learning: Learning, val shares: Shares, val why: NoThread? = null)
 
 /** « Le fil d'aujourd'hui » as the screens read it, and what the person may choose about it. Kept in the settings. */
 class DayThreads(private val store: SettingsStore, private val learning: Flow<Learning?>, private val shares: Flow<Shares>) {
@@ -44,15 +53,17 @@ class DayThreads(private val store: SettingsStore, private val learning: Flow<Le
 
     private suspend fun today(l: Learning, c: Choice, s: Shares): DayNow {
         val history = history(store.text(THREADS))
-        val reviewed = l.entries.filter { it.type == JournalType.CARD_REVIEW && it.day == l.today }.distinctBy { it.ref }.size
+        // Read on the clock, like the planner: [Learning.today] comes up to a minute after midnight.
+        val day = dayOf(l.clock.now(), l.zone)
+        val reviewed = l.entries.filter { it.type == JournalType.CARD_REVIEW && it.day == day }.distinctBy { it.ref }.size
         val cards = DayCards(l.waitingCards, reviewed)
-        if (!l.shelf.here) return DayNow(null, cards, l, s)
+        if (!l.shelf.here) return DayNow(null, cards, l, s, NoThread.CATALOGUE)
         val thread = DayPlanner(
-            l.library, l.taste, l.plan, l.followed, l.entries, cards, c.ask(l.today.toEpochDay(), l.choices.subjects), history, l.clock, l.zone,
-            playable = { l.online || l.isSaved(it.id) }, hasText = s::hasText,
+            l.library, l.taste, l.plan, l.followed, l.entries, cards, c.ask(day.toEpochDay(), l.choices.subjects), history, l.clock, l.zone,
+            playable = { l.online || l.isSaved(it.id) }, hasText = s::hasText, online = l.online,
         ).today()
-        // Without a lesson it is not a day: it is made again as soon as there is Internet.
-        if (thread.lessons.isEmpty()) return DayNow(null, cards, l, s)
+        // Without a lesson it is not a day: it is made again as soon as there is one.
+        if (thread.lessons.isEmpty()) return DayNow(null, cards, l, s, NoThread.LESSON)
         if (history.none { it == thread }) outcome("day_thread") {
             store.changeText(THREADS) { JSON.encodeToString(LIST, (history(it).filter { t -> t.day != thread.day } + thread).sortedBy { t -> t.day }.takeLast(DayPlanner.REST_DAYS.toInt() + 1)) }
         }.orReport()

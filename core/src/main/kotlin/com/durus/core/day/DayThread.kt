@@ -54,6 +54,8 @@ data class DayThread(
     val steps: List<DayStep>,
     /** « 20 min de ta leçon, si tu as le temps »: under the steps, counts for nothing. */
     val bonus: String? = null,
+    /** Made without Internet, from what the phone held: completed once, when Internet is back. */
+    val offline: Boolean = false,
 ) {
     val minutes: Int get() = if (small) SMALL_MINUTES else ask.minutes
     val total: Int get() = steps.sumOf { it.minutes }

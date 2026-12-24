@@ -63,20 +63,25 @@ class LessonVoice(
     /** The oldest first. */
     private val ready = ArrayList<Ready>()
 
-    override fun prepare(clip: Clip) { if (ready.none { it.clip == clip }) load(clip, GateRequest(GatePriority.Preload)) }
+    override fun prepare(clip: Clip) {
+        // YouTube refused somewhere in the app: nothing is asked that nobody waits for.
+        if (!clip.inPhone && gate.closedUntil != null) return
+        if (ready.none { it.clip == clip }) load(clip, GateRequest(GatePriority.Preload))
+    }
 
-    override suspend fun play(clip: Clip, speed: Float, tapped: Boolean, onSound: () -> Unit): Boolean {
+    override suspend fun play(clip: Clip, speed: Float, tapped: Boolean, onSound: () -> Unit): Heard {
         beforeSound()
-        // Links live a few hours: a second try with new ones, then it is a failure.
+        // Links live a few hours, and a player can fail once on a good file: a second try with new ones, then it is a failure.
         repeat(2) { attempt ->
-            val r = usable(clip, tapped) ?: return false
-            when (r.player.hear(speed, onSound)) {
-                Heard.YES -> return true
-                Heard.TOO_LONG -> { drop(r); return false }
-                Heard.ERROR -> { drop(r); forget(clip.videoId); if (attempt == 1 || clip.inPhone) return false }
-            }
+            val r = usable(clip, tapped) ?: return Heard.NO
+            val end = r.player.hear(speed, onSound)
+            if (end == End.YES) return Heard.YES
+            drop(r)
+            if (end == End.TOO_LONG) return Heard.NO
+            if (!clip.inPhone) forget(clip.videoId)
+            if (attempt == 1) return if (clip.inPhone && end == End.UNREADABLE) Heard.UNREADABLE else Heard.NO
         }
-        return false
+        return Heard.NO
     }
 
     private suspend fun usable(clip: Clip, tapped: Boolean): Ready? {
@@ -143,18 +148,18 @@ class LessonVoice(
         .setHandleAudioBecomingNoisy(true)
         .build().apply { trackSelectionParameters = trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true).build() }
 
-    private enum class Heard { YES, ERROR, TOO_LONG }
+    private enum class End { YES, ERROR, UNREADABLE, TOO_LONG }
 
-    private suspend fun ExoPlayer.hear(speed: Float, onSound: () -> Unit): Heard {
-        playerError?.let { note(it); return Heard.ERROR } // failed while it was made ready
+    private suspend fun ExoPlayer.hear(speed: Float, onSound: () -> Unit): End {
+        playerError?.let { note(it); return ended(it) } // failed while it was made ready
         val started = CompletableDeferred<Unit>()
-        val end = CompletableDeferred<Heard>()
+        val end = CompletableDeferred<End>()
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) { if (isPlaying && started.complete(Unit)) onSound() }
-            override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_ENDED) end.complete(Heard.YES) }
+            override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_ENDED) end.complete(End.YES) }
             // A call, the earphones taken off: not a failure, and it must not start again by itself.
-            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) { if (!playWhenReady && reason != Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) end.complete(Heard.YES) }
-            override fun onPlayerError(error: PlaybackException) { note(error); end.complete(Heard.ERROR) }
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) { if (!playWhenReady && reason != Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) end.complete(End.YES) }
+            override fun onPlayerError(error: PlaybackException) { note(error); end.complete(ended(error)) }
         }
         addListener(listener)
         try {
@@ -163,13 +168,24 @@ class LessonVoice(
             playWhenReady = true
             // The end counts too: an error comes before any sound.
             val began = withTimeoutOrNull(START_MS) { kotlinx.coroutines.selects.select<Unit> { started.onAwait { }; end.onAwait { } } }
-            if (began == null) return Heard.TOO_LONG
+            if (began == null) return late()
             val most = START_MS + ((duration.takeIf { it > 0 } ?: 15_000L) / speed).toLong()
-            return withTimeoutOrNull(most) { end.await() } ?: Heard.TOO_LONG
+            return withTimeoutOrNull(most) { end.await() } ?: late()
         } finally {
             removeListener(listener)
             pause()
         }
+    }
+
+    /** Android gave the sound to a call or a message, and never gave it back: left, not failed. */
+    private fun ExoPlayer.late() = if (playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) End.YES else End.TOO_LONG
+
+    /** What the file itself says. A decoder that is busy, or a phone without a free audio output, is not its fault. */
+    private fun ended(error: PlaybackException) = when (error.errorCode) {
+        PlaybackException.ERROR_CODE_IO_UNSPECIFIED, PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND, PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE,
+        PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED, PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+        PlaybackException.ERROR_CODE_DECODING_FAILED, PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED -> End.UNREADABLE
+        else -> End.ERROR
     }
 
     private fun note(error: PlaybackException) {

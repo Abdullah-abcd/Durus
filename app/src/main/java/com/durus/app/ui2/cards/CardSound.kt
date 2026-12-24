@@ -151,13 +151,14 @@ class CardSound(
         _state.update { it.copy(step = SoundStep.WAITING) }
         val card = shown
         val heard = lesson.play(clip, speed, tapped) { _state.update { it.copy(step = SoundStep.PLAYING) } }
-        if (!heard && card != null && sources.any { it.broken(card, clip) }) {
+        // Only a sound that cannot be read is taken away. A call, a pause or a slow phone says nothing against it.
+        if (heard == Heard.UNREADABLE && card != null && sources.any { it.broken(card, clip) }) {
             val other = find(card, online)
             _state.update { it.copy(clip = other, step = if (other == null) SoundStep.IDLE else SoundStep.WAITING) }
             if (other != null) return sound(other, tapped)
         }
-        if (!heard) _state.update { it.copy(step = SoundStep.FAILED) }
-        return heard
+        if (heard != Heard.YES) _state.update { it.copy(step = SoundStep.FAILED) }
+        return heard == Heard.YES
     }
 
     fun release() { stop(); looking?.cancel(); lesson.release(); phone.release() }

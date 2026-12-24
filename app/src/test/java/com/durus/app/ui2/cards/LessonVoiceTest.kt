@@ -60,7 +60,7 @@ class LessonVoiceTest {
         return SystemClock.elapsedRealtime() - from
     }
     private var sounds = 0
-    private fun hear(clip: Clip, speed: Float = 1f): Deferred<Boolean> = scope.async { voice.play(clip, speed, true) { sounds++ } }
+    private fun hear(clip: Clip, speed: Float = 1f): Deferred<Boolean> = scope.async { voice.play(clip, speed, true) { sounds++ } == Heard.YES }
 
     @Test fun `from the video - ready before it is asked, only its few seconds, again without a request`() {
         val clip = Clip(PlayerRig.A, 20_000, 24_000)
@@ -76,6 +76,11 @@ class LessonVoiceTest {
         val clip = Clip(PlayerRig.A, 20_000, 24_000)
         val first = hear(clip); until("sound") { sounds == 1 }; pass(2_000); first.cancel(); pass(200)
         val again = hear(clip); until("again") { sounds == 2 }; val lasted = until("the end") { again.isCompleted }; assertTrue("whole: $lasted ms", lasted in 3_000..5_000)
+    }
+
+    @Test fun `YouTube refused in the app - the next card asks for nothing`() {
+        rig.gate.refused(); voice.prepare(Clip(PlayerRig.A, 20_000, 24_000)); pass(1_000)
+        assertTrue(rig.youtube.asked.isEmpty()); assertTrue(rig.youtube.files.isEmpty())
     }
 
     @Test fun `no answer - said once, and the next touch works`() {

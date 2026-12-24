@@ -12,6 +12,10 @@ import com.durus.app.data.model.QueueItem
 import com.durus.app.net.YoutubeHttpDataSource
 import com.durus.app.player2.AdaptiveMedia
 import com.durus.core.catalog.AuthorizedVideo
+import com.durus.core.catalog.Catalog
+import com.durus.core.gate.DenyReason
+import com.durus.core.gate.GateDecision
+import com.durus.core.gate.GateDeniedException
 import com.durus.core.gate.GatePriority
 import com.durus.core.gate.GateRequest
 import com.durus.core.gate.GateResult
@@ -41,6 +45,8 @@ class YoutubeSounds(
     private val engine: StreamEngine, private val gate: YoutubeGate,
     private val authorize: suspend (QueueItem, tapped: Boolean) -> Outcome<AuthorizedVideo>,
     private val forget: (videoId: String) -> Unit = {},
+    /** The list of the lessons is read: what it does not hold is really not allowed. */
+    private val listed: suspend () -> Boolean = { false },
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val source: DataSource.Factory = YoutubeHttpDataSource.Factory().setConnectTimeoutMs(8_000).setReadTimeoutMs(15_000).setRangeParameterEnabled(true).setRnParameterEnabled(true),
 ) : LessonSounds {
@@ -49,6 +55,7 @@ class YoutubeSounds(
     override suspend fun find(videoId: String): LessonSounds.Answer {
         gate.closedUntil?.let { return LessonSounds.Answer.NotNow }
         val allowed = authorize(QueueItem(videoId, "", ""), false)
+        if (allowed is Outcome.Fail && allowed.cause.kind == Catalog.NOT_ALLOWED) return if (listed()) LessonSounds.Answer.NotListed else LessonSounds.Answer.NotNow
         if (allowed is Outcome.Fail) return meaning(ErrorSignal(allowed.cause.error, allowed.cause.message))
         val answer = gate.run(request.priority) { engine.resolve(videoId, ResolveMode.Normal, true, request) }
         return when (val media = (answer as? GateResult.Done)?.value) {
@@ -61,6 +68,8 @@ class YoutubeSounds(
     private inner class Online(private val videoId: String, private val track: AudioTrack) : OnlineSound {
         override val head: LongRange? = track.index?.let { 0L..it.last }
         override suspend fun fetch(first: Long, last: Long?): ByteArray = try {
+            // The bytes of a sound do not pass by the gate: a refusal seen anywhere in the app stops them too.
+            gate.closedUntil?.let { throw GateDeniedException(GateDecision.Denied(DenyReason.Closed, it)) }
             runInterruptible(io) { SoundCutter.fetch(source.createDataSource(), Uri.parse(track.url), first, last) }
         } catch (e: HttpDataSource.InvalidResponseCodeException) {
             forget(videoId) // these links are of no use to anybody

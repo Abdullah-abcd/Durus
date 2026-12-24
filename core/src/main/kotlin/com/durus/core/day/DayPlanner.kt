@@ -36,6 +36,7 @@ class DayPlanner(
     private val playable: (RankedVideo) -> Boolean = { true },
     /** True or false when the phone knows whether the lesson has an Arabic text; null when it does not know. */
     private val hasText: (String) -> Boolean? = { null },
+    private val online: Boolean = true,
 ) {
     private val now = clock.now()
     private val today: LocalDate = dayOf(now, zone)
@@ -66,12 +67,33 @@ class DayPlanner(
     private val comesBack = journal.filter { it.day < today }.maxOfOrNull { it.day }?.let { it <= today.minusDays(AWAY_DAYS) } == true
     private val small = ask.small || (comesBack && !ask.full)
 
-    /** The thread to show. Frozen for the day: made again only for another [ask], or when a step can no longer be played. */
+    /** The thread to show. Frozen for the day: made again only for another [ask], or when a step can no longer be played. Made offline, it is completed once. */
     fun today(): DayThread {
         if (old == null || old.steps.isEmpty()) return compose()
         val seen = old.copy(steps = old.steps.map { if (it.nowDone(library, cards)) it.copy(done = true) else it })
         val lost = seen.lessons.any { s -> !s.done && s.videoId?.let(library::find).let { it == null || library.isDismissed(it) } }
-        return if (old.ask == ask && !lost) seen else compose(seen)
+        if (old.ask != ask || lost) return compose(seen)
+        return if (old.offline && online) complete(seen) else seen
+    }
+
+    /** Internet is back: what was missing is added, nothing that was shown moves or leaves. A finished day stays finished. */
+    private fun complete(t: DayThread): DayThread {
+        if (t.minutes <= DayThread.SMALL_MINUTES || t.firstDay || t.finished) return t.copy(offline = false)
+        val limit = (t.minutes * 60 * OVER).toInt()
+        val lessons = t.lessons.toMutableList()
+        val words = t.steps.filter { it.kind == StepKind.WORDS }
+        val taken = lessons.mapNotNullTo(HashSet()) { it.videoId?.let(library::find)?.key ?: it.videoId }
+        var used = t.total * 60
+        fun place() = lessons.size + words.size < MOST_STEPS
+        fun add(s: DayStep, v: RankedVideo) { lessons += s; taken += v.key; used += s.minutes * 60 }
+        fun addPiece(v: RankedVideo) { val from = position(v); add(piece(v, from, rest(v, from), t.minutes * 60 - used, limit - used), v) }
+        if (place() && lessons.none { it.kind == StepKind.LONG } && used + PIECE_SEC <= limit) long(taken)?.let(::addPiece)
+        if (place() && lessons.none { it.kind == StepKind.SHORT }) {
+            val most = minOf(SHORT_SEC, t.minutes * 60 / 3, limit - used)
+            short(most, lessons.firstNotNullOfOrNull { it.videoId?.let(library::find) }, taken)?.let { add(whole(StepKind.SHORT, it), it) }
+        }
+        if (place() && t.minutes * 60 - used >= PIECE_SEC) more(taken)?.let(::addPiece)
+        return t.copy(steps = lessons + words, offline = false)
     }
 
     // ---- composing ----
@@ -82,11 +104,15 @@ class DayPlanner(
         val kept = before?.lessons.orEmpty().filter { it.done }.toMutableList()
         val sameTaste = before != null && before.ask.subjects == ask.subjects
         val taken = kept.mapNotNullTo(HashSet()) { it.videoId?.let(library::find)?.key ?: it.videoId }
+        val wordsBefore = before?.steps?.firstOrNull { it.kind == StepKind.WORDS && it.done }
+        // Never more than MOST_STEPS, whatever was asked for during the day: what is done stays, the words have their place.
+        val wordsPlace = if (wordsBefore != null || cards.waiting + cards.reviewed > 0) 1 else 0
+        fun places() = MOST_STEPS - wordsPlace - kept.size
 
         // A short lesson finished today, before the thread was opened, is the short one of the day. Longer than the usual
         // short step, it does not push the long one out: that time is already behind.
         var spared = 0
-        if (kept.none { it.kind == StepKind.SHORT }) finishedToday(taken)?.let { v ->
+        if (places() > 0 && kept.none { it.kind == StepKind.SHORT }) finishedToday(taken)?.let { v ->
             kept += DayStep(StepKind.SHORT, v.id, v.group, minutesOf(v.length ?: 60), done = true)
             taken += v.key
             spared = (kept.last().minutes * 60 - minutes * 60 / 3).coerceAtLeast(0)
@@ -95,16 +121,16 @@ class DayPlanner(
 
         val wantsLong = minutes > DayThread.SMALL_MINUTES && !firstDay
         val longBefore = before?.steps?.firstOrNull { it.kind == StepKind.LONG && !it.done }
-        val long = if (!wantsLong || kept.any { it.kind == StepKind.LONG } || used + PIECE_SEC > limit) null
+        val long = if (!wantsLong || places() < 1 || kept.any { it.kind == StepKind.LONG } || used + PIECE_SEC > limit) null
             else longBefore?.takeIf { sameTaste || begunToday(it) }?.let { usable(it.videoId, taken) } ?: long(taken)
         long?.let { taken += it.key }
         // A begun piece keeps the place where it began, so that what was watched counts.
         val longFrom = if (long == null) 0 else longBefore?.takeIf { it.videoId == long.id }?.fromMs ?: position(long)
-        val longRest = long?.length?.let { (it - (longFrom / 1000).toInt()).coerceAtLeast(60) }
+        val longRest = long?.let { rest(it, longFrom) }
         val longLeast = if (long == null) 0 else minOf(PIECE_SEC, longRest ?: PIECE_SEC)
 
         val steps = ArrayList<DayStep>()
-        if (kept.none { it.kind == StepKind.SHORT }) {
+        if (places() > (if (long == null) 0 else 1) && kept.none { it.kind == StepKind.SHORT }) {
             val most = minOf(if (minutes <= DayThread.SMALL_MINUTES || firstDay) SMALL_SHORT_SEC else minOf(SHORT_SEC, minutes * 60 / 3), limit - used - longLeast - wordsLeast())
             val again = before?.steps?.firstOrNull { it.kind == StepKind.SHORT && !it.done && sameTaste }?.let { usable(it.videoId, taken) }?.takeIf { (it.length ?: Int.MAX_VALUE) <= most }
             (again ?: short(most, long, taken))?.let { v ->
@@ -116,10 +142,20 @@ class DayPlanner(
                 taken += v.key
             } else Unit
         }
+        if (long == null && kept.isEmpty() && steps.isEmpty()) lastResort(taken)?.let { v ->
+            val from = before?.steps?.firstOrNull { it.videoId == v.id && !it.done }?.fromMs ?: position(v)
+            val most = minutes * 60 - wordsLeast()
+            val rest = rest(v, from)
+            steps += when {
+                minOf(rest ?: most, most) >= PIECE_SEC -> piece(v, from, rest, most, most)
+                rest != null && rest <= most -> DayStep(StepKind.SHORT, v.id, v.group, minutesOf(rest), from)
+                else -> DayStep(StepKind.SHORT, v.id, v.group, minutesOf(most), from, from + most * 1000L)
+            }
+            taken += v.key
+        }
         used += steps.sumOf { it.minutes * 60 }
 
-        val wordsBefore = before?.steps?.firstOrNull { it.kind == StepKind.WORDS && it.done }
-        val words = wordsBefore ?: words(minutes, limit - used - longLeast)
+        val words = wordsBefore ?: if (kept.size + steps.size + (if (long == null) 0 else 1) >= MOST_STEPS) null else words(minutes, limit - used - longLeast)
         used += (words?.minutes ?: 0) * 60
 
         if (long != null) {
@@ -131,20 +167,22 @@ class DayPlanner(
         // Time is left (short lessons only, more time asked), or all is done and another subject was asked for.
         val askedMore = before != null && before.ask != ask && !small && (out + listOfNotNull(words)).all { it.nowDone(library, cards) }
         val room = minutes * 60 - used
-        if (minutes > DayThread.SMALL_MINUTES && (!firstDay || askedMore) && (askedMore || (room >= PIECE_SEC && out.size + (if (words == null) 0 else 1) < MOST_STEPS))) {
+        if (minutes > DayThread.SMALL_MINUTES && (!firstDay || askedMore) && (askedMore || room >= PIECE_SEC) && out.size + (if (words == null) 0 else 1) < MOST_STEPS) {
             more(taken)?.let { v ->
                 val from = position(v)
                 val free = maxOf(room, PIECE_SEC)
-                out += piece(v, from, v.length?.let { it - (from / 1000).toInt() }, free, maxOf(limit - used, PIECE_SEC))
+                out += piece(v, from, rest(v, from), free, maxOf(limit - used, PIECE_SEC))
                 taken += v.key
             }
         }
         words?.let { out += it }
         val bonus = if (minutes == DayThread.SMALL_MINUTES && !small && !firstDay && dayNumber % BONUS_EVERY == 0L) long(taken)?.id else null
-        return DayThread(dayNumber, ask, small, comesBack, firstDay, out, bonus)
+        return DayThread(dayNumber, ask, small, comesBack, firstDay, out, bonus, offline = !online)
     }
 
     private fun position(v: RankedVideo): Long = places[v.id]?.takeIf { !it.done && it.positionMs > Library.STARTED_MS }?.positionMs ?: 0
+    /** What is left of it, in seconds; null: its length is not known. */
+    private fun rest(v: RankedVideo, fromMs: Long): Int? = v.length?.let { (it - (fromMs / 1000).toInt()).coerceAtLeast(60) }
     private fun begunToday(s: DayStep) = (places[s.videoId]?.positionMs ?: 0) > s.fromMs + Library.STARTED_MS
     private fun usable(id: String?, taken: Set<String>) = id?.let(library::find)?.takeIf { it.key !in taken && !library.isDone(it) && !library.isDismissed(it) }
     private fun minutesOf(sec: Int) = (sec / 60.0).roundToInt().coerceAtLeast(1)
@@ -192,9 +230,9 @@ class DayPlanner(
     private fun long(taken: Set<String>): RankedVideo? {
         library.watched.filter { !it.done && it.positionMs > Library.STARTED_MS && now - it.updatedAt < REST_DAYS * 86_400_000L }.maxByOrNull { it.updatedAt }
             ?.let { library.find(it.videoId) }
-            ?.takeIf { v -> open(v, taken) && textOk(v) && v.length.let { it != null && it - position(v) / 1000 > PIECE_SEC } }?.let { return it }
-        followed.firstNotNullOfOrNull { t -> t.firstTodo(library)?.takeIf { open(it, taken) && textOk(it) } }?.let { return it }
-        forToday.firstOrNull { open(it, taken) && textOk(it) && (it.length ?: 0) >= PIECE_SEC }?.let { return it }
+            ?.takeIf { v -> open(v, taken) && playable(v) && textOk(v) && v.length.let { it != null && it - position(v) / 1000 > PIECE_SEC } }?.let { return it }
+        followed.firstNotNullOfOrNull { t -> t.firstTodo(library)?.takeIf { open(it, taken) && playable(it) && textOk(it) } }?.let { return it }
+        forToday.firstOrNull { open(it, taken) && playable(it) && textOk(it) && (it.length ?: 0) >= PIECE_SEC }?.let { return it }
         val big = dayNumber % 2 == 0L
         val pool = free.filter { it.key !in taken && (it.length ?: 0) >= PIECE_SEC }
         fun best(accept: (RankedVideo) -> Boolean) = first(pool.filter(accept), longOrder)
@@ -219,6 +257,11 @@ class DayPlanner(
     /** No short lesson is left: the beginning of another one. */
     private fun opening(most: Int, taken: Set<String>): RankedVideo? =
         first(free.filter { it.key !in taken && (it.length ?: 0) > most }, compareBy<RankedVideo> { !textOk(it) }.thenBy { it.key in shownLately }.then(longOrder))
+
+    /** The rules above leave nothing: any lesson that can be played, the one begun last first. It may be planned for later, or from the middle of a book. */
+    private fun lastResort(taken: Set<String>): RankedVideo? = library.videos
+        .filter { it.key !in taken && playable(it) && !library.isDone(it) && !library.isDismissed(it) }
+        .minWithOrNull(compareBy<RankedVideo> { later(it) }.thenBy { !textOk(it) }.thenByDescending { places[it.id]?.updatedAt ?: 0L }.thenBy { it.lesson ?: 0 }.thenBy { it.key in shownLately }.then(longOrder).thenBy { it.id })
 
     /** One more step: the subject asked for, and lessons long enough first. */
     private fun more(taken: Set<String>): RankedVideo? {

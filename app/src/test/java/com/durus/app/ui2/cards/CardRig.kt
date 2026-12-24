@@ -60,15 +60,15 @@ class CardRig(context: Context, given: UserDb? = null) : AutoCloseable {
 
     /** The sound of the lessons, held by the test. */
     class FakeVoice : ClipVoice {
-        class Asked(val clip: Clip, val speed: Float, val tapped: Boolean, val onSound: () -> Unit) { val end = CompletableDeferred<Boolean>(); var stopped = false }
+        class Asked(val clip: Clip, val speed: Float, val tapped: Boolean, val onSound: () -> Unit) { val end = CompletableDeferred<Boolean>(); var stopped = false; /** [end] false: because it cannot be read. */ var unreadable = false }
         val asked = ArrayList<Asked>()
         val prepared = ArrayList<Clip>()
         var released = false
         val last get() = asked.last()
         override fun prepare(clip: Clip) { prepared += clip }
-        override suspend fun play(clip: Clip, speed: Float, tapped: Boolean, onSound: () -> Unit): Boolean {
+        override suspend fun play(clip: Clip, speed: Float, tapped: Boolean, onSound: () -> Unit): Heard {
             val a = Asked(clip, speed, tapped, onSound).also { asked += it }
-            try { return a.end.await() } finally { if (!a.end.isCompleted) a.stopped = true }
+            try { return if (a.end.await()) Heard.YES else if (a.unreadable) Heard.UNREADABLE else Heard.NO } finally { if (!a.end.isCompleted) a.stopped = true }
         }
         override fun release() { released = true }
     }
