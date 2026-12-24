@@ -1,0 +1,236 @@
+{
+ "id": "S005",
+ "name_fr": "'Abd al-'Azîz Ibn Bâz",
+ "name_en": "Abd al-Aziz ibn Baz",
+ "name_ar": "عبد العزيز بن عبد الله بن باز",
+ "full_name_ar": "عبد العزيز بن عبد الله بن عبد الرحمن بن محمد بن عبد الله آل باز",
+ "birth": "12/12/1330 H, Riyad",
+ "death": "27/1/1420 H, at-Tâ'if ; enterré à La Mecque",
+ "country": "Arabie saoudite",
+ "bio": {
+  "fr": [
+   {
+    "text": "Il est né à Riyad le 12 dhoul-hijja 1330 de l'Hégire.",
+    "sources": [
+     {
+      "url": "https://shamela.ws/book/7652/4",
+      "page": "p. 4"
+     }
+    ]
+   },
+   {
+    "text": "Il a mémorisé le Coran avant la puberté, puis a perdu la vue, complètement vers l'âge de vingt ans.",
+    "sources": [
+     {
+      "url": "https://shamela.ws/book/7652/4",
+      "page": "p. 4"
+     },
+     {
+      "url": "https://shamela.ws/book/7652/4",
+      "page": "p. 4"
+     }
+    ]
+   },
+   {
+    "text": "Son principal maître fut le cheikh Mouhammad ibn Ibrâhîm ; il étudia aussi auprès de Sa'd ibn 'Atîq et de Hamad ibn Fâris.",
+    "sources": [
+     {
+      "url": "https://shamela.ws/book/7652/5",
+      "page": "p. 5"
+     },
+     {
+      "url": "https://shamela.ws/book/7652/5",
+      "page": "p. 5"
+     }
+    ]
+   },
+   {
+    "text": "Il fut d'abord juge à al-Kharj, à partir de 1357.",
+    "sources": [
+     {
+      "url": "https://shamela.ws/book/7652/8",
+      "page": "p. 8"
+     }
+    ]
+   },
+   {
+    "text": "En 1381, il participa à la fondation de l'Université islamique de Médine, comme vice-président.",
+    "sources": [
+     {
+      "url": "https://shamela.ws/book/7652/8",
+      "page": "p. 8"
+     }
+    ]
+   },
+   {
+    "text": "En 1414, il fut nommé grand mufti du royaume et président du Comité des grands savants.",
+    "sources": [
+     {
+      "url": "https://shamela.ws/book/7652/9",
+      "page": "p. 9"
+     }
+    ]
+   },
+   {
+    "text": "Mouhammad ibn Ibrâhîm a qualifié son épître sur le nationalisme arabe de remarquable et utile.",
+    "sources": [
+     {
+      "url": "https://shamela.ws/book/8476/3739",
+      "page": "t. 13, p. 148, lettre 4507"
+     }
+    ]
+   },
+   {
+    "text": "Ibn 'Outheymine disait ne pas lui connaître d'égal dans le royaume en science du hadith.",
+    "sources": [
+     {
+      "url": "https://shamela.ws/book/29558/444",
+      "page": "t. 1, p. 490"
+     }
+    ]
+   },
+   {
+    "text": "Il est mort le 27 mouharram 1420 à at-Tâ'if.",
+    "sources": [
+     {
+      "url": "https://shamela.ws/book/7659/18",
+      "page": "p. 18"
+     },
+     {
+      "url": "https://www.aljazeera.net/icons/scholarsandthinkers/2016/2/24/%D8%B9%D8%A8%D8%AF-%D8%A7%D9%84%D8%B9%D8%B2%D9%8A%D8%B2-%D8%A7%D8%A8%D9%86-%D8%A8%D8%A7%D8%B2",
+      "page": "paragraphe الوفاة"
+     }
+    ]
+   }
+  ]
+ },
+ "points": [
+  {
+   "text": "Ancien grand mufti du royaume, président du Comité des grands savants",
+   "proofs": [
+    "p29",
+    "p28"
+   ]
+  },
+  {
+   "text": "Al-Albânî témoigne de sa science et dit qu'il suit la Sounna",
+   "proofs": [
+    "p21",
+    "p2"
+   ]
+  },
+  {
+   "text": "Ibn 'Outheymine, son élève : salafi et grande référence en hadith",
+   "proofs": [
+    "p19",
+    "p20"
+   ]
+  },
+  {
+   "text": "Al-'Abbâd : grand savant et rénovateur de son siècle",
+   "proofs": [
+    "p4",
+    "p5"
+   ]
+  }
+ ],
+ "proofs": [
+  {
+   "n": "p29",
+   "kind": "fonction",
+   "quote_ar": "المشرف العام\nسماحة الشيخ\nعبد العزيز بن عبد الله بن باز\nمفتي عام المملكة العربية السعودية\nورئيس هيئة كبار العلماء وإدارة البحوث العلمية والإفتاء",
+   "quote_fr": "Directeur général : son éminence le cheikh 'Abd al-'Azîz ibn 'Abdallah ibn Bâz, grand mufti du royaume d'Arabie saoudite, président du Comité des grands savants et de l'administration des recherches scientifiques et de la fatwa.",
+   "by": "Revue officielle de la présidence des recherches scientifiques et de la fatwa",
+   "by_id": "ETAT",
+   "source": "مجلة البحوث الإسلامية",
+   "page": "tome 39, p. 2 (page de la direction)",
+   "url": "https://shamela.ws/book/8322/16823",
+   "date": ""
+  },
+  {
+   "n": "p28",
+   "kind": "fonction",
+   "quote_ar": "هيئة كبار العلماء في المملكة العربية السعودية\nالرئيس\nعبد العزيز بن عبد الله بن باز",
+   "quote_fr": "Comité des grands savants du royaume d'Arabie saoudite. Le président : 'Abd al-'Azîz ibn 'Abdallah ibn Bâz.",
+   "by": "Comité des grands savants",
+   "by_id": "COMITE",
+   "source": "مجلة البحوث الإسلامية — بيان من هيئة كبار العلماء",
+   "page": "tome 47, p. 370, signatures (session du 13/2/1417 H, tome 47, p. 367)",
+   "url": "https://shamela.ws/book/8322/21166",
+   "date": "1417 H"
+  },
+  {
+   "n": "p21",
+   "kind": "eloge",
+   "quote_ar": "لا يمكن أن نقول في مثل الشيخ وأمثاله من الذين نشهد لهم أولًا بالعلم النافع وثانيًا بالعمل الصالح",
+   "quote_fr": "Au sujet d'un homme comme le cheikh (Ibn Bâz) et ses pareils, pour qui nous témoignons premièrement de la science utile, et deuxièmement de l'œuvre pieuse…",
+   "by": "al-Albânî",
+   "by_id": "S007",
+   "source": "جامع تراث العلامة الألباني في المنهج والأحداث الكبرى",
+   "page": "t. 11, p. 58",
+   "url": "https://shamela.ws/book/145205/4844",
+   "date": ""
+  },
+  {
+   "n": "p2",
+   "kind": "eloge",
+   "quote_ar": "نقول مثلًا مثل الشيخ ابن باز، وابن عثيمين، … هؤلاء كلهم ينهجون منهج أهل السنة وأهل الحديث",
+   "quote_fr": "Nous disons par exemple : comme le cheikh Ibn Bâz et Ibn 'Outheymine… tous suivent la voie des gens de la Sunna et du hadith.",
+   "by": "al-Albânî",
+   "by_id": "S007",
+   "source": "جامع تراث العلامة الألباني في المنهج والأحداث الكبرى",
+   "page": "t. 1, p. 86",
+   "url": "https://shamela.ws/book/145205/86",
+   "date": ""
+  },
+  {
+   "n": "p19",
+   "kind": "eloge",
+   "quote_ar": "صححها شيخنا عبد العزيز بن باز وناهيك به في علم الحديث، فإنني لا أعلم له مثيلًا في المملكة",
+   "quote_fr": "Notre cheikh 'Abd al-'Azîz ibn Bâz l'a authentifié, et quelle référence il est en science du hadith ! Je ne lui connais pas d'égal dans le royaume.",
+   "by": "Ibn 'Outheymine",
+   "by_id": "S006",
+   "source": "فتح ذي الجلال والإكرام بشرح بلوغ المرام",
+   "page": "t. 1, p. 490",
+   "url": "https://shamela.ws/book/29558/444",
+   "date": ""
+  },
+  {
+   "n": "p20",
+   "kind": "eloge",
+   "quote_ar": "واختاره من المتأخرين شيخنا السلفي الأثري أبو عبد الله عبد العزيز بن باز",
+   "quote_fr": "C'est l'avis retenu, parmi les contemporains, par notre cheikh le salafi, attaché aux textes transmis, Abou 'Abdillâh 'Abd al-'Azîz ibn Bâz.",
+   "by": "Ibn 'Outheymine",
+   "by_id": "S006",
+   "source": "الضياء اللامع من الخطب الجوامع",
+   "page": "t. 2, p. 160",
+   "url": "https://shamela.ws/book/30920/159",
+   "date": ""
+  },
+  {
+   "n": "p4",
+   "kind": "eloge",
+   "quote_ar": "وهو سماحةُ الإمام العَلاّمة، المحدِّث الفقيه، شيخ الإسلام، ومفتي الأنام، مجدِّد القرن الخامس عشر، الشّيخ عبد العزيز بن عبد الله بن باز",
+   "quote_fr": "L'imam, grand savant, traditionniste et juriste, cheikh de l'islam, mufti, rénovateur du XVe siècle, 'Abd al-'Azîz ibn 'Abd Allâh ibn Bâz.",
+   "by": "'Abd al-Mouhsin al-'Abbâd",
+   "by_id": "S035",
+   "source": "الشيخ عبد العزيز بن باز رحمه الله نموذج من الرعيل الأول",
+   "page": "p. 2 (conférence à l'Université islamique, 1420)",
+   "url": "https://shamela.ws/book/7652/2",
+   "date": ""
+  },
+  {
+   "n": "p5",
+   "kind": "eloge",
+   "quote_ar": "لا شك أن منهم الشيخ ابن باز رحمة الله عليه، والشيخ الألباني كذلك، والشيخ ابن عثيمين كذلك، فكل واحد منهم تنطبق عليه أوصاف المجددين",
+   "quote_fr": "Nul doute que parmi eux (les rénovateurs du siècle) il y a Ibn Bâz, al-Albânî et Ibn 'Outheymine : chacun répond à la description du rénovateur.",
+   "by": "'Abd al-Mouhsin al-'Abbâd",
+   "by_id": "S035",
+   "source": "شرح سنن أبي داود للعباد",
+   "page": "leçon 353, « مجددو هذا العصر »",
+   "url": "https://app.turath.io/book/37052?page=10071",
+   "date": ""
+  }
+ ],
+ "level": 1
+}
