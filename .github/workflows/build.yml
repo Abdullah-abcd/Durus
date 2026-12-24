@@ -1,118 +1,32 @@
 name: Build
 
-# Builds the APK and publishes it as a GitHub release (the app checks releases for updates).
-# Every 6 hours it also checks whether the YouTube engine (NewPipe Extractor) has a new version;
-# if so it upgrades, builds and publishes automatically. Nothing to do by hand.
+# Checks each change on main: tests and build. Publishes NOTHING (see release.yml and docs/refonte/PUBLIER.md).
 on:
   push:
     branches: [main]
   workflow_dispatch:
-  schedule:
-    - cron: "17 */6 * * *"
 
 permissions:
-  contents: write
+  contents: write # the report only (branch ci-report)
 
 concurrency:
-  group: build
-  cancel-in-progress: false
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-
-      - name: Check for a newer YouTube engine
-        id: engine
-        run: |
-          latest=$(git ls-remote --tags https://github.com/TeamNewPipe/NewPipeExtractor \
-            | awk -F/ '{print $3}' | grep -E '^v[0-9]+(\.[0-9]+)*$' | sort -V | tail -1)
-          current=$(grep -oP 'NewPipeExtractor:\K[^"]+' app/build.gradle.kts)
-          echo "current=$current latest=$latest"
-          if [ "${{ github.event_name }}" != "push" ] && [ -n "$latest" ] && [ "$latest" != "$current" ]; then
-            sed -i "s/NewPipeExtractor:$current/NewPipeExtractor:$latest/" app/build.gradle.kts
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "version=$latest" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          fi
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "$latest" = "$current" ]; then
-            echo "build=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "build=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: actions/setup-java@v4
-        if: steps.engine.outputs.build == 'true'
-        with:
-          distribution: temurin
-          java-version: "17"
-
+        with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
-        if: steps.engine.outputs.build == 'true'
-        with:
-          gradle-version: "8.14.3"
-
-      - name: Prepare signing key
-        id: key
-        if: steps.engine.outputs.build == 'true'
-        env:
-          DURUS_KEY_PASSWORD: ${{ secrets.DURUS_KEY_PASSWORD }}
-        run: |
-          if [ -z "$DURUS_KEY_PASSWORD" ]; then
-            echo "::error::Missing secret DURUS_KEY_PASSWORD (Settings > Secrets and variables > Actions)."
-            exit 1
-          fi
-          if [ ! -f app/durus.jks ]; then
-            # First build: create the app's signing key, encrypted with the secret password.
-            keytool -genkeypair -keystore app/durus.jks -storetype PKCS12 -alias durus \
-              -keyalg RSA -keysize 2048 -validity 36500 -dname "CN=Durus, O=Durus" \
-              -storepass "$DURUS_KEY_PASSWORD" -keypass "$DURUS_KEY_PASSWORD"
-            echo "new=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Build APK
-        if: steps.engine.outputs.build == 'true'
-        env:
-          DURUS_KEY_PASSWORD: ${{ secrets.DURUS_KEY_PASSWORD }}
+        with: { gradle-version: "8.14.3" }
+      - name: Tests and build (test key, never published)
         run: |
           set -o pipefail
-          gradle :app:assembleRelease --stacktrace \
-            -PversionCode=${{ github.run_number }} \
-            -PghRepo=${{ github.repository }} 2>&1 | tee build.log
-          cp app/build/outputs/apk/release/app-release.apk durus-1.0.${{ github.run_number }}.apk
-
-      - name: Save the engine upgrade and the encrypted signing key
-        if: steps.engine.outputs.build == 'true' && (steps.engine.outputs.changed == 'true' || steps.key.outputs.new == 'true')
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app/build.gradle.kts app/durus.jks
-          git commit -m "Automatic update: engine ${{ steps.engine.outputs.version }} / signing key [skip ci]"
-          git push
-
-      - name: Publish release
-        if: steps.engine.outputs.build == 'true'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ github.run_number }}
-          name: Durus 1.0.${{ github.run_number }}
-          body: Automatic build. Open Durus and tap Install when it offers the update.
-          files: durus-1.0.${{ github.run_number }}.apk
-          make_latest: true
-
+          gradle test -x testDebugUnitTest :app:assembleRelease --stacktrace -PghRepo="$GITHUB_REPOSITORY" 2>&1 | tee build.log
       - name: Save build report (read by Claude to fix errors)
-        if: always() && steps.engine.outputs.build == 'true'
-        run: |
-          mkdir -p /tmp/report
-          echo "run=${{ github.run_number }} status=${{ job.status }} sha=${{ github.sha }}" > /tmp/report/status.txt
-          [ -f build.log ] && tail -c 300000 build.log > /tmp/report/build.log || true
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan ci-report
-          git rm -rf --quiet . || true
-          cp /tmp/report/* .
-          git add status.txt build.log 2>/dev/null || git add status.txt
-          git commit -m "Build report ${{ github.run_number }}: ${{ job.status }}"
-          git push -f origin HEAD:ci-report
+        if: always()
+        run: scripts/ci_report.sh "build run=${{ github.run_number }} status=${{ job.status }} sha=${{ github.sha }}" build.log

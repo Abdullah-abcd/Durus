@@ -34,6 +34,11 @@ def front(): return PKG in sh("dumpsys activity activities | grep -E 'topResumed
 def crash():
     c = adb("logcat", "-d", "-b", "crash"); a = sh("logcat -d | grep 'ANR in " + PKG + "'")
     return (c[-3000:] if PKG in c else "") + (a if "ANR in" in a and "grep" not in a else "")
+def strict(name):
+    """Acces au disque ou au reseau sur le fil de l'ecran (build -Pstrict=true) : comptes, pas encore bloquants."""
+    L = [l for l in adb("logcat", "-d", "-s", "StrictMode").splitlines() if "StrictMode" in l]
+    if L: open(f"{OUT}/{name}-strictmode.log", "w").write("\n".join(L)[-200000:])
+    return sum("policy violation" in l for l in L)
 def start(): sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1"); time.sleep(6)
 
 def scene(name, before, after=(), fresh=True):
@@ -59,6 +64,7 @@ def scene(name, before, after=(), fresh=True):
     sh("settings put system user_rotation 1"); time.sleep(2); shot(f"{name}-paysage"); sh("settings put system user_rotation 0")
     sh(f"monkey -p {PKG} --throttle 120 --pct-syskeys 0 -s 7 250", 120); time.sleep(2)
     r["plantage"] = crash(); r["reussi"] = r["ouvert"] and not r["plantage"]
+    r["strictmode"] = strict(name)
     [sh(c) for c in after]; print(name, "OK" if r["reussi"] else "ECHEC", len(r["gestes"]), "gestes", flush=True); return r
 
 def coran_hors_ligne():

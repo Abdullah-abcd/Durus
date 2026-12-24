@@ -5,14 +5,18 @@ name: Essai sur telephone virtuel
 on:
   push:
     branches: ["claude/**", "check"]
-    paths: ["app/**", "tests/phone/**", ".github/workflows/essai-telephone.yml"]
+    paths: ["app/**", "core/**", "testing/**", "*.gradle.kts", "tests/phone/**", ".github/workflows/essai-telephone.yml"]
   workflow_dispatch:
+  workflow_call: # release.yml: tries the very APK that will be published
+    inputs:
+      ref: { type: string, required: true }
+      apk: { type: string, required: true, description: "name of the artifact that holds the APK" }
 
 permissions:
   contents: write
 
 concurrency:
-  group: essai-${{ github.ref }}
+  group: essai-${{ inputs.apk && 'release' || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -21,14 +25,23 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.ref }}" }
+      - uses: actions/download-artifact@v4
+        if: inputs.apk
+        with: { name: "${{ inputs.apk }}", path: /tmp/publie }
+      - if: inputs.apk
+        run: mv /tmp/publie/*.apk /tmp/app.apk
       - uses: actions/setup-java@v4
+        if: ${{ !inputs.apk }}
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
+        if: ${{ !inputs.apk }}
         with: { gradle-version: "8.14.3" }
       - name: Compiler (cle de test, jamais publiee)
+        if: ${{ !inputs.apk }}
         run: |
           set -o pipefail
-          gradle :app:testReleaseUnitTest :app:assembleRelease -PversionCode=99999 -PghRepo=${{ github.repository }} 2>&1 | tee build.log
+          gradle test -x testDebugUnitTest :app:assembleRelease -Pstrict=true -PversionCode=99999 -PghRepo=${{ github.repository }} 2>&1 | tee build.log
           cp app/build/outputs/apk/release/app-release.apk /tmp/app.apk
       - name: Autoriser l'acceleration
         run: |
@@ -48,7 +61,7 @@ jobs:
         if: always()
         run: |
           mkdir -p /tmp/essai && [ -f build.log ] && tail -c 60000 build.log > /tmp/essai/build.log
-          echo "ref=${{ github.ref_name }} sha=${{ github.sha }} status=${{ job.status }}" > /tmp/essai/status.txt
+          echo "ref=${{ inputs.ref || github.ref_name }} sha=${{ inputs.ref || github.sha }} status=${{ job.status }}" > /tmp/essai/status.txt
           sudo apt-get install -yqq imagemagick >/dev/null 2>&1 || true
           find /tmp/essai -name '*.png' -exec mogrify -resize 480x -quality 80 -format jpg {} \; -delete || true
           git config user.name "github-actions[bot]"

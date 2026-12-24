@@ -8,12 +8,16 @@ on:
     branches: ["claude/**"]
     paths: ["tests/phone/essai_maj.py", ".github/workflows/essai-maj.yml"]
   workflow_dispatch:
+  workflow_call: # release.yml
+    inputs:
+      ref: { type: string, required: true }
+      codes: { type: string, required: true, description: "JSON list: avant, apres" }
 
 permissions:
   contents: read
 
 concurrency:
-  group: maj-${{ github.ref }}
+  group: maj-${{ inputs.ref && 'release' || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -25,7 +29,7 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
+        with: { fetch-depth: 0, ref: "${{ inputs.ref }}" }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
@@ -58,9 +62,10 @@ jobs:
       fail-fast: false
       matrix:
         api: [30, 34, 36]
-        code: [avant, apres]
+        code: ${{ fromJSON(inputs.codes || '["avant", "apres"]') }}
     steps:
       - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.ref }}" }
       - uses: actions/download-artifact@v4
         with: { name: apk-essai, path: /tmp/apk }
       - name: Autoriser l'acceleration
@@ -98,5 +103,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q --orphan maj-report && git rm -rfq . && git clean -fdxq
-          cp -r /tmp/maj/* . && echo "sha=${{ github.sha }}" > status.txt
+          cp -r /tmp/maj/* . && echo "sha=${{ inputs.ref || github.sha }}" > status.txt
           git add -A && git commit -qm "Essai mise a jour : ${{ needs.essai.result }}" && git push -qf origin HEAD:maj-report
