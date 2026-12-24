@@ -3,11 +3,13 @@ package com.durus.app.work
 import android.content.Context
 import androidx.media3.common.C
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.HttpDataSource
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.durus.app.core.AppGraph
@@ -15,6 +17,8 @@ import com.durus.app.core.Http
 import com.durus.app.data.download.DownloadStorage
 import com.durus.app.data.model.Download
 import com.durus.app.player.engine.YoutubeHttpDataSource
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Downloads the queue one lesson at a time: sound (m4a), picture (jpg) and original subtitles (vtt).
@@ -28,7 +32,10 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
     private val repo get() = AppGraph.downloads
     private val storage by lazy { DownloadStorage(applicationContext) }
 
-    override suspend fun doWork(): Result = try {
+    // Two jobs never write at the same time, even while one is being stopped.
+    override suspend fun doWork(): Result = alone.withLock { work() }
+
+    private suspend fun work(): Result = try {
         var result = Result.success()
         while (true) {
             if (isStopped) { result = Result.retry(); break }
@@ -64,6 +71,11 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
 
     private fun download(start: Download) {
         var d = start.copy(status = Download.Status.DOWNLOADING)
+        if (d.audioUri != null && !storage.exists(d.audioUri!!)) {
+            // Its file was deleted with another app: from the beginning.
+            listOf(d.thumbUri, d.subsUri).forEach(storage::delete)
+            d = d.copy(audioUri = null, thumbUri = null, subsUri = null, bytesDone = 0, bytesTotal = 0)
+        }
         repo.save(d)
         val info = AppGraph.newPipe.downloadInfo(d.videoId)
         val folders = listOf(d.scholar ?: d.channelName.ifEmpty { "Durus" }, d.channelName.ifEmpty { "_" })
@@ -89,32 +101,32 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                     target.uri.toString()
                 }.getOrNull()
             }
-            val audio = storage.create(folder, folders, "$base.m4a", "audio/mp4")
+            val audio = storage.create(folder, folders, "$base.m4a", "audio/mp4", partial = true)
             audio.stream.close()
-            d = d.copy(title = title, thumbUri = thumb, subsUri = subs, audioUri = audio.uri.toString(), bytesDone = 0)
+            d = d.copy(title = title, thumbUri = thumb, subsUri = subs, audioUri = audio.uri.toString(), bytesDone = 0, bytesTotal = 0)
         }
         val total = info.audioSize
-        d = d.copy(bytesTotal = total)
+        val uri = d.audioUri!!
+        // What is really in the file (more reliable than the last saved number).
+        var pos = DownloadRules.startAt(storage.size(uri) ?: d.bytesDone, d.bytesTotal, total)
+        storage.openAt(uri, pos).close() // cuts what is after, before the new size is remembered
+        d = d.copy(bytesTotal = total, bytesDone = pos)
         repo.save(d)
 
         val source = YoutubeHttpDataSource.Factory().setRangeParameterEnabled(true).setRnParameterEnabled(true)
             .createDataSource()
         val buffer = ByteArray(64 * 1024)
-        // Resume from what is really in the file (more reliable than the last saved number).
-        var pos = storage.size(d.audioUri!!) ?: d.bytesDone
         var lastSaved = pos
-        while (!isStopped && (total <= 0 || pos < total)) {
-            if (!repo.exists(d.videoId)) { // cancelled by the user
-                listOf(d.audioUri, d.thumbUri, d.subsUri).forEach(storage::delete)
-                return
-            }
+        while (total <= 0 || pos < total) {
+            if (isStopped) return // continues at the next run
+            if (!repo.exists(d.videoId)) { deleteFiles(d); return } // cancelled by the user
             val length = if (total > 0) minOf(CHUNK, total - pos) else CHUNK
             var read = 0L
-            storage.openAppend(d.audioUri!!).use { out ->
-                source.open(DataSpec.Builder().setUri(info.audioUrl).setPosition(pos).setLength(length).build())
+            storage.openAt(uri, pos).use { out ->
                 try {
-                    while (true) {
-                        val n = source.read(buffer, 0, buffer.size)
+                    source.open(DataSpec.Builder().setUri(info.audioUrl).setPosition(pos).setLength(length).build())
+                    while (read < length && !isStopped) {
+                        val n = source.read(buffer, 0, minOf(buffer.size.toLong(), length - read).toInt())
                         if (n == C.RESULT_END_OF_INPUT) break
                         out.write(buffer, 0, n)
                         read += n
@@ -125,6 +137,9 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                             repo.save(d)
                         }
                     }
+                } catch (e: HttpDataSource.InvalidResponseCodeException) {
+                    // Size unknown: asking for what is after the end is how we learn that it was the end.
+                    if (total > 0 || pos == 0L || e.responseCode != 416) throw e
                 } finally {
                     source.close()
                 }
@@ -132,34 +147,50 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
             pos += read
             d = d.copy(bytesDone = pos)
             repo.save(d)
-            if (read == 0L || (total <= 0 && read < length)) break
+            if (isStopped) return
+            when (DownloadRules.afterPiece(pos, total, read)) {
+                DownloadRules.Next.CONTINUE -> Unit
+                DownloadRules.Next.DONE -> break
+                DownloadRules.Next.BROKEN -> throw java.io.IOException("empty answer at $pos of $total")
+            }
         }
-        if (isStopped || !repo.exists(d.videoId)) return // continues at the next run, or was cancelled
-        repo.save(d.copy(status = Download.Status.DONE, bytesTotal = pos, bytesDone = pos))
+        if (!repo.exists(d.videoId)) { deleteFiles(d); return }
+        val size = storage.size(uri)
+        if (!DownloadRules.complete(size, pos, total)) throw java.io.IOException("incomplete file: $size, $pos of $total")
+        // Its final name only now: a file with its own name is always a whole lesson.
+        val done = d.copy(audioUri = storage.finish(uri), status = Download.Status.DONE, bytesTotal = pos, bytesDone = pos)
+        repo.save(done)
+        if (!repo.exists(d.videoId)) deleteFiles(done)
     }
+
+    private fun deleteFiles(d: Download) = listOf(d.audioUri, d.thumbUri, d.subsUri).forEach(storage::delete)
 
     /** Sends the error to the developer (at most 5 a day), to fix downloads that do not work. */
     private fun reportFailure(d: Download, e: Throwable) {
-        val kv = AppGraph.kv
-        val day = (System.currentTimeMillis() / 86_400_000L).toString()
-        val count = if (kv.get("dl_diag_day") == day) kv.get("dl_diag_count")?.toIntOrNull() ?: 0 else 0
-        if (count >= 5) return
-        kv.put("dl_diag_day", day); kv.put("dl_diag_count", (count + 1).toString())
-        com.durus.app.core.Telemetry.send("diag", "download failed ${d.videoId} (try ${d.failures + 1})\n" +
+        com.durus.app.core.Telemetry.daily("download", "download failed ${d.videoId} (try ${d.failures + 1})\n" +
             com.durus.app.core.Telemetry.shorten(e.stackTraceToString()).take(2500))
     }
 
     companion object {
         private const val CHUNK = 4L * 1024 * 1024
 
+        private val alone = Mutex()
+
+        /** Off the main thread. */
         fun start(context: Context) {
             val request = OneTimeWorkRequestBuilder<DownloadWorker>()
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 30, java.util.concurrent.TimeUnit.SECONDS)
                 .build()
-            // REPLACE: a job waiting after an error never blocks new downloads; resuming is safe
-            // because each lesson continues from the real size of its file.
-            WorkManager.getInstance(context).enqueueUniqueWork("downloads", ExistingWorkPolicy.REPLACE, request)
+            val manager = WorkManager.getInstance(context)
+            val alive = runCatching { manager.getWorkInfosForUniqueWork("downloads").get() }.getOrNull().orEmpty()
+                .map { it.state }.filter { !it.isFinished }
+            val running = WorkInfo.State.RUNNING in alive
+            when (DownloadRules.queue(running, others = alive.any { it != WorkInfo.State.RUNNING })) {
+                DownloadRules.Queue.KEEP -> Unit
+                DownloadRules.Queue.APPEND -> manager.enqueueUniqueWork("downloads", ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+                DownloadRules.Queue.REPLACE -> manager.enqueueUniqueWork("downloads", ExistingWorkPolicy.REPLACE, request)
+            }
         }
     }
 }
