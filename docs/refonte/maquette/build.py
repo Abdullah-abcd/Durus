@@ -8,9 +8,12 @@ ff=''.join(f"@font-face{{font-family:'{n}';src:url(data:font/woff2;base64,{b64(o
 js=R(os.path.join(src,'app.js'))
 icons=dict(re.findall(r"^(\w+):'(.*)',?$",js.split('const ICONS={')[1].split('};')[0],re.M))
 h=R(os.path.join(src,'shell.html'))
+# fiches du projet Savants, recopiées telles quelles
+import json
+PREU='\n/* fiches vérifiées du projet Savants, recopiées telles quelles */\nconst FICHE='+json.dumps({k:json.load(open(os.path.join(src,f),encoding='utf-8'))for k,f in(('ibnbaz','S005.json'),('sfawzan','S034.json'))},ensure_ascii=False).replace('</','<\\/')+';\n'
 fl=R('/mnt/project-files/qg/morceaux/fleches.html')
 h=h.replace('/*FLECHES*/',fl).replace('/*FONTS*/',ff).replace('/*CSS*/',R(os.path.join(src,'app.css')))
 h=re.sub(r'/\*I:(\w+)\*/',lambda m:f'<svg class="i" viewBox="0 0 24 24" aria-hidden="true">{icons[m.group(1)]}</svg>',h)
-h=h.replace('/*IMG*/',R(img)).replace('/*DATA*/',R(os.path.join(src,'comp.js'))+R(os.path.join(src,'data.js'))).replace('/*APP*/',js)
+h=h.replace('/*IMG*/',R(img)).replace('/*DATA*/',R(os.path.join(src,'comp.js'))+R(os.path.join(src,'data.js'))+PREU).replace('/*APP*/',js)
 open(out,'w',encoding='utf-8').write(h)
 print(out,len(h.encode())//1024,'Ko')
