@@ -737,15 +737,19 @@
   {
    "id": "T-039",
    "title": "Vérifier à la source : audio seul, petit extrait, tout le programme hors ligne, IA de l'utilisateur, voix",
-   "status": "doing",
+   "status": "done",
    "note": "",
    "agent": "",
    "createdAt": "2026-12-24T20:55:06+00:00",
-   "updatedAt": "2026-12-24T20:55:06+00:00",
+   "updatedAt": "2026-12-24T21:13:05+00:00",
    "history": [
     [
      "2026-12-24T20:55:06+00:00",
      "doing"
+    ],
+    [
+     "2026-12-24T21:13:05+00:00",
+     "done"
     ]
    ]
   },
