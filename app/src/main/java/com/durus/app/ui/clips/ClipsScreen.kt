@@ -205,7 +205,7 @@ private fun ClipsPager(clips: List<Video>, nav: Navigator, startPage: Pair<Int, 
     // Home (then nothing plays until that one is ready).
     LaunchedEffect(Unit) {
         if (com.durus.app.ui.home.ClipsStart.request.value == null &&
-            Playback.state.value.playing?.key == LibraryRepository.SHORTS) Playback.player?.play()
+            Playback.state.value.playing?.key == LibraryRepository.SHORTS) Playback.playOrRecover()
     }
     // Leaving the tab pauses the clip (like other apps).
     DisposableEffect(Unit) {

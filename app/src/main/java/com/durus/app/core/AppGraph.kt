@@ -35,13 +35,13 @@ object AppGraph {
     lateinit var scholars: com.durus.app.data.source.ScholarDirectory private set
 
     /** Background scope for repositories (database and network work). */
-    val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    val io = CoroutineScope(SupervisorJob() + Dispatchers.IO + BackgroundErrors.handler)
 
     lateinit var app: Context private set
 
     fun init(context: Context) {
         app = context.applicationContext
-        runCatching { NetworkState.init(app) }
+        runCatching { NetworkState.init(app, io) }
         val db = Database(context).sql
         kv = KvDao(db)
         newPipe = NewPipeSource()
@@ -57,6 +57,12 @@ object AppGraph {
                 kotlinx.coroutines.delay(3_000) // let the new network settle
                 downloads.kick(now = true)
             }
+        }
+        // Reports that could not leave (no network) leave when it is back.
+        io.launch { NetworkState.returns.drop(1).collect { Telemetry.flush() } }
+        io.launch {
+            kotlinx.coroutines.delay(60_000) // never while the app is opening
+            com.durus.app.data.db.CacheCleaner(db).clean()
         }
         com.durus.app.data.translate.TitleTranslator.init(db, io, settings.current.titleLanguage)
         library = LibraryRepository(ProgressDao(db), ContextDao(db), FavoriteDao(db), io)

@@ -559,7 +559,7 @@ fun SectionIcon(icon: androidx.compose.ui.graphics.vector.ImageVector) =
 /** Values kept in memory while the app is open, so a page comes back instantly and does not jump. */
 object MemCache {
     class Entry(val at: Long, val keys: Int, val value: Any?)
-    val map = java.util.concurrent.ConcurrentHashMap<String, Entry>()
+    val map = com.durus.app.core.BoundedMap<String, Entry>(60)
 }
 
 /**
@@ -579,7 +579,15 @@ fun <T> rememberCached(
         // An empty result (e.g. before the catalog loaded) is always tried again.
         val notEmpty = when (v0) { null -> false; is Collection<*> -> v0.isNotEmpty(); is Map<*, *> -> v0.isNotEmpty(); else -> true }
         if (entry != null && notEmpty && entry.keys == hash && System.currentTimeMillis() - entry.at < ttlMs) return@produceState
-        val v = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { load() }
+        val v = try {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { load() }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // One row that could not be prepared never closes the app: it keeps what it had.
+            com.durus.app.core.BackgroundErrors.note("row $key", e)
+            return@produceState
+        }
         MemCache.map[key] = MemCache.Entry(System.currentTimeMillis(), hash, v)
         value = v
     }

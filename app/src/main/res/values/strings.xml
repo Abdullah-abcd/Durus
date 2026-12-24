@@ -393,4 +393,7 @@
     <string name="back_to_top">Back to top</string>
     <string name="network_refused">YouTube is blocking this network for now. Switch between Wi-Fi and mobile data: it will start again by itself.</string>
     <string name="download_refused">YouTube blocks this network: switch Wi-Fi / mobile data</string>
+    <string name="storage_full">Your phone is full: free some space, or your place in the lessons will not be saved.</string>
+    <string name="link_not_in_durus">This channel is not in Durus.</string>
+    <string name="link_not_checked">Could not check this video. Try again when the connection is better.</string>
 </resources>

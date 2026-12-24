@@ -26,11 +26,11 @@ object Signals {
     fun reset(ms: Long) {
         val now = System.currentTimeMillis()
         val from = if (ms == Long.MAX_VALUE) 0L else now - ms
-        val a = runCatching { JSONArray(AppGraph.kv.get(RESETS) ?: "[]") }.getOrDefault(JSONArray())
-        a.put(JSONObject().put("from", from).put("to", now))
-        AppGraph.kv.put(RESETS, a.toString())
+        AppGraph.kv.update(RESETS) { old -> list(old).put(JSONObject().put("from", from).put("to", now)).toString() }
         Taste.invalidate()
     }
+
+    private fun list(json: String?): JSONArray = runCatching { JSONArray(json ?: "[]") }.getOrDefault(JSONArray())
 
     private fun resets(): List<LongRange> = runCatching {
         val a = JSONArray(AppGraph.kv.get(RESETS) ?: "[]")
@@ -40,22 +40,26 @@ object Signals {
     /** A share, or a clip watched to 80 %. */
     fun record(kind: String, item: QueueItem) {
         AppGraph.io.launch {
-            val a = runCatching { JSONArray(AppGraph.kv.get(LOG) ?: "[]") }.getOrDefault(JSONArray())
-            a.put(JSONObject().put("k", kind).put("id", item.videoId).put("t", item.title).put("c", item.channelName)
-                .put("ci", item.channelId).put("at", System.currentTimeMillis()))
-            val keep = JSONArray(); val start = (a.length() - 300).coerceAtLeast(0)
-            for (i in start until a.length()) keep.put(a.get(i))
-            AppGraph.kv.put(LOG, keep.toString())
+            AppGraph.kv.update(LOG) { old ->
+                val a = list(old)
+                a.put(JSONObject().put("k", kind).put("id", item.videoId).put("t", item.title).put("c", item.channelName)
+                    .put("ci", item.channelId).put("at", System.currentTimeMillis()))
+                val keep = JSONArray(); val start = (a.length() - 300).coerceAtLeast(0)
+                for (i in start until a.length()) keep.put(a.get(i))
+                keep.toString()
+            }
             Taste.invalidate()
         }
     }
 
     /** Removed from the history: its traces go too. */
     fun forget(videoId: String) {
-        val a = runCatching { JSONArray(AppGraph.kv.get(LOG) ?: "[]") }.getOrDefault(JSONArray())
-        val keep = JSONArray()
-        for (i in 0 until a.length()) a.getJSONObject(i).let { if (it.optString("id") != videoId) keep.put(it) }
-        AppGraph.kv.put(LOG, keep.toString())
+        AppGraph.kv.update(LOG) { old ->
+            val a = list(old)
+            val keep = JSONArray()
+            for (i in 0 until a.length()) a.getJSONObject(i).let { if (it.optString("id") != videoId) keep.put(it) }
+            keep.toString()
+        }
         Taste.invalidate()
     }
 

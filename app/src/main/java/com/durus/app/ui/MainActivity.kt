@@ -30,6 +30,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.durus.app.core.AppGraph
+import com.durus.app.core.LinkGate
 import com.durus.app.player.Playback
 import com.durus.app.player.PlaybackService
 import com.durus.app.ui.channel.ChannelScreen
@@ -106,7 +107,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        handleLink(intent)
+        val fromRecents = (intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (LinkGate.isNew(savedInstanceState != null, fromRecents)) handleLink(intent)
     }
 
     companion object { const val ACTION_OPEN_PLAYING = "com.durus.app.OPEN_PLAYING" }
@@ -134,7 +136,14 @@ class MainActivity : ComponentActivity() {
         }
         val text = intent?.dataString ?: intent?.getStringExtra(Intent.EXTRA_TEXT) ?: return
         val id = videoIdFromUrl(text) ?: return
-        lifecycleScope.launch { play.playById(id) }
+        lifecycleScope.launch {
+            val message = when (play.playById(id)) {
+                LinkGate.Answer.PLAY -> return@launch
+                LinkGate.Answer.NOT_IN_DURUS -> R.string.link_not_in_durus
+                LinkGate.Answer.UNKNOWN -> R.string.link_not_checked
+            }
+            android.widget.Toast.makeText(this@MainActivity, message, android.widget.Toast.LENGTH_LONG).show()
+        }
     }
 
     override fun onStart() {
@@ -194,7 +203,6 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
     }
     val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
     WhatsNewDialog()
-    CrashReportDialog()
     com.durus.app.ui.report.ReportDialogHost()
     BackHandler(enabled = nav.canGoBack || nav.tab != Screen.Home || homeScrolled) {
         when {
@@ -305,19 +313,4 @@ private fun WhatsNewDialog() {
         text = { Text(t.trim()) },
         confirmButton = { androidx.compose.material3.TextButton(onClick = { text = null }) { Text("OK") } },
     )
-}
-
-/** "Durus stopped last time": share the technical report (to send it to the developer). */
-@Composable
-private fun CrashReportDialog() {
-    // Crash and freeze reports are now sent automatically (see core/Telemetry), no question asked.
-    val context = androidx.compose.ui.platform.LocalContext.current
-    LaunchedEffect(Unit) {
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            com.durus.app.core.CrashReporter.pendingReport(context)?.let { report ->
-                val kind = if (report.startsWith("CRASH")) "crash" else "anr"
-                com.durus.app.core.Telemetry.send(kind, com.durus.app.core.Telemetry.shorten(report))
-            }
-        }
-    }
 }

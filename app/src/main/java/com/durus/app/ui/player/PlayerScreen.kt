@@ -150,19 +150,6 @@ fun PlayerScreen(nav: Navigator) {
     LaunchedEffect(swipedDown) { if (swipedDown > 0) leave() }
     // What the leaving animation needs (see PlayerExit).
     LaunchedEffect(artwork) { PlayerExit.thumbnail = (artwork as? android.graphics.drawable.BitmapDrawable)?.bitmap }
-    // YouTube refused this network, then the phone changed network: try the video again by itself.
-    val networkChanges by com.durus.app.core.NetworkState.changes.collectAsStateWithLifecycle()
-    val changesSeen = remember { networkChanges }
-    LaunchedEffect(networkChanges) {
-        fun refused() = Playback.state.value.error.orEmpty().startsWith(Playback.NETWORK_REFUSED)
-        if (networkChanges != changesSeen && refused()) {
-            kotlinx.coroutines.delay(1_500) // let the new network settle
-            // Read again: another video may have been started meanwhile. Position 0 = unknown: use the saved one.
-            if (refused()) Playback.state.value.context?.let { c ->
-                Playback.play(c, c.index, c.positionMs.takeIf { it > 0 })
-            }
-        }
-    }
     FullscreenEffect(fullscreen, fullscreenAsked)
     androidx.activity.compose.BackHandler(enabled = fullscreen) { Playback.setFullscreen(context, false) }
 

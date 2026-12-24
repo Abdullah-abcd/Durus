@@ -12,8 +12,10 @@ object Http {
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
 
     private val normalClient: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(20, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
+        .connectTimeout(8, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        // Whatever happens (slow server, redirects…), an answer or a failure within 25 s.
+        .callTimeout(25, TimeUnit.SECONDS)
         .build()
 
     /** Same, through IPv4 only, with its own connections (see [Route]). */
@@ -24,13 +26,23 @@ object Http {
     /** The client to use now. */
     val client: OkHttpClient get() = if (Route.ipv4Only) ipv4Client else normalClient
 
+    /** For big files (the app's update): no total limit, it only has to keep moving. */
+    val fileClient: OkHttpClient get() = client.newBuilder().callTimeout(0, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).build()
+
+    /** One tiny question to YouTube, when Android is not sure that the network works. */
+    fun internetAnswers(): Boolean = try {
+        client.newCall(okhttp3.Request.Builder().url("https://www.youtube.com/generate_204").build()).execute().use { it.code == 204 }
+    } catch (e: java.io.IOException) {
+        false
+    }
+
     /** Plain GET returning the body, or throws. */
     fun get(url: String, headers: Map<String, String> = emptyMap()): String {
         val builder = okhttp3.Request.Builder().url(url).header("User-Agent", USER_AGENT)
         headers.forEach { (k, v) -> builder.header(k, v) }
         client.newCall(builder.build()).execute().use { resp ->
             if (!resp.isSuccessful) throw java.io.IOException("HTTP ${resp.code} for $url")
-            return resp.body?.string().orEmpty()
+            return resp.body?.string().orEmpty().also { NetworkState.reached() }
         }
     }
 

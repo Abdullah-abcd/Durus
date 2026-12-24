@@ -34,7 +34,7 @@ object Captions {
 
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state.asStateFlow()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + com.durus.app.core.BackgroundErrors.handler)
     private var job: Job? = null
 
     /** Called when the video changes or subtitles are turned on. */

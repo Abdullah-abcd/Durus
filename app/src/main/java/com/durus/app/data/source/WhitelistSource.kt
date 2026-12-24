@@ -18,20 +18,32 @@ class WhitelistSource(private val context: Context) {
         "https://raw.githubusercontent.com/${BuildConfig.GITHUB_REPO}/main/data/whitelist.json"
 
     fun load(): List<Channel> {
-        val text = if (cached.exists()) cached.readText()
-        else context.assets.open("whitelist.json").bufferedReader().use { it.readText() }
-        return runCatching { parse(text) }.getOrElse {
-            parse(context.assets.open("whitelist.json").bufferedReader().use { it.readText() })
-        }
+        // The saved copy may be damaged, or a bad list accepted by an older version of the app.
+        val saved = if (cached.exists()) runCatching { parse(cached.readText()) }.getOrNull() else null
+        if (saved != null && saved.size >= WhitelistGuard.MIN_CHANNELS) return saved
+        return parse(context.assets.open("whitelist.json").bufferedReader().use { it.readText() })
     }
 
     /** Downloads the latest list. Returns true if it changed. */
     fun refresh(): Boolean = try {
         val text = Http.get(remoteUrl)
-        parse(text) // validate before saving
         val changed = !cached.exists() || cached.readText() != text
-        if (changed) cached.writeText(text)
-        changed
+        if (!changed) false
+        else {
+            fun keys(list: List<Channel>) = list.map { it.id ?: it.url }
+            val old = keys(load())
+            val new = keys(parse(text))
+            if (!WhitelistGuard.accepts(old, new)) {
+                com.durus.app.core.Telemetry.daily("list", "channel list refused: ${old.size} -> ${new.size}", max = 1)
+                false
+            } else {
+                // Written apart, then renamed: never half a file.
+                val part = File(cached.path + ".part")
+                part.writeText(text)
+                if (!part.renameTo(cached)) throw java.io.IOException("cannot save the list")
+                true
+            }
+        }
     } catch (e: Exception) {
         false
     }

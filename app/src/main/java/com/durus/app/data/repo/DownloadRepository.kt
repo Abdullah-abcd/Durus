@@ -93,7 +93,13 @@ class DownloadRepository(
     }
 
     /** The saved copy of a video, if complete (played instead of streaming: works offline, no data used). */
-    fun local(videoId: String): Download? = dao.get(videoId)?.takeIf { it.status == Download.Status.DONE && it.audioUri != null }
+    fun local(videoId: String): Download? {
+        val d = dao.get(videoId)?.takeIf { it.status == Download.Status.DONE && it.audioUri != null } ?: return null
+        if (storage.exists(d.audioUri!!)) return d
+        // Deleted with another app: played from the internet, and the list offers to download it again.
+        save(d.copy(status = Download.Status.FAILED))
+        return null
+    }
 
     /**
      * Lessons waiting but no job running (Android dropped it): start it again, and tell us once.

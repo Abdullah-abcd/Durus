@@ -181,6 +181,7 @@ object Pins {
         } else list.firstOrNull { it.subject == subject }
     }
 
+    @Synchronized
     fun toggle(ref: PlaylistRef, channel: String, subject: String? = null): Result {
         val list = series().toMutableList()
         if (list.removeAll { it.ref.url == ref.url }) { save(list); return Result.UNPINNED }
@@ -190,6 +191,7 @@ object Pins {
     }
 
     /** Long press: this one takes the place of the one in the way. */
+    @Synchronized
     fun replace(ref: PlaylistRef, channel: String, subject: String? = null) {
         val list = series().toMutableList()
         conflict(ref.name, subject)?.let { c -> list.removeAll { it.ref.url == c.ref.url } }
@@ -197,6 +199,7 @@ object Pins {
         list.add(0, PinnedSeries(ref, channel, subject ?: subjectFor(ref.name))); save(list)
     }
 
+    @Synchronized
     fun unpin(url: String) { save(series().filter { it.ref.url != url }) }
 
     private fun save(list: List<PinnedSeries>) {
@@ -204,7 +207,7 @@ object Pins {
         list.forEach { a.put(JSONObject().put("url", it.ref.url).put("name", it.ref.name).put("thumb", it.ref.thumbnail ?: "")
             .put("count", it.ref.count).put("ch", it.channel).put("subject", it.subject)) }
         AppGraph.kv.put("pins_series", a.toString())
-        changed.value++
+        synchronized(changed) { changed.value++ }
     }
 
     /** Bumped on every change, so Home redraws. */

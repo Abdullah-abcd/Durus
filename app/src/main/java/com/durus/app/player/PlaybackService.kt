@@ -3,6 +3,7 @@ package com.durus.app.player
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Bundle
+import android.os.PowerManager
 import androidx.media3.session.CommandButton
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
@@ -12,10 +13,18 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.durus.app.ui.MainActivity
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /** Keeps the lesson playing with the screen off, with controls on the lock screen and in notifications. */
 class PlaybackService : MediaSessionService() {
@@ -43,11 +52,49 @@ class PlaybackService : MediaSessionService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         watchHeadphones(exo)
+        keepAliveWhileBusy(exo)
         session = MediaSession.Builder(this, player)
             .setSessionActivity(openApp)
             .setCallback(callback)
             .setCustomLayout(seekButtons)
             .build()
+    }
+
+    private val scope = MainScope()
+    private var wakeLock: PowerManager.WakeLock? = null
+    /** Media3 wanted to change the notification while we were holding it. */
+    private var updateSkipped = false
+
+    /**
+     * A repair, or the step from one lesson to the next, has moments without sound. With the screen off,
+     * Media3 would give up the foreground then, and Android would not let it back. So the notification
+     * stays as it is meanwhile, and the processor stays awake for the work itself (never while only
+     * waiting for the network).
+     */
+    override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
+        if (!startInForegroundRequired && holding()) { updateSkipped = true; return }
+        updateSkipped = false
+        super.onUpdateNotification(session, startInForegroundRequired)
+    }
+
+    private var waitedTooLong = false
+    private fun holding() = Playback.state.value.let { it.busy || (it.waitingNetwork && !waitedTooLong) }
+
+    private fun keepAliveWhileBusy(exo: ExoPlayer) {
+        val lock = getSystemService(PowerManager::class.java)
+            ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "durus:next")?.apply { setReferenceCounted(false) }
+        wakeLock = lock
+        scope.launch {
+            Playback.state.map { it.busy to it.waitingNetwork }.distinctUntilChanged().collectLatest { (busy, waiting) ->
+                waitedTooLong = false
+                // The time limit is a safety net: nothing can keep the phone awake for longer.
+                if (busy) lock?.acquire(3 * 60_000L) else if (lock?.isHeld == true) lock.release()
+                if (waiting && !busy) { delay(Playback.MAX_WAIT_MS); waitedTooLong = true }
+                val s = session
+                if (!holding() && updateSkipped && s != null) onUpdateNotification(s,
+                    exo.playWhenReady && (exo.playbackState == Player.STATE_READY || exo.playbackState == Player.STATE_BUFFERING))
+            }
+        }
     }
 
     /**
@@ -71,8 +118,7 @@ class PlaybackService : MediaSessionService() {
                 if (added.none { it.type in kinds }) return
                 val ready = exo.mediaItemCount > 0 && exo.playbackState != androidx.media3.common.Player.STATE_ENDED
                 if (ready && !exo.isPlaying && System.currentTimeMillis() - pausedAt < 24 * 3_600_000L) {
-                    if (exo.playbackState == androidx.media3.common.Player.STATE_IDLE) exo.prepare()
-                    exo.play()
+                    Playback.playOrRecover()
                 }
             }
         }
@@ -136,6 +182,8 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        scope.cancel()
+        wakeLock?.let { if (it.isHeld) it.release() }
         headphones?.let { getSystemService(android.media.AudioManager::class.java)?.unregisterAudioDeviceCallback(it) }
         Playback.detach()
         session?.run {
