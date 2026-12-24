@@ -181,7 +181,6 @@ Du plus ancien au plus récent|Oldest to newest|من الأقدم إلى الأ�
 Date inconnue|Date unknown|التاريخ غير معروف
 Acte officiel|Official act|وثيقة رسمية
 Grand savant|Great scholar|من كبار العلماء
-Savant de la liste|Scholar on the list|من علماء القائمة
 Contexte|Context|السياق
 Réponse : non trouvée à ce jour.|Reply: none found so far.|الرد: لم نجده حتى الآن.
 Aucune critique trouvée à ce jour.|No criticism found so far.|لم نجد نقدًا حتى الآن.

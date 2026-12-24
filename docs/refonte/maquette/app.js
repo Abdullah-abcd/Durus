@@ -349,13 +349,15 @@ function tirer(m,n,large){const R=RNG(jourCle()+'|'+n+'|'+(m||'tout')),un=l=>l[M
   if(neuf0||m){while(L.length<6&&hasard());}
   else{/* place 1 : la matière qu'on vient de regarder ; place 2 : l'autre matière aimée, ou une voisine */
    const fin=V(S.finie),a=fin&&mk(fin)||aime[0],b0=aime.find(x=>x!==a),b=b0||(VOISIN[a]||[]).find(x=>!MAT[x].r),suit=m=>S.interet===m||Object.keys(S.plan).some(i=>V(i)&&V(i).m===m&&!S.plan[i].auto);
-   const dit=m=>(suit(m)?'Tu suis ':'Tu as regardé ')+MAT[m].le;
+   const dit=m=>(suit(m)?'Tu suis : ':'Déjà regardé : ')+MAT[m].fr;
    const sec=m=>reserve(m,1).filter(v=>!sv.has(v.s)); /* matière presque épuisée : on reprend dans les tirages passés */
-   if(!a||!add(parScore(pool(v=>v.m===a))||parScore(sec(a)),fin&&mk(fin)?'Tu as regardé '+MAT[a].le:dit(a)))hasard();
-   if(!b||!add(parScore(pool(v=>v.m===b)),b0?dit(b):'Proche de '+MAT[a].le))hasard();
+   if(!a||!add(parScore(pool(v=>v.m===a))||parScore(sec(a)),fin&&mk(fin)?'Déjà regardé : '+MAT[a].fr:dit(a)))hasard();
+   if(!b||!add(parScore(pool(v=>v.m===b)),b0?dit(b):'Proche de : '+MAT[a].fr))hasard();
    const sf=fin&&suite(fin),c3=sf?[...(sf.autre?[[sf.autre,'Un autre savant, même sujet']]:[]),...sf.loin.map(v=>[v,'Plus loin que ta dernière leçon']),...sf.comp.map(v=>[v,'Pour compléter ta dernière leçon'])].find(x=>pool().includes(x[0])):null;
    if(!c3||!add(...c3))hasard();
-   hasard();hasard();
+   /* une leçon dont on connaît la part de mots connus, montrée d'abord */
+   const ju=v=>part(v)>=80&&!(filJr()&&filJr().pas.some(p=>p.id===v.id));if(!L.some(x=>ju(x.v))){const v=pool(ju).sort((a,b)=>part(b)-part(a))[0];if(!add(v,'Assez facile pour toi'))hasard()}else hasard();
+   hasard();
    const min=MATS.slice().sort((x,y)=>VID.filter(v=>v.m===x&&S.done[v.id]).length-VID.filter(v=>v.m===y&&S.done[v.id]).length),pris=new Set(L.map(x=>mk(x.v)));
    const j=pool(v=>mk(v)&&!conn.has(v.s)),j2=j.filter(v=>!pris.has(mk(v)));if(!add((j2.length?j2:j).sort((x,y)=>min.indexOf(x.m)-min.indexOf(y.m)||score(y)-score(x))[0],'Un savant que tu n’as pas encore écouté'))hasard()}
   /* matière choisie et peu de savants : on complète sans exiger des savants tous différents */
@@ -364,10 +366,11 @@ function tirer(m,n,large){const R=RNG(jourCle()+'|'+n+'|'+(m||'tout')),un=l=>l[M
   const faute=(6-q.length)*200+(m?0:Math.max(0,4-new Set(q.map(mk).filter(Boolean)).size)*100+Math.max(0,nb(v=>!mk(v))-1)*60)+Math.max(0,4-nb(v=>v.c==='V'))*6+nb(v=>v.c==='T')*2+nb(v=>v.ni)*7+Math.max(0,2-nb(v=>v.d<=600))*3+Math.max(0,2-nb(v=>v.d>600&&v.d<=1800))*3+Math.max(0,1-nb(v=>v.d>1800))*3;
   if(!best||faute<best.faute)best={faute,L};if(!faute)break}
  if(!m&&!large&&(!best||best.faute>=60))return tirer(m,n,1);
+ if(best&&!m){const i=best.L.findIndex(x=>part(x.v)!=null);if(i>0)best.L.unshift(...best.L.splice(i,1))}
  return best?best.L.map(x=>({id:x.v.id,w:x.w})):[]}
 function tirage(m,encore){const k=jourCle();if(!S.tir||S.tir.k!==k)S.tir={k,by:{}};const c=m||'tout';let t=S.tir.by[c];
  if(!t||encore){const n=t?t.n+1:1;t=S.tir.by[c]={n,l:tirer(m,n)};for(const x of t.l)S.tirH[x.id]=jourNum()}return t}
-const tirCard=(v,w)=>`<article class="tir" id="t-${v.id}"><a href="#lecteur-${v.id}" data-tir="1">${th(v,'big')}</a><div class="tl"><a class="mid" href="#lecteur-${v.id}" data-tir="1"><b class="t2">${esc(v.fr)}</b><span class="s clip1">${esc(SAV[v.s].fr)}</span><span class="s">${MAT[v.m].fr} · ${dur(v.d)}</span></a><button class="ib${kept(v.id)?' on':''}" data-act="keep" data-id="${v.id}" aria-label="${kept(v.id)?'Gardé, changer':'Garder'}">${ic('keep')}</button><button class="ib" data-act="nope" data-id="${v.id}" aria-label="Pas pour moi">${ic('x')}</button></div><p class="why">${ic(w==='Au hasard'?'hasard':w.startsWith('Un savant')?'savant':'fil')}${esc(w)}</p></article>`;
+let tirCard=(v,w)=>`<article class="tir" id="t-${v.id}"><a href="#lecteur-${v.id}" data-tir="1">${th(v,'big')}</a><div class="tl"><a class="mid" href="#lecteur-${v.id}" data-tir="1"><b class="t2">${esc(v.fr)}</b><span class="s clip1">${esc(SAV[v.s].fr)}</span><span class="s">${MAT[v.m].fr} · ${dur(v.d)}</span></a><button class="ib${kept(v.id)?' on':''}" data-act="keep" data-id="${v.id}" aria-label="${kept(v.id)?'Gardé, changer':'Garder'}">${ic('keep')}</button><button class="ib" data-act="nope" data-id="${v.id}" aria-label="Pas pour moi">${ic('x')}</button></div><p class="why">${ic(w==='Au hasard'?'hasard':w.startsWith('Un savant')?'savant':'fil')}${esc(w)}</p></article>`;
 function tirHtml(m){
  if(S.off){const l=tri([...VID,...SEG].filter(v=>S.dl[v.id]===100&&!vu(v)&&(!m||v.m===m)));return `<h2 id="tirage">À découvrir</h2>`+(l.length?l.map(v=>tirCard(v,'Dans le téléphone')).join(''):empty('nuageoff','Le tirage a besoin d’Internet.','',`<button class="btn" data-act="goDl">Mes téléchargements</button>`))}
  const t=tirage(m),l=t.l.filter(x=>!S.nope[x.id]);
@@ -456,12 +459,12 @@ function encorePile(taille){const d=dueW().map(x=>x[0]).slice(0,taille),n=nouvea
 function pile(taille){const d=dueW().map(x=>x[0]);const q=d.slice(0,taille);return d.length>=10?q:[...q,...neufs(taille-q.length)]}
 const motsLecon=v=>v.st?neufs(5):[];
 const minutes=n=>Math.max(1,Math.round(n*8/60)); /* 8 s par carte (hypothèse, EXPERIENCE-3 §1.6) */
-SCR.mots=()=>{const w=Object.entries(S.words),app=w.filter(x=>x[1].st==='keep'),kn=w.filter(x=>x[1].st==='known'),q=pile(10),pe=encorePile(5);
+SCR.mots=()=>{const w=Object.entries(S.words),app=w.filter(x=>x[1].st==='keep'),kn=w.filter(x=>x[1].st==='known'),q=pile(),pe=encorePile(5);
  let h=`<h1 style="margin-top:.75rem">Mots</h1>`;
  const faite=S.jr.some(e=>e.o===0&&e.t==='w');
- if(!w.length)h+=empty('cards','Touche un mot dans une leçon pour le garder.','',`<a class="btn" href="#lecteur-v7">Voir une leçon</a><button class="btn t" data-act="courants">Commencer avec 5 mots courants</button>`);
- else{const plus=faite||!q.length,n=plus?pe.length:q.length;h+=`<div class="card ce" style="margin-top:1rem"><p class="kick">${faite?'C’est fait. Si tu veux :':plus?'Rien à revoir. Si tu veux :':'Ce soir'}</p><p class="t1" style="margin:.25rem 0 .875rem">${plus?'Encore '+n:n} carte${n>1?'s':''} · environ ${minutes(n)} min</p><button class="btn${plus?' q':''}" data-act="${plus?'encore':'reviser'}">${ic('cards')}${plus?'Encore '+n:'Réviser'}</button></div>`;
-  const li=(a,x)=>`<button class="set wrow" data-act="motVoir" data-w="${a}" data-st="${x.st}"><span class="ar">${a}</span><span class="mid">${J().lg==='ar'?'':`<b class="t2">${esc(x.fr)}</b>`}${x.b!==a?`<span class="s">vient de <span class="ar">${x.b}</span>${J().lg==='ar'||meme(x.fr,x.bf)?'':' · '+esc(x.bf)}</span>`:''}</span>${x.st==='known'?ic('check'):''}</button>`;
+ if(!w.length)h+=empty('cards','Touche un mot dans une leçon pour le garder.','',`<a class="btn" href="#lecteur-v7">Voir une leçon</a><button class="btn t" data-act="courants">Commencer avec ${pile().length} mots courants</button>`);
+ else{const plus=!q.length,n=plus?pe.length:q.length;h+=`<div class="card ce" style="margin-top:1rem"><p class="kick">${plus?faite?'C’est fait. Si tu veux :':'Rien à revoir. Si tu veux :':faite?'Il reste':'Aujourd’hui'}</p><p class="t1" style="margin:.25rem 0 .875rem">${plus?'Encore '+n:n} mot${n>1?'s':''} · environ ${minutes(n)} min</p><button class="btn${plus?' q':''}" data-act="${plus?'encore':'reviser'}">${ic('cards')}${plus?'Encore '+n:'Réviser'}</button></div>`;
+  const li=(a,x)=>`<button class="set wrow" data-act="motVoir" data-w="${a}" data-st="${x.st}"><span class="ar">${a}</span><span class="mid"><b class="t2">${J().lg==='ar'?seT(x.fr):esc(x.fr)}</b>${x.b!==a?`<span class="s">vient de <span class="ar">${x.b}</span>${J().lg==='ar'||meme(x.fr,x.bf)?'':' · '+esc(x.bf)}</span>`:''}</span>${x.st==='known'?ic('check'):''}</button>`;
   if(app.length)h+=`<h2>À apprendre<span class="s">${app.length}</span></h2><p class="s glis">${ic('glisse')}Glisse à droite : je le connais</p><div class="list">${app.map(x=>li(...x)).join('')}</div>`;
   if(kn.length)h+=`<h2>Connus<span class="s">${kn.length}</span></h2><div class="list">${kn.map(x=>li(...x)).join('')}</div>`}
  return{html:h,tab:'mots',titre:'Mots'}};
@@ -495,7 +498,7 @@ SCR.cartes=lec=>{const L=lec&&V(lec);
  h=`<div class="top cb"><button class="ib" data-act="closeCards" aria-label="Quitter">${ic('x')}</button><div class="tr"><div class="dots" aria-hidden="true">${Array.from({length:CS.n},(_,i)=>`<i class="${i===cour?'cu':i<CS.fait?'on':''}"></i>`).join('')}</div><span class="s">${it.bis?'Encore une fois':(CS.i+1)+' sur '+CS.n+(it.lib?' · relecture':'')}</span></div><button class="ib" data-act="carteRegl" aria-label="Ce que montre la carte">${ic('gear')}</button></div><div class="cc${CS.flip?' dos':''}">`;
  if(S.cv.im){const net=!seul&&S.cv.son&&cas()==='net';h+=`<button class="th cimg${net?' net':''}" data-act="${seul||!S.cv.son||cas()==='rien'?(CS.flip?'carteRegl':'flip'):'reecoute'}" aria-label="${seul||!S.cv.son||cas()==='rien'?'Image de la leçon':'Réécouter'}" style="background-image:url(${IMG[v.id][0]})">${net?`<span class="vd">${ic('play')}</span>`:''}</button>`}
  if(!CS.flip)h+=seul?`<p class="motg ar">${a}</p>${exTag(1)}`:(ecrit?phr:'')+sonHtml(seul)+exTag(seul);
- else h+=(seul?'':phr)+`<div class="sens"><p class="motg ar">${a}</p><p class="m">${esc(x.fr)}</p>${x.b!==a?`<p class="s">vient de <span class="ar">${x.b}</span>${meme(x.fr,x.bf)?'':' · '+esc(x.bf)}</p>`:''}</div>`+(seul?`<p class="s ecart">Phrase mise de côté</p>`:`<p class="trd">${esc(ex.fr)}${v.st===1?'<br><span class="tag">Traduction automatique</span>':''}</p>`)+sonHtml(seul)+exTag(seul);
+ else h+=(seul?'':phr)+`<div class="sens"><p class="motg ar">${a}</p><p class="m">${seT(x.fr)}</p>${x.b!==a?`<p class="s">vient de <span class="ar">${x.b}</span>${J().lg==='ar'||meme(x.fr,x.bf)?'':' · '+esc(x.bf)}</p>`:''}</div>`+(seul?`<p class="s ecart">Phrase mise de côté</p>`:`<p class="trd">${esc(ex.fr)}${v.st===1?'<br><span class="tag">Traduction automatique</span>':''}</p>`)+sonHtml(seul)+exTag(seul);
  h+=`</div><div class="bas">${CS.flip?`<div class="pair"><button class="btn q" data-act="grade" data-g="0">À revoir</button><button class="btn" data-act="grade" data-g="1">Je sais</button></div><div class="pair liens">${seul?'':`<button class="btn t" data-act="faux">La phrase est fausse</button>`}${S.off&&S.dl[v.id]!==100?`<span class="btn t gris">${ic('nuageoff')}Voir dans la leçon</span>`:`<button class="btn t" data-act="voirL" data-id="${v.id}">Voir dans la leçon</button>`}</div>`:`<button class="btn" data-act="flip">Voir le sens</button>`}</div>`;
  return{html:h,tabs:false,titre:'Cartes',cls:'carte'}};
 function carteSheet(){const c=S.cv,b=(k,t,s)=>`<button class="set${c[k]?' on':''}" data-act="cv" data-k="${k}"><span class="mid"><b class="t2">${t}</b>${s?`<br><span class="s">${s}</span>`:''}</span><span class="sw"></span></button>`;
@@ -518,7 +521,7 @@ SCR.fil=()=>{const tab=S.filTab,f=S.filF;
    const bs=Object.keys(LIV).filter(b=>bookProg(b).d);if(bs.length)h+=`<h2>Livres</h2><div class="list">${bs.map(bookRow).join('')}</div>`;
    h+=`<h2>Ligne du temps</h2><div class="fil">`;
    for(const o of days){h+=`<div class="day ${o===0?'td':'dn'}"><h3>${dayName(o)}<small>${dayDate(o)}</small></h3>`;
-    for(const e of S.jr.filter(e=>e.o===o)){if(e.t==='v'){const v=V(e.id);h+=`<a class="ev" href="#lecteur-${v.id}">${ic('play')}<span class="clip3">${esc(v.fr)}</span></a>`}else if(e.t==='w')h+=`<div class="ev">${ic('cards')}${e.id} carte${e.id>1?'s':''}</div>`;else if(e.t==='c')h+=`<div class="ev">${ic('layers')}<span class="clip1">${esc(C(e.id).fr)}</span></div>`;else if(e.t==='b')h+=`<div class="ev">${ic('book')}Livre commencé : ${esc(LIV[e.id].fr)}</div>`}
+    for(const e of S.jr.filter(e=>e.o===o)){if(e.t==='v'){const v=V(e.id);h+=`<a class="ev" href="#lecteur-${v.id}">${ic('play')}<span class="clip3">${esc(v.fr)}</span></a>`}else if(e.t==='w')h+=`<div class="ev">${ic('cards')}${e.id} mot${e.id>1?'s':''}</div>`;else if(e.t==='c')h+=`<div class="ev">${ic('layers')}<span class="clip1">${esc(C(e.id).fr)}</span></div>`;else if(e.t==='b')h+=`<div class="ev">${ic('book')}Livre commencé : ${esc(LIV[e.id].fr)}</div>`}
     h+=`</div>`}
    h+=`</div><p class="priv" style="margin-top:.5rem">${ic('lock')}Visible par toi seul.</p>`}}
  return{html:h,tab:'fil',titre:'Mon fil',cls:'mfil'}};
@@ -629,10 +632,10 @@ const ACT={
   <button class="btn" data-act="shareImg" style="margin-top:1rem">${ic('share')}Partager l’image</button><button class="btn t" data-act="copy" data-id="${v.id}">${ic('copy')}Copier le lien</button>`,()=>{if(was){P.playing=true;syncPlay()}})},
  shareImg(){closeSheet();toast('Image prête. Choisis à qui l’envoyer.')},
  copy(d){try{navigator.clipboard&&navigator.clipboard.writeText('https://youtu.be/'+(YT[d.id]||V(d.id).y+'?t='+V(d.id).t)).catch(()=>{})}catch(e){}closeSheet();toast('Lien copié.')},
- motVoir(d){const a=d.w,x=S.words[a],l=PH(a);sheet(`<div class="wd"><p class="w ar">${a}</p><p class="m">${esc(x.fr)}</p>${x.b!==a?`<p class="s">vient de <span class="ar">${x.b}</span>${meme(x.fr,x.bf)?'':' · '+esc(x.bf)}</p>`:''}${l&&!S.faux[a]?`<p class="ar" style="font-size:1.25rem;margin-top:1rem">${l.w.map(w=>w[0]).join(' ')}</p><p class="s">${l.fr}</p><p style="margin-top:.5rem"><span class="tag ex">Exemple</span></p>`:''}</div>${x.st==='known'?`<button class="btn q" data-act="oublie" data-w="${a}">${ic('retry')}Le revoir</button>`:`<button class="btn" data-act="know" data-w="${a}">${ic('check')}Je le connais</button>`}`)},
+ motVoir(d){const a=d.w,x=S.words[a],l=PH(a);sheet(`<div class="wd"><p class="w ar">${a}</p><p class="m">${seT(x.fr)}</p>${x.b!==a?`<p class="s">vient de <span class="ar">${x.b}</span>${J().lg==='ar'||meme(x.fr,x.bf)?'':' · '+esc(x.bf)}</p>`:''}${l&&!S.faux[a]?`<p class="ar" style="font-size:1.25rem;margin-top:1rem">${l.w.map(w=>w[0]).join(' ')}</p><p class="s">${seT(l.fr)}</p><p style="margin-top:.5rem"><span class="tag ex">Exemple</span></p>`:''}</div>${x.st==='known'?`<button class="btn q" data-act="oublie" data-w="${a}">${ic('retry')}Le revoir</button>`:`<button class="btn" data-act="know" data-w="${a}">${ic('check')}Je le connais</button>`}`)},
  oublie(d){const x=S.words[d.w];x.st='keep';x.n=0;delete x.rev;closeSheet();render();toast('Il revient dans tes cartes.')},
  word(d){const w=SUB[d.i].w[d.k],l=SUB[d.i],was=P.playing,st=S.words[w[0]];P.playing=false;syncPlay();S.hint=true;
-  sheet(`<div class="wd"><p class="w ar">${w[0]}</p><p class="m">${esc(w[1])}</p>${w[2]!==w[0]?`<p class="s">vient de <span class="ar">${w[2]}</span>${meme(w[1],w[3])?'':' · '+esc(w[3])}</p>`:''}<p class="ar" style="font-size:1.25rem;margin-top:1rem">${l.w.map(x=>x[0]).join(' ')}</p><p class="s">${l.fr}</p></div>
+  sheet(`<div class="wd"><p class="w ar">${w[0]}</p><p class="m">${esc(w[1])}</p>${w[2]!==w[0]?`<p class="s">vient de <span class="ar">${w[2]}</span>${meme(w[1],w[3])?'':' · '+esc(w[3])}</p>`:''}<p class="ar" style="font-size:1.25rem;margin-top:1rem">${l.w.map(x=>x[0]).join(' ')}</p><p class="s">${seT(l.fr)}</p></div>
   ${st?`<div class="btn q">${ic('check')}${st.st==='known'?'Tu le connais':'Déjà gardé'}</div>`:`<button class="btn" data-act="keepWord" data-i="${d.i}" data-k="${d.k}">${ic('keep')}Garder</button><button class="btn t" data-act="knowWord" data-i="${d.i}" data-k="${d.k}">Je le connais</button>`}`,()=>{if(was&&route().n==='lecteur'){P.pos=Math.max(0,P.pos-.01);P.playing=true;syncPlay()}})},
  keepWord(d){const w=SUB[d.i].w[d.k];S.words[w[0]]={fr:w[1],b:w[2],bf:w[3],st:'keep',n:0,v:P.id};closeSheet();refreshSubs();toast('Gardé. Tu le reverras ce soir.','Mes mots','goto',{h:'#mots'})},
  knowWord(d){const w=SUB[d.i].w[d.k];S.words[w[0]]={fr:w[1],b:w[2],bf:w[3],st:'known',n:2,v:P.id};closeSheet();refreshSubs();toast('Noté : tu le connais.')},
@@ -656,7 +659,7 @@ const ACT={
   CS.i++;CS.flip=false;CS.auto=true;if(CS.i>=CS.q.length)finCS();render(+d.g?'g1':'g0')},
  reviser(){CS=null;location.hash='#cartes'},
  encore(){const l=encorePile(5);finCS();CS=seance(l);CS.auto=true;if(route().n==='cartes'&&!route().a)render(true);else{garde=true;if(route().n==='cartes')go('#cartes');else location.hash='#cartes'}},
- courants(){CS=seance(neufs(5));CS.auto=true;garde=true;location.hash='#cartes'},
+ courants(){CS=seance(pile());CS.auto=true;garde=true;location.hash='#cartes'},
  finCards(){const l=CS&&CS.lecon;finCS();CS=null;location.hash=l?'#aujourdhui':'#mots'},
  closeCards(){ACT.back()},
  reecoute(){if(SN.st&&SN.boucle){stopSon();boucDom();return}jouer()},

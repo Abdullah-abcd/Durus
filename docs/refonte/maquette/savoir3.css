@@ -44,3 +44,9 @@ mark{background:var(--mk);color:inherit;border-radius:.25em;padding:.1em 0;-webk
 .gq .chip{max-width:100%;flex:0 1 auto;}.xxl .gq .chip,.xl .gq .chip{white-space:normal;height:auto;padding-block:.5rem;text-align:start}
 .row .clip2,.set .mid,.r3 .t2{overflow-wrap:break-word}@media(max-width:340px){.row .clip2{hyphens:auto}}.set .mid .s.clip1,.row .mid .clip1{white-space:normal}
 .xxl .set .mid{min-width:0}
+
+/* frise, deuxième version */
+.nd3{display:flex;gap:.625rem;margin-top:1.25rem}.nd3 button{flex:1 1 0;min-width:0;min-height:3.25rem;display:flex;gap:.625rem;align-items:center;background:var(--sf);border-radius:16px;padding:.625rem .875rem;text-align:start}.nd3 i{flex:none;width:11px;height:11px;background:var(--am);transform:rotate(45deg);border-radius:2px}.nd3 b{display:block;font-size:.875rem;line-height:1.125rem}.nd3 .s{display:block;font-size:.8125rem;line-height:1.125rem}.nd3+.fr3{margin-top:.625rem}.g4{--c:var(--am)}
+.fr3 .trx{height:12px}.rg3 .trx .plein{height:12px;min-width:16px}.fr3 .grl{bottom:3.25rem}.rg3 .trx .ptx,.rg3 .trx .crx{width:12px;height:12px;margin-inline-start:-6px;border-radius:99px;background:var(--c)}.rg3 .trx .crx{background:var(--sf);border:2.5px solid var(--c)}.lgs i.ptx,.lgs i.crx{width:12px;height:12px;margin:0;border-radius:99px;background:var(--tx2)}.lgs i.crx{background:none;border:2.5px solid var(--tx2)}
+.xxl .nd3{flex-direction:column}
+.flt3{margin-top:.75rem}.flt3 .chips{margin-top:0}.flt3 .tri3{margin-top:.625rem}.res3>h2:first-child{margin-top:1rem}.res3.neuf{animation:fade .35s}.tf3{margin-top:.5rem;font-weight:600}.tf3+.tq{margin-top:.125rem}
