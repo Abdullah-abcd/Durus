@@ -74,7 +74,7 @@ fun SubjectBar(subjects: List<SubjectUi>, selected: String?, onSelect: (String?)
         Column(modifier.fillMaxWidth().background(c.background).padding(horizontal = Space.screen, vertical = Space.xs), verticalArrangement = Arrangement.spacedBy(Space.s)) {
             (listOf(null) + shown).chunked(2).forEach { line ->
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.CenterVertically) {
-                    for (s in line) InkChip(s?.label ?: everything, s?.id == selected, { onSelect(s?.id) }, Modifier.weight(1f), isNew = s?.isNew == true, newLabel = fresh, maxLines = 3)
+                    for (s in line) InkChip(s?.label ?: everything, s?.id == selected, { onSelect(s?.id) }, Modifier.weight(1f), isNew = s?.isNew == true, newLabel = fresh, maxLines = 3, fill = true)
                     if (line.size == 1) Box(Modifier.weight(1f))
                 }
             }

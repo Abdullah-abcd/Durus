@@ -12,8 +12,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.durus.app.ui2.design.Durus
 import com.durus.app.ui2.design.Radius
@@ -25,6 +27,13 @@ fun ArabicText(
     text: String, modifier: Modifier = Modifier, latinSize: Int = 14, color: Color = Durus.colors.text2,
     weight: FontWeight = FontWeight.Normal, maxLines: Int = Int.MAX_VALUE,
 ) = Text(text, modifier.fillMaxWidth(), color = color, style = Type.arabic(latinSize, weight), maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+
+/**
+ * A French title or a name inside the Arabic interface: its own order (« 15 Rajab 1448 », the quotes at their place), but still on the
+ * right like the rest. For every text that comes from the data, not from strings.xml.
+ */
+@Composable
+fun sameOrder(text: String): String = if (LocalLayoutDirection.current == LayoutDirection.Rtl) "\u2068$text\u2069" else text
 
 /** The name of a scholar, calligraphed on green: the top of his page. Never a drawn face. */
 @Composable

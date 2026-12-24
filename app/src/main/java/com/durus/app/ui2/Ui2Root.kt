@@ -32,6 +32,7 @@ import com.durus.app.ui2.nav.Shell
 import com.durus.app.ui2.nav.rememberShellState
 import com.durus.app.ui2.screen.PlayerScreen
 import com.durus.app.ui2.screen.ScreenOf
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -52,10 +53,12 @@ val LocalLeaveUi2 = staticCompositionLocalOf<() -> Unit> { {} }
 
 /** [old] for the family, at once and without reading anything more. On a trial phone, the interface chosen in Settings. */
 @Composable
-fun ChooseInterface(trialPhone: Boolean, old: @Composable () -> Unit, new: @Composable () -> Unit) {
+fun ChooseInterface(
+    trialPhone: Boolean, old: @Composable () -> Unit, new: @Composable () -> Unit, choices: () -> Flow<ShellChoice> = { AppGraph.settingsStore.settings.map { it.shell } },
+) {
     if (!trialPhone) { old(); return }
-    val choices = remember { AppGraph.settingsStore.settings.map { it.shell } }
-    val choice by choices.collectAsState(null) // read from a file, off the main thread (I8): a moment without anything
+    val written = remember { choices() }
+    val choice by written.collectAsState(null) // read from a file, off the main thread (I8): a moment without anything
     choice?.let { if (Ui2Switch.isOn(trialPhone, it)) new() else old() }
 }
 

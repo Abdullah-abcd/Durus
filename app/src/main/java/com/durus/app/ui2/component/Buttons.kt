@@ -96,11 +96,11 @@ fun InkIconButton(
 @Composable
 fun AmberDot(modifier: Modifier = Modifier) = Box(modifier.size(8.dp).background(Durus.colors.amber, Radius.pill))
 
-/** A filter, a subject. Seen 44 dp high, touched on 48. [trailing]: a cross for an active filter. */
+/** A filter, a subject. Seen 44 dp high, touched on 48. [trailing]: a cross for an active filter. [fill]: the whole width, in a grid. */
 @Composable
 fun InkChip(
     text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier,
-    icon: ImageVector? = null, trailing: ImageVector? = null, isNew: Boolean = false, newLabel: String? = null, maxLines: Int = 1,
+    icon: ImageVector? = null, trailing: ImageVector? = null, isNew: Boolean = false, newLabel: String? = null, maxLines: Int = 1, fill: Boolean = false,
 ) {
     val c = Durus.colors
     val touch = remember { MutableInteractionSource() }
@@ -113,7 +113,7 @@ fun InkChip(
         contentAlignment = Alignment.Center,
     ) {
         Row(
-            Modifier.clip(Radius.pill).background(if (selected) c.text else Color.Transparent)
+            (if (fill) Modifier.fillMaxWidth() else Modifier).clip(Radius.pill).background(if (selected) c.text else Color.Transparent)
                 .border(BorderStroke(1.5.dp, if (selected) c.text else c.line), Radius.pill)
                 .heightIn(min = 44.dp).padding(horizontal = 14.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,

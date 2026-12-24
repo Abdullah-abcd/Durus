@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -45,6 +47,17 @@ import org.junit.Test
 /** The shared parts, laid out like the mockup, drawn in app/build/outputs/roborazzi; and what must hold in every one of them. */
 @OptIn(ExperimentalRoborazziApi::class)
 class Ui2PicturesTest : Ui2Test() {
+    @Test fun `family - the old interface, whatever is written, and the settings of the rebuild are not even read`() {
+        val written = kotlinx.coroutines.flow.MutableStateFlow(com.durus.app.data.settings.Shell.OLD)
+        var trial by androidx.compose.runtime.mutableStateOf(false); var reads = 0
+        show { ChooseInterface(trial, { Text("ancienne") }, { Text("nouvelle") }) { reads++; written } }
+        written.value = com.durus.app.data.settings.Shell.NEW; compose.onNodeWithText("ancienne").assertIsDisplayed(); assertEquals(0, reads)
+        trial = true; compose.onNodeWithText("nouvelle").assertIsDisplayed()
+        written.value = com.durus.app.data.settings.Shell.OLD; compose.onNodeWithText("ancienne").assertIsDisplayed()
+        written.value = com.durus.app.data.settings.Shell.NEW; compose.onNodeWithText("nouvelle").assertIsDisplayed()
+        trial = false; compose.onNodeWithText("ancienne").assertIsDisplayed()
+    }
+
     private fun shoot(name: String) { compose.waitForIdle(); captureScreenRoboImage("build/outputs/roborazzi/$name.png") }
 
     @Composable private fun InShell(tab: Tab = Tab.TODAY, online: Boolean = true, mini: MiniUi? = null, message: Message? = null, screen: @Composable (Route) -> Unit) {
@@ -85,6 +98,11 @@ class Ui2PicturesTest : Ui2Test() {
         var chosen: String? = "x"
         show { InShell { Demo.Explore(picture) { chosen = it } } }
         compose.onNodeWithText("Croyance").performClick(); assertEquals("aqida", chosen); compose.onNodeWithText("Tout").performClick(); assertEquals(null, chosen)
+    }
+
+    @Test fun `phone on its side - the picture fits, the button is reached`() {
+        show(width = 740, height = 360) { InShell { Demo.Today(picture) } }; shoot("side"); checkTouchTargets()
+        compose.onNode(hasScrollToNodeAction()).performTouchInput { swipeUp(bottom * 0.9f, bottom * 0.1f, 1_000) }; shoot("side-2"); checkNoCutText()
     }
 
     @Test fun `scholar`() { show(width = 320, height = 640) { InShell { Demo.Scholar() } }; shoot("scholar"); checkTouchTargets() }

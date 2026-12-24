@@ -8,6 +8,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -32,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.durus.app.ui2.design.DarkInk
 import com.durus.app.ui2.design.Durus
+import com.durus.app.ui2.design.LightInk
 import com.durus.app.ui2.design.Radius
 import com.durus.app.ui2.design.Space
 import com.durus.app.ui2.design.Type
@@ -70,16 +72,19 @@ fun MessageBar(modifier: Modifier = Modifier) {
     val last = remember { arrayOfNulls<Message>(1) }.also { if (now != null) it[0] = now }[0]
     AnimatedVisibility(now != null, modifier, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
         if (last == null) return@AnimatedVisibility
-        Row(
-            Modifier.padding(horizontal = Space.s, vertical = 6.dp).fillMaxWidth().background(Durus.colors.text, Radius.button).heightIn(min = 52.dp)
-                .padding(start = Space.l, end = Space.xs, top = 2.dp, bottom = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(last.text, Modifier.weight(1f).padding(vertical = Space.s).semantics { liveRegion = LiveRegionMode.Polite }, color = Durus.colors.background, style = Type.chip)
-            if (last.action != null) Box(
-                Modifier.clip(Radius.button).clickable(role = Role.Button) { messages.dismiss(last); last.onAction() }.heightIn(min = Space.touch).padding(horizontal = 14.dp),
-                contentAlignment = Alignment.Center,
-            ) { Text(last.action, color = if (Durus.colors.isDark) com.durus.app.ui2.design.LightInk.amberText else DarkInk.amber, style = Type.button) }
-        }
+        val box = Modifier.padding(horizontal = Space.s, vertical = 6.dp).fillMaxWidth().background(Durus.colors.text, Radius.button).heightIn(min = 52.dp)
+            .padding(start = Space.l, end = Space.xs, top = 2.dp, bottom = 2.dp)
+        val done = { messages.dismiss(last); last.onAction() }
+        if (Durus.textSize.isHuge) Column(box) { Words(last.text); if (last.action != null) Action(last.action, done) }
+        else Row(box, verticalAlignment = Alignment.CenterVertically) { Words(last.text, Modifier.weight(1f)); if (last.action != null) Action(last.action, done) }
     }
 }
+
+@Composable
+private fun Words(text: String, modifier: Modifier = Modifier) =
+    Text(text, modifier.padding(vertical = Space.s).semantics { liveRegion = LiveRegionMode.Polite }, color = Durus.colors.background, style = Type.chip)
+
+@Composable
+private fun Action(text: String, onClick: () -> Unit) = Box(
+    Modifier.clip(Radius.button).clickable(role = Role.Button, onClick = onClick).heightIn(min = Space.touch).padding(horizontal = 14.dp), contentAlignment = Alignment.Center,
+) { Text(text, color = if (Durus.colors.isDark) LightInk.amberText else DarkInk.amber, style = Type.button) }

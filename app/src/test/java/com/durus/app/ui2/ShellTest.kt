@@ -64,7 +64,7 @@ class ShellTest : Ui2Test() {
         ScreenFrame("Page $route", Modifier.testTag("list"), tab, list) { for (i in 0..40) part(i, "line") { Text("$route ligne $i") } }
     }
 
-    private fun open(language: String = "fr", fontScale: Float = 1f, screen: (@Composable (Route) -> Unit) = { Lines(it) }) = show(language, fontScale = fontScale) {
+    private fun open(language: String = "fr", fontScale: Float = 1f, reduced: Boolean = false, screen: (@Composable (Route) -> Unit) = { Lines(it) }) = show(language, fontScale = fontScale, reduced = reduced) {
         shell = rememberShellState()
         Shell(shell, online, mini, MiniActions(onClose = { mini = null }), messages, { PlayerScreen(mini) }, screen)
     }
@@ -165,6 +165,11 @@ class ShellTest : Ui2Test() {
         open { r -> if (r == Route.Explore) BasicTextField(rememberTextFieldState(), Modifier.testTag("q")) else Text("Page $r") }
         tab("Explorer"); compose.onNodeWithTag("q").performTextInput("wudu"); tab("Mots"); tab("Explorer")
         compose.onNodeWithText("wudu").assertExists()
+    }
+
+    @Test fun `animations off - the same way through the app`() {
+        open(reduced = true); go { open(Route.Settings); openPlayer() }; compose.onNodeWithTag("player").assertIsDisplayed()
+        back(); compose.onNodeWithTag("player").assertDoesNotExist(); back(); compose.onNodeWithText("Page Today").assertIsDisplayed()
     }
 
     @Test fun `Arabic - the tabs start on the right`() {

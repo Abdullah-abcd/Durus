@@ -43,7 +43,7 @@ fun MiniPlayer(mini: MiniUi, onOpen: () -> Unit, onPlayPause: () -> Unit, onClos
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             if (!Durus.textSize.isHuge) VideoThumb(mini.video, Modifier.width(84.dp), badges = false, shape = RoundedCornerShape(11.dp))
-            Text(mini.video.title, Modifier.weight(1f), color = c.background, style = Type.chip, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(sameOrder(mini.video.title), Modifier.weight(1f), color = c.background, style = Type.chip, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (mini.playing) InkIconButton(DurusIcons.PauseFilled, stringResource(R.string.ui2_pause), onPlayPause, tint = c.background)
         else InkIconButton(DurusIcons.PlayFilled, stringResource(R.string.ui2_play), onPlayPause, tint = c.background)

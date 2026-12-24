@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +26,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
@@ -36,6 +38,7 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -116,8 +119,8 @@ fun VideoThumb(video: VideoUi, modifier: Modifier = Modifier, big: Boolean = fal
             url, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = if (video.needsNetwork) 0.5f else 1f,
             colorFilter = if (video.needsNetwork) grey else null, onError = { attempt++ },
         ) else if (video.scholarAr != null) Text(
-            video.scholarAr, Modifier.align(Alignment.Center).padding(horizontal = 8.dp), color = c.onSeal,
-            style = Type.calligraphy(if (big) 28 else 15), maxLines = 2, overflow = TextOverflow.Ellipsis,
+            video.scholarAr, Modifier.align(if (big) Alignment.Center else BiasAlignment(0f, -0.7f)) /* above the badges */.padding(horizontal = 8.dp), color = c.onSeal,
+            style = Type.calligraphy(if (big) 28 else 14), maxLines = if (big) 2 else 1, overflow = TextOverflow.Ellipsis,
         )
         if (!badges) return@Box
         when {
@@ -142,14 +145,22 @@ private fun BoxScope.Badge(place: Alignment, background: Color, color: Color, ic
     if (text != null) Text(text, color = color, style = Type.tiny, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
+/** The whole width; on a phone lying on its side, no higher than the screen. */
+@Composable
+fun Modifier.bigPicture(): Modifier {
+    val screen = LocalConfiguration.current
+    val low = screen.screenHeightDp < 600 && screen.screenWidthDp > screen.screenHeightDp
+    return (if (low) widthIn(max = (screen.screenHeightDp * 0.85f).dp) else this).fillMaxWidth()
+}
+
 /** The big card: picture, French title, Arabic title, scholar. [below]: the buttons of the screen. */
 @Composable
 fun VideoCard(
     video: VideoUi, onClick: () -> Unit, modifier: Modifier = Modifier, onScholar: (() -> Unit)? = null, below: @Composable () -> Unit = {},
 ) = Column(modifier.fillMaxWidth()) {
     Column(Modifier.fillMaxWidth().clip(Radius.card).clickable(role = Role.Button, onClick = onClick)) {
-        VideoThumb(video, Modifier.fillMaxWidth(), big = true)
-        Text(video.title, Modifier.padding(top = 14.dp), style = Type.title)
+        VideoThumb(video, Modifier.align(Alignment.CenterHorizontally).bigPicture(), big = true)
+        Text(sameOrder(video.title), Modifier.padding(top = 14.dp), style = Type.title)
         video.titleAr?.let { ArabicText(it, latinSize = 14) }
     }
     ScholarLine(video.scholar, onScholar)
@@ -162,7 +173,7 @@ fun ScholarLine(name: String, onClick: (() -> Unit)?, modifier: Modifier = Modif
         .heightIn(min = Space.touch).padding(end = Space.s),
     horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.CenterVertically,
 ) {
-    Text(name, Modifier.weight(1f, fill = false), style = Type.chip)
+    Text(sameOrder(name), Modifier.weight(1f, fill = false), style = Type.chip)
     if (onClick != null) Icon(DurusIcons.Right, null, Modifier.size(16.dp), tint = Durus.colors.text2)
 }
 
@@ -172,8 +183,8 @@ fun VideoRow(video: VideoUi, onClick: () -> Unit, modifier: Modifier = Modifier,
     val words: @Composable (Modifier) -> Unit = { m ->
         val huge = Durus.textSize.isHuge
         Column(m) {
-            Text(video.title, style = Type.strong, maxLines = if (huge) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
-            Text(video.scholar, color = Durus.colors.text2, style = Type.small, maxLines = if (huge) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis)
+            Text(sameOrder(video.title), style = Type.strong, maxLines = if (huge) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
+            Text(sameOrder(video.scholar), color = Durus.colors.text2, style = Type.small, maxLines = if (huge) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis)
         }
     }
     if (Durus.textSize.isHuge) Column(modifier.fillMaxWidth().padding(vertical = Space.s)) {

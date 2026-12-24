@@ -48,7 +48,7 @@ object Demo {
 
     @Composable
     fun Today(picture: String?) = ScreenFrame("Aujourd’hui", tab = Tab.TODAY, above = {
-        androidx.compose.foundation.layout.Column { Text("Jeudi 24 décembre", style = Type.kicker); Text("15 Rajab 1448", color = Durus.colors.text2, style = Type.small) }
+        androidx.compose.foundation.layout.Column { Text("Jeudi 24 décembre", style = Type.kicker); Text(com.durus.app.ui2.component.sameOrder("15 Rajab 1448"), color = Durus.colors.text2, style = Type.small) }
     }, trailing = { InkIconButton(DurusIcons.Settings, "Réglages", {}, badge = true) }) {
         part("week") { WeekLine(week, Modifier.padding(top = 12.dp, bottom = 14.dp)) }
         part("card") {
