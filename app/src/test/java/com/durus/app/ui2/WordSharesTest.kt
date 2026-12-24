@@ -78,6 +78,18 @@ class WordSharesTest : DataTest() {
         assertEquals("nothing recognised: hidden", 100, s.shares.value.byLesson.getValue("a").unrecognisedPercent)
     }
 
+    /** Before 24/12/2026 the words in doubt were counted as known: neither those numbers nor those files are believed. */
+    @Test fun `what an older version wrote is worked out again`() {
+        dir.mkdirs()
+        File(dir, "a.words").writeText("words 1 1\nكتاب\t150\tكتاب\nذهب\t850\tكتاب")
+        File(dir, "shares.txt").writeText("a 1000 1000 1000 300")
+        val silent = WordShares(dir, MutableStateFlow(words.value), known, scope = scope, settleMs = 60_000)
+        Thread.sleep(200); assertNull(silent.shares.value.badge("a"))
+        val s = shares()
+        assertEquals(150, s.wait { it.byLesson["a"]?.words == 1000 }.byLesson.getValue("a").recognised)
+        assertNull(s.shares.value.badge("a")); assertTrue(File(dir, "a.words").readText().startsWith("words 2 1\n"))
+    }
+
     @Test fun `no text is remembered some days, and a strange id is refused`() {
         val s = shares()
         io { s.without("a"); s.learn("../x", listOf("كتاب")); s.learn("empty", listOf("...")) }

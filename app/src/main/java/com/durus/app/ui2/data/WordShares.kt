@@ -120,10 +120,12 @@ class WordShares(
         keep()
     }
 
-    private fun keep() = write(File(dir, KEPT), _shares.value.byLesson.entries.joinToString("\n") { (id, s) -> "$id ${s.words} ${s.recognised} ${s.known} ${s.knownInAll}" })
+    private fun keep() = write(File(dir, KEPT), KEPT_HEAD + "\n" + _shares.value.byLesson.entries.joinToString("\n") { (id, s) -> "$id ${s.words} ${s.recognised} ${s.known} ${s.knownInAll}" })
 
     private fun kept(): Shares = outcome("word_kept") {
         val lines = File(dir, KEPT).takeIf { it.exists() }?.readLines().orEmpty().filter { it.isNotEmpty() }
+            // Numbers worked out in another way are not shown, even for a moment.
+            .let { if (it.firstOrNull() == KEPT_HEAD) it.drop(1) else emptyList() }
         Shares(lines.associate { l -> l.split(' ').let { it[0] to KnownShare(it[1].toInt(), it[2].toInt(), it[3].toInt(), it[4].toInt()) } }, textless())
     }.orNull() ?: Shares()
 
@@ -140,7 +142,7 @@ class WordShares(
     }
 
     private companion object {
-        const val WORDS = ".words"; const val NONE = ".none"; const val KEPT = "shares.txt"
+        const val WORDS = ".words"; const val NONE = ".none"; const val KEPT = "shares.txt"; const val KEPT_HEAD = "shares 2"
         /** About 25 KB each. */
         const val MOST = 300
         const val NONE_DAYS = 7

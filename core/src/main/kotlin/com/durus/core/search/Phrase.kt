@@ -2,9 +2,6 @@ package com.durus.core.search
 
 import com.durus.core.text.TextNorm
 
-/** A scholar as the search knows him: every way his name is written. */
-data class ScholarName(val id: String, val names: List<String>)
-
 /** One chip of « Compris : jeûne ✕ Hajj ✕ ». */
 sealed interface Topic {
     /** What was typed for it, as it was typed. */
@@ -16,7 +13,7 @@ sealed interface Topic {
         override fun label(language: String) = theme.label(language)
     }
 
-    /** A word of the titles that no theme holds. */
+    /** A word that only the titles hold: nobody claims to know what it means, or who it names ([Understood.inTitles]). */
     data class Word(val root: String, override val typed: List<String>, val corrected: Boolean = false) : Topic {
         override fun label(language: String) = if (corrected) root else typed.joinToString(" ")
     }
@@ -29,14 +26,19 @@ sealed interface Topic {
     }
 }
 
-/** What was understood of a sentence. */
+/** What was understood of a sentence. The screen says « Compris » of [understood] only, and « Dans les titres » of [inTitles]. */
 data class Understood(
     val topics: List<Topic>,
     /** « islam », « Prophète », numbers: they only decide between equals. */
     val hints: Set<String> = emptySet(),
-    /** Typed words that no title and no table know: never hidden from the person. */
+    /** Typed words that were not taken into account: never hidden from the person. */
     val notFound: List<String> = emptyList(),
+    /** The text was too long: only its beginning was read, and the person is told. */
+    val cut: Boolean = false,
 ) {
+    val understood: List<Topic> get() = topics.filter { it !is Topic.Word }
+    val inTitles: List<Topic.Word> get() = topics.filterIsInstance<Topic.Word>()
+
     /** « ✕ » on a chip: what the field then holds. */
     fun without(topic: Topic): String = topics.filter { it !== topic }.flatMap { it.typed }.joinToString(" ")
 }
@@ -51,24 +53,22 @@ class PhraseReader(
     /** More words that a mistake may be repaired to: names of books, of subjects. */
     others: Collection<String> = emptyList(),
 ) {
-    private class Known(val scholar: ScholarName, val names: List<List<String>>)
-    private val scholars = scholars.map { s -> Known(s, s.names.map(::nameWords).filter { it.isNotEmpty() }) }
-    private val byWord = HashMap<String, LinkedTheme>().also { m -> table.themes.forEach { t -> (t.words + t.typedOnly).forEach { m.putIfAbsent(it, t) } } }
+    private val scholars = ScholarNames(scholars)
+    private val byWord = HashMap<String, LinkedTheme>().also { m -> table.themes.forEach { t -> (t.forms + t.typedOnly).forEach { m.putIfAbsent(it, t) } } }
     private val phrases = table.themes.flatMap { t -> t.phrases.map { it to t } }.sortedByDescending { it.first.size }
-    private val knownNames = this.scholars.flatMapTo(LinkedHashSet()) { it.names.flatten() }.filterTo(LinkedHashSet()) { it.length > 3 }
     private val otherWords = others.flatMap(TextNorm::tokens).map(WordRoot::of).filterTo(LinkedHashSet()) { it.length > 3 }
 
-    private class Typed(val raw: String, val root: String, val chunk: String) { var used = false }
+    /** [link]: the word to look for in the table, null when it means something else there. */
+    private class Typed(val token: String, val raw: String, val link: String?, val chunk: String) { val root = WordRoot.of(token); var used = false }
 
-    /** [inTitles]: does a word of a title begin with this one? */
+    /** [inTitles]: does a word of a title begin with this one? Asked at most [MOST_WORDS] times, twice for a word with a mistake. */
     suspend fun read(text: String, inTitles: suspend (String) -> Boolean): Understood {
-        val all = typed(text)
-        val full = all.filterNot { EmptyWords.has(it.raw) }.ifEmpty { all }
+        val (all, cut) = typed(text)
         val found = ArrayList<Pair<Int, Topic>>()
         val lost = ArrayList<String>()
         fun add(at: Int, topic: Topic) {
             val same = found.indexOfFirst { (_, t) -> t is Topic.Theme && topic is Topic.Theme && t.theme === topic.theme || t is Topic.Word && topic is Topic.Word && t.root == topic.root }
-            if (same < 0) { found += at to topic; return }
+            if (same < 0) { if (found.size < MOST_TOPICS) found += at to topic else lost += topic.typed; return }
             val (first, old) = found[same]
             found[same] = first to when (old) {
                 is Topic.Theme -> old.copy(typed = old.typed + topic.typed)
@@ -77,105 +77,88 @@ class PhraseReader(
             }
         }
 
+        // On every word: « al » and « ibn » are a part of a name.
+        this.scholars.find(all.map { it.token })?.let { (scholar, at) ->
+            val words = all.slice(at)
+            words.forEach { it.used = true }
+            add(all.indexOf(words.first()), Topic.Scholar(scholar, words.map { it.chunk }.distinct()))
+        }
+        // « règles » alone: rules or menses. Told, not chosen.
+        all.filter { !it.used && it.link == Homographs.UNSURE }.forEach { it.used = true; lost += it.chunk }
+        val full = all.filterNot { it.used || EmptyWords.has(it.token) && (it.link == null || it.link == it.token) }.ifEmpty { if (found.isEmpty() && lost.isEmpty()) all else emptyList() }
         for ((words, theme) in phrases) for (i in 0..full.size - words.size) {
             val here = full.subList(i, i + words.size)
             if (here.none { it.used } && here.indices.all { here[it].root == words[it] }) {
                 here.forEach { it.used = true }
-                add(i, Topic.Theme(theme, here.map { it.chunk }.distinct()))
+                add(all.indexOf(here[0]), Topic.Theme(theme, here.map { it.chunk }.distinct()))
             }
         }
-        scholar(full)?.let { (known, words) ->
-            words.forEach { it.used = true }
-            add(full.indexOf(words.first()), Topic.Scholar(known.scholar, words.map { it.chunk }.distinct()))
-        }
-        val hints = HashSet<String>()
-        for ((i, w) in full.withIndex()) {
-            if (w.used) continue
-            val theme = byWord[w.raw] ?: byWord[w.root]
-            if (theme == null && (WideWords.has(w.root) || w.raw.all { it.isDigit() })) { hints += w.root; continue }
-            if (theme == null && w.raw in NAME_PARTS && full.size > 1) continue
-            val near = theme ?: byWord.entries.filter { (k, _) -> WordRoot.says(w.root, k) }.maxByOrNull { it.key.length }?.value
-            when {
-                near != null -> add(i, Topic.Theme(near, listOf(w.chunk)))
-                inTitles(w.root) || isName(w.root) -> add(i, Topic.Word(w.root, listOf(w.chunk)))
-                else -> repaired(w)?.let { add(i, it) } ?: run { lost += w.chunk }
-            }
-        }
-        // « l'islam » alone is a search like another.
-        if (found.isEmpty()) full.filter { it.root in hints }.forEachIndexed { i, w -> add(i, Topic.Word(w.root, listOf(w.chunk))) }
-        return Understood(found.sortedBy { it.first }.map { it.second }, if (found.isEmpty()) emptySet() else hints, lost.distinct())
-    }
-
-    private fun typed(text: String): List<Typed> {
-        val out = ArrayList<Typed>()
-        var before = ""
-        for (chunk in text.split(Regex("\\s+")).filter { it.isNotEmpty() }) for (token in TextNorm.tokens(chunk)) {
-            val word = when {
-                // Without its accent, « les jeûnes » would be the young.
-                token == "jeunes" && chunk.contains('û') -> "jeuner"
-                // « ses règles » is not « les règles du jeûne ».
-                token == "regles" && before in HERS -> "menstruation"
-                else -> token
-            }
-            before = token
-            out += Typed(word, WordRoot.of(word), chunk.trim { !it.isLetterOrDigit() })
-        }
-        return out
-    }
-
-    /** A name said in two words or more (« ibn baz », « صالح الفوزان »), or in one word that only one scholar bears. */
-    private fun scholar(full: List<Typed>): Pair<Known, List<Typed>>? {
-        var best: Triple<Double, Known, List<Typed>>? = null
-        for (k in scholars) for (name in k.names) {
-            val said = full.filter { w -> !w.used && name.any { sameName(it, w) } }.distinctBy { it.root }
-            if (said.size < 2 || said.all { it.raw in NAME_PARTS || it.raw in FIRST_NAMES }) continue
-            // One after the other, as names are said.
-            if (full.indexOf(said.last()) - full.indexOf(said.first()) >= said.size + 1) continue
-            val points = said.size + said.size.toDouble() / name.size
-            if (best == null || points > best.first) best = Triple(points, k, said)
-        }
-        best?.let { return it.second to it.third }
+        val hints = LinkedHashSet<String>()
+        // « ibn », « Abou », « 'Abd Allah »: shown with the name that follows.
+        val parts = ArrayList<String>()
         for (w in full) {
-            if (w.used || w.root.length < 4 || w.raw in NAME_PARTS || w.raw in FIRST_NAMES || WideWords.has(w.root) || w.raw in byWord || w.root in byWord) continue
-            val bearers = scholars.filter { k -> k.names.any { n -> n.any { sameName(it, w) } } }
-            bearers.singleOrNull()?.let { return it to listOf(w) }
+            if (w.used) continue
+            val at = all.indexOf(w)
+            val theme = w.link?.let { l -> WordRoot.forms(l, w.raw).firstNotNullOfOrNull(byWord::get) }
+            if (theme != null) { add(at, Topic.Theme(theme, listOf(w.chunk))); lost += parts; parts.clear(); continue }
+            if (WideWords.has(w.root) || w.token.all { it.isDigit() }) { if (parts.isEmpty()) hints += w.root else parts += w.chunk; continue }
+            if (w.token in TITLES && full.size > 1) continue
+            if (w.token in NAME_PARTS && w !== full.last()) { parts += w.chunk; continue }
+            val chunks = (parts + w.chunk).distinct()
+            parts.clear()
+            if (inTitles(w.root)) add(at, Topic.Word(w.root, chunks))
+            else repaired(w, inTitles)?.let { add(at, it) } ?: run { lost += chunks.joinToString(" ") }
         }
-        return null
+        lost += parts
+        // « l'islam » alone is a search like another.
+        if (found.isEmpty()) full.filter { it.root in hints }.forEach { w -> add(all.indexOf(w), Topic.Word(w.root, listOf(w.chunk))) }
+        return Understood(found.sortedBy { it.first }.map { it.second }, if (found.isEmpty()) emptySet() else hints, lost.distinct(), cut)
     }
 
-    private fun isName(root: String) = root.length > 2 && scholars.any { k -> k.names.any { n -> n.any { it.startsWith(root) } } }
-
-    private fun sameName(name: String, typed: Typed): Boolean {
-        val said = nameWord(typed.raw)
-        return name == said || (name.length > 4 && said.length > 4 && name[0] == said[0] && distance(name, said, 1) <= 1)
+    /** The words of the beginning of the text, and whether there was more. */
+    private fun typed(text: String): Pair<List<Typed>, Boolean> {
+        val start = text.trimStart()
+        // A cut word would be another word.
+        val part = if (start.length <= MOST_LETTERS) start else start.take(MOST_LETTERS).let { s -> s.indexOfLast { it.isWhitespace() }.let { if (it > 0) s.take(it) else s } }
+        val every = part.split(SPACES).filter { it.isNotEmpty() }.flatMap { chunk -> TextNorm.tokens(chunk).map { it to chunk } }
+        val read = every.take(MOST_WORDS)
+        val raws = read.map { Homographs.raw(it.second) }
+        val links = Homographs.of(read.map { it.first }, raws)
+        return read.mapIndexed { i, (token, chunk) -> Typed(token, raws[i], links[i], chunk.trim { !it.isLetterOrDigit() }) } to (part.length < start.trimEnd().length || every.size > read.size)
     }
 
-    private fun repaired(w: Typed): Topic? {
-        val most = if (w.root.length > 6) 2 else if (w.root.length > 3) 1 else return null
-        var best: Triple<Int, String, LinkedTheme?>? = null
-        fun look(word: String, theme: LinkedTheme?) {
-            // « ville » is a word, not a wrong « fille »: the first letter is trusted.
-            if (word.length <= 3 || word[0] != w.root[0]) return
-            val d = distance(w.root, word, most)
-            if (d <= most && (best == null || d < best!!.first)) best = Triple(d, word, theme)
-        }
-        for (t in table.themes) (t.words + t.typedOnly).forEach { look(it, t) }
-        knownNames.forEach { look(it, null) }
-        otherWords.forEach { look(it, null) }
-        val (_, word, theme) = best ?: return null
-        return if (theme != null) Topic.Theme(theme, listOf(w.chunk), corrected = true) else Topic.Word(word, listOf(w.chunk), corrected = true)
+    /**
+     * One wrong letter in a word that nobody knows, and only when it cannot be another word: a short one, or one that only ends
+     * differently (« marin », « mari »), is left as it is.
+     */
+    private suspend fun repaired(w: Typed, inTitles: suspend (String) -> Boolean): Topic? {
+        if (w.root.length < 5 || w.link == null || w.token in RIGHT) return null
+        val themes = table.themes.filter { t -> t.words.any { mistaken(w.root, it) } || t.typedOnly.any { mistaken(w.root, it) } }
+        if (themes.size == 1) return Topic.Theme(themes.single(), listOf(w.chunk), corrected = true)
+        if (themes.isNotEmpty()) return null
+        val word = otherWords.filter { mistaken(w.root, it) }.singleOrNull() ?: return null
+        return if (inTitles(word)) Topic.Word(word, listOf(w.chunk), corrected = true) else null
+    }
+
+    private fun mistaken(typed: String, word: String): Boolean {
+        // « ville » is a word, not a wrong « fille »: the first letter is trusted.
+        if (word.length < 4 || word[0] != typed[0] || distance(typed, word, 1) != 1) return false
+        // Two letters in the wrong order, or one said twice or once.
+        val slip = typed.length == word.length && typed.toList().sorted() == word.toList().sorted() || typed.length != word.length && DOUBLED.replace(typed, "$1") == DOUBLED.replace(word, "$1")
+        return slip || typed.length > 5 && !typed.startsWith(word.dropLast(1)) && !word.startsWith(typed.dropLast(1)) && typed[0] in 'a'..'z'
     }
 
     companion object {
-        private val HERS = setOf("ses", "mes", "tes", "leurs")
-        private val NAME_PARTS = setOf("ibn", "ben", "bin", "abd", "abou", "abu", "cheikh", "chaykh", "sheikh", "shaykh", "الشيخ", "شيخ", "ابن", "بن", "عبد", "ابو", "ال", "al", "el")
-        /** Alone or together, they do not say who. */
-        private val FIRST_NAMES = listOf("محمد", "عبد الله", "عبدالله", "أحمد", "صالح", "عبد الرحمن", "عبدالرحمن", "علي", "إبراهيم", "سليمان", "خالد", "سعد", "ناصر", "عبد العزيز", "عبدالعزيز",
-            "mohammed muhammad mouhammad mohamed abdallah abdullah ahmad ahmed salih saleh abdurrahman abderrahmane ali ibrahim sulayman khalid saad nasir abdulaziz rahman aziz")
-            .flatMap(TextNorm::tokens).toHashSet()
-
-        private fun nameWord(token: String) = TextNorm.keys(token).firstOrNull() ?: token
-        private fun nameWords(name: String) = TextNorm.tokens(name).map(::nameWord)
+        /** A sentence, even a long one. Beyond, a pasted text says too many things to be a question. */
+        const val MOST_LETTERS = 400
+        const val MOST_WORDS = 40
+        const val MOST_TOPICS = 5
+        private val SPACES = Regex("\\s+")
+        private val DOUBLED = Regex("(.)\\1+")
+        private val TITLES = setOf("cheikh", "chaykh", "sheikh", "shaykh", "الشيخ", "شيخ")
+        private val NAME_PARTS = setOf("ibn", "ben", "bin", "bint", "abd", "abou", "abu", "oum", "umm", "ابن", "بن", "بنت", "عبد", "ابو", "ابي", "ام", "ال", "el")
+        /** Right words that one letter separates from a word of the table. */
+        private val RIGHT = setOf("manager", "sermon", "sermons", "fumier", "campagne", "campagnon", "servant")
 
         /** Letters missing, added, changed or swapped; more than [most] is told as [most] + 1. */
         fun distance(a: String, b: String, most: Int): Int {

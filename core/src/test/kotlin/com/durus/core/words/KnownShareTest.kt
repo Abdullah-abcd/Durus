@@ -37,8 +37,24 @@ class KnownShareTest {
         assertNull("60 of 160 unknown", KnownShare.of(back, many).badge)
         val better = back.again("list2", WordFinder(MemoryLexicon(listOf(Lemma("كتاب"), Lemma("زززز"), Lemma("خالد", cls = "prop")))))
         assertEquals(62, KnownShare.of(better, many).badge!!.percent)
-        assertNull(ReadWords.decode("words 1 x\nكتاب\t3"))
+        assertNull(ReadWords.decode("words 2 x\nكتاب\t3")); assertNull(ReadWords.decode("words 1 x\nكتاب\t3"))
+        val old = ReadWords.decode("words 1 list1\nكتاب\t200\tكتاب")!!
+        assertEquals("written when a doubt counted as known", 0, KnownShare.of(old, many).recognised)
+        assertEquals("list1", old.again("list1", finder).stamp); assertEquals(200, KnownShare.of(old.again("list1", finder), many).recognised)
         assertNull(ReadWords.decode(""))
+    }
+
+    /** « ذهب » is « gold » or « he went », « كتابها » is only guessed: 100 % « easy » would be a claim about nothing. */
+    @Test fun `a word in doubt is never known and hides the number`() {
+        val doubt = WordFinder(MemoryLexicon(listOf(Lemma("go", 1), Lemma("gold", 900), Lemma("كتاب", 5), Lemma("درس", 6)), mapOf("ذهب" to listOf("go", "gold"))))
+        val mine = many + setOf("go", "gold", "درس")
+        fun of(vararg said: Pair<String, Int>) = KnownShare.of(text(*said), doubt, mine)
+        assertEquals("two senses, both known", KnownShare(200, 0, 0, mine.size), of("ذهب" to 200))
+        assertEquals("guessed", KnownShare(200, 0, 0, mine.size), of("كتابها" to 200))
+        assertNull(of("ذهب" to 100, "كتابها" to 100).badge); assertNull(of("ذهب" to 100, "كتابها" to 100).place)
+        assertNull("one word in five in doubt", of("كتاب" to 800, "ذهب" to 100, "كتابها" to 100).badge)
+        assertEquals(KnownShare.Badge(100, Ease.EASY, 1000, 10), of("كتاب" to 900, "ذهب" to 100).badge)
+        assertEquals("with its article it is the word", 100, of("الكتاب" to 200).badge!!.percent)
     }
 
     @Test fun `thresholds are exact and never rounded up`() {
