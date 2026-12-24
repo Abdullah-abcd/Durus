@@ -1,0 +1,189 @@
+package com.durus.app.ui2
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.durus.app.ui2.component.InkSheet
+import com.durus.app.ui2.component.Messages
+import com.durus.app.ui2.component.MiniUi
+import com.durus.app.ui2.component.PrimaryButton
+import com.durus.app.ui2.nav.LocalShell
+import com.durus.app.ui2.nav.MiniActions
+import com.durus.app.ui2.nav.Route
+import com.durus.app.ui2.nav.ScreenFrame
+import com.durus.app.ui2.nav.Shell
+import com.durus.app.ui2.nav.ShellState
+import com.durus.app.ui2.nav.Tab
+import com.durus.app.ui2.nav.part
+import com.durus.app.ui2.nav.rememberShellState
+import com.durus.app.ui2.screen.PlayerScreen
+import com.durus.app.ui2.screen.ScreenOf
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PageModel : ViewModel() { var cleared = false; override fun onCleared() { cleared = true } }
+
+/** The navigation, as a finger and the « retour » of Android do it. */
+class ShellTest : Ui2Test() {
+    private lateinit var shell: ShellState
+    private val messages = Messages()
+    private var online by mutableStateOf(true)
+    private var mini by mutableStateOf<MiniUi?>(null)
+    private val models = LinkedHashMap<String, PageModel>()
+
+    /** 40 lines, and a ViewModel, per screen. */
+    @Composable private fun Lines(route: Route) {
+        models["$route"] = viewModel<PageModel>()
+        val tab = Tab.entries.firstOrNull { it.root == route }
+        val list = rememberLazyListState()
+        ScreenFrame("Page $route", Modifier.testTag("list"), tab, list) { for (i in 0..40) part(i, "line") { Text("$route ligne $i") } }
+    }
+
+    private fun open(language: String = "fr", fontScale: Float = 1f, screen: (@Composable (Route) -> Unit) = { Lines(it) }) = show(language, fontScale = fontScale) {
+        shell = rememberShellState()
+        Shell(shell, online, mini, MiniActions(onClose = { mini = null }), messages, { PlayerScreen(mini) }, screen)
+    }
+    private fun tab(name: String) { compose.onNode(hasText(name) and androidx.compose.ui.test.SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Tab)).performClick(); compose.waitForIdle() }
+    private fun go(action: ShellState.() -> Unit) { compose.runOnUiThread { shell.action() }; compose.waitForIdle() }
+
+    @Test fun `each tab is found again as it was left, scroll and ViewModel`() {
+        open()
+        compose.onNodeWithTag("list").performScrollToNode(hasText("Today ligne 30"))
+        val model = models["Today"]
+        tab("Explorer"); compose.onNodeWithText("Page Explore").assertIsDisplayed()
+        go { open(Route.Scholar("a")) }
+        tab("Mots"); tab("Aujourd’hui")
+        compose.onNodeWithText("Today ligne 30").assertIsDisplayed()
+        assertSame(model, models["Today"])
+        tab("Explorer"); compose.onNodeWithText("Page Scholar(id=a)").assertIsDisplayed()
+    }
+
+    @Test fun `the same tab again - its first screen, then its top`() {
+        open(); tab("Explorer")
+        compose.onNodeWithTag("list").performScrollToNode(hasText("Explore ligne 30"))
+        go { open(Route.Scholar("a")) }
+        val page = models["Scholar(id=a)"]!!
+        tab("Explorer"); compose.onNodeWithText("Explore ligne 30").assertIsDisplayed()
+        assertTrue("the ViewModel of a closed page goes away", page.cleared)
+        tab("Explorer"); compose.onNodeWithText("Page Explore").assertIsDisplayed()
+    }
+
+    @Test fun `the same page in two tabs is two pages`() {
+        open(); go { open(Route.Scholar("a")) }; val first = models["Scholar(id=a)"]!!
+        tab("Explorer"); go { open(Route.Scholar("a")) }; assertNotSame(first, models["Scholar(id=a)"])
+        back(); assertEquals(false, first.cleared); tab("Aujourd’hui"); assertSame(first, models["Scholar(id=a)"])
+    }
+
+    @Test fun `back of Android - the player, the page, Aujourd'hui, then out`() {
+        open(); tab("Mots"); go { open(Route.Cards("v")); openPlayer() }
+        compose.onNodeWithTag("player").assertIsDisplayed()
+        back(); compose.onNodeWithTag("player").assertDoesNotExist(); compose.onNodeWithText("Page Cards(videoId=v)").assertIsDisplayed()
+        compose.onNodeWithTag("tabs").assertDoesNotExist() // the cards take the whole screen
+        back(); compose.onNodeWithText("Page Words").assertIsDisplayed()
+        back(); compose.onNodeWithText("Page Today").assertIsDisplayed()
+        onActivity { assertEquals("Android closes the app itself", false, it.onBackPressedDispatcher.hasEnabledCallbacks()) }
+    }
+
+    @Test fun `the player opened, then small, is one lesson over every tab`() {
+        open(screen = { ScreenOf(it) }); mini = MiniUi(Demo.other(null), playing = true)
+        compose.onNodeWithTag("mini").assertIsDisplayed()
+        compose.onNodeWithText("La prière pour demander la pluie : définition, statut et lieu").performClick()
+        compose.onNodeWithTag("player").assertIsDisplayed(); compose.onNodeWithTag("mini").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Réduire la leçon").performClick()
+        tab("Mots"); compose.onNodeWithTag("mini").assertIsDisplayed()
+        checkTouchTargets()
+        compose.onNodeWithContentDescription("Arrêter la leçon").performClick(); compose.onNodeWithTag("mini").assertDoesNotExist()
+    }
+
+    @Test fun `closed by Android behind - tab, page, scroll and player come back`() {
+        open(); tab("Mon fil"); go { open(Route.Book("b")) }
+        compose.onNodeWithTag("list").performScrollToNode(hasText("Book(id=b) ligne 30"))
+        killAndReturn()
+        compose.onNodeWithText("Mon fil").assertIsSelected(); compose.onNodeWithText("Book(id=b) ligne 30").assertIsDisplayed()
+        go { openPlayer() }; killAndReturn(); compose.onNodeWithTag("player").assertIsDisplayed()
+    }
+
+    @Test fun `a message never hides a button, and goes away by itself`() {
+        open { Column { Text("x", Modifier.weight(1f)); PrimaryButton("Regarder", {}, Modifier.testTag("main")) } }
+        var undone = false
+        compose.runOnUiThread { messages.show("Gardé pour plus tard.", "Annuler") { undone = true } }; compose.waitForIdle()
+        val button = compose.onNodeWithTag("main").fetchSemanticsNode().boundsInRoot
+        val message = compose.onNodeWithText("Gardé pour plus tard.").fetchSemanticsNode().boundsInRoot
+        val tabs = compose.onNodeWithTag("tabs").fetchSemanticsNode().boundsInRoot
+        assertTrue("$button $message $tabs", button.bottom <= message.top && message.bottom <= tabs.top)
+        checkTouchTargets()
+        compose.onNodeWithText("Annuler").performClick(); assertTrue(undone)
+        compose.onNodeWithText("Gardé pour plus tard.").assertDoesNotExist()
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { messages.show("Un autre") }; compose.waitForIdle(); compose.mainClock.advanceTimeBy(1_000); compose.onNodeWithText("Un autre").assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(4_500); compose.onNodeWithText("Un autre").assertDoesNotExist()
+    }
+
+    @Test fun `offline - one line under the title, everything stays`() {
+        open(); online = false
+        compose.onNodeWithText("Sans Internet. Ce qui est dans le téléphone marche.").assertIsDisplayed(); compose.onNodeWithText("Today ligne 0").assertIsDisplayed()
+        tab("Mots"); compose.onNodeWithText("Sans Internet. Ce qui est dans le téléphone marche.").assertIsDisplayed()
+        online = true; compose.onNodeWithText("Sans Internet. Ce qui est dans le téléphone marche.").assertDoesNotExist()
+    }
+
+    @Test fun `the sheet has Fermer, closes with it and with back, and shows its messages`() {
+        var closed = 0; var sheet by mutableStateOf(true)
+        open { if (sheet) InkSheet("Affiner", { sheet = false; closed++ }, footer = { close -> PrimaryButton("Voir 17 leçons", close) }) { for (i in 0..40) Text("choix $i") } }
+        compose.onNodeWithText("Affiner").assertIsDisplayed(); compose.onNodeWithText("Voir 17 leçons").assertIsDisplayed()
+        checkTouchTargets()
+        compose.runOnUiThread { messages.show("Noté") }; compose.waitForIdle(); compose.onAllNodesWithText("Noté").assertCountEquals(2)
+        compose.onNodeWithContentDescription("Fermer").performClick(); compose.waitForIdle(); assertEquals(1, closed); compose.onNodeWithText("Affiner").assertDoesNotExist()
+        sheet = true; compose.onNodeWithText("Affiner").assertIsDisplayed(); compose.onNodeWithText("Voir 17 leçons").performClick(); compose.waitForIdle(); assertEquals(2, closed)
+    }
+
+    @Test fun `text typed in a tab is still there after another tab`() {
+        open { r -> if (r == Route.Explore) BasicTextField(rememberTextFieldState(), Modifier.testTag("q")) else Text("Page $r") }
+        tab("Explorer"); compose.onNodeWithTag("q").performTextInput("wudu"); tab("Mots"); tab("Explorer")
+        compose.onNodeWithText("wudu").assertExists()
+    }
+
+    @Test fun `Arabic - the tabs start on the right`() {
+        open("ar")
+        fun x(name: String) = compose.onNode(hasText(name) and androidx.compose.ui.test.SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Tab)).fetchSemanticsNode().boundsInRoot.left
+        assertTrue(x("اليوم") > x("استكشف") && x("استكشف") > x("مساري"))
+    }
+
+    @Test fun `every page opens, with a way back and big enough buttons`() {
+        open(screen = { ScreenOf(it) })
+        for (r in listOf(Route.Welcome, Route.Subject("s"), Route.Scholar("s"), Route.Biography("s"), Route.Sources("s"), Route.Book("b"), Route.Channel("c"), Route.Compilation("c"), Route.Shorts(), Route.Quran, Route.Cards(), Route.Settings)) {
+            go { open(r) }; checkTouchTargets(); compose.onNodeWithContentDescription("Retour").performClick(); compose.waitForIdle(); assertEquals(Route.Today, shell.current)
+        }
+        compose.onNodeWithContentDescription("Réglages").performClick(); compose.onNodeWithText("Revenir à l’ancienne interface").assertIsDisplayed()
+    }
+
+    @Test fun `text at 200 percent - the four tabs stay whole`() {
+        open(fontScale = 2f, screen = { ScreenOf(it) })
+        for (t in listOf("Aujourd’hui", "Explorer", "Mots", "Mon fil")) tab(t)
+        checkNoCutText(); checkTouchTargets()
+    }
+}

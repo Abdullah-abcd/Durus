@@ -98,9 +98,11 @@ class MainActivity : ComponentActivity() {
         watchSmallWindow()
         setContent {
             val settings by AppGraph.settings.settings.collectAsStateWithLifecycle()
-            DurusTheme(settings.theme) {
-                androidx.compose.runtime.CompositionLocalProvider(com.durus.app.ui.navigation.LocalNav provides nav) { DurusRoot(nav, play) }
-            }
+            com.durus.app.ui2.ChooseInterface(settings.trialVersions, old = {
+                DurusTheme(settings.theme) {
+                    androidx.compose.runtime.CompositionLocalProvider(com.durus.app.ui.navigation.LocalNav provides nav) { DurusRoot(nav, play) }
+                }
+            }, new = { com.durus.app.ui2.Ui2Root(settings.theme, nav) })
         }
         lifecycleScope.launch {
             repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The new interface (step B9). -->
+<resources>
+    <string name="ui2_today">اليوم</string>
+    <string name="ui2_explore">استكشف</string>
+    <string name="ui2_words">الكلمات</string>
+    <string name="ui2_thread">مساري</string>
+    <string name="ui2_settings">الإعدادات</string>
+    <string name="ui2_back">رجوع</string>
+    <string name="ui2_close">إغلاق</string>
+    <string name="ui2_retry">أعد المحاولة</string>
+    <string name="ui2_play">تشغيل</string>
+    <string name="ui2_pause">إيقاف مؤقت</string>
+    <string name="ui2_open_player">فتح الدرس</string>
+    <string name="ui2_close_player">إيقاف الدرس</string>
+    <string name="ui2_player_small">تصغير الدرس</string>
+    <string name="ui2_all_subjects">كل المواد</string>
+    <string name="ui2_everything">الكل</string>
+    <string name="ui2_new">جديد</string>
+    <string name="ui2_scholar_seen">الشيخ يظهر بالصورة</string>
+    <string name="ui2_seen">تمت المشاهدة</string>
+    <string name="ui2_needs_network">يحتاج إلى الإنترنت</string>
+    <string name="ui2_seconds">%1$s ث</string>
+    <string name="ui2_minutes">%1$s د</string>
+    <string name="ui2_hours">%1$s س %2$s</string>
+    <string name="ui2_week">هذا الأسبوع، درس في: %1$s</string>
+    <string name="ui2_week_empty">أسبوعك</string>
+    <string name="ui2_step_done">تم</string>
+    <string name="ui2_step_now">الآن</string>
+    <string name="ui2_step_later">لاحقًا</string>
+    <string name="ui2_error">لم ينجح ذلك.</string>
+    <string name="ui2_offline_title">لا يوجد إنترنت.</string>
+    <string name="ui2_offline_text">يعود تلقائيًا مع عودة الشبكة.</string>
+    <string name="ui2_offline_line">بدون إنترنت. ما هو محفوظ في الهاتف يعمل.</string>
+    <string name="ui2_loading">جارٍ التحميل</string>
+    <string name="ui2_soon">هذه الشاشة قيد الإعداد.</string>
+    <string name="ui2_leave">العودة إلى الواجهة القديمة</string>
+    <string name="ui2_try_title">الواجهة الجديدة (تجريبية)</string>
+    <string name="ui2_try_text">ما زالت قيد الإعداد. للعودة: الإعدادات، «العودة إلى الواجهة القديمة».</string>
+</resources>

@@ -207,6 +207,8 @@ fun SettingsScreen(nav: Navigator) {
                     taps[1] = now
                     if (taps[0] == 7L) { taps[0] = 0; repo.setTrialVersions(!repo.current.trialVersions) }
                 }.padding(horizontal = 16.dp, vertical = 4.dp))
+            // Only on a phone that receives the trial versions: the interface of the rebuild (step B9).
+            if (s.trialVersions) SwitchRow(stringResource(R.string.ui2_try_title), stringResource(R.string.ui2_try_text), false) { com.durus.app.ui2.Ui2Switch.set(true) }
             Text(
                 stringResource(R.string.source_code), color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.clickable { uri.openUri("https://github.com/${BuildConfig.GITHUB_REPO}") }

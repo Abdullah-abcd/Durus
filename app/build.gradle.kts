@@ -90,6 +90,8 @@ kotlin {
 tasks.withType<Test>().configureEach {
     inputs.files(fileTree(rootDir) { include("*/src/main/**/*.kt") }).withPropertyName("allSources")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("robolectric.pixelCopyRenderMode", "hardware") // shadows and clipping as on a phone
+    systemProperty("roborazzi.test.record", "true") // Ui2PicturesTest writes its pictures each time; nothing is compared by itself yet
 }
 
 // One JSON file per version of the Room database, kept in the repository (invariant I7).
@@ -103,6 +105,11 @@ dependencies {
     testImplementation("androidx.test:core:1.6.1")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
     testImplementation("androidx.media3:media3-test-utils:1.11.2")
+    // The new screens (step B9), drawn and touched on the JVM; pictures in app/build/outputs/roborazzi.
+    testImplementation(platform("androidx.compose:compose-bom:2026.06.01"))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.63.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.63.0")
 
     // Ready for the next steps of the rebuild (docs/refonte/ARCHITECTURE.md §10), not used yet.
     implementation("androidx.room:room-runtime:2.8.5")
@@ -110,6 +117,7 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.2.1")
     implementation("androidx.navigation3:navigation3-runtime:1.2.2")
     implementation("androidx.navigation3:navigation3-ui:1.2.2")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-navigation3:2.10.0") // one ViewModel per screen of the stack
 
     // YouTube engine (same as NewPipe). Version kept up to date by the GitHub workflow.
     implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.27.2")
