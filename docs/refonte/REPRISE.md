@@ -34,3 +34,8 @@ Il veut le son sans Internet « meme si c'est pas permis », usage familial. Mes
 - Écrans du jour, Explorer/savants, mots/cartes : faits, assemblés, tests verts (core 324, app 448). Toujours cachés derrière l'interrupteur d'essai.
 - En cours : T-028 (B15), T-029 (B14), T-030 (essai sur téléphone virtuel de la nouvelle interface, titres identiques partout). Ensuite testeur neuf, B11, B13, B16.
 - Fiches savants refaites à 09:01 UTC (220 fiches, `url` peut être vide = pas de « voir la source »). Pas dans l'appli sans accord écrit.
+
+## Point du 24/12, 11:45 UTC
+- NOUVEAU retour : fin de SES-MOTS.md (23 demandes). D-029 = « Pas encore, change des choses » : maquette 3 d'abord ; les écrans de la vraie appli concernés attendent son avis. Son des cartes : extrait téléchargé, choisi par lui.
+- Lots prêts à fusionner : lot-v1 (Courts, Coran, compilations, partage), lot-v2 (vitesse, R8 en option), lot-v3 (essai téléphone de la nouvelle interface, titres). Copie : /mnt/project-files/durus-sauvegarde/lots-v.bundle.
+- Ordre : fusion + essai téléphone ; faits à la source (FAITS-3.md) ; 🟣 Fable EXPERIENCE-3.md ; maquette 3 (Opus), testeur ; fiche QG.

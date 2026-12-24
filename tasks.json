@@ -536,44 +536,101 @@
   {
    "id": "T-028",
    "title": "B15 : écrans Courts, Coran, Compilation, partage",
-   "status": "doing",
+   "status": "done",
    "note": "",
    "agent": "",
    "createdAt": "2026-12-24T09:32:17+00:00",
-   "updatedAt": "2026-12-24T09:32:17+00:00",
+   "updatedAt": "2026-12-24T12:09:45+00:00",
    "history": [
     [
      "2026-12-24T09:32:17+00:00",
      "doing"
+    ],
+    [
+     "2026-12-24T12:09:45+00:00",
+     "done"
     ]
    ]
   },
   {
    "id": "T-029",
    "title": "B14 : vitesse et taille (R8, profil de démarrage)",
-   "status": "doing",
+   "status": "done",
    "note": "",
    "agent": "",
    "createdAt": "2026-12-24T09:32:17+00:00",
-   "updatedAt": "2026-12-24T09:32:17+00:00",
+   "updatedAt": "2026-12-24T12:09:45+00:00",
    "history": [
     [
      "2026-12-24T09:32:17+00:00",
      "doing"
+    ],
+    [
+     "2026-12-24T12:09:45+00:00",
+     "done"
     ]
    ]
   },
   {
    "id": "T-030",
    "title": "Essai de la nouvelle interface sur téléphone virtuel + titres",
-   "status": "doing",
+   "status": "done",
    "note": "",
    "agent": "",
    "createdAt": "2026-12-24T09:32:17+00:00",
-   "updatedAt": "2026-12-24T09:32:17+00:00",
+   "updatedAt": "2026-12-24T12:09:45+00:00",
    "history": [
     [
      "2026-12-24T09:32:17+00:00",
+     "doing"
+    ],
+    [
+     "2026-12-24T12:09:45+00:00",
+     "done"
+    ]
+   ]
+  },
+  {
+   "id": "T-031",
+   "title": "Fusionner B14, B15 et l'essai de la nouvelle interface",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-24T12:09:45+00:00",
+   "updatedAt": "2026-12-24T12:09:45+00:00",
+   "history": [
+    [
+     "2026-12-24T12:09:45+00:00",
+     "doing"
+    ]
+   ]
+  },
+  {
+   "id": "T-032",
+   "title": "Faits à la source pour la maquette 3 (téléchargement, liens, textes, IA)",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-24T12:09:45+00:00",
+   "updatedAt": "2026-12-24T12:09:45+00:00",
+   "history": [
+    [
+     "2026-12-24T12:09:45+00:00",
+     "doing"
+    ]
+   ]
+  },
+  {
+   "id": "T-033",
+   "title": "Maquette 3 : dessin Fable puis construction",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-24T12:09:45+00:00",
+   "updatedAt": "2026-12-24T12:09:45+00:00",
+   "history": [
+    [
+     "2026-12-24T12:09:45+00:00",
      "doing"
     ]
    ]
