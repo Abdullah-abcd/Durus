@@ -1,0 +1,382 @@
+{
+ "version": 1,
+ "items": [
+  {
+   "id": "arabe-1",
+   "subject": "ARABIC",
+   "title_fr": "Apprendre l’arabe",
+   "title_en": "Learning Arabic",
+   "title_ar": "تعلم العربية",
+   "keywords": [
+    "arabe",
+    "langue arabe",
+    "apprendre l’arabe",
+    "nahw",
+    "grammaire",
+    "العربية",
+    "اللغة العربية",
+    "النحو"
+   ],
+   "segments": [
+    {
+     "v": "109SUMvdNms",
+     "s": 89,
+     "e": 152,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "les non-Arabes aussi peuvent maîtriser l’arabe",
+     "checked": "ecoute"
+    },
+    {
+     "v": "109SUMvdNms",
+     "s": 152,
+     "e": 283,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "parler arabe au quotidien",
+     "checked": "ecoute"
+    },
+    {
+     "v": "2PGCuFscmO0",
+     "s": 482,
+     "e": 612,
+     "scholar": "Cheikh Ibn ʿUthaymīn",
+     "channel_id": "UCtF3YygTiodnYSw8vD3UJtQ",
+     "label_fr": "la grammaire d’abord, la morphologie ensuite",
+     "checked": "ecoute"
+    },
+    {
+     "v": "3Jhd45lHhM4",
+     "s": 0,
+     "e": 30,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "les dictionnaires : les lire, pas les apprendre par cœur",
+     "checked": "ecoute"
+    },
+    {
+     "v": "fpDfOgKnlT4",
+     "s": 0,
+     "e": 136,
+     "scholar": "Cheikh Ṣāliḥ Āl al-Shaykh",
+     "channel_id": "UCLHZET13eDxW-z1tSKTAdVg",
+     "label_fr": "lire de la littérature pour garder l’énergie",
+     "checked": "ecoute"
+    },
+    {
+     "v": "hkGQ9NuxuzA",
+     "s": 2,
+     "e": 118,
+     "scholar": "Cheikh Ibn ʿUthaymīn",
+     "channel_id": "UCtF3YygTiodnYSw8vD3UJtQ",
+     "label_fr": "l’histoire du « chameau d’al-Furūʿ » : apprendre sans comprendre",
+     "checked": "ecoute"
+    }
+   ]
+  },
+  {
+   "id": "arabe-2",
+   "subject": "ARABIC",
+   "title_fr": "Apprendre l’arabe : pratiquer",
+   "title_en": "Learning Arabic: practice",
+   "title_ar": "تعلم العربية",
+   "keywords": [
+    "arabe",
+    "langue arabe",
+    "apprendre l’arabe",
+    "nahw",
+    "grammaire",
+    "العربية",
+    "اللغة العربية",
+    "النحو"
+   ],
+   "segments": [
+    {
+     "v": "hXv5FIl7Mhk",
+     "s": 4790,
+     "e": 4905,
+     "scholar": "Cheikh ʿAbd al-Salām al-Shuwayʿir",
+     "channel_id": "UCKsLY1z0nAXS81p_cmYL00g",
+     "label_fr": "beaucoup écouter et beaucoup parler",
+     "checked": "ecoute"
+    },
+    {
+     "v": "hXv5FIl7Mhk",
+     "s": 4621,
+     "e": 4746,
+     "scholar": "Cheikh ʿAbd al-Salām al-Shuwayʿir",
+     "channel_id": "UCKsLY1z0nAXS81p_cmYL00g",
+     "label_fr": "lire à voix haute et se faire corriger",
+     "checked": "ecoute"
+    },
+    {
+     "v": "hXv5FIl7Mhk",
+     "s": 4517,
+     "e": 4561,
+     "scholar": "Cheikh ʿAbd al-Salām al-Shuwayʿir",
+     "channel_id": "UCKsLY1z0nAXS81p_cmYL00g",
+     "label_fr": "apprendre les mots dans leur contexte",
+     "checked": "ecoute"
+    },
+    {
+     "v": "65bSmLfzjuM",
+     "s": 916,
+     "e": 1088,
+     "scholar": "Cheikh Ṣāliḥ al-ʿUṣaymī",
+     "channel_id": "UCdFHxmDMO8gKRJ4gVRU7XLA",
+     "label_fr": "trois livres pour le vocabulaire du Coran",
+     "checked": "ecoute"
+    },
+    {
+     "v": "MCNls3X8VxA",
+     "s": 10812,
+     "e": 10958,
+     "scholar": "Cheikh Ṣāliḥ al-ʿUṣaymī",
+     "channel_id": "UCdFHxmDMO8gKRJ4gVRU7XLA",
+     "label_fr": "noter ses trouvailles, lire la littérature arabe",
+     "checked": "ecoute"
+    },
+    {
+     "v": "7JBszMxzKh0",
+     "s": 3936,
+     "e": 4007,
+     "scholar": "Cheikh ʿAbd al-Salām al-Shuwayʿir",
+     "channel_id": "UCKsLY1z0nAXS81p_cmYL00g",
+     "label_fr": "une voyelle peut changer le sens",
+     "checked": "ecoute"
+    },
+    {
+     "v": "hXv5FIl7Mhk",
+     "s": 4746,
+     "e": 4790,
+     "scholar": "Cheikh ʿAbd al-Salām al-Shuwayʿir",
+     "channel_id": "UCKsLY1z0nAXS81p_cmYL00g",
+     "label_fr": "la rhétorique : ce que les mots impliquent",
+     "checked": "ecoute"
+    }
+   ]
+  },
+  {
+   "id": "arabe-3",
+   "subject": "ARABIC",
+   "title_fr": "Apprendre l’arabe : pourquoi",
+   "title_en": "Learning Arabic: why",
+   "title_ar": "تعلم العربية",
+   "keywords": [
+    "arabe",
+    "langue arabe",
+    "apprendre l’arabe",
+    "nahw",
+    "grammaire",
+    "العربية",
+    "اللغة العربية",
+    "النحو"
+   ],
+   "segments": [
+    {
+     "v": "Si1YmE8FDaA",
+     "s": 60,
+     "e": 299,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "élever les enfants en arabe, pour comprendre le Coran et la Sunna",
+     "checked": "ecoute"
+    },
+    {
+     "v": "Si1YmE8FDaA",
+     "s": 299,
+     "e": 488,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "« apprenez l’arabe » : la recommandation de ʿUmar",
+     "checked": "ecoute"
+    },
+    {
+     "v": "0UuEGQLROr8",
+     "s": 1820,
+     "e": 1966,
+     "scholar": "Cheikh ʿAbd al-Razzāq al-Badr",
+     "channel_id": "UCWSfNmixfPlKg9OCoqghwwg",
+     "label_fr": "la grammaire est un moyen, pas le but",
+     "checked": "ecoute"
+    }
+   ]
+  },
+  {
+   "id": "arabe-5",
+   "subject": "ARABIC",
+   "title_fr": "Apprendre l’arabe : exercices et correction",
+   "title_en": "Learning Arabic: exercises and correction",
+   "title_ar": "تعلم العربية",
+   "keywords": [
+    "arabe",
+    "langue arabe",
+    "apprendre l’arabe",
+    "nahw",
+    "grammaire",
+    "العربية",
+    "اللغة العربية",
+    "النحو"
+   ],
+   "segments": [
+    {
+     "v": "mGXLXIQ6dWE",
+     "s": 1020,
+     "e": 1240,
+     "scholar": "Cheikh ʿAbd Allāh al-Fawzān",
+     "channel_id": "UCZSqqCnV-dXynRIOGmpiEXg",
+     "label_fr": "trois conseils pour la grammaire : règles, pratique, analyse",
+     "checked": "ecoute"
+    },
+    {
+     "v": "x9an5IkQ8MI",
+     "s": 4372,
+     "e": 4540,
+     "scholar": "Cheikh Ṣāliḥ al-ʿUṣaymī",
+     "channel_id": "UCdFHxmDMO8gKRJ4gVRU7XLA",
+     "label_fr": "choisir un professeur qui fait faire des exercices",
+     "checked": "ecoute"
+    },
+    {
+     "v": "AQleLOB1MV0",
+     "s": 1033,
+     "e": 1218,
+     "scholar": "Cheikh ʿAbd al-Salām al-Shuwayʿir",
+     "channel_id": "UCKsLY1z0nAXS81p_cmYL00g",
+     "label_fr": "bien prononcer le Coran avant de le mémoriser",
+     "checked": "ecoute"
+    },
+    {
+     "v": "mBCGR-pAwZc",
+     "s": 5590,
+     "e": 5659,
+     "scholar": "Cheikh ʿAbd al-Karīm al-Khuḍayr",
+     "channel_id": "UC-wxTuufjbzJ6O9iN57iy6Q",
+     "label_fr": "lire devant un cheikh qui corrige, sans se décourager",
+     "checked": "ecoute"
+    }
+   ]
+  },
+  {
+   "id": "priere-1",
+   "subject": "PRAYER",
+   "title_fr": "Comment rattraper des prières manquées ?",
+   "title_en": "Making up missed prayers",
+   "title_ar": "كيف تقضى الصلوات الفائتة",
+   "keywords": [
+    "prière",
+    "prières manquées",
+    "rattraper la prière",
+    "rattrapage",
+    "qada",
+    "الصلاة",
+    "قضاء الصلاة",
+    "الصلوات الفائتة",
+    "قضاء الفوائت"
+   ],
+   "segments": [
+    {
+     "v": "EhFn1BcR7sI",
+     "s": 0,
+     "e": 40,
+     "scholar": "Cheikh Ṣāliḥ al-Luḥaydān",
+     "channel_id": "UCkEkLwYu2oiX-ypX0p58m9w",
+     "label_fr": "oubli ou sommeil : prier dès qu’on s’en souvient",
+     "checked": "ecoute"
+    },
+    {
+     "v": "tMEnMeqXFbw",
+     "s": 0,
+     "e": 64,
+     "scholar": "Cheikh Ibn ʿUthaymīn",
+     "channel_id": "UCtF3YygTiodnYSw8vD3UJtQ",
+     "label_fr": "les rattraper toutes ensemble, sans attendre",
+     "checked": "ecoute"
+    },
+    {
+     "v": "Rz9kiP1vgG0",
+     "s": 58,
+     "e": 132,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "dans l’ordre, jour après jour, et si elles sont nombreuses",
+     "checked": "ecoute"
+    },
+    {
+     "v": "R8AkuPLi470",
+     "s": 0,
+     "e": 58,
+     "scholar": "Cheikh Ibn Bāz",
+     "channel_id": "UCXI4M81wRAVYlFPw7V1l3Mw",
+     "label_fr": "quand on ne connaît pas leur nombre",
+     "checked": "ecoute"
+    },
+    {
+     "v": "NXCmoCj11rw",
+     "s": 0,
+     "e": 182,
+     "scholar": "Cheikh Ibn ʿUthaymīn",
+     "channel_id": "UCtF3YygTiodnYSw8vD3UJtQ",
+     "label_fr": "avec ou sans excuse : les deux avis des savants",
+     "checked": "ecoute"
+    },
+    {
+     "v": "SoxUP4pKA4U",
+     "s": 0,
+     "e": 138,
+     "scholar": "Cheikh Ibn Bāz",
+     "channel_id": "UCXI4M81wRAVYlFPw7V1l3Mw",
+     "label_fr": "à voix haute ou basse, et la prière délaissée volontairement",
+     "checked": "ecoute"
+    }
+   ]
+  },
+  {
+   "id": "jeune-1",
+   "subject": "FASTING",
+   "title_fr": "Qu’est-ce qui annule le jeûne ?",
+   "title_en": "What breaks the fast",
+   "title_ar": "ما هي مفطرات الصيام",
+   "keywords": [
+    "jeûne",
+    "ramadan",
+    "annule le jeûne",
+    "rompre le jeûne",
+    "ce qui annule le jeûne",
+    "الصيام",
+    "رمضان",
+    "مفطرات الصيام",
+    "مفسدات الصوم"
+   ],
+   "segments": [
+    {
+     "v": "ToFxQJ9k-4M",
+     "s": 1,
+     "e": 200,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "ce qui annule le jeûne, en résumé",
+     "checked": "ecoute"
+    },
+    {
+     "v": "JM3uSjrDhPk",
+     "s": 71,
+     "e": 283,
+     "scholar": "Cheikh Muḥammad ibn Ṣāliḥ al-ʿUthaymīn",
+     "channel_id": "UCtF3YygTiodnYSw8vD3UJtQ",
+     "label_fr": "les huit choses qui annulent le jeûne",
+     "checked": "ecoute"
+    },
+    {
+     "v": "JM3uSjrDhPk",
+     "s": 284,
+     "e": 449,
+     "scholar": "Cheikh Muḥammad ibn Ṣāliḥ al-ʿUthaymīn",
+     "channel_id": "UCtF3YygTiodnYSw8vD3UJtQ",
+     "label_fr": "les trois conditions : s’en souvenir, savoir, le vouloir",
+     "checked": "ecoute"
+    }
+   ]
+  }
+ ]
+}
