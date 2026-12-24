@@ -37,14 +37,15 @@ class PlayActions(
                 .mapNotNull { it.id }.toSet()
             val saved = AppGraph.downloads.downloads.value.firstOrNull { it.videoId == videoId }?.toQueueItem()
             // Already known: no need to ask YouTube (works without network for a saved lesson).
-            val lesson = saved ?: published(videoId)
+            val inCatalogue = if (saved == null) published(videoId) else null
+            val lesson = saved ?: inCatalogue
             val known = lesson?.channelId?.ifEmpty { null } ?: AppGraph.catalog.knownChannelId(videoId)
             val item = lesson ?: try {
                 AppGraph.newPipe.videoItem(videoId)
             } catch (e: Exception) {
                 QueueItem(videoId, "", "", channelId = known.orEmpty())
             }
-            item to LinkGate.check(known ?: item.channelId, allowed)
+            item to LinkGate.check(known ?: item.channelId, allowed, published = inCatalogue != null)
         }
         if (answer == LinkGate.Answer.PLAY) playSingle(item)
         return answer

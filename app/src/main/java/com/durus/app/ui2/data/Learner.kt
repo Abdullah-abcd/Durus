@@ -33,6 +33,7 @@ import com.durus.core.util.outcome
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -53,6 +54,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /** The things outside: the player, the downloads. False ones in the tests. */
 interface Outside {
@@ -187,6 +191,8 @@ class Learner(
     fun later(id: String) = edit(id) { Planner.later(Planner.keep(it, id, clock.now()), id) }
     fun remove(id: String) = edit(null) { Planner.remove(it, id) }
 
+    /** One gesture after the other, in the order of the finger: « Retirer » then « Garder » must not be written the other way round. */
+    private val gestures = Mutex()
     private val taken = ConcurrentHashMap<String, LocalDate>()
 
     /**
@@ -195,14 +201,16 @@ class Learner(
      */
     suspend fun keep(video: QueueItem, on: Boolean) {
         val id = video.videoId
-        if (!on) changePlan(null) { p -> p.firstOrNull { it.todo && it.videoId == id }?.day.let { d -> if (d == null) taken.remove(id) else taken[id] = d }; Planner.remove(p, id) }
-        else {
-            val day = taken.remove(id)?.takeIf { it >= today() }
-            changePlan(id, video) { p -> if (day == null) Planner.keep(p, id, clock.now()) else Planner.schedule(p, id, day, today(), clock.now()) }
+        if (!on) gestures.withLock { changePlan(null) { p -> p.firstOrNull { it.todo && it.videoId == id }?.day.let { d -> if (d == null) taken.remove(id) else taken[id] = d }; Planner.remove(p, id) } }
+        else gestures.withLock {
+            // Asked inside: the line may still be on its way out of the plan.
+            changePlan(id, video) { p -> val day = taken.remove(id)?.takeIf { it >= today() }; if (day == null) Planner.keep(p, id, clock.now()) else Planner.schedule(p, id, day, today(), clock.now()) }
         }
     }
 
-    private fun edit(id: String?, how: (List<PlanItem>) -> List<PlanItem>) { scope.launch(Dispatchers.IO) { changePlan(id, null, how) } }
+    private fun edit(id: String?, how: (List<PlanItem>) -> List<PlanItem>) {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { gestures.withLock { withContext(Dispatchers.IO) { changePlan(id, null, how) } } }
+    }
 
     private suspend fun changePlan(id: String?, video: QueueItem? = null, how: (List<PlanItem>) -> List<PlanItem>) {
         val at = clock.now()

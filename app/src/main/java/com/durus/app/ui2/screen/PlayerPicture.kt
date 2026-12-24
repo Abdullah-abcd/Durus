@@ -185,7 +185,7 @@ private fun Turning() {
     CircularProgressIndicator(Modifier.size(40.dp).semantics { contentDescription = label }, color = Amber, strokeWidth = 3.dp)
 }
 
-/** They go away after 3 seconds of film; a touch brings them back. With TalkBack they stay. */
+/** They go away after 3 seconds of film; a touch, or a pause (also from the headset or the notification), brings them back. With TalkBack they stay. */
 @Composable
 private fun BoxScope.Controls(state: PlayerUi, place: StateFlow<Place>, full: Boolean, actions: PictureActions, subtitles: @Composable (Modifier) -> Unit) {
     val context = LocalContext.current
@@ -195,6 +195,7 @@ private fun BoxScope.Controls(state: PlayerUi, place: StateFlow<Place>, full: Bo
     var hint by remember { mutableStateOf<String?>(null) }
     val act by rememberUpdatedState(actions)
     val playing = state.stage == Stage.PLAYING
+    LaunchedEffect(playing) { if (!playing) shown = true }
     LaunchedEffect(shown, touched, playing) { if (shown && playing && !talkBack) { delay(3_000); shown = false } }
     LaunchedEffect(hint) { if (hint != null && hint != FAST) { delay(700); hint = null } }
     val seconds = stringResource(R.string.ui2_seconds)

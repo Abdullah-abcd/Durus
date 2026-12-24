@@ -62,7 +62,6 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.lifecycleScope
 import com.durus.app.R
-import com.durus.app.data.model.videoIdFromUrl
 import com.durus.app.ui.mylist.MyListScreen
 import com.durus.app.ui.scholars.ScholarsScreen
 import com.durus.app.ui.topic.TopicScreen
@@ -80,8 +79,6 @@ class MainActivity : ComponentActivity() {
     private val nav: Navigator by viewModels()
     private var controller: ListenableFuture<MediaController>? = null
     private lateinit var play: PlayActions
-    private var linkAsked: kotlinx.coroutines.Job? = null
-    private var linkNumber = 0
 
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -144,21 +141,10 @@ class MainActivity : ComponentActivity() {
             else if (ctx != null && nav.current != Screen.Player) nav.open(Screen.Player)
             return
         }
-        val text = intent?.dataString ?: intent?.getStringExtra(Intent.EXTRA_TEXT) ?: return
-        val id = videoIdFromUrl(text) ?: return
-        linkAsked?.cancel() // the last link touched wins
-        val mine = ++linkNumber
-        linkAsked = lifecycleScope.launch {
-            nav.linkWords = R.string.ui2_link_checking
-            val answer = try { play.playById(id) } finally { if (mine == linkNumber) nav.linkWords = null }
-            val message = when (answer) {
-                LinkGate.Answer.PLAY -> return@launch
-                LinkGate.Answer.NOT_IN_DURUS -> R.string.link_not_in_durus
-                LinkGate.Answer.UNKNOWN -> R.string.link_not_checked
-            }
-            if (nav.saysLinkWords) nav.linkWords = message
-            else android.widget.Toast.makeText(this@MainActivity, message, android.widget.Toast.LENGTH_LONG).show()
-        }
+        // A share without any text is answered too.
+        val text = intent?.dataString ?: intent?.getStringExtra(Intent.EXTRA_TEXT) ?: if (intent?.action == Intent.ACTION_SEND) "" else return
+        val app = applicationContext
+        nav.links.open(text, play::playById) { android.widget.Toast.makeText(app, com.durus.app.core.AppLocale.wrap(app).getString(it), android.widget.Toast.LENGTH_LONG).show() }
     }
 
     override fun onStart() {

@@ -171,6 +171,7 @@ class DataRulesTest {
         assertEquals(LinkGate.Answer.NOT_IN_DURUS, LinkGate.check("UCother", list.toSet()))
         assertEquals(LinkGate.Answer.UNKNOWN, LinkGate.check("", list.toSet()))
         assertEquals(LinkGate.Answer.UNKNOWN, LinkGate.check("UC1", emptySet()))
+        assertEquals("the published catalogue knows this lesson", LinkGate.Answer.PLAY, LinkGate.check("UCnew", list.toSet(), published = true))
         assertTrue(LinkGate.isNew(false, false)); assertFalse(LinkGate.isNew(true, false)); assertFalse(LinkGate.isNew(false, true))
     }
 

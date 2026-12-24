@@ -52,6 +52,7 @@ import org.junit.Test
 class PageModel : ViewModel() { var cleared = false; override fun onCleared() { cleared = true } }
 
 /** The navigation, as a finger and the « retour » of Android do it. */
+@OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
 class ShellTest : Ui2Test() {
     private lateinit var shell: ShellState
     private val messages = Messages()
@@ -147,24 +148,52 @@ class ShellTest : Ui2Test() {
         compose.mainClock.advanceTimeBy(4_500); compose.onNodeWithText("Un autre").assertDoesNotExist()
     }
 
-    @Test fun `a link - checked at once, then its answer, said once`() {
-        val links = com.durus.app.ui.navigation.Navigator(); links.linkWords = com.durus.app.R.string.ui2_link_checking // before the first picture
-        show { shell = rememberShellState(); LinkWords(links, messages); Shell(shell, online, mini, MiniActions(), messages, { PlayerScreen(mini) }) { Lines(it) } }
-        assertTrue(links.saysLinkWords)
+    private val links = com.durus.app.ui.navigation.Navigator()
+    private fun openLinks(language: String = "fr") = show(language) {
+        shell = rememberShellState()
+        LinkWords(links, messages) { if (shell.playerOpen) "player" else shell.current }
+        Shell(shell, online, mini, MiniActions(), messages, { PlayerScreen(mini) }) { Lines(it) }
+    }
+    private fun says(words: Int?) { compose.runOnUiThread { links.linkWords = words }; compose.waitForIdle() }
+    private val checking = com.durus.app.R.string.ui2_link_checking
+    private val notHere = "Cette chaîne n’est pas dans Durus."
+
+    @Test fun `a link - checked at once, then its answer, which stays until it is closed`() {
+        links.linkWords = checking // before the first picture
+        openLinks(); assertTrue(links.saysLinkWords)
         compose.onNodeWithText("On vérifie ce lien…").assertIsDisplayed()
         compose.mainClock.advanceTimeBy(20_000); compose.onNodeWithText("On vérifie ce lien…").assertIsDisplayed() // YouTube may take long
-        compose.runOnUiThread { links.linkWords = null; links.linkWords = com.durus.app.R.string.link_not_in_durus }; compose.waitForIdle()
-        assertEquals("said once", null, links.linkWords)
-        compose.mainClock.autoAdvance = false
-        compose.runOnUiThread { links.linkWords = com.durus.app.R.string.ui2_link_checking }; compose.waitForIdle(); compose.mainClock.advanceTimeBy(500)
-        compose.onNodeWithText("On vérifie ce lien…").assertIsDisplayed()
-        compose.runOnUiThread { links.linkWords = com.durus.app.R.string.link_not_in_durus }; compose.waitForIdle(); compose.mainClock.advanceTimeBy(1_000)
-        compose.onNodeWithText("Cette chaîne n’est pas dans Durus.").assertIsDisplayed()
-        compose.mainClock.advanceTimeBy(4_500); compose.onNodeWithText("Cette chaîne n’est pas dans Durus.").assertDoesNotExist()
+        says(null); says(com.durus.app.R.string.link_not_in_durus)
+        compose.mainClock.advanceTimeBy(120_000); compose.onNodeWithText(notHere).assertIsDisplayed() // the person was looking elsewhere
+        checkTouchTargets(); checkNoCutText(); com.github.takahirom.roborazzi.captureScreenRoboImage("build/outputs/roborazzi/shell-link-answer.png")
+        compose.onNodeWithText("Fermer").performClick(); compose.onNodeWithText(notHere).assertDoesNotExist(); assertEquals(null, links.linkWords)
         // It plays: nothing more to say.
-        compose.runOnUiThread { links.linkWords = com.durus.app.R.string.ui2_link_checking }; compose.waitForIdle(); compose.mainClock.advanceTimeBy(500)
-        compose.runOnUiThread { links.linkWords = null }; compose.waitForIdle(); compose.mainClock.advanceTimeBy(1_000)
-        compose.onNodeWithText("On vérifie ce lien…").assertDoesNotExist()
+        says(checking); compose.onNodeWithText("On vérifie ce lien…").assertIsDisplayed()
+        says(null); compose.onNodeWithText("On vérifie ce lien…").assertDoesNotExist()
+    }
+
+    @Test fun `a link - its answer goes away with another page or another message, not with the welcome`() {
+        openLinks(); says(com.durus.app.R.string.link_not_in_durus)
+        go { open(Route.Welcome) }; compose.onNodeWithText(notHere).assertIsDisplayed()
+        back(); compose.onNodeWithText(notHere).assertIsDisplayed()
+        tab("Explorer"); compose.onNodeWithText(notHere).assertDoesNotExist(); assertEquals(null, links.linkWords)
+        says(com.durus.app.R.string.ui2_link_not_video); compose.onNodeWithText("Ce lien n’est pas une vidéo YouTube.").assertIsDisplayed()
+        compose.runOnUiThread { messages.show("Gardé") }; compose.waitForIdle(); compose.onNodeWithText("Gardé").assertIsDisplayed(); assertEquals(null, links.linkWords)
+        // Over an open lesson too.
+        go { openPlayer() }; says(com.durus.app.R.string.link_not_in_durus); compose.onNodeWithText(notHere).assertIsDisplayed()
+    }
+
+    @Test fun `a link - no answer from YouTube, the button asks again`() {
+        openLinks(); val asked = mutableListOf<String>()
+        var answer = com.durus.app.core.LinkGate.Answer.UNKNOWN
+        compose.runOnUiThread { links.links.open("https://youtu.be/mo7TSY0ySdM?si=x", { asked += it; answer }, { error("the old way") }) }; compose.waitForIdle()
+        compose.onNodeWithText("Impossible de vérifier", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Réessayer").performClick(); compose.waitForIdle()
+        assertEquals(listOf("mo7TSY0ySdM", "mo7TSY0ySdM"), asked); compose.onNodeWithText("Impossible de vérifier", substring = true).assertIsDisplayed()
+        answer = com.durus.app.core.LinkGate.Answer.PLAY
+        compose.onNodeWithText("Réessayer").performClick(); compose.waitForIdle(); compose.onNodeWithText("Réessayer").assertDoesNotExist()
+        compose.runOnUiThread { links.links.open("https://www.youtube.com/@canal", { error("not a video") }, { error("the old way") }) }; compose.waitForIdle()
+        compose.onNodeWithText("Ce lien n’est pas une vidéo YouTube.").assertIsDisplayed()
     }
 
     @Test fun `a lesson opened from a search - the keyboard goes away`() {

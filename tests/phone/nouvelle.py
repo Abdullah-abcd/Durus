@@ -159,7 +159,7 @@ def verifie(quoi, ok, detail="", photo=None):
     if ok is False:
         base = f"{OUT}/{(f or f'{num:02d}-echec').removesuffix('.png')}"
         ecran(); open(base + ".xml", "w").write(dernier_xml)
-        open(base + ".log", "w").write("\n".join(adb("logcat", "-d", "-v", "time", "-t", "1500").splitlines()))
+        open(base + ".log", "w").write("\n".join([l for l in adb("logcat", "-d", "-v", "time").splitlines() if "AccessibilityNodeInfoDumper" not in l][-3000:]))
     R.append({"etape": etape_en_cours, "verification": quoi, "ok": ok, "detail": str(detail)[:1500], "capture": f})
     note(f"{'--   ' if ok is None else 'OK   ' if ok else 'ECHEC'} {etape_en_cours} : {quoi} {str(detail)[:300]}")
     return ok
@@ -406,7 +406,7 @@ COMPILATION = next(c for c in json.load(open(f"{DEPOT}/app/src/main/assets/compi
 LECON_YOUTUBE = next(l for l in LECONS if l["fr"] == "Aimer le bien pour autrui")  # au catalogue, pas dans le telephone
 def lien(id): sh(f"am start -a android.intent.action.VIEW -d {LIEN}{id} -p {PKG}"); souffler(1)
 REFUS = ("ui2_play_refused", "ui2_play_gone", "ui2_play_no_network", "ui2_short_gone", "ui2_short_offline")
-REPONSES = ("link_not_in_durus", "link_not_checked", *REFUS)
+REPONSES = ("link_not_in_durus", "link_not_checked", "ui2_link_not_video", *REFUS)
 @etape("9b Courts, Coran, compilations", quitter_lecteur)
 def _():
     aller("ui2_explore"); appuyer("ui2_shorts", loin=True)
@@ -450,7 +450,10 @@ def _():
     b = attendre(lambda: lecteur()[0] and "joue" or voir(*REPONSES, s=1), 90); capture("lien-reponse")
     verifie("puis la lecon joue, ou une phrase dit pourquoi non", b, [x.texte for x in ecran()][:20])
     if b != "joue" and b and any(motif(k).fullmatch(b.texte) for k in REFUS): appuyer("ui2_player_small")
-    media("pause"); lien(LECON_YOUTUBE["id"])
+    elif b != "joue" and b: souffler(8); verifie("la reponse reste tant que personne ne l'a lue", cherche(exact(b.texte)))
+    media("pause"); sh(f"am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT https://www.youtube.com/@canal -p {PKG}"); souffler(1)
+    il_faut("un lien qui n'est pas une video recoit une phrase", voir("ui2_link_not_video", s=20)); capture("lien-pas-video"); appuyer("ui2_close"); verifie("« Fermer » enleve la phrase", attendre(lambda: (L := ecran()) and not cherche("ui2_link_not_video", L), 10))
+    lien(LECON_YOUTUBE["id"])
     b = attendre(lambda: lecteur()[0] and "joue" or voir("ui2_play_refused", "ui2_play_gone", "ui2_play_no_network", s=1), 150); capture("youtube")
     il_faut("un lien YouTube joue, ou un message le dit", b, [x.texte for x in ecran()][:20])
     if b == "joue": return verifie("le message quand YouTube refuse", INCONNU, "YouTube a accepte ce serveur : le message n'a pas pu etre vu")

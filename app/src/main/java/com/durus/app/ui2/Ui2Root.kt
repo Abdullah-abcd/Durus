@@ -13,6 +13,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -58,6 +60,9 @@ import com.durus.app.ui2.screen.RealQuran
 import com.durus.app.ui2.screen.RealShorts
 import com.durus.app.ui2.screen.ScreenOf
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -120,8 +125,6 @@ private fun Ready(links: Navigator, learner: Learner, choices: Choices?) {
     val online by NetworkState.online.collectAsStateWithLifecycle()
     val playback by Playback.state.collectAsStateWithLifecycle()
     val now by learner.now.collectAsStateWithLifecycle()
-    // A short has no small player: it lives on its own screen.
-    val short = playback.context?.takeIf { it.key == LibraryRepository.SHORTS }?.current?.videoId
     val item = playback.playing?.current?.takeIf { playback.playing?.key != LibraryRepository.SHORTS }
     // The cross: paused, and out of the way until something plays again.
     var closed by rememberSaveable { mutableStateOf<String?>(null) }
@@ -129,9 +132,15 @@ private fun Ready(links: Navigator, learner: Learner, choices: Choices?) {
     val video = remember(item, now) { item?.let { now?.ui(it.videoId)?.copy(needsNetwork = false) ?: VideoUi(it.videoId, it.title, it.channelName, it.durationSec, names = RawTitle(it.title)).let { v -> now?.let { l -> v.translated(l.titles) } ?: v } } }
     val mini = video?.takeIf { it.id != closed }?.let { MiniUi(it, playback.isPlaying) }
     // A link or the notification asked the old navigator for the player: it opens here.
-    LaunchedEffect(links.current) { if (links.current == Screen.Player) { links.back(); if (short == null) shell.openPlayer() else if (shell.current !is Route.Shorts) shell.open(Route.Shorts(short)) } }
+    LaunchedEffect(links.current) {
+        if (links.current != Screen.Player) return@LaunchedEffect
+        links.back()
+        // Asked now: what was drawn may still be the short that played before this link.
+        val clip = shortOf(Playback.state.value)
+        if (clip == null) shell.openPlayer() else if (shell.current !is Route.Shorts) shell.open(Route.Shorts(clip))
+    }
     val messages = remember { Messages() }
-    LinkWords(links, messages)
+    LinkWords(links, messages) { if (shell.playerOpen) Screen.Player else shell.current }
     LaunchedEffect(shell.playerOpen) { Pip.playerOpen.value = shell.playerOpen }
     DisposableEffect(Unit) { onDispose { Pip.playerOpen.value = false } }
     // The very first time. Someone who already used Durus is not asked anything.
@@ -144,21 +153,31 @@ private fun Ready(links: Navigator, learner: Learner, choices: Choices?) {
     }
 }
 
-/** « On vérifie ce lien… » at once, for as long as it takes; then the answer, or nothing when the player opens. */
+/** A short has no small player: it lives on its own screen. */
+private fun shortOf(state: Playback.UiState): String? = state.context?.takeIf { it.key == LibraryRepository.SHORTS }?.current?.videoId
+
+/**
+ * « On vérifie ce lien… » at once, for as long as it takes; then the answer, or nothing when the player opens. The answer is never missed:
+ * it stays until it is touched, another message comes, or the person goes to another [page] (the welcome comes by itself: it is not one).
+ */
 @Composable
-internal fun LinkWords(links: Navigator, messages: Messages) {
+internal fun LinkWords(links: Navigator, messages: Messages, page: () -> Any? = { null }) {
     DisposableEffect(links) { links.saysLinkWords = true; onDispose { links.saysLinkWords = false } }
-    val words = links.linkWords
-    val text = words?.let { stringResource(it) }
-    DisposableEffect(words) {
-        if (words == null || text == null) return@DisposableEffect onDispose { }
-        if (words == R.string.ui2_link_checking) {
-            val shown = messages.showUntilDone(text)
-            onDispose { messages.dismiss(shown) }
-        } else {
-            messages.show(text)
-            links.linkWords = null // said once
-            onDispose { }
-        }
+    val words = links.linkWords ?: return
+    val turn = links.linkTurn
+    val text = stringResource(words)
+    val checking = words == R.string.ui2_link_checking
+    val retry = words == R.string.link_not_checked
+    val action = if (checking) null else stringResource(if (retry) R.string.ui2_retry else R.string.ui2_close)
+    val here by rememberUpdatedState(page)
+    DisposableEffect(words, text, turn) {
+        val shown = messages.showUntilDone(text, action) { links.linkWords = null; if (retry) links.links.again() }
+        onDispose { messages.dismiss(shown) }
+    }
+    if (!checking) LaunchedEffect(words, text, turn) {
+        val mine = messages.current
+        val read = { if (links.linkTurn == turn) links.linkWords = null }
+        launch { snapshotFlow { messages.current }.first { it !== mine }; read() }
+        snapshotFlow { here() }.filter { it != Route.Welcome }.distinctUntilChanged().drop(1).first(); read()
     }
 }

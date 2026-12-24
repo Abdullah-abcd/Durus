@@ -49,7 +49,7 @@ class Messages {
 
     fun show(text: String, action: String? = null, onAction: () -> Unit = {}) { current = Message(text, action, onAction) }
     /** Until it is dismissed or another one comes. */
-    fun showUntilDone(text: String): Message = Message(text, stays = true).also { current = it }
+    fun showUntilDone(text: String, action: String? = null, onAction: () -> Unit = {}): Message = Message(text, action, onAction, stays = true).also { current = it }
     fun dismiss(message: Message) { if (current === message) current = null }
 }
 

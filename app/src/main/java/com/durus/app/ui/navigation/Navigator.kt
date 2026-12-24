@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.durus.app.data.model.Channel
 import com.durus.app.data.model.PlaylistRef
 
@@ -50,7 +51,10 @@ class Navigator : ViewModel() {
 
     /** What to say of the link that was just opened (a text of the app). The new interface shows it in its own message; the old one never reads it. */
     var linkWords by mutableStateOf<Int?>(null)
+    /** One more for each link touched: the same answer twice is said twice. */
+    var linkTurn by mutableStateOf(0)
     var saysLinkWords = false
+    val links by lazy { LinkDesk(viewModelScope, this) }
 
     /** The bottom-bar tab the user is in. */
     val tab: Screen get() = backStack.first()

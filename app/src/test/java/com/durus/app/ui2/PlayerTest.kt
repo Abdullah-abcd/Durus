@@ -2,7 +2,11 @@ package com.durus.app.ui2
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
@@ -127,6 +131,17 @@ class PlayerTest : ScreenTest() {
         compose.onNodeWithTag("picture").performTouchInput { swipeDown(height * 0.3f, height * 0.95f) }; compose.waitForIdle()
         assertEquals(listOf("10", "-10", "hold true", "hold false", "small"), said)
         compose.mainClock.advanceTimeBy(4_000); compose.waitForIdle(); compose.onAllNodesWithContentDescription("Pause").fetchSemanticsNodes().let { assertTrue("the buttons go away", it.isEmpty()) }
+    }
+
+    @Test fun `paused from the headset or the notification - the buttons and the way out come back`() {
+        var state by mutableStateOf(ui())
+        show { Page(state) }
+        compose.mainClock.advanceTimeBy(4_000); compose.waitForIdle(); compose.onNodeWithContentDescription("Réduire la leçon").assertDoesNotExist()
+        compose.runOnUiThread { state = ui { Playback.UiState(it, it) } }; compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(10_000); compose.onNodeWithContentDescription("Réduire la leçon").assertIsDisplayed(); compose.onNodeWithContentDescription("Lecture").assertIsDisplayed()
+        // Still a touch hides them, to see the picture.
+        compose.onNodeWithTag("picture").performTouchInput { click(center.copy(x = width * 0.8f, y = height * 0.35f)) }; compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithContentDescription("Réduire la leçon").assertDoesNotExist()
     }
 
     @Test fun `the speed is chosen in a sheet`() {

@@ -122,7 +122,7 @@ fun ShortsScreen(startId: String?) {
                 else when (play.stage) { Stage.PLAYING, Stage.LOADING -> source.pause(); Stage.PAUSED -> source.resume(); else -> source.again() }
             },
             again = source::again,
-            keep = { s -> val on = !s.video.kept; study.act("keep") { study.hands.keep(s.item, on) }; messages.show(context.getString(if (on) R.string.ui2_kept else R.string.ui2_unkept)) },
+            keep = { s -> val on = !s.video.kept; study.inOrder("keep") { study.hands.keep(s.item, on) }; messages.show(context.getString(if (on) R.string.ui2_kept else R.string.ui2_unkept)) },
             plan = { s -> source.pause(); planning = s.item.videoId }, share = { s -> source.pause(); sharing.lesson(s.video) },
             who = { s -> s.who?.let(hands::go) }, another = { touched = true; model.another() }, retry = model::retry,
         ),
@@ -137,8 +137,8 @@ fun ShortsScreen(startId: String?) {
             PlanSheet(
                 id, learner?.today() ?: dayOf(study.clock.now(), study.zone()), s.video.kept, lessons?.plannedDay(id)?.day,
                 PlanActions(
-                    day = { _, day: LocalDate -> study.act("plan") { study.hands.schedule(s.item, day) } }, later = { study.act("plan") { study.hands.keep(s.item, true) } },
-                    remove = { study.act("plan") { study.hands.keep(s.item, false) } },
+                    day = { _, day: LocalDate -> study.inOrder("plan") { study.hands.schedule(s.item, day) } }, later = { study.inOrder("plan") { study.hands.keep(s.item, true) } },
+                    remove = { study.inOrder("plan") { study.hands.keep(s.item, false) } },
                 ),
             ) { planning = null }
         }

@@ -56,11 +56,31 @@ class SharedTest {
     @Test fun `planned, then taken away in Explorer and put back - the day is not lost`() {
         val day = World.today.plusDays(2)
         w.explore { true }; w.day { true }
-        w.learner.schedule("v6", day); w.explore { it.person.isSaved("v6") }; until("old") { w.library.isFavorite("wl:v6") }
+        w.learner.schedule("v6", day); w.day { it.plannedDay("v6")?.day == day }; w.explore { it.person.isSaved("v6") }; until("old") { w.library.isFavorite("wl:v6") }
         w.study.keep(video("v6"), false); w.day { it.plannedDay("v6") == null }
         w.study.keep(video("v6"), true); assertEquals(day, w.day { it.plannedDay("v6") != null }.plannedDay("v6")!!.day)
         assertEquals(1, w.io { w.data.db.user().planNow() }.count { it.state == "todo" })
     }
+
+    @Test fun `taken away and put back at once - the finger is faster than the phone, the day is not lost`() {
+        val day = World.today.plusDays(2)
+        w.explore { true }; w.day { true }
+        repeat(40) { i ->
+            w.learner.schedule("v6", day); w.day { it.plannedDay("v6")?.day == day }
+            // The file is busy (the place of a lesson is being written): both gestures wait behind it.
+            val busy = java.util.concurrent.CountDownLatch(1); val held = Thread { w.io { w.library.changePlan(0, null) { p -> busy.await(); p } } }.apply { start() }
+            w.study.keep(video("v6"), false); w.study.keep(video("v6"), true)
+            if (i % 4 == 0) Thread.sleep(30)
+            busy.countDown(); held.join()
+            done(w)
+            assertEquals("time $i", listOf(day), w.io { w.data.db.user().planNow() }.filter { it.state == "todo" && it.videoId == "v6" }.map { it.day?.let(java.time.LocalDate::parse) })
+        }
+        repeat(40) { w.learner.keep("v7"); w.learner.remove("v7") }
+        w.learner.schedule("v5", day); w.day { it.plannedDay("v5") != null }
+        assertTrue("kept then removed: removed", w.io { w.data.db.user().planNow() }.none { it.state == "todo" && it.videoId == "v7" })
+    }
+    /** Everything touched before is written. */
+    private fun done(w: Whole) { val end = java.util.concurrent.CountDownLatch(1); w.study.inOrder("done") { end.countDown() }; assertTrue(end.await(10, java.util.concurrent.TimeUnit.SECONDS)) }
 
     @Test fun `two touches at once, from two screens, make one line`() {
         w.explore { true }; w.day { true }
