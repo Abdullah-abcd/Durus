@@ -90,7 +90,7 @@ class CardKit(
                     val silence = { if (Playback.state.value.isPlaying) Playback.player?.pause() ?: Unit }
                     PhoneSounds(
                         AppGraph.app, listOf(AppSounds.kept, SavedLesson(::savedFile), LessonOnline),
-                        LessonVoice(AppGraph.app, parts.engine, AppGraph.gate, parts.clipSources, parts.permissions::authorize, parts.engine::forget, beforeSound = silence, alone = false),
+                        LessonVoice(AppGraph.app, parts.engine, AppGraph.gate, parts.clipSources, parts.permissions::authorize, parts.engine::forget, beforeSound = silence, alone = false, kept = 3),
                         beforeSound = silence,
                     )
                 },

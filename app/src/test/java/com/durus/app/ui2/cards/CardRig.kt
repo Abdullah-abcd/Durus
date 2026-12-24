@@ -47,7 +47,7 @@ class CardRig(context: Context, given: UserDb? = null) : AutoCloseable {
     val kit = CardKit(
         opened, CardOptions({ settings[it] }, { k, v -> if (v == null) settings.remove(k) else settings[k] = v }), text, { lexicon }, online,
         newSound = { CardSound(it, listOf(SavedLesson { id -> if (id in savedLessons) com.durus.app.player2.LocalFile("file:///$id", 60_000) else null }, LessonOnline), voice, phone) },
-        writes = BackgroundErrors.scope(Dispatchers.IO), scholarAr = { "محمد بن صالح" }, openLesson = { lessons += it }, clock = clock, newEyesFree = { FakeEyes().also { eyes = it; whenEyes(it) } },
+        writes = BackgroundErrors.scope(Dispatchers.IO), scholarAr = { "محمد بن صالح" }, openLesson = { lessons += it }, clock = clock, newEyesFree = { FakeEyes { online.value }.also { eyes = it; whenEyes(it) } },
     )
 
     var eyes: FakeEyes? = null
@@ -90,7 +90,7 @@ class CardRig(context: Context, given: UserDb? = null) : AutoCloseable {
     }
 
     /** All that « Sans regarder » makes heard, written down. Each thing lasts one second. */
-    class FakeEyes : EyesFreeSounds {
+    class FakeEyes(private val reach: () -> Boolean = { true }) : EyesFreeSounds {
         val voices = mutableSetOf("fr", "en", "ar")
         var clips = true
         var given = true
@@ -116,8 +116,16 @@ class CardRig(context: Context, given: UserDb? = null) : AutoCloseable {
         }
         override suspend fun speaks(lang: String): Boolean { delay(slow); return lang in voices }
         override suspend fun find(card: Card, online: Boolean) = if (clips && online && card.face == com.durus.core.cards.CardFace.SENTENCE) Clip(card.videoId, card.startMs, card.endMs) else null
-        override suspend fun ready(clip: Clip): Boolean { delay(readyAfter); return true }
-        override fun prepare(clip: Clip) { prepared += clip }
+        /** As [LessonVoice]: a sound goes on coming once asked for, whoever waits; three are kept, and nothing new comes without the internet. */
+        var loadMs = 0L
+        private val loads = LinkedHashMap<Clip, Long>()
+        private fun load(c: Clip): Long? {
+            val at = loads.remove(c) ?: if (reach()) android.os.SystemClock.uptimeMillis() + loadMs else return null
+            while (loads.size >= 3) loads.remove(loads.keys.first())
+            loads[c] = at; return at
+        }
+        override suspend fun ready(clip: Clip): Boolean { delay(readyAfter); val at = load(clip) ?: return false; delay(at - android.os.SystemClock.uptimeMillis()); return true }
+        override fun prepare(clip: Clip) { prepared += clip; load(clip) }
         override suspend fun play(card: Card, clip: Clip, onSound: () -> Unit) = last("sound", onSound)
         override suspend fun say(text: String, lang: String, onSound: () -> Unit) = last("$lang: $text", onSound)
         override fun renew(lang: String) { renewed++ }

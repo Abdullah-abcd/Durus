@@ -129,12 +129,12 @@ class CardsModelTest {
         rig.put(*CardRig.ten(null).toTypedArray())
         val m = words(); assertEquals(10, m.state.value.tonight); assertEquals(3, m.state.value.minutes)
         val word = m.state.value.learn.first(); var undo: (() -> Unit)? = null
-        m.know(word) { undo = it }; until("moved") { m.state.value.known.map { it.key } == listOf(word.key) && undo != null }
-        assertEquals(9, m.state.value.tonight); assertEquals(CardState.KNOWN, rig.card(word.key)!!.state); assertTrue("word_known" to word.key in rig.journal())
+        m.know(word) { undo = it }; until("moved") { m.state.value.known.map { it.key } == listOf(word.key) && undo != null && m.state.value.tonight == 9 }
+        assertEquals(CardState.KNOWN, rig.card(word.key)!!.state); assertTrue("word_known" to word.key in rig.journal())
         undo!!(); until("undone") { m.state.value.known.isEmpty() && m.state.value.learn.size == 10 }
-        m.know(word) { }; until("known") { m.state.value.known.size == 1 }
+        m.know(word) { }; until("known") { m.state.value.known.size == 1 && m.state.value.tonight == 9 }
         m.relearn(m.state.value.known.single()) { }; until("back") { m.state.value.learn.size == 10 }
-        assertEquals("with its history", CardState.REVIEW, rig.card(word.key)!!.state)
+        until("with its history") { rig.card(word.key)!!.state == CardState.REVIEW }
     }
 
     @Test fun `never more than ten announced, whatever waits`() {

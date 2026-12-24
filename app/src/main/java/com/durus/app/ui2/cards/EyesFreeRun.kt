@@ -90,22 +90,26 @@ class EyesFreeRun private constructor(
     private var waking: Job? = null
     private var watching: Job? = null
     private var clip: Clip? = null
-    /** Made ready for this card and the next one: it stays good when the internet goes. */
+    /** Made ready for the card before, this one and the next: it stays good when the internet goes. */
     private var near = emptyMap<String, Clip>()
 
-    override fun look(turn: Int, card: Card, next: Card?) {
+    override fun look(turn: Int, card: Card, next: Card?, before: Card?) {
         looking?.cancel()
         clip = null
         looking = scope.launch(Dispatchers.Main) {
             val online = kit.online.value
             val known = near
             val found = sounds.find(card, online) ?: known[card.guid]
-            near = listOfNotNull(found?.let { card.guid to it }, next?.let { n -> known[n.guid]?.let { n.guid to it } }).toMap()
+            near = listOfNotNull(before, next).mapNotNull { c -> known[c.guid]?.let { c.guid to it } }.toMap() + listOfNotNull(found?.let { card.guid to it })
+            // Asked for again, it is not the one that leaves its place to the next.
+            before?.let { near[it.guid] }?.let(sounds::prepare)
             // The mode does not wait longer; the next sound does not have to wait for this one either.
             val good = found != null && withTimeoutOrNull(timing.soundReady) { sounds.ready(found) } == true
             if (good) clip = found
-            mode.ready(turn, Hearing(good, offline = !good && (found != null || !online) && card.face == CardFace.SENTENCE && card.endMs > card.startMs))
+            mode.ready(turn, Hearing(good, offline = !good && !kit.online.value && card.face == CardFace.SENTENCE && card.endMs > card.startMs))
             next?.let { n -> sounds.find(n, online)?.let { near = near + (n.guid to it); sounds.prepare(it) } }
+            // Going back twice: the one before again.
+            before?.takeIf { it.guid !in near }?.let { b -> sounds.find(b, online)?.let { near = near + (b.guid to it); sounds.prepare(it) } }
         }
     }
 
@@ -147,6 +151,7 @@ class EyesFreeRun private constructor(
         end
     }
 
+    override fun online() = kit.online.value
     override fun hush() { playing?.cancel(); sounds.hushBeeps() }
     override fun beep(beep: Beep) = sounds.beep(beep)
     override fun wake(at: Long?) {

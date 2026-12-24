@@ -33,6 +33,11 @@ data class EyesFreeTiming(
     /** After this long without anybody, the screen may go off. */
     val screenOff: Long = 120_000,
     val beforeEnd: Long = 1_500,
+    /** The lesson: nobody touched, what to do is told again, so many times; then a pause. */
+    val lessonAgain: Long = 6_000,
+    val lessonTimes: Int = 2,
+    /** The lesson: not touching after the answer is an answer too. */
+    val lessonAnswer: Long = 4_000,
 )
 
 /** One thing to be heard. */
@@ -92,8 +97,10 @@ fun answerOf(card: Card, sound: Boolean, arabicVoice: Boolean, timing: EyesFreeT
 
 /** What [EyesFree] orders. Nothing here may call it back before returning. */
 interface EyesFreeHands {
-    /** Look for the sound of [card] and make it ready, then of [next]: answer with [EyesFree.ready]. */
-    fun look(turn: Int, card: Card, next: Card?)
+    /** Look for the sound of [card] and make it ready, then of [next]: answer with [EyesFree.ready]. The one of [before], where « Reculer » goes, stays ready. */
+    fun look(turn: Int, card: Card, next: Card?, before: Card?)
+    /** The phone has the internet. A sound that is slow says nothing about it. */
+    fun online(): Boolean
     /** Say this, instead of anything else: answer with [EyesFree.sounding] when it is really heard, then [EyesFree.heard] at the real end, or [EyesFree.lost]. */
     fun play(turn: Int, card: Card?, lines: List<Line>)
     fun beep(beep: Beep)
@@ -129,7 +136,7 @@ data class EyesFreeState(
     val canGoBack: Boolean = false,
     /** Length of [Phase.WAIT]. */
     val waitMs: Long = 0,
-    /** 1 to 4 during [Phase.LESSON]: hear the answer, touch again, do nothing, go back. */
+    /** 1 to 4 during [Phase.LESSON]: hear the answer, touch again, do nothing, go back. The screen writes it too. */
     val lesson: Int = 0,
     /** The screen must stay on. */
     val awake: Boolean = true,
@@ -162,7 +169,7 @@ class EyesFree(
 
     private enum class Step(val lesson: Int = 0) {
         /** The lesson of the first time, on a card of the session that gets no answer. */
-        TEACH_LOOK(1), TEACH_ASK(1), TEACH_ASKED(1), TEACH_ANSWER(2), TEACH_ANSWERED(2), TEACH_GOOD(2), TEACH_IF_NOT(3), TEACH_MISSED(3), TEACH_BACK(4),
+        TEACH_LOOK(1), TEACH_ASK(1), TEACH_ASKED(1), TEACH_ANSWER(2), TEACH_ANSWERED(2), TEACH_GOOD(2), TEACH_SILENT(2), TEACH_IF_NOT(3), TEACH_MISSED(3), TEACH_BACK(4),
         ENTRY, NOTICE, QUESTION, THINK, ANSWER, WAIT, BEEP, HINT, BACK, PAUSED, STILL_THERE, ENDING, ENDED, OVER,
     }
 
@@ -207,6 +214,16 @@ class EyesFree(
     /** The sound was only lowered for a moment: the card starts again by itself. */
     private var lowered = false
     private var told = false
+    /** The lesson: the cards left to try as its example, and until when; none can be heard now: the first one that can will be it. */
+    private var examples: List<Card>? = null
+    private var lookUntil = 0L
+    private var later = false
+    /** Where the lesson was stopped. */
+    private var stopped: Step? = null
+    /** Its question was heard whole; how many times it told again what to do; its answer had no touch. */
+    private var asked = false
+    private var again = 0
+    private var missed = false
 
     /** The session as the screen of the cards goes on with it. */
     val resting: CardSession get() = session.rejoined(aside)
@@ -257,7 +274,7 @@ class EyesFree(
         when (step) {
             Step.PAUSED -> resume()
             Step.STILL_THERE -> here()
-            Step.TEACH_ASK -> if (spent >= timing.deafQuestion) teachAnswer()
+            Step.TEACH_ASK -> if (asked || spent >= timing.deafQuestion) teachAnswer()
             Step.TEACH_ASKED -> teachAnswer()
             Step.TEACH_ANSWER -> if (answerHeard(at)) teachGood()
             Step.TEACH_ANSWERED -> teachGood()
@@ -345,19 +362,19 @@ class EyesFree(
         if (turn != this.turn || step != Step.ENTRY && step != Step.TEACH_LOOK) return
         this.hearing = hearing
         // Never a wait longer than needed, never a card before its short silence.
-        if (clock.now() - since >= timing.entry) looked() else wakeAt(since + timing.entry)
+        if (step == Step.TEACH_LOOK && teachQuestion() == null || clock.now() - since >= timing.entry) looked() else wakeAt(since + timing.entry)
     }
-    private fun looked() = if (step == Step.TEACH_LOOK) teachAsk() else ask()
+    private fun looked() = when { step != Step.TEACH_LOOK -> ask(); teachQuestion() == null -> teachLook(); else -> teachAsk() }
 
     /** Now something is really heard. */
-    fun sounding(turn: Int) { if (turn == this.turn && soundAt == null) { soundAt = clock.now(); if (step == Step.QUESTION && worded) mute = 0 } }
+    fun sounding(turn: Int) { if (turn == this.turn && soundAt == null) { soundAt = clock.now(); if ((step == Step.QUESTION || step == Step.TEACH_ASK) && worded) mute = 0 } }
 
     fun heard(turn: Int) {
         if (turn != this.turn) return
         when (step) {
-            Step.TEACH_ASK -> to(Step.TEACH_ASKED, timing.screenOff)
-            Step.TEACH_ANSWER -> to(Step.TEACH_ANSWERED, timing.screenOff)
-            Step.TEACH_IF_NOT -> { hands.beep(Beep.MISSED); to(Step.TEACH_MISSED, Beep.MISSED.ms + timing.afterBeep) }
+            Step.TEACH_ASK -> { asked = true; to(Step.TEACH_ASKED, timing.lessonAgain) }
+            Step.TEACH_ANSWER -> to(Step.TEACH_ANSWERED, timing.lessonAnswer)
+            Step.TEACH_IF_NOT -> if (missed) teach(Step.TEACH_BACK, Saying.ToGoBack) else { hands.beep(Beep.MISSED); to(Step.TEACH_MISSED, Beep.MISSED.ms + timing.afterBeep) }
             Step.TEACH_BACK -> { teaching = false; hands.taught(); go() }
             Step.NOTICE -> ask()
             Step.HINT -> go()
@@ -376,19 +393,24 @@ class EyesFree(
         if (line == Line.Word && ++mute >= 2) arabicVoice = false // it would be silent for seconds at each card
         when {
             step == Step.QUESTION && card != null -> {
-                // The other way to ask, if there is one.
-                val left = when (line) {
-                    Line.Sound -> questionOf(card, false, arabicVoice, timing)?.also { sound = false }
-                    Line.Word -> if (sound) listOf(Line.Sound).also { worded = false } else null
-                    else -> null
-                }
+                val left = otherWay(card, line)
                 if (left == null) skip() else say(card, left)
             }
-            // The lesson goes on without its example.
-            step == Step.TEACH_ASK && line !is Line.Said -> say(null, Line.Said(Saying.ToHear))
+            // An example that nobody hears teaches nothing: another one.
+            step == Step.TEACH_ASK && line !is Line.Said && card != null -> {
+                val left = otherWay(card, line)
+                when { left != null -> sayExample(left); later -> skip(); else -> teachLook() }
+            }
             step.lesson > 0 || step == Step.ANSWER && line == Line.Sense -> broke()
             else -> heard(turn)
         }
+    }
+
+    /** The other way to ask, if there is one. */
+    private fun otherWay(card: Card, line: Line): List<Line>? = when (line) {
+        Line.Sound -> questionOf(card, false, arabicVoice, timing)?.also { sound = false }
+        Line.Word -> if (sound) listOf(Line.Sound).also { worded = false } else null
+        else -> null
     }
 
     /** Without its voice the mode is nothing: back to the screen, on this card. */
@@ -399,10 +421,13 @@ class EyesFree(
         val now = clock.now()
         if (now < at) return hands.wake(at)
         // The finger is already on the glass: it was there in time.
-        pressed?.let { if ((step == Step.WAIT || step == Step.STILL_THERE) && now < it + timing.click) { overtime = true; return wakeAt(it + timing.click) } }
+        pressed?.let { if (step in WAITING && now < it + timing.click) { overtime = true; return wakeAt(it + timing.click) } }
         when (step) {
-            Step.TEACH_ASKED, Step.TEACH_ANSWERED, Step.PAUSED -> { wakeAt(null); mayDim = true; changed() }
-            Step.TEACH_GOOD -> teach(Step.TEACH_IF_NOT, Saying.IfNot)
+            Step.PAUSED -> { wakeAt(null); mayDim = true; changed() }
+            Step.TEACH_ASKED -> if (again < timing.lessonTimes) { again++; teach(Step.TEACH_ASK, Saying.ToHear) } else { pause(); say(null, Line.Said(Saying.Paused)) }
+            // Somebody honest who did not know: that is « Raté », and the lesson goes on.
+            Step.TEACH_ANSWERED -> { hands.beep(Beep.MISSED); missed = true; to(Step.TEACH_SILENT, Beep.MISSED.ms + timing.afterBeep) }
+            Step.TEACH_GOOD, Step.TEACH_SILENT -> teach(Step.TEACH_IF_NOT, Saying.IfNot)
             Step.TEACH_MISSED -> teach(Step.TEACH_BACK, Saying.ToGoBack)
             Step.ENTRY, Step.TEACH_LOOK -> looked()
             Step.THINK -> answer()
@@ -428,17 +453,38 @@ class EyesFree(
     private fun say(card: Card?, line: Line) = say(card, listOf(line))
     private fun teach(step: Step, what: Saying) { to(step); say(null, Line.Said(what)) }
 
-    /** The example is the last card: it comes back long after, and what was heard here does not help to answer it. */
+    /** The example is the last card that can be heard: it comes back long after, and what was heard here does not help to answer it. */
     private fun teachLook() {
-        card = session.queue.lastOrNull(canSay) ?: session.current
+        val left = examples ?: session.queue.filter(canSay).asReversed().also { lookUntil = clock.now() + 2 * timing.soundReady }
+        val example = left.firstOrNull()
+        if (example == null || clock.now() >= lookUntil) { later = true; return go() }
+        examples = left.drop(1)
+        card = example
         hearing = null
         to(Step.TEACH_LOOK, timing.soundReady)
-        card?.let { hands.look(++turn, it, session.current) }
+        hands.look(++turn, example, session.current, null)
     }
+    private fun teachQuestion() = card?.let { questionOf(it, hearing?.sound == true, arabicVoice, timing) }
     private fun teachAsk() {
-        val question = card?.let { questionOf(it, hearing?.sound == true, arabicVoice, timing) }
+        val question = teachQuestion() ?: return teachLook()
+        sound = hearing?.sound == true
+        worded = Line.Word in question
         to(Step.TEACH_ASK)
-        say(card, question.orEmpty() + (if (question == null) emptyList() else listOf(Line.Silence(timing.wordThenSentence))) + Line.Said(Saying.ToHear))
+        sayExample(question)
+    }
+    private fun sayExample(question: List<Line>) = say(card, question + Line.Silence(timing.wordThenSentence) + Line.Said(Saying.ToHear))
+    /** After a pause: what was being taught, not the lesson from its start. */
+    private fun teachOn() {
+        val at = stopped
+        stopped = null
+        again = 0
+        when (at) {
+            Step.TEACH_ASK, Step.TEACH_ASKED -> if (asked) teach(Step.TEACH_ASK, Saying.ToHear) else teachAsk()
+            Step.TEACH_ANSWER, Step.TEACH_ANSWERED -> teachAnswer()
+            Step.TEACH_GOOD, Step.TEACH_SILENT, Step.TEACH_IF_NOT -> teach(Step.TEACH_IF_NOT, Saying.IfNot)
+            Step.TEACH_MISSED, Step.TEACH_BACK -> teach(Step.TEACH_BACK, Saying.ToGoBack)
+            else -> { examples = null; teachLook() }
+        }
     }
     private fun teachAnswer() {
         hands.hush()
@@ -452,25 +498,26 @@ class EyesFree(
     /** What comes now: the first lesson, a card from its start, or the end. */
     private fun go() {
         lowered = false; good = false; touched = false; early = false
-        if (teaching) return teachLook()
+        if (teaching && (stopped != null || !later)) return teachOn()
         // Asleep on the last cards: the question comes before their answers are kept, and before the end.
         val now = session.current ?: return if (silences > 0) askStillThere() else end()
         card = now; hearing = null; sound = false
         if (!canSay(now)) return skip()
         to(Step.ENTRY, timing.soundReady)
-        hands.look(++turn, now, session.queue.getOrNull(1))
+        hands.look(++turn, now, session.queue.getOrNull(1), notes.lastOrNull()?.before)
     }
 
     private fun ask() {
         val card = card ?: return
-        // No answer in time: as without the internet.
-        val heard = hearing ?: Hearing(sound = false, offline = true)
+        // No answer in time: only the phone knows if it is the internet.
+        val heard = hearing ?: Hearing(sound = false, offline = !hands.online())
         val question = questionOf(card, heard.sound, arabicVoice, timing)
         // Said only when a card will really wait.
         if (question == null && heard.offline && !saidOffline) { saidOffline = true; hearing = heard.copy(offline = false); return teach(Step.NOTICE, Saying.NoInternet) }
         sound = heard.sound
         worded = question != null && Line.Word in question
         if (question == null) return skip()
+        if (teaching) return teachAsk()
         to(Step.QUESTION)
         say(card, question)
     }
@@ -516,6 +563,7 @@ class EyesFree(
     // ---- Pauses ----
 
     private fun pause() {
+        if (step.lesson > 0) stopped = step
         hands.hush()
         turn++
         pausedAt = clock.now()
@@ -576,5 +624,9 @@ class EyesFree(
     private fun wakeAt(at: Long?) { deadline = at; hands.wake(at) }
     private fun changed() = hands.changed(state)
 
-    private companion object { val OPEN = setOf(Step.ANSWER, Step.WAIT, Step.BEEP, Step.TEACH_ANSWER, Step.TEACH_ANSWERED, Step.TEACH_GOOD) }
+    private companion object {
+        val OPEN = setOf(Step.ANSWER, Step.WAIT, Step.BEEP, Step.TEACH_ANSWER, Step.TEACH_ANSWERED, Step.TEACH_GOOD, Step.TEACH_SILENT)
+        /** A finger put down before the end of these is in time. */
+        val WAITING = setOf(Step.WAIT, Step.STILL_THERE, Step.TEACH_ASKED, Step.TEACH_ANSWERED)
+    }
 }

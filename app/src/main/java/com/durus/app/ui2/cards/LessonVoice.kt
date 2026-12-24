@@ -45,8 +45,8 @@ import kotlinx.coroutines.Dispatchers
 
 /**
  * The sentence of a card, played again from its lesson: the sound alone, with the same permissions, the same door to YouTube and
- * the same requests as the player of the lessons. Two small players, one for the card on the screen and one for the next, so that
- * « Réécouter » and the next card start without a wait. Nothing is written: no place in the lesson, no listening time, no file.
+ * the same requests as the player of the lessons. Two small players, one for the card on the screen and one for the next (and one for
+ * the card before in « Sans regarder »), so that « Réécouter » and the next card start without a wait. Nothing is written: no place in the lesson, no listening time, no file.
  */
 class LessonVoice(
     private val context: Context,
@@ -61,6 +61,8 @@ class LessonVoice(
     private val renderers: (Context) -> RenderersFactory = { DefaultRenderersFactory(it) },
     /** False: somebody else watches the calls, the other apps and the earphones for all the sounds together (« Sans regarder »). */
     private val alone: Boolean = true,
+    /** So many sounds stay ready together. */
+    private val kept: Int = 2,
 ) : ClipVoice {
     private val scope: CoroutineScope = BackgroundErrors.scope(Dispatchers.Main.immediate)
 
@@ -69,9 +71,10 @@ class LessonVoice(
     private val ready = ArrayList<Ready>()
 
     override fun prepare(clip: Clip) {
+        ready.firstOrNull { it.clip == clip }?.let { ready.remove(it); ready.add(it); return }
         // YouTube refused somewhere in the app: nothing is asked that nobody waits for.
         if (!clip.inPhone && gate.closedUntil != null) return
-        if (ready.none { it.clip == clip }) load(clip, GateRequest(GatePriority.Preload))
+        load(clip, GateRequest(GatePriority.Preload))
     }
 
     override suspend fun ready(clip: Clip): Boolean {
@@ -134,7 +137,7 @@ class LessonVoice(
     }
 
     private fun load(clip: Clip, request: GateRequest): Ready {
-        while (ready.size >= 2) drop(ready.first())
+        while (ready.size >= kept) drop(ready.first())
         val r = Ready(clip, newPlayer())
         ready += r
         r.loaded = scope.async {

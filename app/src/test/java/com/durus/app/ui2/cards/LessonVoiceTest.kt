@@ -47,9 +47,10 @@ class LessonVoiceTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var silenced = 0
     private val forgotten = ArrayList<String>()
-    private val voice = LessonVoice(
+    private val voice = voice()
+    private fun voice(kept: Int = 2) = LessonVoice(
         context, rig.engine, rig.gate, MediaSources(context, cacheOfClips, ReceivedBytes(), keep = false), { item, _ -> Outcome.Ok(rig.lesson(item.videoId)) }, { forgotten += it; rig.engine.forget(it) }, { silenced++ },
-        renderers = { RenderersFactory { _, _, _, _, _ -> arrayOf<Renderer>(FakeRenderer(C.TRACK_TYPE_VIDEO), FakeRenderer(C.TRACK_TYPE_AUDIO)) } },
+        renderers = { RenderersFactory { _, _, _, _, _ -> arrayOf<Renderer>(FakeRenderer(C.TRACK_TYPE_VIDEO), FakeRenderer(C.TRACK_TYPE_AUDIO)) } }, kept = kept,
     )
     @After fun close() { voice.release(); scope.cancel(); if (cacheOfClips.isInitialized()) cacheOfClips.value.release(); rig.close() }
 
@@ -87,6 +88,15 @@ class LessonVoiceTest {
             if (i == 1) rig.youtube.mode = FakeYoutube.Mode.Cut
             val n = sounds; val h = hear(c[i]); val wait = until("sound $i") { sounds > n }; assertTrue("card $i at once: $wait ms", wait <= 300); until("the end") { h.isCompleted }; assertTrue(h.getCompleted())
         }
+    }
+
+    @Test fun `without looking - the card before, this one and the next stay ready without the internet`() {
+        val v = voice(3); val c = (0..3).map { Clip(if (it % 2 == 0) PlayerRig.A else PlayerRig.B, 5_000L + it * 7_000, 8_000L + it * 7_000) }
+        try {
+            for (i in 0..2) { if (i > 0) v.prepare(c[i - 1]); val there = scope.async { v.ready(c[i]) }; until("ready") { there.isCompleted }; assertTrue(there.getCompleted()); v.prepare(c[i + 1]); pass(3_000) }
+            rig.youtube.mode = FakeYoutube.Mode.Cut
+            for (i in listOf(1, 2, 3)) { val n = sounds; val h = scope.async { v.play(c[i], 1f, false) { sounds++ } }; val wait = until("sound $i") { sounds > n }; assertTrue("card $i at once: $wait ms", wait <= 300); until("the end") { h.isCompleted }; assertEquals(Heard.YES, h.getCompleted()) }
+        } finally { v.release() }
     }
 
     @Test fun `stopped, it is silent at once and starts again from its beginning`() {

@@ -140,9 +140,34 @@ class EyesFreeRunTest {
     @Test fun `the first time - by doing it, once, on an example that gets no answer`() {
         rig.put(*CardRig.ten(null).toTypedArray(), CardRig.word("n", "n", "n", state = CardState.NEW)); val before = rows()
         val m = enter(known = false); assertEquals(1, m.state.value.eyesFree!!.lesson); val example = m.state.value.session!!.queue.last()
-        pass(30_000); assertEquals("it waits", Phase.LESSON, m.phase); m.eyesFree!!.tap(); pass(30_000); assertEquals("it waits again", 2, m.state.value.eyesFree!!.lesson); m.eyesFree!!.tap(); m.wait(Phase.QUESTION)
+        pass(8_000); assertEquals("it waits", Phase.LESSON, m.phase); m.eyesFree!!.tap(); pass(4_000); assertEquals("it waits again", 2, m.state.value.eyesFree!!.lesson); m.eyesFree!!.tap(); m.wait(Phase.QUESTION)
         assertEquals(listOf("ar: ${example.surface}", "sound", "fr: ToHear", "fr: ${example.senseFr}", "fr: IfRight", "GOOD", "fr: IfNot", "MISSED", "fr: ToGoBack"), rig.eyes!!.log.take(9))
         until("learnt") { rig.settings[CardOptions.EYES_FREE_KNOWN] == "1" }; assertEquals(0, rig.reviews().size); assertEquals(before, rows())
+    }
+
+    @Test fun `the first time - nobody touches, then somebody who did not know`() {
+        rig.put(*CardRig.ten(null).toTypedArray()); val m = enter(known = false); m.wait(Phase.PAUSED); pass(2_000); val e = rig.eyes!!
+        assertEquals(listOf("sound", "fr: ToHear", "fr: ToHear", "fr: ToHear", "fr: Paused"), e.log.drop(1)); pass(600_000); assertEquals("silent", 6, e.log.size); assertFalse(m.state.value.eyesFree!!.awake)
+        m.eyesFree!!.tap(); pass(1_500); assertEquals("fr: ToHear", e.log.last()); m.eyesFree!!.tap(); m.wait(Phase.QUESTION)
+        assertEquals(listOf("fr: IfRight", "MISSED", "fr: IfNot", "fr: ToGoBack"), e.log.drop(8).take(4)); until("learnt") { rig.settings[CardOptions.EYES_FREE_KNOWN] == "1" }; assertEquals(0, rig.reviews().size)
+    }
+    @Test fun `the first time - the example is a card that is heard`() {
+        rig.put(*CardRig.ten(null).map { if (it.surface == "نَكْتُبُ") it.copy(sentenceAr = "", endMs = 0) else it }.toTypedArray()); val m = enter(known = false) { it.voices -= "ar" }; pass(3_000)
+        assertEquals("the mute one is the last", "نَكْتُبُ", m.state.value.session!!.queue.last().surface); assertEquals(listOf("sound", "fr: ToHear"), rig.eyes!!.log); assertEquals(m.state.value.session!!.queue.dropLast(1).last().guid, m.state.value.eyesFree!!.card!!.guid)
+    }
+
+    @Test fun `going back without the internet - the card before is heard again, and the one before it if there was time`() {
+        rig.put(*CardRig.ten(null).toTypedArray()); val m = enter { it.voices -= "ar" }; val e = rig.eyes!!; val q = m.state.value.session!!.queue.map { it.guid }
+        fun back(to: Int) { val n = e.log.size; m.eyesFree!!.back(); m.wait(Phase.THINK); assertEquals("no word about the internet", listOf("BACK", "sound"), e.log.drop(n)); assertEquals(q[to], m.state.value.eyesFree!!.card!!.guid) }
+        m.know(); m.know(); m.wait(Phase.THINK); rig.online.value = false; back(1); rig.online.value = true
+        m.know(); m.wait(Phase.THINK); back(1); pass(500); rig.online.value = false; back(0); m.know(); m.wait(Phase.THINK); assertEquals("and forward again", "sound", e.log.last())
+    }
+    @Test fun `a slow internet is not no internet`() {
+        for (online in listOf(true, false)) {
+            if (rig.all().isNotEmpty()) { rig.close(); rig = CardRig(ApplicationProvider.getApplicationContext()) }
+            rig.put(*CardRig.ten(null).take(4).toTypedArray()); val m = enter { it.voices -= "ar"; it.loadMs = 600_000 }; if (!online) rig.online.value = false; repeat(1_500) { if (m.phase != null) pass(10) }
+            val said = rig.eyes!!.log; assertEquals("$said", if (online) 0 else 1, said.count { "NoInternet" in it }); assertTrue("$said", said.last().contains("Waiting(cards=4)")); assertEquals(0, rig.reviews().size)
+        }
     }
 
     @Test fun `the screen goes off or the app is left while it is made ready - nothing starts, nothing is answered`() {

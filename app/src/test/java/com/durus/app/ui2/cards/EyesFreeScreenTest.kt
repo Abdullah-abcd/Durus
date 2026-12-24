@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -158,12 +159,16 @@ class EyesFreeScreenTest : Ui2Test() {
     @Test fun `no voice, Arabic`() { enter("ar", link = "دون نظر") { it.voices -= "en" }; until("the sheet") { texts("تثبيت الصوت") }; compose.mainClock.advanceTimeBy(800); shoot("ar-novoice"); checkNoCutText() }
     @Test fun `nothing to hear`() { enter { it.voices -= "ar"; it.clips = false }; until("the sheet") { texts("Ces cartes n’ont pas encore de son.") }; compose.mainClock.advanceTimeBy(800); shoot("fr-nosound") }
 
-    private fun lesson(language: String, link: String, hear: String, right: String, back: String) {
-        enter(language, known = false, link = link); said(hear); shoot("$language-lesson1"); checkNoCutText(); quiet(); idle(500); touchAt(0.5f)
-        said(right); shoot("$language-lesson2"); checkNoCutText(); quiet(); idle(500); assertFalse("GOOD" in eyes.log); touchAt(0.5f); until("good") { "GOOD" in eyes.log }
-        said(back); compose.waitForIdle(); captureScreenRoboImage("build/outputs/roborazzi/eyes-$language-lesson4.png")
-        until("the first card") { rig.settings[CardOptions.EYES_FREE_KNOWN] != null }; assertEquals(0, rig.reviews().size)
+    /** Written for the eyes only: TalkBack does not read it, the voice says it. */
+    private fun written() = compose.onAllNodesWithTag("eyes_taught", useUnmergedTree = true).fetchSemanticsNodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.joinToString { it.text }
+    private fun lesson(language: String, link: String, hear: String, right: String, back: String, name: String = language, w: Int = 360, h: Int = 720, font: Float = 1f) {
+        enter(language, w, h, font, known = false, link = link); said(hear); assertEquals(hear, written()); shoot("$name-lesson1"); checkNoCutText(); quiet(); idle(500); touchAt(0.5f)
+        said(right); assertEquals(right, written()); shoot("$name-lesson2"); checkNoCutText(); quiet(); idle(500); assertFalse("GOOD" in eyes.log); touchAt(0.5f); until("good") { "GOOD" in eyes.log }
+        said(back); compose.waitForIdle(); assertEquals(back, written()); captureScreenRoboImage("build/outputs/roborazzi/eyes-$name-lesson4.png")
+        until("the first card") { rig.settings[CardOptions.EYES_FREE_KNOWN] != null }; assertEquals(0, rig.reviews().size); until("a card") { eyes.log.last() == "sound" }; assertEquals("the lesson only", "", written())
     }
+    @Test fun `the first time, small phone, 200 percent`() = lesson("fr", "Sans regarder", "Touche le milieu pour entendre la réponse.", "Tu avais juste ? Touche encore.", "En bas : la carte d’avant.", "small200", 320, 568, 2f)
+    @Test fun `the first time, on its side`() = lesson("fr", "Sans regarder", "Touche le milieu pour entendre la réponse.", "Tu avais juste ? Touche encore.", "En bas : la carte d’avant.", "side", 720, 360)
     @Test fun `the first time, French`() = lesson("fr", "Sans regarder", "Touche le milieu pour entendre la réponse.", "Tu avais juste ? Touche encore.", "En bas : la carte d’avant.")
     @Test fun `the first time, English`() = lesson("en", "Without looking", "Tap the middle to hear the answer.", "Were you right? Tap again.", "At the bottom: the card before.")
     @Test fun `the first time, Arabic`() = lesson("ar", "دون نظر", "المس الوسط لتسمع الجواب.", "هل أصبت؟ المس مرة أخرى.", "في الأسفل: البطاقة السابقة.")

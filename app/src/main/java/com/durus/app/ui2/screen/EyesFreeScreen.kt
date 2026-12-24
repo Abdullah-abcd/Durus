@@ -230,11 +230,12 @@ internal fun EyesFreeScreen(state: EyesFreeState, run: EyesFreeRun) = InkTheme(d
             // Drawn only: TalkBack has its four buttons, and the app already speaks.
             Box(Modifier.offset(y = top).fillMaxWidth().height(height).clearAndSetSemantics { }) {
                 if (wide) Row(Modifier.fillMaxSize().padding(horizontal = Space.screen), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) { Written(state, height, quiet) }
+                    Column(Modifier.weight(1f)) { Written(state, height, quiet); Taught(state) }
                     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) { Circle(state) }
                 } else Column(Modifier.fillMaxSize().padding(horizontal = Space.screen)) {
                     Written(state, height, quiet)
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Circle(state) }
+                    Taught(state)
                 }
             }
             Box(Modifier.offset(y = top + height + dead).fillMaxWidth().height(bottom), contentAlignment = Alignment.Center) {
@@ -315,6 +316,13 @@ private fun Written(state: EyesFreeState, height: Dp, quiet: Boolean) {
             else if (quiet && state.phase == Phase.PAUSED) Text(stringResource(R.string.ui2_eyes_louder), color = Color.White, style = if (huge) Type.small else Type.title, textAlign = TextAlign.Center)
         }
     }
+}
+
+/** The lesson only: what the voice says to do, for who looks. */
+@Composable
+private fun Taught(state: EyesFreeState) {
+    val text = when (state.lesson) { 1 -> R.string.ui2_eyes_hear; 2 -> R.string.ui2_eyes_right; 3 -> R.string.ui2_eyes_miss; 4 -> R.string.ui2_eyes_goback; else -> return }
+    Text(stringResource(text), Modifier.testTag("eyes_taught").fillMaxWidth().padding(top = Space.m), color = Color.White, style = if (Durus.textSize.isHuge) Type.small else Type.body, textAlign = TextAlign.Center)
 }
 
 /** In a look: listen (ear), touch if you know (check), known (full), stopped (white triangle). */
