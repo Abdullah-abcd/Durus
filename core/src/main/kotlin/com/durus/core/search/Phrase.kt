@@ -136,7 +136,7 @@ class PhraseReader(
         }
         best?.let { return it.second to it.third }
         for (w in full) {
-            if (w.used || w.root.length < 4 || w.raw in NAME_PARTS || w.raw in FIRST_NAMES || w.raw in byWord || w.root in byWord) continue
+            if (w.used || w.root.length < 4 || w.raw in NAME_PARTS || w.raw in FIRST_NAMES || WideWords.has(w.root) || w.raw in byWord || w.root in byWord) continue
             val bearers = scholars.filter { k -> k.names.any { n -> n.any { sameName(it, w) } } }
             bearers.singleOrNull()?.let { return it to listOf(w) }
         }
