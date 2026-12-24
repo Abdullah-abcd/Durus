@@ -106,6 +106,37 @@ class PlayerTransitionsTest {
         }
     }
 
+    /** Virtual phone, 24 December: YouTube refused, its own player failed too, and the screen said "EngineBroken". */
+    @Test fun officialPlayerFailsAfterARefusal() {
+        for ((cls, reason) in listOf(FailureClass.Unknown to BlockReason.BotCheck, FailureClass.Network to BlockReason.BotCheck, FailureClass.Gone to BlockReason.Gone)) hand {
+            resolving(); fail(FailureClass.Refused); at<Phase.Embed>()
+            error(cls)
+            assertEquals("$cls", reason, at<Phase.Blocked>().reason)
+        }
+        hand {
+            // Opened by hand from the message.
+            resolving(); hidden(); fail(FailureClass.Refused); send(Event.VisibilityChanged(Visibility.Foreground))
+            send(Event.ExitChosen(Exit.Embed)); error(FailureClass.Unknown)
+            assertEquals(BlockReason.BotCheck, at<Phase.Blocked>().reason)
+        }
+    }
+
+    /** What the message promises: on another network, the lesson starts again by itself, once. */
+    @Test fun refusedThenAnotherNetwork() {
+        fun Hand.refused() { resolving(); fail(FailureClass.Refused); error(FailureClass.Unknown); at<Phase.Blocked>() }
+        hand {
+            refused()
+            send(Event.NetChanged(NetState(metered = true))); none<Effect.Resolve>() // the same network
+            send(Event.NetChanged(NetState(validated = false, link = 1))); none<Effect.Resolve>()
+            send(Event.NetChanged(NetState(link = 1)))
+            assertTrue(one<Effect.Resolve>().tapped)
+            fail(FailureClass.Refused); error(FailureClass.Unknown)
+            send(Event.NetChanged(NetState(link = 1))); none<Effect.Resolve>()
+        }
+        hand { refused(); send(Event.Want(false)); send(Event.NetChanged(NetState(link = 1))); none<Effect.Resolve>() }
+        hand { resolving(); fail(FailureClass.Gone); send(Event.NetChanged(NetState(link = 1))); none<Effect.Resolve>() }
+    }
+
     @Test fun resolveFailedGoneOrNoStream() {
         for ((cls, reason) in listOf(FailureClass.Gone to BlockReason.Gone, FailureClass.NoStream to BlockReason.NoStream)) hand {
             resolving(); fail(cls)

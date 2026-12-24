@@ -84,6 +84,7 @@ object AppGraph {
     fun init(context: Context) {
         app = context.applicationContext
         runCatching { NetworkState.init(app, io) }
+        io.launch { gate } // its file is read here, not later by the screen
         val db = Database(context).sql
         kv = KvDao(db)
         newPipe = NewPipeSource()

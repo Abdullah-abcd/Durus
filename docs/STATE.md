@@ -521,3 +521,11 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - StrictMode: trial builds only (`-Pstrict=true`), log only; `penaltyDeath` at B16, when the old screens are gone.
 - Publishing: `release.yml` by hand from main (trial, then family). Rules and scripts checked by `tests/essai_publication.py`.
 - Not checked: a real phone, the virtual phones with these versions, release.yml on GitHub itself.
+
+## Virtual phone, runs of 2026-12-24 (T-024, branch lot-tel, not published)
+- New player: when YouTube refuses and its official player fails too, the message is the YouTube one (was the raw word
+  "EngineBroken"), and it starts again by itself on another network (`NetState.link`).
+- Quran: feeds answering 503 are asked once more after 5 s (`secondChance`), and every reciter is shown even without videos yet.
+- Trial: closes the "Pixel Launcher isn't responding" window, waits for Android before opening the app, fails when no button was pressed.
+- D8 "metadata 2.4.0 / 2.5.0" lines: harmless while `isMinifyEnabled = false`; Kotlin 2.4 needs R8 9.1.29 (AGP 9.1+) before B14.
+- Not seen yet: a video really playing in the new player on a phone (YouTube refuses GitHub's servers).

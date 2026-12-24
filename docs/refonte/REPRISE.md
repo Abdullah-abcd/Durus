@@ -9,11 +9,14 @@ Compiler ici : ANDROID_HOME=/opt/android, script /tmp/build.sh (à refaire si la
 - [x] FAITS-*.md
 - [x] ARCHITECTURE.md (lots B0 a B16) et EXPERIENCE.md (Fable)
 - [x] Maquette en ligne (privee) : https://claude.ai/artifact/QUyVa2QabjCPpsucRGTwhJ (artifact be2a15f4-2253-46e5-8a18-39ec01508679), sources docs/refonte/maquette. Question durus--D-028 ouverte au QG : NE PAS faire les ecrans B9 a B12 avant son oui.
-- [ ] Maquette : 12 petits soucis du 2e testeur a corriger
-- [x] Defauts graves repares
-- [x] B0 a B5 finis et fusionnes ici (256 essais :core, 48 essais :app, APK compile)
-- [ ] B6 (donnees Room), B7 (lecteur Android), correctifs B5 (norm.py tatweel, appel du CLI, sortie prevue apres une vraie baisse)
-- [ ] Ensuite B8, B13, puis ecrans B9 a B12, B14 a B16 (ARCHITECTURE.md partie 10)
+- [x] B0 a B8 finis et fusionnes ici (core, serveur du catalogue, Room, lecteur player2, bascule) ; tout compile, essais verts
+- [x] Sa reponse a la maquette 1 (24/12 03:53) : il aime, avec des changements (SES-MOTS.md, fin). D-028 = applied.
+- [x] EXPERIENCE-2.md (Fable) : cartes, Decouvrir, sujets, savant, jour. Il gagne sur EXPERIENCE.md. FAITS-audio.md, FAITS-hegire.md.
+- [ ] En cours (24/12 05:10) : maquette 2 (Opus, /tmp/t12/src, copie dans docs/refonte/maquette), regles de EXPERIENCE-2 dans :core (lot-core2), essai de mise a jour 1.0.87 vers la refonte (lot-maj)
+- [ ] Ensuite : testeur neuf, publier la maquette (meme artifact be2a15f4...), nouvelle question au QG durus--D-029, puis ecrans B9 a B12 apres son oui, B13, B14 a B16
+
+## Decision audio des cartes (sa demande, 03:56 et 03:58)
+Il veut le son sans Internet « meme si c'est pas permis », usage familial. Mesure : un MP3 officiel existe pour 2 videos sur 60. Donc l'extrait (3 a 12 s) est fait et garde DANS le telephone, jamais envoye ni mis sur GitHub ; les regles de YouTube l'interdisent, le lui dire. Obligatoire de l'enlever si l'app va un jour sur le Play Store. MP3 officiel de binbaz.org.sa d'abord quand il existe.
 
 ## A savoir pour la suite
 - B3 : l'appelant met toutes les videos planifiees dans `kept` et appelle `refill` apres chaque done, rollOver ou changement de regle. Classement hors du fil d'affichage.
