@@ -47,7 +47,7 @@ class Faux:
             with db: return db.execute(q, v).fetchall()
         finally: db.close()
     # ---- l'app
-    def tuer(s): s.vit = False; s.pile = ["today"]; s.piles = {}; s.garde = 0; s.lien = None; s.haut = 0; s.feuille = None; s.joue = None; s.lecteur = False; s.sujet = None; s.filtre = False; s.texte = ""; s.saisie = False; s.tirage = 0; s.choisi = set(); s.titre = ""; s.cartes = None; s.ouverte = False; s.fil = "coming"; s.rate = False; s.bas = 0; s.yeux = None; s.notes = []
+    def tuer(s): s.vit = False; s.pile = ["today"]; s.piles = {}; s.garde = 0; s.lien = None; s.haut = 0; s.feuille = None; s.joue = None; s.lecteur = False; s.sujet = None; s.filtre = False; s.texte = ""; s.saisie = False; s.tirage = 0; s.choisi = set(); s.titre = ""; s.cartes = None; s.ouverte = False; s.fil = "coming"; s.rate = False; s.bas = 0; s.yeux = None; s.lecon = None; s.reprise = s.finie = False; s.notes = []
     def lancer(s):
         if not s.vit:
             m, s.morte = s.morte, None; s.tuer(); s.vit = True; s.pid += 1; s.creer()
@@ -61,6 +61,8 @@ class Faux:
     def lecons(s): return s.sql("catalog", "SELECT id, title, title_fr, subjects, duration_s FROM video") if s.sql("catalog", "SELECT 1 FROM meta WHERE key='version'") else []
     def nom_(s, l): return l[2] if s.langue == "fr" else l[1]
     def aller(s, r): return lambda: (len(s.pile) <= 1 + (s.racine() != "today") and setattr(s, "garde", s.haut), s.pile.append(r), setattr(s, "haut", 0))
+    def apprend(s):
+        if s.lecon is not None and s.temps.time() - s.lecon >= 14 and s.panne != "attend": s.finie = True; s.connue = s.panne != "ignorante"  # « ignorante » : finie, mais pas retenue
     def mettre(s, **k): return lambda: [setattr(s, a, b) for a, b in k.items()]
     def jouer(s, i, t):
         def f():
@@ -92,18 +94,26 @@ class Faux:
             if s.rate: return h + ([(T("ui2_play_no_network"), rien, 0)] if not s.net else [(T("ui2_play_gone" if s.panne == "disparue" else "ui2_play_refused"), rien, 0)] + [(T(k), rien, 0) for k in ("ui2_retry", "ui2_play_tomorrow", "ui2_play_official")]), []
             return h + [(T("ui2_cards_add"), s.mettre(feuille="passage"), 0), (s.vrai_titre(), rien, 0)], []
         if P == "cartes" and s.yeux is not None:
-            # Une petite Sans regarder : dans la lecon de la premiere fois, un clic pour la reponse, un clic pour « juste », rien n'est note ; puis reponse, puis « Reussi ».
+            # Une petite Sans regarder : dans la lecon de la premiere fois, un clic pour la reponse, puis elle finit seule (s.apprend), rien n'est note ; puis reponse, puis « Reussi ».
+            # Trop lent (« lentelecon ») : elle est en pause, le premier clic la reprend seulement.
+            pause = s.panne == "lentelecon" and s.lecon is None and not s.connue and not s.reprise
             def clic():
+                if pause: s.reprise = True; return
+                s.apprend()
+                if not (s.connue or s.finie):
+                    if s.lecon is None: s.lecon = s.temps.time()
+                    elif s.panne == "attend": s.connue = True  # l'ancien defaut : seul un second clic la finit
+                    if s.panne != "lecon": return
+                    s.yeux = 1
                 s.yeux += 1
-                s.connue = s.connue or s.yeux > 1 and s.panne != "ignorante"
-                if s.yeux < (2 if s.panne == "lecon" else 4) or s.yeux % 2: return
+                if s.yeux % 2: return
                 c = s.sql("user", "SELECT id, state, reps FROM card WHERE state='new' ORDER BY id")[0]; s.notes.append(c); s.sql("user", "UPDATE card SET state='review', reps=1 WHERE id=?", c[:1])
                 s.sql("user", "INSERT INTO review_log(card_id, at, rating, elapsed_days, scheduled_days, origin) VALUES(?, 1, 3, 0, 1, 'tap')", c[:1])
             def recule():
                 if not s.notes: return
                 i, e, n = s.notes.pop(); s.sql("user", "DELETE FROM review_log WHERE id=(SELECT max(id) FROM review_log)")
                 if s.panne != "recul": s.sql("user", "UPDATE card SET state=?, reps=? WHERE id=?", (e, n, i))
-            return [(T("ui2_eyes_close"), s.mettre(yeux=None), 0), (T("ui2_eyes_got"), clic, 0), (T("ui2_eyes_back"), recule, 0)], []
+            return [(T("ui2_eyes_close"), s.mettre(yeux=None), 0), (T("ui2_eyes_got"), clic, 0), (T("ui2_eyes_back"), recule, 0), (T("ui2_eyes_resume" if pause else "ui2_eyes_pause"), rien, 0)], []
         if P == "cartes":
             if not s.cartes: return [("Fin", rien, 0), (T("ui2_close"), s.pile.pop, 0)], []
             def rep(encore):
@@ -239,7 +249,7 @@ class Faux:
         elif c.startswith("dumpsys media_session"):
             if not s.joue: return ""
             return f"package=com.durus.app\n state=PlaybackState {{state={s.joue[0]}, position={int(s.joue[1])}}}\n description={s.vrai_titre() if s.panne != 'titre' else s.titre}, X, null"
-        elif c.startswith("grep -ao card_eyes_free_known"): return m[2] if s.connue else ""
+        elif c.startswith("grep -ao card_eyes_free_known"): s.apprend(); return m[2] if s.connue else ""
         elif c.startswith("cmd media_session volume"):
             if s.feuille == "son": s.feuille = None; s.yeux = 0  # il commence tout seul
         elif c.startswith("cmd media_session") and s.joue:
@@ -288,6 +298,8 @@ class Essais(unittest.TestCase):
     def test_reculer_qui_n_annule_pas(s): s.panne("recul", "12b")
     def test_lecon_qui_note(s): s.panne("lecon", "12b")
     def test_lecon_jamais_apprise(s): s.panne("ignorante", "12b")
+    def test_lecon_qui_attend_un_second_clic(s): s.panne("attend", "12b")
+    def test_lecon_en_pause_sur_un_telephone_lent(s): code, r, E, _ = jouer("lentelecon"); s.assertEqual((0, {}), (code, dict(E)))
     def test_son_a_zero(s):
         code, r, E, _ = jouer("zero"); s.assertEqual((0, {}), (code, dict(E))); s.assertTrue(any(v["etape"].startswith("12b") and "annules" in v["verification"] and v["ok"] for v in r["verifications"]))
     def test_sans_voix(s):

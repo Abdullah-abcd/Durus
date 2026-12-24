@@ -1,5 +1,5 @@
 # Durus — réviser les cartes sans regarder l'écran (T-037) — 24/12/2026
-Codé ; mis à jour après l'essai du testeur (leçon, voix, volume, sommeil). Sources : ses choix du 24/12 et EXPERIENCE-3 §1. Unités : dp, ms. Écran 360 × 720.
+Codé ; mis à jour après deux essais du testeur (leçon, voix, volume, sommeil ; puis leçon honnête, son d'avant, Internet lent). Sources : ses choix du 24/12 et EXPERIENCE-3 §1. Unités : dp, ms. Écran 360 × 720.
 Mots fixes : **milieu** = la grande zone ; **Réussi** = la note `Je sais` ; **Raté** = la note `À revoir` ; **voix du sens** = voix du téléphone dans la langue du sens affiché sur la carte (fr ou en).
 
 ## 1. Nom et entrée
@@ -21,7 +21,7 @@ Mots fixes : **milieu** = la grande zone ; **Réussi** = la note `Je sais` ; **R
 | C | pas de son, voix arabe | le mot voyellé · 700 · le mot encore | le sens |
 | D | ni son ni voix arabe | **carte non dicible** : sautée sans bruit, sans note, laissée telle quelle dans la file | — |
 - Carte « mot seul » (sans phrase écrite) avec un son : le son dit déjà le mot → on joue le son seul, puis le sens.
-- Son seulement en ligne : avec Internet, on le charge pendant la carte d'avant ; pas prêt 1 500 ms après le début de la carte, ou pas d'Internet → la carte passe en C, sinon en D. Le son de la carte en cours et celui de la suivante restent prêts, même si Internet coupe ensuite. Un son qui ne part pas en 1 500 ms, ou qui se bloque en route, est abandonné : cas suivant. Jamais plus de 1 500 ms d'attente muette pour un son. La voix arabe ne dit **jamais** la phrase (non voyellée, elle la dirait faux). Vitesse des voix : 1,0. **Voix en panne** : 3 000 au plus sans début de son. Voix du sens : un seul nouvel essai, puis on sort vers l'écran normal, à la même carte, non notée, avec la feuille T21. Voix arabe : pas de nouvel essai, cas suivant (B, sinon D) ; après deux pannes de suite, elle n'est plus attendue de la séance. Voix et bips sur le canal média.
+- Son seulement en ligne : avec Internet, on le charge pendant la carte d'avant ; pas prêt 1 500 ms après le début de la carte, ou pas d'Internet → la carte passe en C, sinon en D. Les sons de la carte d'avant, de la carte en cours et de la suivante restent prêts, même si Internet coupe ensuite : reculer d'une carte sans Internet la rejoue. Un son qui ne part pas en 1 500 ms, ou qui se bloque en route, est abandonné : cas suivant. Jamais plus de 1 500 ms d'attente muette pour un son. La voix arabe ne dit **jamais** la phrase (non voyellée, elle la dirait faux). Vitesse des voix : 1,0. **Voix en panne** : 3 000 au plus sans début de son. Voix du sens : un seul nouvel essai, puis on sort vers l'écran normal, à la même carte, non notée, avec la feuille T21. Voix arabe : pas de nouvel essai, cas suivant (B, sinon D) ; après deux pannes de suite, elle n'est plus attendue de la séance. Voix et bips sur le canal média.
 ### 2.2 Les temps (une horloge, un seul objet `EyesFreeTiming`)
 | Phase | Durée | Clic au milieu | Fin de la phase sans clic |
 |---|---|---|---|
@@ -74,16 +74,17 @@ Règle unique : **une note n'existe que si la phase 3 ou 4 s'est finie normaleme
 | Écouteurs débranchés ou Bluetooth coupé | Pause avant qu'un son sorte du haut-parleur. |
 | Bouton d'allumage, écran verrouillé | Pause. En rallumant, la page est là, par-dessus le verrou, triangle blanc. |
 | Volume mis à zéro | Pause ; T19 écrit sous le mot. Un clic ne reprend que si le son est remonté. |
-| Plus d'Internet | Les cartes changent de cas (§2.1). Une fois par séance, seulement avant une carte qui devra vraiment attendre l'écran (cas D), la voix dit T7. Les notes sont écrites dans le téléphone. |
+| Plus d'Internet | Les cartes changent de cas (§2.1). Une fois par séance, si le téléphone n'a vraiment pas Internet (un son lent se tait), seulement avant une carte qui devra vraiment attendre l'écran (cas D), la voix dit T7. Les notes sont écrites dans le téléphone. |
 | Endormi, téléphone posé | **4 Ratés de suite sans aucun appui sur l'écran** → pause, la voix dit T6. Un clic dans les 20 s : la personne est là, les 4 Ratés étaient vrais (normal avec des mots nouveaux), ils restent, on continue à la carte suivante. Sans clic en 20 s : ces 4 notes sont annulées (comme 4 reculs) et on reprendra à la première des 4. **À la fin de la file, un seul Raté sans appui suffit** : T6 est dit avant de garder ces notes et de finir, mêmes 20 s. Une carte touchée ne compte pas comme absence. Le jour n'est compté que si la personne a touché l'écran au moins une fois. |
 | Appli tuée | Chaque note est écrite au moment du bip ; la carte en cours n'est pas notée. À la réouverture : l'écran normal des cartes, à la bonne carte. Pas de reprise automatique du mode. |
 
 ## 7. La première fois, et la fin
-- Première entrée seulement (mémorisée une fois la leçon finie), environ 20 s, voix du sens. Elle se fait **en pratiquant**, sur un exemple : la dernière carte de la séance (entendue ici, elle ne revient que bien plus tard), jamais notée. Les fois suivantes, la première carte part 300 ms après l'entrée.
-  1. La question de l'exemple, puis T1 ; oreille, le rond bat (opacité 40 % ↔ 100 %, 800 ms). On attend le clic au milieu, sans limite.
-  2. Le sens, puis T1b ; coche, le rond bat. On attend le clic, sans limite → bip Réussi, rond plein.
-  3. T2 → bip Raté.
+- Première entrée seulement (mémorisée une fois la leçon finie), environ 20 s, voix du sens. Elle se fait **en pratiquant**, sur un exemple : la dernière carte de la séance qui peut être entendue (cas A, B ou C ; si aucune n'est prête en 3 s, la première qui s'entend ; aucune : la leçon attend une autre fois) (entendue ici, elle ne revient que bien plus tard), jamais notée. Les fois suivantes, la première carte part 300 ms après l'entrée.
+  1. La question de l'exemple, puis T1 ; oreille, le rond bat (opacité 40 % ↔ 100 %, 800 ms). On attend le clic au milieu ; sans clic, T1 est redit après 6 s, puis encore une fois, puis 6 s après : pause normale (T5).
+  2. Le sens, puis T1b ; coche, le rond bat. Clic → bip Réussi, rond plein. **Ne pas toucher est aussi une réponse** : 4 s après la fin de T1b → bip Raté, et on passe seul à la suite.
+  3. T2 → bip Raté (pas une seconde fois s'il vient d'être entendu).
   4. T3 (environ 2,5 s) ; l'icône `↶` s'éclaire en blanc 800 ms. Puis la première carte, phase 0.
+- Pendant la leçon seulement, la phrase dite est aussi écrite en blanc sous le rond (T1, T1b, T2, T3). Une pause ou une coupure pendant la leçon reprend à l'étape en cours, jamais au début.
 - Rappel : trois cartes de suite reçoivent un clic avant la réponse puis rien après → T18 est dit, une fois par séance, avant la carte suivante. Les notes ne changent pas.
 - Fin (fin de la file, ou du paquet de 10 selon §1.3 d'EXPERIENCE-3) : la voix dit T8, puis T9 s'il reste des cartes sautées ; 1 500 ms après, l'écran n'est plus gardé allumé et on montre : cartes sautées restantes → la première d'entre elles, en mode normal ; sinon → l'écran de fin habituel, inchangé.
 

@@ -484,9 +484,12 @@ def _():
         retour(); verifie("la feuille se ferme, la carte est la", voir("ui2_cards_see")); retour(); return
     bas = voir("ui2_eyes_back"); il_faut("la zone du bas", bas)
     if premiere:
-        # La lecon se fait en touchant : « … pour entendre la reponse », « … Touche encore », puis « ne fais rien » et « la carte d'avant ». Rien n'est note.
-        souffler(8); toucher(milieu); souffler(6); capture("sans-regarder-lecon"); toucher(milieu); r = attendre(reponses, 20); verifie("la petite lecon ne note rien", r == avant, r)
-        verifie("la lecon est apprise", attendre(lambda: reglage("card_eyes_free_known"), 40))
+        # Un clic : « … pour entendre la reponse ». Puis rien, comme quelqu'un qui ne savait pas : « … Touche encore », bip, « ne fais rien », « la carte d'avant », toute seule.
+        souffler(8); capture("sans-regarder-lecon")
+        # Lent, ce telephone a pu laisser passer les trois consignes : elle est en pause, un clic la reprend.
+        if voir("ui2_eyes_resume", "ui2_eyes_pause").texte == dit("ui2_eyes_resume"): toucher(milieu); souffler(3)
+        toucher(milieu); verifie("la lecon continue seule et s'apprend sans second clic", attendre(lambda: reglage("card_eyes_free_known"), 60))
+        r = attendre(reponses, 20); verifie("la petite lecon ne note rien", r == avant, r)
     def deux_clics():
         # Un clic pour entendre la reponse, un clic pour « Reussi ». Le second ne compte qu'une fois la reponse entendue : on recommence.
         toucher(milieu); toucher(milieu); r = reponses(); return r and any(o == "tap" for _, _, o in r[0]) and r
