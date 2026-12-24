@@ -87,7 +87,7 @@ class YouTube:
                 return Answer(404, {"error": {"errors": [{"reason": "playlistNotFound"}]}})
             rows = self.videos[channel]
         else:
-            every = {v["id"]: v for x in self.videos.values() for v in x}
+            every = self._all()
             rows = [every[i] for p in self.playlists.values() for x in p if x["id"] == listed for i in x["items"]]
         return self._page(rows, params, lambda v: {"snippet": {"title": v["t"]}, "contentDetails": {"videoId": v["id"], "videoPublishedAt": self._date(v["p"])}})
 
@@ -95,11 +95,15 @@ class YouTube:
         return self._page(self.playlists.get(params["channelId"], []), params,
                           lambda p: {"id": p["id"], "snippet": {"title": p["t"]}, "contentDetails": {"itemCount": len(p["items"])}})
 
+    def _all(self):
+        if len(getattr(self, "_index", ())) != sum(map(len, self.videos.values())) + len(self.others):
+            self._index = {v["id"]: v for x in self.videos.values() for v in x} | self.others
+        return self._index
+
     def _videos(self, params):
         wanted = params["id"].split(",")
-        if not hasattr(self, "_index") or len(self._index) != sum(map(len, self.videos.values())) + len(self.others):
-            self._index = {v["id"]: v for x in self.videos.values() for v in x} | self.others
-        rows = [self._index[i] for i in wanted if i in self._index]
+        every = self._all()
+        rows = [every[i] for i in wanted if i in every]
         return Answer(200, {"items": [{"id": v["id"], "snippet": {"title": v["t"], "publishedAt": self._date(v["p"]), "channelId": v["c"], "liveBroadcastContent": "none"},
                                        "contentDetails": {"duration": f"PT{v['d']}S", "caption": "false"}} for v in rows]})
 

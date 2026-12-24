@@ -5,15 +5,15 @@ import hashlib
 import json
 from pathlib import Path
 
-from . import MIN_APP, SCHEMA, adapters, classify, dups, series
+from . import MIN_APP, SCHEMA, adapters, classify, collect, dups, series
 from .state import dump, pack, write
 
 RECENT_DAYS = 30
 COMMON_TARGET = 1800 * 1024      # the validator refuses 2 MB
 PICKS = 12
 KEEP_REMOVED_DAYS = 30
-PAUSE_DAYS = 30
 SHRUNK = "closed, or many videos deleted on YouTube"
+CLOSED_DAYS = collect.SHRINK_DAYS
 _IMAGE_ORDER = {"V": 0, "F": 1, "P": 1, "?": 2, "T": 3}
 FIELDS = ("id", "c", "t", "tf", "d", "p", "k", "v", "b", "n", "s", "l", "g", "tr", "h", "r")
 
@@ -141,12 +141,12 @@ def build(state, channels, people, details, ids, compilations, staging, clock, r
     staging, notes = Path(staging), []
     langs_of = {c["channel_id"]: sorted(set(c.get("subtitle_languages") or []) - {"ar"}) for c in channels}
     official = {c["channel_id"] for c in channels if c.get("official")}
-    everything, playlists, paused = {}, {}, _paused(state, clock.date().date(), len(channels))
+    everything, playlists, closed = {}, {}, _closed(state, len(channels))
     raws, rows, seen = {}, [], set()
     for c in channels:
         raws[c["channel_id"]] = here = []
-        if c["channel_id"] in paused:
-            notes.append(f"channel paused, it closed or lost many videos: {c['channel_id']}")
+        if c["channel_id"] in closed:
+            notes.append(f"channel closed on YouTube, left out: {c['channel_id']}")
             continue
         record = state.channel(c["channel_id"])
         for raw in record["videos"]:
@@ -228,7 +228,7 @@ def build(state, channels, people, details, ids, compilations, staging, clock, r
         {"id": b["id"], "title_ar": b["ar"], "title_fr": b.get("fr", b["la"]), "title_en": b.get("en", b["la"]), "subject": b["s"],
          **({"level": b["l"]} if b.get("l") else {})} for b in classify.BOOKS]})
     gone = _removed(state, channels, everything, previous, rules, clock.date().date())
-    kept, extras = _compilations(compilations, state.extra, by_id, {x["channel"] for x in gone}, notes.append)
+    kept, extras = _compilations(compilations, state.extra, by_id, {x["channel"] for x in gone} - set(everything), notes.append)
     files["compilations"] = put("compilations", {"schema": SCHEMA, "compilations": kept, "extra_videos": extras})
     if engine:
         files["engine"] = put("engine", engine)
@@ -249,17 +249,16 @@ def build(state, channels, people, details, ids, compilations, staging, clock, r
     return manifest, notes
 
 
-def _paused(state, today, total):
-    """Channels that really closed or lost more than 20 % of their videos (seen on 3 days). The phone takes a channel that shrinks only if
-    the manifest names it in `removed`, and what is in `removed` may not be published: it rests for PAUSE_DAYS, then comes back."""
+def _closed(state, total):
+    """Notes the channels that closed or lost more than 20 % of their videos (seen on 3 days): the phone accepts it only when the manifest
+    names them in `removed`. Returns those that are closed; the others stay published, shorter."""
     log = state.meta.setdefault("removed", {})
     lost = state.meta.pop("shrunk", {})
     if len(lost) > max(3, total // 20):
         lost = {}                       # so many at once is a fault of the source, not a cleaning by the channels
     for channel, when in lost.items():
         log[channel] = {"reason": SHRUNK, "day": when}
-    limit = (today - dt.timedelta(days=PAUSE_DAYS)).isoformat()
-    return {c for c, x in log.items() if x["reason"] == SHRUNK and x["day"] >= limit}
+    return {c for c, x in log.items() if x["reason"] == SHRUNK and len(state.channel(c).get("missing", [])) >= CLOSED_DAYS}
 
 
 def _removed(state, channels, everything, previous, rules, today):
@@ -271,7 +270,7 @@ def _removed(state, channels, everything, previous, rules, today):
             why = "channel_deny" if channel in (rules.get("channel_deny") or []) else "no longer in the list"
             log[channel] = {"reason": why, "day": day}
     limit = (today - dt.timedelta(days=KEEP_REMOVED_DAYS)).isoformat()
-    for channel in [c for c, x in log.items() if x["day"] < limit or c in everything]:
+    for channel in [c for c, x in log.items() if x["day"] < limit or c in everything and x["reason"] != SHRUNK]:
         del log[channel]
     return [{"channel": c, "reason": x["reason"]} for c, x in sorted(log.items())]
 

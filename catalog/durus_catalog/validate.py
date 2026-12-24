@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 VIDEO_ID, CHANNEL_ID = re.compile(r"[\w-]{11}", re.A), re.compile(r"UC[\w-]{22}", re.A)
-SCHOLAR_ID, SLUG = re.compile(r"S\d{3,6}", re.A), re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
+SCHOLAR_ID, SLUG = re.compile(r"S\d{3,6}|D[0-9a-f]{7}", re.A), re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 KEEP = 0.9                  # videos and scholars, compared to the day before
 MAX_COMMON, MAX_FILE = 2 * 1024 * 1024, 5 * 1024 * 1024
 MAX_PLAIN = 60 * 1024 * 1024
@@ -113,7 +113,6 @@ def validate(folder, rules, previous=None):
     for name in REQUIRED:
         _check(name in m["files"], f"manifest: {name} missing")
     removed = {r.get("channel") for r in m["removed"]}
-    _check(not removed & set(m["files"]["channel"]), "a removed channel is still published")
 
     books_file = _read(folder, "books", m["files"]["books"])
     _shape(books_file, "books", "books")
@@ -195,7 +194,7 @@ def validate(folder, rules, previous=None):
         _video(v, "extra_videos", books, subjects, True)
         _check(v["id"] not in where, f"extra video already in the list: {v['id']}")
         extra[v["id"]] = v.get("d")
-    _check(not {v["c"] for v in comp["extra_videos"]} & removed, "extra video of a removed channel")
+    _check(not {v["c"] for v in comp["extra_videos"]} & (removed - set(listed)), "extra video of a removed channel")
     _check({s.get("v") for c in comp["compilations"] for s in c["segments"]} >= set(extra), "extra video in no compilation")
     _check(len({c.get("id") for c in comp["compilations"]}) == len(comp["compilations"]) and len(extra) == len(comp["extra_videos"]), "compilation twice")
     for c in comp["compilations"]:

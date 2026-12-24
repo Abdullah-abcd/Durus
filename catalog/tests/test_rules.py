@@ -63,7 +63,7 @@ class Titles(unittest.TestCase):
     def test_scholar_ids(self):
         ids = adapters.legacy_ids(p["name"] for p in json.loads((ROOT / "data/scholars.json").read_text(encoding="utf-8")))
         self.assertEqual(len(ids), len(set(ids.values())))
-        self.assertTrue(all(re.fullmatch(r"S9\d{5}", i) for i in ids.values()))
+        self.assertTrue(all(re.fullmatch(r"D[0-9a-f]{7}", i) for i in ids.values()))
 
 
 class Copies(unittest.TestCase):

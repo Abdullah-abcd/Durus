@@ -231,9 +231,9 @@ class Day(unittest.TestCase):
             self.assertEqual(self.one_day()[0], 0)
             self.assertEqual(self.manifest()["files"]["channel"][cut]["n"], 49)
             self.next_day()
-        code, said = self.one_day()                           # third day: believed, the channel rests and it is said
+        code, said = self.one_day()                           # third day: believed: the channel is shorter and it is said
         self.assertEqual(code, 0, said)
-        self.assertNotIn(cut, self.manifest()["files"]["channel"])
+        self.assertEqual(self.manifest()["files"]["channel"][cut]["n"], 20)
         self.assertEqual([x["channel"] for x in self.manifest()["removed"]], [cut])
         self.next_day(31)
         self.assertEqual(self.one_day()[0], 0)
@@ -247,6 +247,10 @@ class Day(unittest.TestCase):
             self.next_day()
             self.assertEqual(self.one_day()[0], 0)
             self.assertEqual(cid(7) in self.manifest()["files"]["channel"], left)
+        self.tube.closed.clear()                              # it opens again: it comes back
+        self.next_day()
+        self.assertEqual(self.one_day()[0], 0)
+        self.assertIn(cid(7), self.manifest()["files"]["channel"])
 
     def test_all_channels_look_closed(self):
         self.one_day()
@@ -293,7 +297,6 @@ class Day(unittest.TestCase):
         check("not newer", previous=good)
         check("wrong fingerprint", lambda m: m["files"]["common"].update(sha256="0" * 64))
         check("counts", lambda m: m["counts"].update(videos=5))
-        check("still published", lambda m: m.update(removed=[{"channel": cid(1), "reason": "x"}]))
         check("the two lists differ", lambda m: m["files"]["channel"].pop(cid(1)))
         check("videos fell", previous={**old, "counts": {**old["counts"], "videos": 5000}})
         check("scholars fell", previous={**old, "counts": {**old["counts"], "scholars": 9}})

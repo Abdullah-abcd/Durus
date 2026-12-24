@@ -17,15 +17,10 @@ SCHOLAR_FIELDS = ("id", "name_fr", "name_en", "name_ar", "birth", "death", "coun
 
 
 def legacy_ids(names):
-    """Stable ids for today's data/scholars.json: S900000 to S999999, far from the S001... of BatchShuyukh, which name other people.
-    They come from the name; two names with the same number: the second takes the next free one."""
-    out, taken = {}, set()
-    for name in names:
-        n = int(hashlib.sha256(name.encode()).hexdigest(), 16) % 100000
-        while n in taken:
-            n = (n + 1) % 100000
-        taken.add(n)
-        out[name] = f"S9{n:05d}"
+    """Stable ids for today's data/scholars.json, made from the name: "D" and 7 hexadecimal digits, never the S001... of BatchShuyukh."""
+    out = {name: "D" + hashlib.sha256(name.encode()).hexdigest()[:7] for name in names}
+    if len(set(out.values())) != len(out):
+        raise ValueError("two scholars have the same id")
     return out
 
 

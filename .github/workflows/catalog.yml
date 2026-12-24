@@ -73,8 +73,7 @@ jobs:
       - name: Build and check
         run: |
           python -m durus_catalog build --state _work/state --staging _work/staging --published _work/published --core "$CORE"
-          read -r least drop < <(python -c "import json;r=json.load(open('catalog/rules.json'));print(r['min_channels'], r['max_drop'])")
-          echo "--min-channels $least --max-drop $drop" > _work/limits
+          echo "--rules catalog/rules.json" > _work/limits
           if [ -f _work/published/manifest.json ]; then echo "--previous _work/published/manifest.json" >> _work/limits; fi
           "$CORE" validate _work/staging $(cat _work/limits)
 

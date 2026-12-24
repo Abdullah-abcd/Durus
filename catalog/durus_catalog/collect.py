@@ -250,6 +250,8 @@ class Collector:
         if listed or entries is not None:
             self.answered.add(channel)
         if entries:
+            if day not in record.get("missing", []):
+                record.pop("missing", None)            # its feed answers: the channel is open again
             self.report.add("videos_rss_only", apply_rss(record, entries, allow_new=not listed))
         if record["videos"] or listed:
             self.state.save_channel(record)
