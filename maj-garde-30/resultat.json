@@ -1,0 +1,256 @@
+{
+ "api": 30,
+ "reussi": true,
+ "verifications": [
+  {
+   "verification": "Le telephone d'essai laisse lire les bases (adb root)",
+   "ok": true,
+   "detail": "uid=0(root) gid=0(root) groups=0(root),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid) context=u:r:su:s0"
+  },
+  {
+   "verification": "1.0.87 : installee",
+   "ok": true,
+   "detail": "Performing Streamed Install\nSuccess"
+  },
+  {
+   "verification": "Internet ferme a Durus (rien n'est envoye)",
+   "ok": null,
+   "detail": "adresse par adresse"
+  },
+  {
+   "verification": "1.0.87 : a cree durus.db",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "verification": "1.0.87 : montre la vie d'essai",
+   "ok": true,
+   "detail": "['4/12', '5/12', 'A voir 1', 'A voir 2', 'A voir 3', 'Aimee 1', 'Aimee 2', 'Chaine Ibn Baz', 'Chaine Raslan', 'Lecon telechargee', 'Playlist gardee', 'Video seule 2', 'Video seule 3', 'شرح الأصول الثلاثة', 'شرح الأصول الثلاثة - الدرس 5 « l\\'essai » \"5\"', 'شرح القواعد الأربع', '✓ 4']"
+  },
+  {
+   "verification": "1.0.87 : ni plantage ni blocage",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "verification": "1.0.87 : a garde ce qui a ete depose",
+   "ok": true,
+   "detail": "{'vues': 35, 'listes': 6, 'a voir': 3, 'gardes': 5, 'telechargements': 1, 'temps par jour': 23, 'partages et clips passes': 3, 'reglages': 46}"
+  },
+  {
+   "verification": "Mise a jour : Android l'accepte par-dessus",
+   "ok": true,
+   "detail": "version 90002 ; Performing Streamed Install\nSuccess"
+  },
+  {
+   "verification": "Nouvelle version : l'ecran Ma liste montre la meme chose",
+   "ok": true,
+   "detail": "14 textes connus"
+  },
+  {
+   "verification": "Nouvelle version : l'ecran Accueil montre la meme chose",
+   "ok": true,
+   "detail": "8 textes connus"
+  },
+  {
+   "verification": "Nouvelle version : ni plantage ni blocage",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "verification": "Nouvelle version : user.db, vues",
+   "ok": true,
+   "detail": "35 gardes"
+  },
+  {
+   "verification": "Nouvelle version : user.db, listes",
+   "ok": true,
+   "detail": "6 gardes"
+  },
+  {
+   "verification": "Nouvelle version : user.db, a voir",
+   "ok": true,
+   "detail": "3 gardes"
+  },
+  {
+   "verification": "Nouvelle version : user.db, gardes",
+   "ok": true,
+   "detail": "5 gardes"
+  },
+  {
+   "verification": "Nouvelle version : user.db, telechargements",
+   "ok": true,
+   "detail": "1 gardes"
+  },
+  {
+   "verification": "Nouvelle version : user.db, temps par jour",
+   "ok": true,
+   "detail": "23 gardes"
+  },
+  {
+   "verification": "Nouvelle version : user.db, partages et clips passes",
+   "ok": true,
+   "detail": "3 gardes"
+  },
+  {
+   "verification": "Nouvelle version : user.db, reglages",
+   "ok": true,
+   "detail": "18 gardes"
+  },
+  {
+   "verification": "Nouvelle version : durus.db garde tout aussi (pour un retour)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "verification": "Rouverte (1) : rien en double, rien de change",
+   "ok": true,
+   "detail": "{'progress': 35, 'journal': 53, 'list_ctx': 6, 'list_item': 59, 'plan': 3, 'saved': 5, 'download': 1, 'signal': 3}"
+  },
+  {
+   "verification": "Rouverte (2) : rien en double, rien de change",
+   "ok": true,
+   "detail": "{'progress': 35, 'journal': 53, 'list_ctx': 6, 'list_item': 59, 'plan': 3, 'saved': 5, 'download': 1, 'signal': 3}"
+  },
+  {
+   "verification": "Geste : retirer une lecon de « A regarder plus tard »",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "verification": "Geste : eteindre « Son uniquement »",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "verification": "Gestes : ecrits aussi dans durus.db",
+   "ok": true,
+   "detail": "a voir [('essai000401', 1796415643000), ('essai000402', 1796502043000)], audio_only 0"
+  },
+  {
+   "verification": "Apres les gestes et une reouverture : user.db, vues",
+   "ok": true,
+   "detail": "35 gardes"
+  },
+  {
+   "verification": "Apres les gestes et une reouverture : user.db, listes",
+   "ok": true,
+   "detail": "6 gardes"
+  },
+  {
+   "verification": "Apres les gestes et une reouverture : user.db, a voir",
+   "ok": true,
+   "detail": "2 gardes"
+  },
+  {
+   "verification": "Apres les gestes et une reouverture : user.db, gardes",
+   "ok": true,
+   "detail": "5 gardes"
+  },
+  {
+   "verification": "Apres les gestes et une reouverture : user.db, telechargements",
+   "ok": true,
+   "detail": "1 gardes"
+  },
+  {
+   "verification": "Apres les gestes et une reouverture : user.db, temps par jour",
+   "ok": true,
+   "detail": "23 gardes"
+  },
+  {
+   "verification": "Apres les gestes et une reouverture : user.db, partages et clips passes",
+   "ok": true,
+   "detail": "3 gardes"
+  },
+  {
+   "verification": "Apres les gestes et une reouverture : user.db, reglages",
+   "ok": true,
+   "detail": "18 gardes"
+  },
+  {
+   "verification": "Retour : Android refuse d'installer la 1.0.87 par-dessus, et rien n'est touche",
+   "ok": true,
+   "detail": "Performing Streamed Install\nadb: failed to install /tmp/ancienne.apk: Failure [INSTALL_FAILED_VERSION_DOWNGRADE]"
+  },
+  {
+   "verification": "Retour force (option -d), possible parce que ce telephone est de type « userdebug » ; sur un vrai telephone Android le refuse : il faut publier l'ancien code sous un numero plus grand",
+   "ok": null,
+   "detail": "Performing Streamed Install\nSuccess"
+  },
+  {
+   "verification": "Retour a la 1.0.87 : l'ecran Ma liste montre la meme chose",
+   "ok": true,
+   "detail": "14 textes connus"
+  },
+  {
+   "verification": "Retour a la 1.0.87 : l'ecran Accueil montre la meme chose",
+   "ok": true,
+   "detail": "8 textes connus"
+  },
+  {
+   "verification": "Retour a la 1.0.87 : ni plantage ni blocage",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "verification": "Retour a la 1.0.87 : la lecon retiree ne revient pas",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "verification": "Retour a la 1.0.87 : ses donnees sont entieres",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "verification": "Nouvelle version remise",
+   "ok": true,
+   "detail": "Performing Streamed Install\nSuccess"
+  },
+  {
+   "verification": "Nouvelle version remise : ni plantage ni blocage",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "verification": "Remise : ce qui a ete fait pendant le retour est repris, une seule fois : user.db, vues",
+   "ok": true,
+   "detail": "35 gardes"
+  },
+  {
+   "verification": "Remise : ce qui a ete fait pendant le retour est repris, une seule fois : user.db, listes",
+   "ok": true,
+   "detail": "6 gardes"
+  },
+  {
+   "verification": "Remise : ce qui a ete fait pendant le retour est repris, une seule fois : user.db, a voir",
+   "ok": true,
+   "detail": "2 gardes"
+  },
+  {
+   "verification": "Remise : ce qui a ete fait pendant le retour est repris, une seule fois : user.db, gardes",
+   "ok": true,
+   "detail": "6 gardes"
+  },
+  {
+   "verification": "Remise : ce qui a ete fait pendant le retour est repris, une seule fois : user.db, telechargements",
+   "ok": true,
+   "detail": "1 gardes"
+  },
+  {
+   "verification": "Remise : ce qui a ete fait pendant le retour est repris, une seule fois : user.db, temps par jour",
+   "ok": true,
+   "detail": "23 gardes"
+  },
+  {
+   "verification": "Remise : ce qui a ete fait pendant le retour est repris, une seule fois : user.db, partages et clips passes",
+   "ok": true,
+   "detail": "3 gardes"
+  },
+  {
+   "verification": "Remise : ce qui a ete fait pendant le retour est repris, une seule fois : user.db, reglages",
+   "ok": true,
+   "detail": "18 gardes"
+  }
+ ]
+}

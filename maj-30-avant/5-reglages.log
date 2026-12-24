@@ -1,0 +1,123 @@
+    4s Performing Streamed Install
+Success
+    9s   ecran : autre (Choose your scholars | Their lessons will come first everywhere. You can change it later in My list. | Search a scholar | Saudi Arabia | Ibn Bâz | العثيمين | Ibn 'Outheymine | الألباني | Al-Albânî | الفوزان | Sâlih Al-Fawzân | الشيخ | 'Abd Âl ach-Cheikh | اللحيدان | Al-Louhaydân | البدر | Al-'Abbâd )
+   12s   ecran : bouton
+   12s banniere de mise a jour : bouton apres 6 s
+   29s appui sur Check for updates
+   38s appui sur Install
+   40s   ecran : confirmation
+   40s confirmation d'Android : confirmation apres 2 s
+   44s annuler
+   45s   ecran : autre (Back | Settings | 100 % | Check for updates | Audio only by default | Lessons start with sound only (saves data). | −15 s / +15 s buttons | Show them on the video (double tap left or right does the same) | Autoplay | At the end of a lesson, the next one starts after 8 seconds (you can cancel) | Prev)
+  164s le bouton Installer revient : RIEN apres 120 s
+
+12-24 20:29:23.717   495   535 I ActivityManager: Force stopping com.durus.app appid=10172 user=-1: installPackageLI
+12-24 20:29:23.718   495   535 I ActivityManager: Killing 12418:com.durus.app/u0a172 (adj 0): stop com.durus.app due to installPackageLI
+12-24 20:29:23.719   495   535 W ActivityTaskManager: Force removing ActivityRecord{6fcb371 u0 com.durus.app/.ui.MainActivity t23 f}}: app died, no saved state
+12-24 20:29:23.724   495   552 I PackageManager: Update package com.durus.app code path from /data/app/~~dIJCqoamrOmGAgTEzduu5A==/com.durus.app-ooe29D6U2ZyRmDqFQyRJZQ== to /data/app/~~qKveTXbwmINlHUSOqGfEYQ==/com.durus.app-oafK3lxXKdB3WeIhM8bf8A==; Retain data and using new
+12-24 20:29:23.724   495   552 I PackageManager: Update package com.durus.app resource path from /data/app/~~dIJCqoamrOmGAgTEzduu5A==/com.durus.app-ooe29D6U2ZyRmDqFQyRJZQ== to /data/app/~~qKveTXbwmINlHUSOqGfEYQ==/com.durus.app-oafK3lxXKdB3WeIhM8bf8A==; Retain data and using new
+12-24 20:29:23.772   495  2564 D ConnectivityService: ConnectivityService NetworkRequestInfo binderDied(NetworkRequest [ TRACK_DEFAULT id=65, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10172 AdministratorUids: [] RequestorUid: 10172 RequestorPackageName: com.durus.app] ], android.os.BinderProxy@e74db73)
+12-24 20:29:23.772   495  1892 D ConnectivityService: ConnectivityService NetworkRequestInfo binderDied(NetworkRequest [ LISTEN id=66, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&FOREGROUND Uid: 10172 AdministratorUids: [] RequestorUid: 10172 RequestorPackageName: com.durus.app] ], android.os.BinderProxy@90aa30)
+12-24 20:29:23.773   495   646 D ConnectivityService: releasing NetworkRequest [ TRACK_DEFAULT id=65, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10172 AdministratorUids: [] RequestorUid: 10172 RequestorPackageName: com.durus.app] ] (release request)
+12-24 20:29:23.859   495   552 I PackageDexOptimizer: Running dexopt (dexoptNeeded=1) on: /data/app/~~qKveTXbwmINlHUSOqGfEYQ==/com.durus.app-oafK3lxXKdB3WeIhM8bf8A==/base.apk pkg=com.durus.app isa=x86_64 dexoptFlags=boot_complete,profile_guided,public,enable_hidden_api_checks targetFilter=speed-profile oatDir=/data/app/~~qKveTXbwmINlHUSOqGfEYQ==/com.durus.app-oafK3lxXKdB3WeIhM8bf8A==/oat classLoaderContext=PCL[]{PCL[/system_ext/framework/androidx.window.sidecar.jar]}
+12-24 20:29:23.859   421   574 V installd: DexInv: --- BEGIN '/data/app/~~qKveTXbwmINlHUSOqGfEYQ==/com.durus.app-oafK3lxXKdB3WeIhM8bf8A==/base.apk' ---
+12-24 20:29:23.924 12632 12632 I dex2oat32: /apex/com.android.art/bin/dex2oat32 --input-vdex-fd=-1 --output-vdex-fd=9 --updatable-bcp-packages-file=/system/etc/updatable-bcp-packages.txt --resolve-startup-const-strings=true --max-image-block-size=524288 --compiler-filter=speed-profile --classpath-dir=/data/app/~~qKveTXbwmINlHUSOqGfEYQ==/com.durus.app-oafK3lxXKdB3WeIhM8bf8A== --class-loader-context=PCL[]{PCL[/system_ext/framework/androidx.window.sidecar.jar]} --generate-mini-debug-info --compact-dex-level=none --compilation-reason=install
+12-24 20:29:26.790   421   574 V installd: DexInv: --- END '/data/app/~~qKveTXbwmINlHUSOqGfEYQ==/com.durus.app-oafK3lxXKdB3WeIhM8bf8A==/base.apk' (success) ---
+12-24 20:29:26.792   495   535 I ActivityManager: Force stopping com.durus.app appid=10172 user=-1: deletePackageX
+12-24 20:29:26.796   495   552 I PackageManager: Removing permission com.durus.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION that used to be declared by com.durus.app
+12-24 20:29:26.796   495   552 W PackageManager: Removing dangling permission: com.durus.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION from package com.durus.app
+12-24 20:29:26.846   495   552 E PackageManager: com.durus.app was removed before handlePackagePostInstall could be executed
+12-24 20:29:26.848   495   552 I ActivityManager: Force stopping com.durus.app appid=10172 user=0: pkg removed
+12-24 20:29:26.893   495   535 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:com.durus.app flg=0x4000010 (has extras) } to com.android.musicfx/.Compatibility$Receiver
+12-24 20:29:26.893   495   535 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:com.durus.app flg=0x4000010 (has extras) } to com.google.android.apps.maps/com.google.android.libraries.social.peoplekit.thirdparty.viewcontrollers.ThirdPartyReceiver
+12-24 20:29:26.893   495   535 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:com.durus.app flg=0x4000010 (has extras) } to com.google.android.apps.photos/com.google.android.libraries.social.peoplekit.thirdparty.viewcontrollers.ThirdPartyReceiver
+12-24 20:29:26.893   495   535 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:com.durus.app flg=0x4000010 (has extras) } to com.google.android.gms/.games.chimera.GamesSystemBroadcastReceiverProxy
+12-24 20:29:26.893   495   535 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:com.durus.app flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+12-24 20:29:26.893   495   535 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:com.durus.app flg=0x4000010 (has extras) } to com.google.android.googlequicksearchbox/com.google.android.apps.gsa.googlequicksearchbox.GelStubAppWatcher
+12-24 20:29:26.896  1954  1954 I MediaProvider: Invalidating LocalCallingIdentity cache for package com.durus.app. Reason: package android.intent.action.PACKAGE_REMOVED
+12-24 20:29:26.896   690   690 D AvrcpMediaPlayerList: Removing media player com.durus.app
+12-24 20:29:26.896   690   690 D AvrcpMediaPlayerList: com.durus.app doesn't have a browse service. Recycle player ID.
+12-24 20:29:26.896   495   601 V StorageManagerService: Package com.durus.app does not have legacy storage
+12-24 20:29:26.897  1642  1642 I GsaVoiceInteractionSrv: O received Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:com.durus.app flg=0x4000010 (has extras) }
+12-24 20:29:26.906   495   552 I ActivityManager: Force stopping com.durus.app appid=10172 user=0: pkg removed
+12-24 20:29:26.910  1151  1151 I GeofencerStateMachine: removeGeofences: removeRequest=RemoveGeofencingRequest[REMOVE_ALL packageName=com.durus.app]
+12-24 20:29:26.912   495   585 I RollbackManager: broadcast=ACTION_PACKAGE_FULLY_REMOVED pkg=com.durus.app
+12-24 20:29:26.918   495   495 W WifiService: Couldn't get PackageInfo for package:com.durus.app
+12-24 20:29:26.918   495   495 D WifiService: Remove settings for package:com.durus.app
+12-24 20:29:26.919   495   642 D WifiConfigManager: Remove all networks for app ApplicationInfo{f1dd8e0 com.durus.app}
+12-24 20:29:26.927   495   642 I PasspointManager: No app ops listener found for com.durus.app
+12-24 20:29:26.945   495   495 I ConditionProviders: Disallowing condition provider com.durus.app
+12-24 20:29:26.946   495   495 W WifiService: Couldn't get PackageInfo for package:com.durus.app
+12-24 20:29:26.946   495   495 D WifiService: Remove settings for package:com.durus.app
+12-24 20:29:26.946   495   642 D WifiConfigManager: Remove all networks for app ApplicationInfo{828997a com.durus.app}
+12-24 20:29:26.950   495   642 I PasspointManager: No app ops listener found for com.durus.app
+12-24 20:29:27.018  1324 12677 W SQLiteLog: (28) double-quoted string literal: "com.durus.app"
+12-24 20:29:27.043  1324 12023 I Icing   : doRemovePackageData com.durus.app [CONTEXT service_id=21 ]
+12-24 20:29:27.052   913   913 D Launcher.Model: package removed received com.durus.app
+12-24 20:29:27.053   913   941 D PackageUpdatedTask: Removing app iconcom.durus.app
+12-24 20:29:27.102   495   552 I PackageDexOptimizer: Running dexopt (dexoptNeeded=1) on: /data/app/~~IaTcglWXztmQi1Spnu3saw==/com.durus.app-JmW7e9aWuYK74JwvwOtUwg==/base.apk pkg=com.durus.app isa=x86_64 dexoptFlags=boot_complete,profile_guided,public,enable_hidden_api_checks targetFilter=speed-profile oatDir=/data/app/~~IaTcglWXztmQi1Spnu3saw==/com.durus.app-JmW7e9aWuYK74JwvwOtUwg==/oat classLoaderContext=PCL[]{}
+12-24 20:29:27.102   421   574 V installd: DexInv: --- BEGIN '/data/app/~~IaTcglWXztmQi1Spnu3saw==/com.durus.app-JmW7e9aWuYK74JwvwOtUwg==/base.apk' ---
+12-24 20:29:27.112 12697 12697 I dex2oat32: /apex/com.android.art/bin/dex2oat32 --input-vdex-fd=-1 --output-vdex-fd=9 --updatable-bcp-packages-file=/system/etc/updatable-bcp-packages.txt --resolve-startup-const-strings=true --max-image-block-size=524288 --compiler-filter=speed-profile --classpath-dir=/data/app/~~IaTcglWXztmQi1Spnu3saw==/com.durus.app-JmW7e9aWuYK74JwvwOtUwg== --class-loader-context=PCL[]{} --generate-mini-debug-info --compact-dex-level=none --compilation-reason=install
+12-24 20:29:27.289  1954  3011 I MediaProvider: Begin Intent { act=android.intent.action.PACKAGE_FULLY_REMOVED dat=package:com.durus.app flg=0x5000010 cmp=com.google.android.providers.media.module/com.android.providers.media.MediaService (has extras) }
+12-24 20:29:27.290  1954  3011 I MediaProvider: End Intent { act=android.intent.action.PACKAGE_FULLY_REMOVED dat=package:com.durus.app flg=0x5000010 cmp=com.google.android.providers.media.module/com.android.providers.media.MediaService (has extras) }
+12-24 20:29:29.089   421   574 V installd: DexInv: --- END '/data/app/~~IaTcglWXztmQi1Spnu3saw==/com.durus.app-JmW7e9aWuYK74JwvwOtUwg==/base.apk' (success) ---
+12-24 20:29:29.091   495   552 V BackupManagerService: [UserID:0] restoreAtInstall pkg=com.durus.app token=d restoreSet=0
+12-24 20:29:29.117  1954  1954 I MediaProvider: Invalidating LocalCallingIdentity cache for package com.durus.app. Reason: package android.intent.action.PACKAGE_ADDED
+12-24 20:29:29.124  1642  1642 I GsaVoiceInteractionSrv: O received Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.durus.app flg=0x4000010 (has extras) }
+12-24 20:29:29.125   495  2516 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.durus.app flg=0x4000010 (has extras) } to com.google.android.packageinstaller/com.android.packageinstaller.PackageInstalledReceiver
+12-24 20:29:29.126   690   690 D AvrcpMediaPlayerList: Name of package changed: com.durus.app
+12-24 20:29:29.129   495   535 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.durus.app flg=0x4000010 (has extras) } to com.google.android.gms/.games.chimera.GamesSystemBroadcastReceiverProxy
+12-24 20:29:29.129   495   535 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.durus.app flg=0x4000010 (has extras) } to com.google.android.gms/.gass.chimera.PackageChangeBroadcastReceiver
+12-24 20:29:29.129   495   535 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.durus.app flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+12-24 20:29:29.129   495   535 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.durus.app flg=0x4000010 (has extras) } to com.google.android.googlequicksearchbox/com.google.android.apps.gsa.googlequicksearchbox.GelStubAppWatcher
+12-24 20:29:29.129   495   535 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.durus.app flg=0x4000010 (has extras) } to com.google.android.ims/.receivers.RcsAutoStartReceiver
+12-24 20:29:29.153  1151 12676 W GCM     : Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.durus.app flg=0x4000010 cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+12-24 20:29:29.153  1151 12672 W GCM     : Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.durus.app flg=0x4000010 cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+12-24 20:29:29.156  1324 12677 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.durus.app flg=0x4000010 cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-24 20:29:29.162  1324 12683 I FontsPackageChangeOp: Package com.durus.app has no metadata
+12-24 20:29:29.177  1324 12677 I ChromeSync: [Persistence,AffiliationManager] One of affiliation or grouping data for android://xZaLzysUYKuEDspWE3swMQPq8FaYbOGhdKYdy8dRuubv0xpIi1QdHSVKL50Tfjor3r1Qr5BF8jWznN8WRSJ6YQ==@com.durus.app/ was not found. Marking affiliation data as stale...
+12-24 20:29:29.277   495  2559 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 cmp=com.durus.app/.ui.MainActivity} from uid 2000
+12-24 20:29:29.340   495   536 I ActivityManager: Start proc 12725:com.durus.app/u0a173 for pre-top-activity {com.durus.app/com.durus.app.ui.MainActivity}
+12-24 20:29:29.351 12725 12725 W com.durus.app: Unexpected CPU variant for X86 using defaults: x86_64
+12-24 20:29:29.415 12725 12725 I TetheringManager: registerTetheringEventCallback:com.durus.app
+12-24 20:29:29.427   495  1937 D ConnectivityService: requestNetwork for uid/pid:10173/12725 NetworkRequest [ TRACK_DEFAULT id=67, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10173 AdministratorUids: [] RequestorUid: 10173 RequestorPackageName: com.durus.app] ]
+12-24 20:29:29.430   495   642 D WifiNetworkFactory: got request NetworkRequest [ TRACK_DEFAULT id=67, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10173 AdministratorUids: [] RequestorUid: 10173 RequestorPackageName: com.durus.app] ] with score 60 and providerId 3
+12-24 20:29:29.430   495   642 D UntrustedWifiNetworkFactory: got request NetworkRequest [ TRACK_DEFAULT id=67, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10173 AdministratorUids: [] RequestorUid: 10173 RequestorPackageName: com.durus.app] ] with score 60 and providerId 3
+12-24 20:29:29.430  1020  1020 D PhoneSwitcherNetworkRequstListener: got request NetworkRequest [ TRACK_DEFAULT id=67, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10173 AdministratorUids: [] RequestorUid: 10173 RequestorPackageName: com.durus.app] ] with score 60 and providerId 3
+12-24 20:29:29.553 12725 12725 W com.durus.app: Class androidx.compose.runtime.snapshots.SnapshotStateList failed lock verification and will run slower.
+12-24 20:29:29.553 12725 12725 W com.durus.app: Common causes for lock verification issues are non-optimized dex code
+12-24 20:29:29.553 12725 12725 W com.durus.app: and incorrect proguard optimizations.
+12-24 20:29:29.557   495  1697 D ConnectivityService: requestNetwork for uid/pid:10173/12725 NetworkRequest [ TRACK_DEFAULT id=68, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10173 AdministratorUids: [] RequestorUid: 10173 RequestorPackageName: com.durus.app] ]
+12-24 20:29:29.557   495   642 D WifiNetworkFactory: got request NetworkRequest [ TRACK_DEFAULT id=68, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10173 AdministratorUids: [] RequestorUid: 10173 RequestorPackageName: com.durus.app] ] with score 60 and providerId 3
+12-24 20:29:29.557   495   642 D UntrustedWifiNetworkFactory: got request NetworkRequest [ TRACK_DEFAULT id=68, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10173 AdministratorUids: [] RequestorUid: 10173 RequestorPackageName: com.durus.app] ] with score 60 and providerId 3
+12-24 20:29:29.557  1020  1020 D PhoneSwitcherNetworkRequstListener: got request NetworkRequest [ TRACK_DEFAULT id=68, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10173 AdministratorUids: [] RequestorUid: 10173 RequestorPackageName: com.durus.app] ] with score 60 and providerId 3
+12-24 20:29:29.624 12725 12725 W com.durus.app: Accessing hidden method Landroid/view/ScrollCaptureTarget;-><init>(Landroid/view/View;Landroid/graphics/Rect;Landroid/graphics/Point;Landroid/view/ScrollCaptureCallback;)V (blacklist, linking, denied)
+12-24 20:29:29.624 12725 12725 W com.durus.app: Accessing hidden method Landroid/view/ScrollCaptureSession;->getSurface()Landroid/view/Surface; (blacklist, linking, denied)
+12-24 20:29:29.624 12725 12725 W com.durus.app: Accessing hidden method Landroid/graphics/Canvas;->drawPatch(Landroid/graphics/NinePatch;Landroid/graphics/Rect;Landroid/graphics/Paint;)V (greylist-max-o, linking, denied)
+12-24 20:29:29.624 12725 12725 W com.durus.app: Accessing hidden method Landroid/graphics/Canvas;->drawPatch(Landroid/graphics/NinePatch;Landroid/graphics/RectF;Landroid/graphics/Paint;)V (greylist-max-o, linking, denied)
+12-24 20:29:29.624 12725 12725 W com.durus.app: Accessing hidden method Landroid/view/ScrollCaptureTarget;->setScrollBounds(Landroid/graphics/Rect;)V (blacklist, linking, denied)
+12-24 20:29:30.281   495   534 D ArtManagerInternalImpl: /data/misc/iorapd/com.durus.app/90001/com.durus.app.ui.MainActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-24 20:29:30.281   495   534 I ActivityTaskManager: Displayed com.durus.app/.ui.MainActivity: +1s3ms
+12-24 20:29:30.320   690   690 D AvrcpMediaPlayerList: onActiveSessionsChanged: controller: com.durus.app
+12-24 20:29:30.325   690   690 I AvrcpMediaPlayerList: Adding wrapped media player: com.durus.app at key: 1
+12-24 20:29:30.326 12725 12725 D WM-WorkerWrapper: Starting work for com.durus.app.work.RefreshWorker
+12-24 20:29:30.356 12725 12725 W com.durus.app: Accessing hidden method Landroid/media/MediaRouter2$RoutingController;->getRoutingSessionInfo()Landroid/media/RoutingSessionInfo; (blacklist, linking, denied)
+12-24 20:29:30.466   690   690 D AvrcpMediaPlayerList: Name of package changed: com.durus.app
+12-24 20:29:30.550  1151 12708 I Fitness : OnPackageChangedOperation got intent: Intent { act=android.intent.action.PACKAGE_CHANGED dat=package:com.durus.app flg=0x45000010 cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) } [CONTEXT service_id=17 ]
+12-24 20:29:33.945 12725 12737 I com.durus.app: Background young concurrent copying GC freed 47354(2485KB) AllocSpace objects, 21(3084KB) LOS objects, 0% free, 42MB/42MB, paused 29us total 253.935ms
+12-24 20:29:34.169 12725 12737 I com.durus.app: Background concurrent copying GC freed 113136(7513KB) AllocSpace objects, 38(20MB) LOS objects, 49% free, 22MB/45MB, paused 83us total 219.416ms
+12-24 20:29:34.401 12725 12743 I com.durus.app: Waiting for a blocking GC ProfileSaver
+12-24 20:29:34.409 12725 12743 I com.durus.app: WaitForGcToComplete blocked ProfileSaver on RunEmptyCheckpoint for 7.947ms
+12-24 20:29:34.554 12725 12737 I com.durus.app: Background young concurrent copying GC freed 51222(4441KB) AllocSpace objects, 46(10MB) LOS objects, 0% free, 45MB/45MB, paused 83us total 102.575ms
+12-24 20:29:34.926 12725 12737 I com.durus.app: Background concurrent copying GC freed 129569(7734KB) AllocSpace objects, 46(21MB) LOS objects, 38% free, 38MB/62MB, paused 112us total 367.520ms
+12-24 20:29:35.089 12725 12896 D ProfileInstaller: Installing profile for com.durus.app
+12-24 20:29:35.651 12725 12744 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=482f8b77-6221-42db-9ab6-15de44ce671f, tags={ com.durus.app.work.RefreshWorker } ]
+12-24 20:29:35.659   495   646 D ConnectivityService: releasing NetworkRequest [ TRACK_DEFAULT id=68, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10173 AdministratorUids: [] RequestorUid: 10173 RequestorPackageName: com.durus.app] ] (release request)
+12-24 20:29:35.851   495   495 D NotificationService: 0|com.durus.app|1002|null|10173: granting content://settings/system/notification_sound
+12-24 20:29:35.851   495   495 D NotificationService: 0|com.durus.app|1002|null|10173: granting content://settings/system/notification_sound
+12-24 20:29:35.855   701   701 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.durus.app|1002|null|10173
+12-24 20:29:47.294 12725 12736 I com.durus.app: Compiler allocated 4831KB to compile void com.durus.app.ui.settings.SettingsScreenKt.SettingsScreen(com.durus.app.ui.navigation.Navigator, androidx.compose.runtime.Composer, int)
+12-24 20:30:04.179   495  1681 I ActivityTaskManager: START u0 {act=android.content.pm.action.CONFIRM_INSTALL flg=0x10000000 pkg=com.google.android.packageinstaller cmp=com.google.android.packageinstaller/com.android.packageinstaller.InstallStart (has extras)} from uid 10173
+12-24 20:30:04.200   495  1681 I ActivityTaskManager: START u0 {act=android.content.pm.action.CONFIRM_INSTALL flg=0x2000000 pkg=com.google.android.packageinstaller cmp=com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity (has extras)} from uid 10089
+12-24 20:30:04.293   495   534 D ArtManagerInternalImpl: /data/misc/iorapd/com.google.android.packageinstaller/30/com.android.packageinstaller.PackageInstallerActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-24 20:30:04.294   495   534 I ActivityTaskManager: Displayed com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity: +101ms

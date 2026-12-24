@@ -1,0 +1,53 @@
+{
+ "api": 36,
+ "code": "apres",
+ "cas": {
+  "1-accepter": {
+   "ok": true,
+   "android_demande": false
+  },
+  "1b-accepter-demande": {
+   "ok": true,
+   "android_demande": true
+  },
+  "2-annuler": {
+   "bouton_revenu_s": 2,
+   "ok": true,
+   "fin": "version"
+  },
+  "3a-accueil": {
+   "bouton_revenu_s": 2,
+   "ok": true,
+   "fin": "version"
+  },
+  "3b-retour": {
+   "bouton_revenu_s": 2,
+   "ok": true,
+   "fin": "version"
+  },
+  "3c-recents": {
+   "bouton_revenu_s": 3,
+   "ok": true,
+   "fin": "version"
+  },
+  "4-autorisation": {
+   "bouton_revenu_s": 2,
+   "ok": true,
+   "fin": "version"
+  },
+  "5-reglages": {
+   "bouton_revenu_s": 2,
+   "ok": true,
+   "fin": "version"
+  }
+ },
+ "diag": [
+  "[version] v1.0.90002 · Android 36 · Google sdk_gphone64_x86_64\nfrom v90001 to v90002, installer: com.durus.app / com.durus.app",
+  "[version] v1.0.90002 · Android 36 · Google sdk_gphone64_x86_64\nfrom v90001 to v90002, installer: com.durus.app / com.durus.app",
+  "[version] v1.0.90002 · Android 36 · Google sdk_gphone64_x86_64\nfrom v90001 to v90002, installer: com.durus.app / com.durus.app",
+  "[version] v1.0.90002 · Android 36 · Google sdk_gphone64_x86_64\nfrom v90001 to v90002, installer: com.durus.app / com.durus.app",
+  "[version] v1.0.90002 · Android 36 · Google sdk_gphone64_x86_64\nfrom v90001 to v90002, installer: com.durus.app / com.durus.app",
+  "[version] v1.0.90002 · Android 36 · Google sdk_gphone64_x86_64\nfrom v90001 to v90002, installer: com.durus.app / com.durus.app",
+  "[version] v1.0.90002 · Android 36 · Google sdk_gphone64_x86_64\nfrom v90001 to v90002, installer: com.durus.app / com.durus.app"
+ ]
+}

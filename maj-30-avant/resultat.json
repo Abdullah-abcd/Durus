@@ -1,0 +1,40 @@
+{
+ "api": 30,
+ "code": "avant",
+ "cas": {
+  "1-accepter": {
+   "ok": true,
+   "android_demande": true
+  },
+  "2-annuler": {
+   "bouton_revenu_s": 86,
+   "ok": false,
+   "fin": "version"
+  },
+  "3a-accueil": {
+   "bouton_revenu_s": 84,
+   "ok": false,
+   "fin": "version"
+  },
+  "3b-retour": {
+   "bouton_revenu_s": 89,
+   "ok": false,
+   "fin": "version"
+  },
+  "3c-recents": {
+   "bouton_revenu_s": 2,
+   "ok": true,
+   "fin": "version"
+  },
+  "4-autorisation": {
+   "bouton_revenu_s": 2,
+   "ok": true,
+   "fin": "version"
+  },
+  "5-reglages": {
+   "bouton_revenu_s": null,
+   "ok": false
+  }
+ },
+ "diag": []
+}
