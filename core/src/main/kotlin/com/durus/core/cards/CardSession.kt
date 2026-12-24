@@ -56,6 +56,20 @@ data class CardSession(
         else -> copy(queue = queue.drop(1), done = done + 1)
     }
 
+    /** A card taken out of the way by [aside]. [again]: it had already come back once. */
+    data class Aside(val card: Card, val again: Boolean)
+
+    /** Without looking, a card that has nothing to be heard: it waits, unanswered, and does not count. */
+    fun aside(): CardSession = if (over) this else copy(queue = queue.drop(1), again = if (isAgain) again - 1 else again)
+
+    /** The cards of [aside] are there again, just after the card on screen. Those that had come back stay the last ones. */
+    fun rejoined(cards: List<Aside>): CardSession {
+        if (cards.isEmpty()) return this
+        val fresh = queue.dropLast(again)
+        val (late, first) = cards.partition { it.again }
+        return copy(queue = fresh.take(1) + first.map { it.card } + fresh.drop(1) + queue.takeLast(again) + late.map { it.card }, again = again + late.size)
+    }
+
     companion object {
         const val SECONDS_PER_CARD = 18
         private const val MIN_FOR_MILESTONE = 6

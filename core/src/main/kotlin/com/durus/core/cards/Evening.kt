@@ -40,7 +40,7 @@ class Evening(
     private val zone: ZoneId,
     private val rules: SessionRules = SessionRules(),
 ) {
-    fun answer(card: Card, answer: Answer): Reviewed {
+    fun answer(card: Card, answer: Answer, origin: ReviewOrigin? = null): Reviewed {
         val now = clock.now()
         val elapsed = elapsedDays(card, now)
         val next = scheduler.review(card.memory, answer.rating, elapsed)
@@ -51,7 +51,7 @@ class Evening(
                 state = CardState.REVIEW, memory = next.memory, dueAt = due, lastReviewAt = now,
                 reps = card.reps + 1, lapses = card.lapses + if (forgot) 1 else 0,
             ),
-            ReviewLog(card.guid, now, answer.rating, elapsed, next.intervalDays, card.memory),
+            ReviewLog(card.guid, now, answer.rating, elapsed, next.intervalDays, card.memory, origin),
         )
     }
 

@@ -112,4 +112,14 @@ data class ReviewLog(
     val scheduledDays: Int,
     /** Null for the first review of a word. */
     val before: Memory?,
+    /** Null: the two buttons of the card. */
+    val origin: ReviewOrigin? = null,
 )
+
+/** « Sans regarder »: how the answer was given. A new way (the voice) is one more line here. */
+enum class ReviewOrigin {
+    /** A touch in the middle: « Je sais ». */
+    TAP,
+    /** Nobody touched in time: « À revoir ». */
+    SILENCE,
+}
