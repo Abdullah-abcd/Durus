@@ -1,5 +1,7 @@
 package com.durus.app.core
 
+import com.durus.app.data.download.DownloadReconciler
+import com.durus.app.data.legacy.ChannelNames
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -162,7 +164,19 @@ object AppGraph {
         val storage = com.durus.app.data.download.DownloadStorage(app)
         val start = UserDataStart(app, io, Clock.System, settingsStore, storage::exists, channelIds(old), onError = { BackgroundErrors.note(it) })
         io.launch {
-            _userData.value = outcome("user_data") { start.open(library) }.orReport() ?: return@launch
+            val data = outcome("user_data") { start.open(library) }.orReport() ?: return@launch
+            _userData.value = data
+            io.launch {
+                val list = catalog.channels.first { it.isNotEmpty() }.mapNotNull { c -> c.id?.let { ChannelNames.Known(it, c.name, c.url) } }
+                outcome("channel_names") { ChannelNames(data.db, channelIds(old)).resolve(list) }.orReport()
+            }
+            io.launch {
+                val files = DownloadReconciler(data.db, downloads::all, downloads::save, storage::size, storage::exists, System::currentTimeMillis)
+                downloads.downloads.collect {
+                    outcome("downloads_check") { files.run() }.orReport()
+                    kotlinx.coroutines.delay(2_000)
+                }
+            }
             kotlinx.coroutines.delay(60_000)
             outcome("user_backup") { start.backup.daily() }.orReport()
         }

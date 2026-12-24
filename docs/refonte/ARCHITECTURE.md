@@ -257,6 +257,12 @@ Format strict ; `version` plus grande que la courante (un vieux manifeste rejou�
 ### 5.5 Si le serveur tombe en panne
 Rien n'est publié : les téléphones gardent la dernière bonne version et tout marche. Le travail en échec ouvre une fiche dans le QG. Après 3 jours sans nouveau manifeste, le téléphone lit lui-même le RSS de ses chaînes suivies (10 au plus par jour, priorité P3) : seules les nouveautés manquent ailleurs. GitHub en panne : pareil.
 
+### 5.6 La bascule (lot B8), telle qu'elle est faite
+- **Double écriture.** `user.db` fait foi dès qu'elle est prête ; chaque geste est aussi écrit dans `durus.db`, à la même date. Retour à 1.0.87 : rien n'est perdu. Si l'ouverture ou l'import échoue, la séance entière reste sur `durus.db`, et le démarrage suivant recommence. Cette double écriture et `data/db/` partent avec les anciens écrans.
+- **Nouveaux écrans** : `AppGraph.userData` (`UserData.db.user()`, `UserData.progress`), `AppGraph.settingsStore`, `AppGraph.published` (`PublishedCatalogue.db.catalog()`, `.store.search`, `.client.load`). Les deux flux valent `null` juste après l'ouverture : prévoir ce cas.
+- **Réglages** : l'ancien écran écrit `kv`, recopié dans DataStore. L'inverse n'est pas fait : un réglage changé dans un nouvel écran n'est pas vu par les anciens.
+- **Catalogue absent** (404) : liste blanche et RSS comme avant. Présent : aucune demande YouTube pour l'Accueil ; `CatalogFeed` le verse dans l'ancienne table `videos`. L'adresse se change avec le réglage `catalog_url`.
+
 ## 6. Écrans
 - **Navigation 3.** Clés `@Serializable` : `Today`, `Explore(filters)`, `Words`, `Thread(tab)`, `Scholar(id)`, `Book(id)`, `Channel(id)`, `Subject(id)`, `Compilation(id)`, `Shorts(startId)`, `Quran`, `Search(q)`, `Settings`. **Une pile par onglet** : `Map<Tab, NavBackStack>` créée par `rememberNavBackStack` (gardée après l'arrêt de l'app) ; `NavDisplay` montre la pile de l'onglet courant ; décorateurs d'état gardé et de `ViewModel` par entrée (artefact `lifecycle-viewmodel-navigation3` : version non confirmée).
   - rejeté : `navigation-compose` 2.x, parce que la pile y appartient au contrôleur et que les routes sont du texte.

@@ -190,6 +190,9 @@ abstract class UserDao {
     @Query("SELECT * FROM download ORDER BY added_at DESC, collection_pos")
     abstract fun downloads(): Flow<List<DownloadRow>>
 
+    @Query("SELECT * FROM download") abstract fun downloadsNow(): List<DownloadRow>
+    @Query("DELETE FROM download WHERE video_id = :videoId") internal abstract fun removeDownload(videoId: String)
+
     @Upsert abstract suspend fun putDownload(row: DownloadRow)
     @Query("DELETE FROM download WHERE video_id = :videoId") abstract suspend fun deleteDownload(videoId: String)
     @Insert(onConflict = OnConflictStrategy.IGNORE) internal abstract fun addDownloads(rows: List<DownloadRow>)
