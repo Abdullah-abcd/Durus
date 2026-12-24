@@ -34,7 +34,8 @@
     <string name="ui2_cards_wrong_translation">الترجمة خاطئة</string>
     <string name="ui2_cards_wrong_sound">الصوت مقطوع</string>
     <string name="ui2_cards_aside">شكرًا. وُضعت هذه الجملة جانبًا.</string>
-    <string name="ui2_cards_end_count">%1$s بطاقات · %2$s جديدة</string>
+    <string name="ui2_cards_end_count">%1$s بطاقات · %2$s كلمات جديدة</string>
+    <string name="ui2_cards_end_count_one">%1$s بطاقات · كلمة جديدة</string>
     <string name="ui2_cards_end_count_plain">%1$s بطاقات</string>
     <string name="ui2_cards_end_one">بطاقة واحدة</string>
     <string name="ui2_cards_finish">إنهاء</string>

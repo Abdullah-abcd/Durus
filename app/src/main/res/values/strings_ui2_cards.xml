@@ -34,7 +34,8 @@
     <string name="ui2_cards_wrong_translation">The translation is wrong</string>
     <string name="ui2_cards_wrong_sound">The sound is cut</string>
     <string name="ui2_cards_aside">Thank you. This sentence is put aside.</string>
-    <string name="ui2_cards_end_count">%1$s cards · %2$s new</string>
+    <string name="ui2_cards_end_count">%1$s cards · %2$s new words</string>
+    <string name="ui2_cards_end_count_one">%1$s cards · 1 new word</string>
     <string name="ui2_cards_end_count_plain">%1$s cards</string>
     <string name="ui2_cards_end_one">1 card</string>
     <string name="ui2_cards_finish">Finish</string>

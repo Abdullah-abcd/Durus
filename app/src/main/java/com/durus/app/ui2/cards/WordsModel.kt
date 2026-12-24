@@ -91,7 +91,7 @@ class WordsModel(private val kit: CardKit, private val lang: String) : ViewModel
         return WordsUi(
             WordsUi.Phase.READY, n, (n * com.durus.core.cards.CardSession.SECONDS_PER_CARD + 59) / 60, desk.reviewedToday(deck),
             deck.toLearn.map { WordUi.of(it, lang) },
-            deck.known.map { k -> k.card?.let { WordUi.of(it, lang) } ?: words.find(k.lemma).let { w -> WordUi(k.lemma, k.lemma, (if (lang == "fr") w.sensesFr else w.sensesEn).joinToString(" / ")) } },
+            deck.known.map { k -> k.card?.let { WordUi.of(it, lang) } ?: words.find(k.lemma).let { w -> WordUi(k.lemma, k.lemma, (if (lang == "fr") w.sensesFr.ifEmpty { w.sensesEn } else w.sensesEn.ifEmpty { w.sensesFr }).joinToString(" / ")) } },
         )
     }
 

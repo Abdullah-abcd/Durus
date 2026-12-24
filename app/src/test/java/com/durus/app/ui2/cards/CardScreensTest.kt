@@ -98,7 +98,7 @@ class CardScreensTest : Ui2Test() {
     @Test fun `new words - the end shows them, and offers 5 more`() {
         rig.put(*CardRig.ten(picture).mapIndexed { i, c -> c.copy(state = CardState.NEW, memory = null, lastReviewAt = null, dueAt = 0, createdAt = 1_000L + i) }.toTypedArray())
         cards(); wait("1 sur 5"); repeat(5) { touch("Voir le sens"); wait("Je sais"); touch("Je sais"); compose.waitForIdle() }
-        wait("Encore 5"); compose.mainClock.advanceTimeBy(2_000); shoot("cards-new-end"); checkTouchTargets(); checkNoCutText()
+        wait("Encore 5"); assertTrue(shows("5 cartes · 5 mots nouveaux")); compose.mainClock.advanceTimeBy(2_000); shoot("cards-new-end"); checkTouchTargets(); checkNoCutText()
         touch("Encore 5"); wait("1 sur 5")
     }
 

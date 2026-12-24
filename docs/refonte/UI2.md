@@ -39,3 +39,7 @@ Dessin : `maquette/app.css`, `EXPERIENCE.md` §9, `EXPERIENCE-2.md` §0. L'ancie
 ## Essais
 Hérite de `Ui2Test` : `show(langue, largeur, hauteur, fontScale, dark, reduced) { … }`, `checkTouchTargets()`, `checkNoCutText()`, `back()`, `killAndReturn()`. Captures : `captureScreenRoboImage`, dans `app/build/outputs/roborazzi` (écrites à chaque passage, sans comparaison automatique) ; compare-les à la maquette.
 `gradle :app:testReleaseUnitTest --tests 'com.durus.app.ui2.*' -PghRepo=…`
+
+## Garder un mot ou une phrase depuis le lecteur
+`AddCardSheet(videoId, positionMs, onClosed, word = null)` (`ui2/screen/AddCardSheet.kt`). Mettre la leçon en pause, composer la feuille, l'enlever à `onClosed`. Elle lit elle-même le texte de la leçon et écrit dans `user.db`.
+Le son des cartes passe par `ClipSource` (`ui2/cards/ClipSource.kt`) : une source de plus = une classe de plus dans la liste de `CardKit`. Rien n'est conservé tant que D-029 est ouverte.

@@ -429,8 +429,9 @@ private fun ColumnScope.End(end: CardsUi.End?, lang: String, onMore: () -> Unit,
         if (end.cards > 0) Text(
             when {
                 end.cards == 1 -> stringResource(R.string.ui2_cards_end_one)
-                end.new.isEmpty() -> stringResource(R.string.ui2_cards_end_count_plain, end.cards.toString())
-                else -> stringResource(R.string.ui2_cards_end_count, end.cards.toString(), end.new.size.toString())
+                words.isEmpty() -> stringResource(R.string.ui2_cards_end_count_plain, end.cards.toString())
+                words.size == 1 -> stringResource(R.string.ui2_cards_end_count_one, end.cards.toString())
+                else -> stringResource(R.string.ui2_cards_end_count, end.cards.toString(), words.size.toString())
             },
             color = Durus.colors.text2, style = Type.kicker, textAlign = TextAlign.Center,
         )
