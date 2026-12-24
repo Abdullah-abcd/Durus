@@ -23,6 +23,10 @@ jobs:
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.14.3" }
+      - name: Rules of the publication
+        run: |
+          python3 -c "import yaml" 2>/dev/null || pip install -q pyyaml
+          python3 tests/essai_publication.py
       - name: Tests and build (test key, never published)
         run: |
           set -o pipefail

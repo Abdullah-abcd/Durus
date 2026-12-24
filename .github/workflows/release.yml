@@ -26,12 +26,19 @@ permissions:
   contents: read
 
 concurrency:
-  group: release
+  # Apart, so that a 6-hour check waiting its turn never cancels a "famille" that waits too.
+  group: release-${{ inputs.canal == 'famille' && 'famille' || 'essai' }}
   cancel-in-progress: false
 
+env:
+  # The certificate that signed 1.0.87 and all before (public, not a secret). Another one: no phone could update.
+  CERTIFICAT: f396263575d43b0320492ef2d94960b0263364f11a333e7541161a189c7d8c2c
+
+# Every job that starts a chain wants the branch main: a "Run workflow" on another branch, where the
+# tests may have been changed, does nothing.
 jobs:
   preparer:
-    if: github.event_name == 'schedule' || inputs.canal == 'essai'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.canal == 'essai'))
     runs-on: ubuntu-latest
     permissions:
       contents: write # branch engine/<version>
@@ -65,7 +72,7 @@ jobs:
             # The old code as a new commit after main, with the workflows of today: GitHub refuses that a workflow
             # publishes a commit whose workflow files are not those of main.
             git read-tree "$sha"
-            git rm -rq --cached --ignore-unmatch .github
+            git rm -rfq --cached --ignore-unmatch .github
             git read-tree --prefix=.github/ HEAD:.github
             retour=$(git commit-tree "$(git write-tree)" -p HEAD -m "Retour au code de $DEPUIS [skip ci]")
             git push -qf origin "$retour:refs/heads/retour/$((1000 + GITHUB_RUN_NUMBER))"
@@ -118,7 +125,7 @@ jobs:
           gradle test -x testDebugUnitTest :app:assembleRelease --stacktrace -PversionCode="$CODE" -PghRepo="$GITHUB_REPOSITORY" 2>&1 | tee build.log
           mkdir -p /tmp/apk && cp app/build/outputs/apk/release/app-release.apk "/tmp/apk/durus-1.0.$CODE.apk"
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "/tmp/apk/durus-1.0.$CODE.apk" | tee /tmp/cert.txt
-          grep -q 'CN=Durus' /tmp/cert.txt || { echo "::error::APK non signe avec la cle de Durus"; exit 1; }
+          grep -q "SHA-256 digest: $CERTIFICAT" /tmp/cert.txt || { echo "::error::APK non signe avec la cle de Durus"; exit 1; }
           echo "sha256=$(sha256sum "/tmp/apk/durus-1.0.$CODE.apk" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with: { name: apk-publie, path: /tmp/apk, retention-days: 14 }
@@ -191,7 +198,7 @@ jobs:
           git push -q origin HEAD:main
 
   publier-famille:
-    if: github.event_name == 'workflow_dispatch' && inputs.canal == 'famille'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.canal == 'famille'
     runs-on: ubuntu-latest
     permissions:
       contents: write

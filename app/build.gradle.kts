@@ -83,6 +83,12 @@ kotlin {
     }
 }
 
+// ArchitectureTest reads the source code of every module: run it again when any of them changes.
+tasks.withType<Test>().configureEach {
+    inputs.files(fileTree(rootDir) { include("*/src/main/**/*.kt") }).withPropertyName("allSources")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 // One JSON file per version of the Room database, kept in the repository (invariant I7).
 room { schemaDirectory("$projectDir/schemas") }
 

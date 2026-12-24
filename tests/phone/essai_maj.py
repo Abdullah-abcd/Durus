@@ -37,7 +37,7 @@ class Faux(http.server.BaseHTTPRequestHandler):
         else: self.send(apk.read_bytes(), "application/vnd.android.package-archive")
     def do_POST(self):
         t = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode("utf8", "replace")
-        diag.append(t); note("diagnostic envoye : " + t.replace("\n", " ")[:200]); self.send(b"{}", "application/json")
+        diag.append(t); note("diagnostic envoye : " + t.replace("\n", " ")[:200]); self.send(b'{"id":"x","event":"message"}', "application/json")
 
 def adb(*a, t=90, raw=False):
     try: r = subprocess.run(["adb", *a], capture_output=True, timeout=t)

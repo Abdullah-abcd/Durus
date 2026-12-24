@@ -1,4 +1,4 @@
-package com.durus.core
+package com.durus.app
 
 import java.io.File
 import org.junit.Assert.assertEquals
