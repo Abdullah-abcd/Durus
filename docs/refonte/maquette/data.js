@@ -49,7 +49,7 @@ const VID=[
  {id:"v12",s:"qasim",m:"preches",d:1972,c:"V",st:0,fr:"Prêche du vendredi · Mosquée du Prophète, Médine · 23 Mouharram 1439",ar:"خطبة الجمعة · المسجد النبوي · ٢٣ محرم ١٤٣٩"},
  {id:"v14",s:"thubayti",m:"preches",d:855,c:"V",st:0,fr:"Prêche du vendredi · 19 Joumâdâ al-Oûlâ 1448",ar:"خطبة الجمعة ١٩ جمادى الأولى ١٤٤٨"},
  {id:"v1",vt:1,s:"badr",m:"aqida",d:60,c:"V",st:2,sh:1,tr:1,fr:"La sécurité et la foi",ar:"الأمن والإيمان"},
- {id:"v2",vt:1,s:"badr",m:"rappels",d:60,c:"V",st:2,sh:1,tr:1,fr:"Fais de ce Ramadan comme s’il était le dernier de ta vie",ar:"اجعل هذا الرمضان كأنه آخر رمضان في حياتك"},
+ {id:"v2",vt:1,s:"badr",m:"rappels",d:60,c:"V",st:2,sh:1,tr:1,fr:"Vis ce Ramadan comme s’il était le dernier de ta vie",ar:"اجعل هذا الرمضان كأنه آخر رمضان في حياتك"},
  {id:"v30",s:"qasim",m:"fiqh",d:531,c:"F",st:0,fr:"Révision · Héritage : un héritier meurt avant le partage (mounâsakha), deuxième cas",ar:"مراجعة: باب المناسخة؛ الحالة الثانية"},
  {id:"v26",s:"mutlaq",m:"comportement",d:525,c:"P",st:0,fr:"Aimer le bien pour autrui",ar:"محبة الخير للغير"},
  {id:"v27",s:"mutlaq",m:"rappels",d:399,c:"P",st:0,fr:"Pleurer par crainte d’Allah",ar:"البكاء من خشية الله"},
@@ -71,29 +71,29 @@ const VID=[
  {id:"u32",s:"shinqiti",m:"hadith",d:4111,c:"T",st:0,b:"umda",n:32,fr:"Leçon 32 · « ’Oumdat al-Ahkâm » · Livre de la purification",ar:"٣٢. شرح كتاب عمدة الأحكام (درس ٣٢) من كتاب الطهارة"},
  {id:"u36",s:"shinqiti",m:"hadith",d:3649,c:"T",st:0,b:"umda",n:36,fr:"Leçon 36 · « ’Oumdat al-Ahkâm » · Livre de la prière",ar:"٣٦. شرح كتاب عمدة الأحكام (درس ٣٦) من كتاب الصلاة"},
  {id:"a70",s:"humayd",m:"hadith",d:3437,c:"T",st:0,b:"arbain",n:70,fr:"Leçon 70 · Les Quarante Hadiths d’an-Nawawî et les ajouts d’Ibn Rajab",ar:"شرح الأربعين النووية وزيادات ابن رجب عليها / 70"},
- {id:"v15",s:"dawsari",m:"coran",d:157,c:"V",st:0,k:"r",fr:"Sourate al-Hadîd · Prière du vendredi, 7 Safar 1447",ar:"تلاوة من سورة الحديد · صلاة الجمعة ٧ صفر ١٤٤٧"},
+ {id:"v15",s:"dawsari",m:"coran",d:157,c:"V",st:0,k:"r",fr:"Passage de la sourate al-Hadîd · Prière du vendredi, 7 Safar 1447",ar:"تلاوة من سورة الحديد · صلاة الجمعة ٧ صفر ١٤٤٧"},
  {id:"v16",s:"balila",m:"coran",d:320,c:"V",st:0,k:"r",fr:"Prière du Fajr · Mosquée sacrée de La Mecque, 13 Joumâdâ al-Oûlâ 1448",ar:"صلاة الفجر من الحرم المكي ١٣ جمادى الأولى ١٤٤٨"},
  {id:"v17",s:"qasim",m:"coran",d:177,c:"V",st:0,k:"r",fr:"Sourates ad-Douhâ et ach-Charh · Prière du vendredi, 1er Chawwâl 1447",ar:"سورتي الضحى والشرح · صلاة الجمعة ١ شوال ١٤٤٧"}
 ];
 /* Leçons sans image dans img.js : vrais titres de l'échantillon, français traduit à la main. La vignette est le nom du savant. */
 VID.push(
- {id:"e7",y:"Q9Q1oCtkezA",s:"ruhayli",m:"audela",d:60,c:"V",st:0,fr:"Les terreurs du Jour de la Résurrection",ar:"من أهوال يوم القيامة"},
+ {id:"e7",y:"Q9Q1oCtkezA",s:"ruhayli",m:"audela",d:60,c:"V",st:0,fr:"Quelques terreurs du Jour de la Résurrection",ar:"من أهوال يوم القيامة"},
  {id:"e6",y:"IVpkj-TOTIs",s:"badr",m:"rappels",d:498,c:"T",st:0,fr:"Le croyant a besoin d’invoquer Allah",ar:"حاجة المؤمن إلى الأدعية"},
  {id:"e216",y:"QEiwtjmh3PI",s:"uthaymin",m:"tafsir",d:473,c:"T",st:0,fr:"Explication de la sourate al-Ikhlâs",ar:"تفسير سورة الإخلاص"},
  {id:"e204",y:"HOoP6nkwF8I",s:"ghunayman",m:"tafsir",d:89,c:"T",st:0,fr:"Les sens du mot « oumma » dans le Coran",ar:"إطلاقات الأمة في القرآن الكريم"},
  {id:"e178",y:"6b8U9dcoVSI",s:"alshaykh",m:"sira",d:54,c:"T",st:0,fr:"Les récits des prophètes dans le Coran : pas de répétition",ar:"قصص الأنبياء في القرآن لا تكرار فيها"},
- {id:"e56",y:"-bsMvT4NEZY",s:"uthaymin",m:"sira",d:136,c:"T",st:0,fr:"Héraclius et ce qu’Aboû Soufyân lui a dit du Prophète ﷺ",ar:"هل اهتم هرقل بما قال له أبو سفيان عن النبي ﷺ؟"},
+ {id:"e56",y:"-bsMvT4NEZY",s:"uthaymin",m:"sira",d:136,c:"T",st:0,fr:"Héraclius s’est-il soucié de ce qu’Aboû Soufyân lui a dit du Prophète ﷺ ?",ar:"هل اهتم هرقل بما قال له أبو سفيان عن النبي ﷺ؟"},
  {id:"e174",y:"EVBkGMPiEis",s:"uthaymin",m:"famille",d:60,c:"T",st:0,fr:"Des méfaits du divorce",ar:"من مفاسد الطلاق"},
  {id:"e184",y:"xCcyPkghFoo",s:"khudayr",m:"priere",d:147,c:"T",st:0,fr:"L’istikhâra : comment la faire, et où placer l’invocation",ar:"كيفية الاستخارة وموضع الدعاء منها"},
  {id:"e183",y:"_-xND8Us6Dk",s:"khudayr",m:"priere",d:155,c:"T",st:0,fr:"Malade : quand peut-on laisser la prosternation dans la prière ?",ar:"متى يجوز للإنسان ترك السجود في الصلاة بعذر المرض"},
  {id:"e187",y:"o3wDujInmjQ",s:"azfawzan",m:"priere",d:136,c:"P",st:0,fr:"Prier le ’Ichâ derrière un imam qui prie le Tarâwîh ?",ar:"هل يشرع صلاة العشاء خلف إمام يصلي التراويح؟"},
- {id:"e200",y:"_RHm6c2j6oY",s:"ghunayman",m:"aqida",d:165,c:"P",st:0,fr:"Les œuvres annulées : deux sortes",ar:"إحباط الأعمال نوعان"},
+ {id:"e200",y:"_RHm6c2j6oY",s:"ghunayman",m:"aqida",d:165,c:"P",st:0,fr:"L’annulation des œuvres : deux sortes",ar:"إحباط الأعمال نوعان"},
  {id:"e203",y:"Bi3Jlqfxfis",s:"ghunayman",m:"hadith",d:896,c:"T",st:0,fr:"Leçon 4 · Le Livre de la foi, Sahîh al-Boukhârî",ar:"شرح كتاب الإيمان من صحيح البخاري (الدرس ٤)"},
  {id:"e98",y:"zPpAFvZF2qA",s:"badr",m:"aqida",d:147,c:"T",st:0,fr:"Pourquoi l’invocation est une adoration, réservée à Allah",ar:"وجه كون الدعاء عبادةً لا تُصرَف إلا لله"},
- {id:"e95",y:"EjW6eP4chzQ",s:"badr",m:"jahiliyya",d:41,c:"T",st:0,fr:"Le vœu dans un lieu où il y avait une idole ou une fête de la Jâhiliyya",ar:"عدم جواز الوفاء بالنذر في البقعة التي كان فيها وثنٌ أو عيدٌ جاهليٌّ"},
+ {id:"e95",y:"EjW6eP4chzQ",s:"badr",m:"jahiliyya",d:41,c:"T",st:0,fr:"Il n’est pas permis d’accomplir un vœu dans un lieu où il y avait une idole ou une fête de la Jâhiliyya",ar:"عدم جواز الوفاء بالنذر في البقعة التي كان فيها وثنٌ أو عيدٌ جاهليٌّ"},
  {id:"e65",y:"d5pnTiecedQ",s:"abbad",m:"hadith",d:3366,c:"T",st:0,fr:"Le Mouwatta’ de l’imam Mâlik · leçon 132",ar:"موطأ الإمام مالك {{132}}"},
  {id:"e147",y:"sIIsE8sQYgI",s:"alshaykh",m:"aqida",d:1354,c:"T",st:0,fr:"Le mauvais œil est une réalité",ar:"العين: حق"},
- {id:"e177",y:"C2ChND20IIU",s:"alshaykh",m:"comportement",d:167,c:"T",st:0,fr:"Appeler à l’islam, ordonner le bien : quelle différence ?",ar:"الفرق بين الدعوة والأمر بالمعروف والنهي عن المنكر"},
+ {id:"e177",y:"C2ChND20IIU",s:"alshaykh",m:"comportement",d:167,c:"T",st:0,fr:"Appeler à l’islam, ordonner le bien et interdire le mal : quelle différence ?",ar:"الفرق بين الدعوة والأمر بالمعروف والنهي عن المنكر"},
  {id:"e154",y:"vNk-gpVDtKI",s:"shinqiti",m:"comportement",d:75,c:"T",st:0,fr:"Un conseil sur la médisance",ar:"نصيحة تربوية بليغة (الغيبة)"},
  {id:"e153",y:"G-9CZGDwDTc",s:"shinqiti",m:"rappels",d:59,c:"T",st:0,fr:"L’invocation la plus fréquente du Prophète ﷺ le jour de ’Arafat",ar:"أكثر دعاء النبي ﷺ يوم عرفة"},
  {id:"e138",y:"K6OKqzlKmuo",s:"uthaymin",m:"priere",d:50,c:"T",st:0,fr:"Faire 70 km par jour : raccourcit-on la prière ?",ar:"هل يقصر من يسافر 70 كيلو يوميا"}
@@ -114,7 +114,7 @@ const NIV=["Niveau non précisé","Débutant","Intermédiaire","Avancé"];
    [forme affichée, sens de cette forme, forme de base, sens de la forme de base]. Les 5 premières servent aussi de sous-titres. */
 const SUB=[
  {fr:"Aujourd’hui, nous lisons un nouveau chapitre.",w:[["اَلْيَوْمَ","aujourd’hui","يَوْم","jour"],["نَقْرَأُ","nous lisons","قَرَأَ","lire (il a lu)"],["بَابًا","un chapitre","بَاب","porte, chapitre"],["جَدِيدًا","nouveau","جَدِيد","nouveau"]]},
- {fr:"C’est une question importante.",w:[["هٰذَا","ceci, c’est","هٰذَا","ceci, c’est"],["سُؤَالٌ","une question","سُؤَال","question"],["مُهِمٌّ","important","مُهِمّ","important"]]},
+ {fr:"C’est une question importante.",w:[["هٰذَا","ce, ceci, c’est","هٰذَا","ce, ceci, c’est"],["سُؤَالٌ","une question","سُؤَال","question"],["مُهِمٌّ","important","مُهِمّ","important"]]},
  {fr:"La réponse est dans le livre.",w:[["اَلْجَوَابُ","la réponse","جَوَاب","réponse"],["فِي","dans","فِي","dans"],["الْكِتَابِ","le livre","كِتَاب","livre"]]},
  {fr:"Nous écrivons la leçon dans le cahier.",w:[["نَكْتُبُ","nous écrivons","كَتَبَ","écrire (il a écrit)"],["الدَّرْسَ","la leçon","دَرْس","leçon"],["فِي","dans","فِي","dans"],["الدَّفْتَرِ","le cahier","دَفْتَر","cahier"]]},
  {fr:"Le maître explique et l’élève écoute.",w:[["اَلْمُعَلِّمُ","le maître, l’enseignant","مُعَلِّم","maître, enseignant"],["يَشْرَحُ","il explique","شَرَحَ","expliquer (il a expliqué)"],["وَالطَّالِبُ","et l’élève","طَالِب","élève, étudiant"],["يَسْمَعُ","il entend, il écoute","سَمِعَ","entendre (il a entendu)"]]},
@@ -124,7 +124,7 @@ const SUB=[
  {fr:"J’ai peu de temps.",w:[["عِنْدِي","j’ai (chez moi)","عِنْدَ","chez, auprès de"],["وَقْتٌ","du temps","وَقْت","temps, moment"],["قَلِيلٌ","peu, en petite quantité","قَلِيل","peu"]]},
  {fr:"J’aime la lecture, la nuit.",w:[["أُحِبُّ","j’aime","أَحَبَّ","aimer (il a aimé)"],["الْقِرَاءَةَ","la lecture","قِرَاءَة","lecture"],["فِي","dans","فِي","dans"],["اللَّيْلِ","la nuit","لَيْل","nuit"]]},
  {fr:"Mon frère travaille au bureau.",w:[["أَخِي","mon frère","أَخ","frère"],["يَعْمَلُ","il travaille","عَمِلَ","travailler (il a travaillé)"],["فِي","dans","فِي","dans"],["الْمَكْتَبِ","le bureau","مَكْتَب","bureau"]]},
- {fr:"Ce repas est délicieux.",w:[["هٰذَا","ceci, c’est","هٰذَا","ceci, c’est"],["الطَّعَامُ","le repas, la nourriture","طَعَام","nourriture, repas"],["لَذِيذٌ","délicieux","لَذِيذ","délicieux"]]},
+ {fr:"Ce repas est délicieux.",w:[["هٰذَا","ce, ceci, c’est","هٰذَا","ce, ceci, c’est"],["الطَّعَامُ","le repas, la nourriture","طَعَام","nourriture, repas"],["لَذِيذٌ","délicieux","لَذِيذ","délicieux"]]},
  {fr:"Nous marchons jusqu’à l’école chaque jour.",w:[["نَمْشِي","nous marchons","مَشَى","marcher (il a marché)"],["إِلَى","vers, à","إِلَى","vers, à"],["الْمَدْرَسَةِ","l’école","مَدْرَسَة","école"],["كُلَّ","chaque","كُلّ","tout, chaque"],["يَوْمٍ","jour","يَوْم","jour"]]},
  {fr:"J’écris mon nom en arabe.",w:[["أَكْتُبُ","j’écris","كَتَبَ","écrire (il a écrit)"],["اسْمِي","mon nom","اِسْم","nom"],["بِالْعَرَبِيَّةِ","en arabe","اَلْعَرَبِيَّة","l’arabe (la langue)"]]},
  {fr:"Il fait froid en hiver.",w:[["اَلْجَوُّ","le temps qu’il fait","جَوّ","air, temps qu’il fait"],["بَارِدٌ","froid","بَارِد","froid"],["فِي","dans","فِي","dans"],["الشِّتَاءِ","l’hiver","شِتَاء","hiver"]]}
