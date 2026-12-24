@@ -2,7 +2,10 @@ package com.durus.app.ui2.data
 
 import java.util.concurrent.ConcurrentHashMap
 import com.durus.core.util.Outcome
+import com.durus.app.data.userdb.schema.JournalRow
+import com.durus.app.data.userdb.schema.ProgressRow
 import com.durus.app.data.userdb.schema.VideoRefRow
+import com.durus.core.progress.JournalType
 import com.durus.app.data.repo.LibraryRepository
 import com.durus.app.core.BackgroundErrors
 import com.durus.app.core.orReport
@@ -100,7 +103,7 @@ class Learner(
         if (db == null) flowOf(Person()) else {
             val u = db.user()
             combine(
-                combine(u.progress(), u.journal(), u.plan()) { a, b, c -> Triple(a, b, c) },
+                combine(u.progress().distinctUntilChanged(::samePlaces), u.journal().distinctUntilChanged(::sameJournal), u.plan()) { a, b, c -> Triple(a, b, c) },
                 combine(u.allVideoRefs(), u.saved(), ::Pair), combine(u.cards(), u.reviews(), ::Pair),
             ) { (progress, journal, plan), (refs, saved), (cards, reviews) -> Person(progress, journal, plan, refs, saved, cards, reviews) }
         }
@@ -261,4 +264,20 @@ class Learner(
             scope, user.map { it?.db }, published.map { it?.db }, { published.first()?.store?.search(it).orEmpty() }, store, downloads, online, outside, plan = library::changePlan,
         )
     }
+}
+
+/*
+ * While a lesson plays, its place and its listening time are written every ten seconds. These screens count in minutes: everything is
+ * made again (thousands of lines on a used phone) when a minute has passed, or when something else changed.
+ */
+private const val MINUTE_MS = 60_000L
+
+internal fun samePlaces(a: List<ProgressRow>, b: List<ProgressRow>): Boolean = a.size == b.size && a.indices.all { i ->
+    val x = a[i]; val y = b[i]
+    x === y || x.videoId == y.videoId && x.done == y.done && x.positionMs / MINUTE_MS == y.positionMs / MINUTE_MS && x.durationMs == y.durationMs && x.startedAt == y.startedAt
+}
+
+internal fun sameJournal(a: List<JournalRow>, b: List<JournalRow>): Boolean = a.size == b.size && a.indices.all { i ->
+    val x = a[i]; val y = b[i]
+    x === y || x.ref == y.ref && x.type == y.type && x.day == y.day && if (x.type == JournalType.LISTEN.code) x.seconds / 60 == y.seconds / 60 else x.seconds == y.seconds && x.at == y.at
 }

@@ -29,7 +29,9 @@ data class ChannelRow(
 @Entity(
     tableName = "video",
     indices = [
-        Index("id", unique = true), Index("channel_id", "published_at"), Index("published_at"), Index("book_id", "channel_id", "lesson_no"), Index("dup_group"),
+        Index("id", unique = true), Index("channel_id", "published_at"), 
+        // « Newest first », without sorting everything. Never put `extra` in front: SQLite then prefers this index to the search and to the channels, 50 times slower (SpeedTest).
+        Index("published_at", "id", orders = [Index.Order.DESC, Index.Order.ASC]), Index("book_id", "channel_id", "lesson_no"), Index("dup_group"),
     ],
 )
 data class VideoRow(

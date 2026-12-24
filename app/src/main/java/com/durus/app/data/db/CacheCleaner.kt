@@ -13,6 +13,8 @@ class CacheCleaner(private val db: SQLiteDatabase) {
             db.execSQL("DELETE FROM kv WHERE rowid IN (SELECT rowid FROM kv WHERE substr(k, 1, ${prefix.length}) = ? " +
                 "ORDER BY rowid DESC LIMIT -1 OFFSET $max)", arrayOf<Any>(prefix))
         }
+        // For the clips. Not a new version of the database: the versions before this one open it as before, and ignore it.
+        db.execSQL("CREATE INDEX IF NOT EXISTS videos_short ON videos(short, published)")
         db.execSQL("DELETE FROM translations WHERE rowid IN (SELECT rowid FROM translations ORDER BY rowid DESC LIMIT -1 OFFSET 20000)")
     }
 

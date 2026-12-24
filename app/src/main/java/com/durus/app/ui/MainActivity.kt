@@ -156,10 +156,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        // Connecting starts the playback service (needed for background audio).
-        controller = MediaController.Builder(
-            this, SessionToken(this, ComponentName(this, PlaybackService::class.java))
-        ).buildAsync()
+        // Connecting starts the playback service (needed for background audio), and with it ExoPlayer: after the first picture.
+        window.decorView.post {
+            if (controller != null || !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) return@post
+            controller = MediaController.Builder(
+                this, SessionToken(this, ComponentName(this, PlaybackService::class.java))
+            ).buildAsync()
+        }
         Playback.visibility(if (isInPictureInPictureMode) Visibility.Pip else Visibility.Foreground)
         com.durus.app.core.AppVisibility.foreground = true
         // Back in the app while Android's install screen was left without an answer (Home button).

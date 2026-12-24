@@ -90,6 +90,15 @@ kotlin {
     }
 }
 
+composeCompiler {
+    stabilityConfigurationFiles.add(layout.projectDirectory.file("compose_stability.conf"))
+    // What Compose can skip, in app/build/compose: -PcomposeReports
+    if (providers.gradleProperty("composeReports").isPresent) {
+        reportsDestination = layout.buildDirectory.dir("compose")
+        metricsDestination = layout.buildDirectory.dir("compose")
+    }
+}
+
 // ArchitectureTest reads the source code of every module: run it again when any of them changes.
 tasks.withType<Test>().configureEach {
     inputs.files(fileTree(rootDir) { include("*/src/main/**/*.kt") }).withPropertyName("allSources")

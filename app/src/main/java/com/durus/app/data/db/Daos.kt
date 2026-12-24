@@ -228,6 +228,12 @@ class KvDao(private val db: SQLiteDatabase) {
     fun get(key: String): String? =
         db.rawQuery("SELECT v FROM kv WHERE k = ?", arrayOf(key)).use { if (it.moveToFirst()) it.getString(0) else null }
 
+    /** Several values in one reading. */
+    fun several(keys: List<String>): Map<String, String> =
+        db.rawQuery("SELECT k, v FROM kv WHERE k IN (${keys.joinToString(",") { "?" }})", keys.toTypedArray()).use { c ->
+            buildMap { while (c.moveToNext()) c.getString(1)?.let { put(c.getString(0), it) } }
+        }
+
     /** Told of each value written (see SettingsMirror). */
     @Volatile var onWrite: (key: String, value: String) -> Unit = { _, _ -> }
 

@@ -40,6 +40,13 @@ object TitleTranslator {
         db = database
         scope = io
         // Translations made before the glossary (names translated word for word): made again once.
+        cleaned = io.launch { forgetOldTranslations() }
+        _language.value = lang
+    }
+
+    private var cleaned: Job? = null
+
+    private fun forgetOldTranslations() {
         runCatching {
             val v = db.rawQuery("SELECT v FROM kv WHERE k = 'tr_glossary'", null).use { if (it.moveToFirst()) it.getString(0) else null }
             if (v != "1") {
@@ -47,7 +54,6 @@ object TitleTranslator {
                 db.execSQL("INSERT OR REPLACE INTO kv(k, v) VALUES('tr_glossary', '1')")
             }
         }
-        _language.value = lang
     }
 
     fun setLanguage(lang: String?) {
@@ -66,6 +72,7 @@ object TitleTranslator {
         if (_language.value == null || title.isBlank() || title in _translations.value) return
         synchronized(pending) { if (!pending.add(title)) return }
         if (job?.isActive != true) job = scope.launch {
+            cleaned?.join()
             delay(250) // gather the titles of the whole screen into one request
             while (true) {
                 val lang = _language.value ?: break
