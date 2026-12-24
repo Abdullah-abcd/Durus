@@ -8,7 +8,8 @@ import com.durus.core.gate.YoutubeGate
 import com.durus.core.util.Clock
 import com.durus.core.util.Failure
 import com.durus.core.util.Outcome
-import kotlin.coroutines.cancellation.CancellationException
+import com.durus.core.util.orNull
+import com.durus.core.util.outcome
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
@@ -135,14 +136,9 @@ class PlayerLoop(
 
     private fun loadPosition(effect: Effect.LoadPosition) {
         scope.launch {
-            val saved = try {
-                withTimeoutOrNull(LOAD_POSITION_MS) { progress.load(effect.videoId) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                onError(Failure("progress", e.message ?: e.javaClass.simpleName, e))
-                null
-            }
+            val loaded = outcome("progress") { withTimeoutOrNull(LOAD_POSITION_MS) { progress.load(effect.videoId) } }
+            if (loaded is Outcome.Fail) onError(loaded.cause)
+            val saved = loaded.orNull()
             send(Event.PositionLoaded(effect.playId, saved?.posMs, saved?.done ?: false))
         }
     }
@@ -179,14 +175,16 @@ class PlayerLoop(
             try {
                 // The machine's own timer watches over the video asked for. Nobody watches the others, and one that never
                 // answers would keep the gate busy for ever.
-                if (request.priority == GatePriority.Play) engine.resolve(videoId, mode, skipLocal, request)
-                else withTimeout(PlayerMachine.RESOLVE_TIMEOUT_MS) { engine.resolve(videoId, mode, skipLocal, request) }
+                val answer = outcome("engine") {
+                    if (request.priority == GatePriority.Play) engine.resolve(videoId, mode, skipLocal, request)
+                    else withTimeout(PlayerMachine.RESOLVE_TIMEOUT_MS) { engine.resolve(videoId, mode, skipLocal, request) }
+                }
+                when (answer) {
+                    is Outcome.Ok -> answer.value
+                    is Outcome.Fail -> answer
+                }
             } catch (e: TimeoutCancellationException) { // the engine's own delay, not our cancellation
                 Outcome.Fail(Failure("timeout", "engine", java.io.InterruptedIOException("engine timeout").apply { initCause(e) }))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Outcome.Fail(Failure("engine", e.message ?: e.javaClass.simpleName, e))
             }
         }
         return (result as? GateResult.Done)?.value
@@ -194,15 +192,14 @@ class PlayerLoop(
 
     private fun Failure.classified() = classify(ErrorSignal(error = error, message = message))
 
-    private inline fun guarded(kind: String, block: () -> Unit): Boolean = try {
-        block()
-        true
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        onError(Failure(kind, e.message ?: e.javaClass.simpleName, e))
-        false
-    }
+    private inline fun guarded(kind: String, block: () -> Unit): Boolean =
+        when (val result = outcome(kind, block)) {
+            is Outcome.Ok -> true
+            is Outcome.Fail -> {
+                onError(result.cause)
+                false
+            }
+        }
 
     private companion object {
         const val LOAD_POSITION_MS = 3_000L

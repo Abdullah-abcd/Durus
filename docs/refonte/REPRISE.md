@@ -8,18 +8,16 @@ Compiler ici : ANDROID_HOME=/opt/android, script /tmp/build.sh (à refaire si la
 - [x] Ses mots relevés : SES-MOTS.md
 - [x] FAITS-*.md
 - [x] ARCHITECTURE.md (lots B0 a B16) et EXPERIENCE.md (Fable)
-- [ ] Maquette : sources les plus recentes dans docs/refonte/maquette (images et polices : /mnt/project-files/durus-maquette/src). Finir les 16 corrections, relancer test.js, publier en prive, question durus--D-028 au QG
-- [x] Defauts graves repares (wip-fiabilite fusionnee, 40 tests verts)
-- [x] B3 (classement, recommandations, plan, progression) et B4 (cartes, mots) finis et fusionnes ici
-- [ ] B0, B1, B2, B5 : coupes par la limite de tokens. Travail partiel, NON verifie, dans docs/refonte/wip/lot-bN.patch (partir de 88dcc4b puis `git am`)
-- [ ] Ensuite B6 (Room), B7, B8, B13, B9, B10-B12, B14-B16 (ARCHITECTURE.md, partie 10)
-
-## Prochaine etape exacte
-1. Maquette. 2. Finir B1 et B2, puis B0 et B5. 3. Fusionner, tous les tests, puis B6.
+- [x] Maquette en ligne (privee) : https://claude.ai/artifact/QUyVa2QabjCPpsucRGTwhJ (artifact be2a15f4-2253-46e5-8a18-39ec01508679), sources docs/refonte/maquette. Question durus--D-028 ouverte au QG : NE PAS faire les ecrans B9 a B12 avant son oui.
+- [ ] Maquette : 12 petits soucis du 2e testeur a corriger
+- [x] Defauts graves repares
+- [x] B0 a B5 finis et fusionnes ici (256 essais :core, 48 essais :app, APK compile)
+- [ ] B6 (donnees Room), B7 (lecteur Android), correctifs B5 (norm.py tatweel, appel du CLI, sortie prevue apres une vraie baisse)
+- [ ] Ensuite B8, B13, puis ecrans B9 a B12, B14 a B16 (ARCHITECTURE.md partie 10)
 
 ## A savoir pour la suite
 - B3 : l'appelant met toutes les videos planifiees dans `kept` et appelle `refill` apres chaque done, rollOver ou changement de regle. Classement hors du fil d'affichage.
-- B4 doit etre branche pour ecrire la ligne `word_known` du journal. `lemma_form` : cle (form, lemma), pas form seule.
-- `ArabicForm` (B4) et `TextNorm` (B2) doivent donner les memes formes.
+- B4 doit etre branche pour ecrire `word_known` dans le journal. `lemma_form` : cle (form, lemma).
+- B1 : brancher PlayerLoop ; delai de 3 s avant NetChanged et delais HTTP 8/15/25 s a faire en B7. R8 doit garder les noms des exceptions NewPipe.
+- B0 : ne pas fusionner sur main sans son accord. Apres fusion, la famille ne recoit plus rien sans lancement a la main (PUBLIER.md).
 - Rien n'est publie, rien n'est essaye sur un vrai telephone.
-Sauvegarde du 24/12 03:15 UTC. Aucun agent en cours a cette heure.

@@ -1,15 +1,16 @@
 package com.durus.core.catalog
 
+import com.durus.core.player.PlayableVideo
 import com.durus.core.util.Failure
 import com.durus.core.util.Outcome
 
 /** Permission to play something. The player accepts nothing else, and only [Catalog] can give one (invariant I5). */
-sealed interface Authorized {
-    val videoId: String
-    val channelId: String
-    val title: String
+sealed interface Authorized : PlayableVideo {
+    override val videoId: String
+    override val channelId: String
+    override val title: String
     /** 0 when not confirmed. */
-    val durationSec: Int
+    override val durationSec: Int
 }
 
 /** A video of a channel of the white list. */
