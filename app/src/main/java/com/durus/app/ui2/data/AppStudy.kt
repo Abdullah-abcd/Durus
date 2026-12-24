@@ -1,0 +1,110 @@
+package com.durus.app.ui2.data
+
+import com.durus.app.core.AppGraph
+import com.durus.app.core.BackgroundErrors
+import com.durus.app.core.orReport
+import com.durus.app.data.model.Channel
+import com.durus.app.data.model.Favorite
+import com.durus.app.data.model.QueueContext
+import com.durus.app.data.model.QueueItem
+import com.durus.app.data.translate.TitleTranslator
+import com.durus.app.data.userdb.schema.SavedRow
+import com.durus.app.data.userdb.schema.SignalRow
+import com.durus.app.player.Playback
+import com.durus.core.rank.Watched
+import com.durus.core.util.Clock
+import com.durus.core.util.outcome
+import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.withContext
+
+/** [Study] on the real things of the app. */
+@OptIn(ExperimentalCoroutinesApi::class)
+object AppStudy {
+    val study: Study by lazy {
+        Study(
+            AppGraph.io, source(), person(), MarksStore(AppGraph.settingsStore, Clock.System) { BackgroundErrors.note(it) },
+            Titles(TitleTranslator.language, TitleTranslator.translations, TitleTranslator::request), AppHands, Proofs.source, onError = { BackgroundErrors.note(it) },
+        )
+    }
+
+    /** The published catalogue as soon as there is one; the channels of the app until then. */
+    private fun source(): Flow<LessonSource?> = AppGraph.published.transformLatest { published ->
+        if (published == null) {
+            // A moment after the opening. If it never comes, its failure was reported and the old way works.
+            emit(null); delay(OPENING_MS); emitAll(old())
+        } else emitAll(published.db.catalog().version().transformLatest { version -> if (version == null) emitAll(old()) else emit(PublishedLessons(published.db, Loaded(version, System.nanoTime()))) })
+    }
+
+    /** The same version is given again when more of its channels arrived. */
+    private data class Loaded(val version: Long, val at: Long)
+
+    private fun old(): Flow<LessonSource?> = combine(AppGraph.catalog.channels, AppGraph.catalog.latest) { channels, latest ->
+        if (channels.isEmpty()) null else OldLessons(
+            channels.hashCode() to latest.hashCode(), channels, { AppGraph.catalog.feedVideos(OLD_VIDEOS) }, AppGraph.catalog::search, AppGraph.catalog::isRecitation,
+            AppGraph.catalog::scholarOf, { AppGraph.scholars.get(it)?.nameAr },
+        )
+    }
+
+    private fun person(): Flow<Habits> = AppGraph.userData.transformLatest { data ->
+        if (data != null) { emitAll(personOf(data.db, ZoneId.systemDefault())); return@transformLatest }
+        // Not open yet: the first draw must not be made as for somebody who never watched anything.
+        delay(OPENING_MS)
+        emitAll(combine(AppGraph.library.progress, AppGraph.library.favorites, AppGraph.downloads.downloads) { parts, favorites, downloads ->
+            Habits(
+                parts.map { (id, part) -> Watched(id, if (part > 0.05f) 61_000 else 0, part >= 0.95f) }, parts,
+                kept = favorites.filter { it.kind == Favorite.Kind.WATCH_LATER }.associate { it.ref to null },
+                planned = favorites.filter { it.kind == Favorite.Kind.WATCH_LATER }.mapTo(HashSet()) { it.ref },
+                downloaded = downloads.filter { it.status == com.durus.app.data.model.Download.Status.DONE }.mapTo(HashSet()) { it.videoId },
+            )
+        }.distinctUntilChanged())
+    }
+
+    private const val OPENING_MS = 6_000L
+    private const val OLD_VIDEOS = 20_000
+}
+
+private object AppHands : Hands {
+    override suspend fun keep(video: QueueItem, on: Boolean) {
+        val later = Favorite.watchLater(video)
+        if (AppGraph.library.isFavorite(later.key) != on) AppGraph.library.toggleFavorite(later)
+    }
+
+    override suspend fun hide(videoId: String, on: Boolean) {
+        val user = AppGraph.userData.value?.db?.user() ?: return
+        withContext(Dispatchers.IO) { if (on) user.addSignal(SignalRow(videoId, "hidden", System.currentTimeMillis())) else user.forgetSignals(videoId) }
+    }
+
+    override suspend fun follow(row: SavedRow, on: Boolean) {
+        if (row.kind == "channel") {
+            // The old interface follows channels too: both must agree.
+            val known = AppGraph.catalog.channels.value.firstOrNull { it.id == row.ref }
+                ?: Channel(row.url ?: "https://www.youtube.com/channel/${row.ref}", row.title.orEmpty(), false, emptyList(), null, emptyList(), row.ref, row.image)
+            val favorite = Favorite.channel(known)
+            if (AppGraph.library.isFavorite(favorite.key) != on) AppGraph.library.toggleFavorite(favorite)
+            return
+        }
+        val user = AppGraph.userData.value?.db?.user() ?: return
+        withContext(Dispatchers.IO) { if (on) user.save(row) else user.unsave(row.key) }
+    }
+
+    override suspend fun play(list: QueueContext, index: Int) {
+        // Opened from a list before: it goes on in that list.
+        val saved = if (list.items.size > 1) null else withContext(Dispatchers.IO) { AppGraph.library.context(list.key) }
+        withContext(Dispatchers.Main) { Playback.play(saved?.copy(finished = false) ?: list, index, null) }
+    }
+
+    override suspend fun refresh(asked: Boolean) {
+        if (asked) outcome("explore_catalogue") { AppGraph.updateCatalogue() }.orReport()
+        // Nobody else asks for it in this interface; useless once a catalogue is published.
+        if (AppGraph.published.value?.isHere() != true) outcome("explore_channels") { AppGraph.catalog.refresh(auto = !asked) }.orReport()
+    }
+}

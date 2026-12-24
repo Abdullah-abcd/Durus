@@ -226,46 +226,8 @@ private fun DayHead(day: LocalDate?, today: LocalDate, point: Point, first: Bool
 // ---- books, downloads ----
 
 @Composable
-private fun BookLine(b: ThreadBook, onClick: () -> Unit) {
-    val words: @Composable (Modifier) -> Unit = { m ->
-        Column(m) {
-            Text(sameOrder(b.title), style = Type.strong)
-            Text(sameOrder(b.scholar), color = Durus.colors.text2, style = Type.small)
-            Text(stringResource(R.string.ui2_thread_book_place, b.done.toString(), b.total.toString()), color = Durus.colors.text2, style = Type.small)
-        }
-    }
-    val box = Modifier.fillMaxWidth().clip(Radius.button).clickable(role = Role.Button, onClick = onClick).padding(vertical = Space.s)
-    if (Durus.textSize.isHuge) Column(box, verticalArrangement = Arrangement.spacedBy(Space.s)) { words(Modifier) }
-    else Row(box, horizontalArrangement = Arrangement.spacedBy(Space.m), verticalAlignment = Alignment.CenterVertically) {
-        Cover(b); words(Modifier.weight(1f)); Ring(b.done, b.total)
-    }
-}
-
-/** A plain cover with the title of the book: never the picture of a real one. */
-@Composable
-private fun Cover(b: ThreadBook) = Box(
-    Modifier.size(56.dp, 76.dp).clip(Radius.badge).background(Durus.colors.seal).drawBehind {
-        drawLine(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.25f), Offset(5.dp.toPx(), 0f), Offset(5.dp.toPx(), size.height), 1.dp.toPx())
-    }.padding(start = 9.dp, end = 5.dp),
-    contentAlignment = Alignment.Center,
-) {
-    if (b.titleAr != null) Text(b.titleAr, color = Durus.colors.onSeal, style = Type.calligraphy(12), maxLines = 3, overflow = TextOverflow.Ellipsis)
-    else Icon(DurusIcons.Book, null, tint = Durus.colors.onSeal)
-}
-
-/** The share of the book; the numbers are written beside it. */
-@Composable
-private fun Ring(done: Int, total: Int) {
-    val c = Durus.colors
-    val share = if (total > 0) done.toFloat() / total else 0f
-    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.matchParentSize().padding(3.dp)) {
-            drawArc(c.line, 0f, 360f, false, style = Stroke(5.dp.toPx()))
-            if (share > 0) drawArc(c.text, -90f, 360 * share, false, style = Stroke(5.dp.toPx(), cap = StrokeCap.Round))
-        }
-        if (total in 1..done) Icon(DurusIcons.Check, null, Modifier.size(20.dp))
-    }
-}
+private fun BookLine(b: ThreadBook, onClick: () -> Unit) =
+    BookLine(b.title, b.titleAr, listOf(b.scholar, stringResource(R.string.ui2_thread_book_place, b.done.toString(), b.total.toString())), b.done, b.total, onClick)
 
 private fun LazyListScope.saved(lines: List<SavedLine>, actions: ThreadActions, onErase: (String) -> Unit, onFind: () -> Unit) {
     if (lines.isEmpty()) {

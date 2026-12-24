@@ -46,3 +46,8 @@ Hérite de `Ui2Test` : `show(langue, largeur, hauteur, fontScale, dark, reduced)
 - Rappel : `work/Reminder.kt`. `Ui2Root` le règle d'après ce qui est écrit ; il s'arrête seul dans l'ancienne interface.
 - Copie : `ui2/data/Copies.kt`, sur le même `UserExport` ; `ChoiceStore.merge` complète les choix sans effacer ceux du téléphone.
 - DataStore peut manquer une écriture qui tombe pendant la toute première lecture d'un nouveau collecteur (vu en test) : s'abonner avant d'écrire.
+
+## Explorer et ses pages (T-026)
+- Données : `ui2/data/Study` (`LocalStudy`, branché sur l'appli par `AppStudy`) ; catalogue publié (`PublishedLessons`) ou, tant qu'il n'y en a pas, chaînes de l'ancienne interface (`OldLessons`). Tirages, visites et « ✕ » : `MarksStore` (DataStore, clés `ui2_*`), écrits aussitôt.
+- **Preuves des savants : ÉTEINTES** (accord du propriétaire attendu). Une seule ligne à changer : `Proofs.source` dans `ui2/data/ScholarProofs.kt`. Un essai vérifie qu'elles sont éteintes ; il faudra le changer avec.
+- `AfterLesson` (« À partir de cette leçon ») est réutilisable sous le lecteur, avec `Study.after`.

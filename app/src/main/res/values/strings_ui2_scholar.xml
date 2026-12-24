@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The new interface: a scholar, his sources, a channel. -->
+<resources>
+    <string name="ui2_follow">Follow</string>
+    <string name="ui2_following">Following</string>
+    <string name="ui2_followed">Following.</string>
+    <string name="ui2_unfollowed">Not following any more.</string>
+    <string name="ui2_proofs_checked">Checked by the Scholars project</string>
+    <string name="ui2_proofs_waiting">Proofs being checked.</string>
+    <string name="ui2_biography">Biography</string>
+    <string name="ui2_biography_read">Read the biography</string>
+    <string name="ui2_biography_from">Where this text comes from</string>
+    <string name="ui2_trust">Why trust him</string>
+    <string name="ui2_sources_all">All the sources · %1$s</string>
+    <string name="ui2_sources_title">All the sources</string>
+    <string name="ui2_source_one">The source</string>
+    <string name="ui2_source_many">The sources</string>
+    <string name="ui2_source_open">See the source</string>
+    <string name="ui2_source_offline">The link needs the internet.</string>
+    <string name="ui2_link_failed">The link does not open.</string>
+    <string name="ui2_arabic_all">Read all the Arabic</string>
+    <string name="ui2_arabic_less">Show less</string>
+    <string name="ui2_scholar_start">Start with a lesson</string>
+    <string name="ui2_his_books">His books</string>
+    <string name="ui2_his_lessons">His lessons</string>
+    <string name="ui2_scholar_empty">No lesson by this scholar for now.</string>
+    <string name="ui2_channel">Channel</string>
+    <string name="ui2_channel_official">Official channel</string>
+    <string name="ui2_channel_empty">No lesson in this channel for now.</string>
+    <string name="ui2_newest">The newest</string>
+</resources>

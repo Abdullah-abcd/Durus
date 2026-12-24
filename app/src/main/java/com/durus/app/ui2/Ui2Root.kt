@@ -34,8 +34,10 @@ import com.durus.app.ui2.design.InkTheme
 import com.durus.app.player2.Pip
 import com.durus.app.work.Reminder
 import com.durus.app.ui2.data.Choices
+import com.durus.app.ui2.data.AppStudy
 import com.durus.app.ui2.data.Learner
 import com.durus.app.ui2.data.LocalLearner
+import com.durus.app.ui2.data.LocalStudy
 import com.durus.app.ui2.data.TextChoice
 import com.durus.app.ui2.data.Ui2Graph
 import com.durus.app.ui2.nav.MiniActions
@@ -92,7 +94,7 @@ fun Ui2Root(theme: ThemeMode, links: Navigator) {
     // The size chosen in « Réglages » comes on top of the phone's own.
     val density = LocalDensity.current
     val scale = (choices?.text ?: TextChoice.NORMAL).scale
-    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * scale), LocalLearner provides learner, LocalLeaveUi2 provides { Ui2Switch.set(false) }) {
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * scale), LocalLearner provides learner, LocalStudy provides AppStudy.study, LocalLeaveUi2 provides { Ui2Switch.set(false) }) {
         InkTheme(dark) { Ready(links, learner, choices) }
     }
 }

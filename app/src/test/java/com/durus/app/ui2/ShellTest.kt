@@ -121,10 +121,10 @@ class ShellTest : Ui2Test() {
     }
 
     @Test fun `closed by Android behind - tab, page, scroll and player come back`() {
-        open(); tab("Mon fil"); go { open(Route.Book("b")) }
-        compose.onNodeWithTag("list").performScrollToNode(hasText("Book(id=b) ligne 30"))
+        open(); tab("Mon fil"); go { open(Route.Channel("b")) }
+        compose.onNodeWithTag("list").performScrollToNode(hasText("Channel(id=b) ligne 30"))
         killAndReturn()
-        compose.onNodeWithText("Mon fil").assertIsSelected(); compose.onNodeWithText("Book(id=b) ligne 30").assertIsDisplayed()
+        compose.onNodeWithText("Mon fil").assertIsSelected(); compose.onNodeWithText("Channel(id=b) ligne 30").assertIsDisplayed()
         go { openPlayer() }; killAndReturn(); compose.onNodeWithTag("player").assertIsDisplayed()
     }
 
