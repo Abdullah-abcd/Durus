@@ -81,6 +81,7 @@ open class PersonHands(
     private val learner: () -> Learner, private val user: () -> UserDao?, private val library: () -> LibraryRepository, private val channel: (id: String) -> Channel?,
 ) : Hands {
     override suspend fun keep(video: QueueItem, on: Boolean) = learner().keep(video, on)
+    override suspend fun schedule(video: QueueItem, day: java.time.LocalDate) { learner().keep(video, true); learner().schedule(video.videoId, day) }
 
     override suspend fun hide(videoId: String, on: Boolean) {
         val user = user() ?: return

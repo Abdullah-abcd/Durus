@@ -61,6 +61,8 @@ class Titles(
 interface Hands {
     /** « Garder »: kept without a day. */
     suspend fun keep(video: QueueItem, on: Boolean)
+    /** « Prévoir », for a lesson that no shelf may hold. */
+    suspend fun schedule(video: QueueItem, day: java.time.LocalDate) = keep(video, true)
     /** « ✕ », for the other screens. */
     suspend fun hide(videoId: String, on: Boolean)
     suspend fun follow(row: SavedRow, on: Boolean)

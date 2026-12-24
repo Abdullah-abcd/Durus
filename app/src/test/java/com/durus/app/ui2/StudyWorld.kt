@@ -60,7 +60,9 @@ class StudyWorld(dir: File, proofs: Boolean = true, val empty: Boolean = false, 
 
     val places = java.util.concurrent.CopyOnWriteArrayList<Pair<com.durus.core.rec.OpenedFrom, com.durus.app.ui2.data.DrawPlace?>>()
     val playedFrom = CopyOnWriteArrayList<Pair<String, Long>>()
+    val planned = CopyOnWriteArrayList<Pair<String, LocalDate>>()
     private val hands = object : Hands {
+        override suspend fun schedule(video: QueueItem, day: LocalDate) { keep(video, true); planned += video.videoId to day }
         override suspend fun keep(video: QueueItem, on: Boolean) = person.update { p ->
             p.copy(planned = if (on) p.planned + video.videoId else p.planned - video.videoId, kept = if (on) p.kept + (video.videoId to LocalDate.of(2026, 12, 24)) else p.kept - video.videoId)
         }

@@ -42,6 +42,7 @@ abstract class StudyTest : Ui2Test() {
     protected var world = StudyWorld(dir)
     protected var online by mutableStateOf(true)
     protected lateinit var shell: ShellState
+    protected var shorts: com.durus.app.ui2.screen.ShortsSource = com.durus.app.ui2.screen.ShortsSource.None
     /** Addresses given to the browser. */
     protected val opened = java.util.concurrent.CopyOnWriteArrayList<String>()
     private val browser = object : androidx.compose.ui.platform.UriHandler { override fun openUri(uri: String) { opened += uri } }
@@ -70,7 +71,7 @@ abstract class StudyTest : Ui2Test() {
             // Only the first time: after Android has closed the app, the page comes back by itself.
             var here by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
             LaunchedEffect(Unit) { if (!here) { here = true; shell.open(Route.Explore); if (route != Route.Explore) shell.open(route) } }
-            CompositionLocalProvider(LocalStudy provides world.study, androidx.compose.ui.platform.LocalUriHandler provides browser) { Shell(shell, online, null, player = {}) { ScreenOf(it) } }
+            CompositionLocalProvider(LocalStudy provides world.study, com.durus.app.ui2.screen.LocalShorts provides shorts, androidx.compose.ui.platform.LocalUriHandler provides browser) { Shell(shell, online, null, player = {}) { ScreenOf(it) } }
         }
     }
 
