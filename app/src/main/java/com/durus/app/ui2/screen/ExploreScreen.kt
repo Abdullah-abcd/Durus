@@ -260,7 +260,7 @@ private fun DrawnCard(card: DrawnUi, hands: LessonHands, place: DrawPlace) {
             }
         }
         val buttons: @Composable () -> Unit = {
-            Row(Modifier.offset(x = 12.dp)) {
+            Row(Modifier.offset(x = if (Durus.textSize.isHuge) (-12).dp else 12.dp)) { // the icons on the margin, on either side
                 KeepButton(v, hands)
                 InkIconButton(DurusIcons.Close, stringResource(R.string.ui2_not_for_me), { hands.dismiss(v) }, tint = c.text2)
             }
