@@ -40,6 +40,8 @@ Dessin : `maquette/app.css`, `EXPERIENCE.md` §9, `EXPERIENCE-2.md` §0. L'ancie
 Hérite de `Ui2Test` : `show(langue, largeur, hauteur, fontScale, dark, reduced) { … }`, `checkTouchTargets()`, `checkNoCutText()`, `back()`, `killAndReturn()`. Captures : `captureScreenRoboImage`, dans `app/build/outputs/roborazzi` (écrites à chaque passage, sans comparaison automatique) ; compare-les à la maquette.
 `gradle :app:testReleaseUnitTest --tests 'com.durus.app.ui2.*' -PghRepo=…`
 
+**Sur un téléphone virtuel** (T-030) : `tests/phone/nouvelle.py`, tâche `nouvelle` de `essai-telephone.yml`, rapport dans `nouvelle/` de la branche `test-report` (commence par `LISEZ-MOI.txt`). Il allume l'interface par le vrai geste (7 appuis sur la version), rien n'est ajouté à l'app. Sans catalogue publié, il dépose 36 vraies leçons de `echantillon.csv` et une leçon « téléchargée » silencieuse. Un écran change ? Change l'étape qui le parcourt, puis `python3 tests/phone/test_nouvelle.py` (20 s, sans téléphone). « Non vérifié » n'est jamais « bon ».
+
 ## Écrans réels (T-025) : Aujourd'hui, Lecteur, Bienvenue, Mon fil, Réglages
 
 - `ui2/data/Learner` est la porte entre ces écrans et les données ; `ChoiceStore` garde les choix (un texte JSON « ui2_choices » dans SettingsStore).
@@ -51,6 +53,7 @@ Hérite de `Ui2Test` : `show(langue, largeur, hauteur, fontScale, dark, reduced)
 ## Une chose, un seul chemin (T-013)
 - Garder, Prévoir, retirer, lire : toujours par `Learner` (`Study` et ses `PersonHands` y passent). Le plan s'écrit par `LibraryRepository.changePlan` : `user.db`, et l'ancien favori `wl:` en même temps, pour l'ancienne interface.
 - Lecteur : `playerFlow` (état) et `playerActions` (gestes) ; « Garder ce passage » et un mot touché dans les sous-titres ouvrent `AddCardSheet`. `DrawPlace` retient la carte du tirage ; `Study.backToDraw` y ramène.
+- **Titre d'une leçon** : une seule règle, `TitleBook.of` (`ui2/data/LessonTitles.kt`) : français du catalogue, sinon traduction automatique, sinon l'original ; arabe = l'original. Une carte porte `VideoUi.names` et se refait par `translated(titres)` quand la traduction arrive. Notification et écran verrouillé : `AppTitles.shown` (l'ancienne interface garde l'original). Le lecteur et les données gardent toujours le titre original : ne mets jamais un titre traduit dans un `QueueItem`.
 - Base de données depuis un `launch(UNDISPATCHED)` : change vraiment de fil (`withContext(Dispatchers.Default)`), sinon Room refuse et l'écriture est perdue.
 - Essais : `Whole` = tout branché comme dans l'appli, sauf le film. `SharedTest` (une chose, un seul endroit), `EndToEndTest` (la soirée entière). Un nom d'essai reste en ASCII.
 

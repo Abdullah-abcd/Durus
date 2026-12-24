@@ -52,6 +52,7 @@ import coil.compose.AsyncImage
 import com.durus.app.R
 import com.durus.app.ui2.design.Durus
 import com.durus.app.ui2.design.DurusIcons
+import com.durus.app.ui2.data.RawTitle
 import com.durus.app.ui2.design.OnPicture
 import com.durus.app.ui2.design.Radius
 import com.durus.app.ui2.design.Space
@@ -77,6 +78,8 @@ data class VideoUi(
     /** Offline, and not in the phone: grey, with the crossed cloud. */
     val needsNetwork: Boolean = false,
     val kept: Boolean = false,
+    /** What [title] and [titleAr] were made from, to make them again when a translation arrives. */
+    val names: RawTitle? = null,
 )
 
 /** hq and mq always exist; the 4:3 bands of hq go away in the 16:9 frame. */

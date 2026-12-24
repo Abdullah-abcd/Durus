@@ -106,7 +106,7 @@ class ExploreViewModel(private val study: Study, private val language: String) :
         w to if (a.searching) Body(null, results(w, a, rest.first, rest.second)) else Body(draw(w, a.subject, rest.first), null)
     }.onStart { emit(null to Body(null, null)) }
 
-    val state: StateFlow<ExploreUiState> = combine(front, body, ask, study.titles.translations) { f, (made, b), a, titles ->
+    val state: StateFlow<ExploreUiState> = combine(front, body, ask, study.titles.book) { f, (made, b), a, titles ->
         val shelf = f.world?.shelf
         val subjects = shelf?.subjects?.ifEmpty { null } ?: KnownSubjects.all
         val life = f.life.associateBy { it.subject }

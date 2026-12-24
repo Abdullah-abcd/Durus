@@ -91,7 +91,7 @@ class CardKit(
         private fun openInPlayer(card: Card) {
             AppGraph.playerParts.scope.launch {
                 val video = withContext(Dispatchers.IO) { outcome("card_lesson") { AppGraph.published.value?.db?.catalog()?.video(card.videoId) }.orReport() }
-                Ui2Graph.learner.open(QueueContext.single(QueueItem(card.videoId, video?.titleFr ?: video?.title.orEmpty(), "", (video?.durationS ?: 0).toLong(), video?.channelId.orEmpty())), OpenedFrom.ELSEWHERE)
+                Ui2Graph.learner.open(QueueContext.single(QueueItem(card.videoId, video?.title.orEmpty(), "", (video?.durationS ?: 0).toLong(), video?.channelId.orEmpty())), OpenedFrom.ELSEWHERE)
                 val plays = withTimeoutOrNull(30_000) { Playback.state.first { it.isPlaying && it.playing?.current?.videoId == card.videoId } }
                 if (plays != null) AppGraph.player.seekTo(card.startMs)
             }

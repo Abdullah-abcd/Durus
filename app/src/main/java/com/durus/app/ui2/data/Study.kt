@@ -50,11 +50,6 @@ sealed interface Load {
     class Ready(val world: Crossed) : Load
 }
 
-/** Titles in the language chosen for the titles; null = as the channel wrote them. */
-class Titles(
-    val language: StateFlow<String?> = MutableStateFlow(null), val translations: Flow<Map<String, String>> = MutableStateFlow(emptyMap()), val ask: (String) -> Unit = {},
-)
-
 /** What the buttons do, outside the screens. */
 interface Hands {
     /** « Garder »: kept without a day. */
@@ -201,15 +196,15 @@ class Study(
     /** In the order given; a lesson whose titles are gone is left out. Titles are asked for in the person's language. */
     suspend fun cards(w: Crossed, videos: List<RankedVideo>, online: Boolean, language: String): List<VideoUi> = withContext(work) {
         val found = w.lessons.titles(videos.map { it.id })
-        val french = titles.language.value
+        val book = titles.now
         videos.mapNotNull { v ->
             val t = found[v.id] ?: return@mapNotNull null
-            val translated = t.french?.takeIf { french == "fr" && it.isNotBlank() }
-            if (translated == null && french != null) titles.ask(t.title)
+            val names = RawTitle(t.title, t.french)
+            val shown = book.of(names)
             val scholar = v.scholar?.let { w.shelf.scholars[it] }
             VideoUi(
-                v.id, translated ?: t.title, w.shelf.scholarName(v, language), (v.length ?: 0).toLong(),
-                titleAr = t.title.takeIf { translated != null && it != translated && isArabic(it) }, scholarAr = scholar?.ar,
+                v.id, shown.title, w.shelf.scholarName(v, language), (v.length ?: 0).toLong(),
+                titleAr = shown.arabic, names = names, scholarAr = scholar?.ar,
                 scholarSeen = v.visual == com.durus.core.rank.Visual.SCHOLAR, progress = w.person.part[v.id] ?: 0f, done = w.library.isDone(v),
                 needsNetwork = !online && v.id !in w.person.downloaded, kept = w.person.isSaved(v.id),
             )
@@ -224,8 +219,7 @@ class Study(
     }
 }
 
-/** The title translated on the way: the original goes under it. */
-fun VideoUi.translated(titles: Map<String, String>): VideoUi =
-    titles[title]?.takeIf { it != title && titleAr == null }?.let { copy(title = it, titleAr = title.takeIf(Study::isArabic)) } ?: this
+/** The title of now: a translation may have arrived since the card was made. */
+fun VideoUi.translated(titles: TitleBook): VideoUi = names?.let(titles::of)?.let { copy(title = it.title, titleAr = it.arabic) } ?: this
 
 val LocalStudy = staticCompositionLocalOf { Study.Nothing }

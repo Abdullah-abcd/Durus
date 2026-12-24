@@ -19,6 +19,7 @@ import com.durus.app.player2.PlaybackService
 import com.durus.app.player2.PlayerController
 import com.durus.app.player2.ReceivedBytes
 import com.durus.app.work.Notifier
+import com.durus.app.ui2.data.AppTitles
 import com.durus.core.catalog.Catalog
 import com.durus.core.gate.GatePriority
 import com.durus.core.gate.GateRequest
@@ -103,6 +104,7 @@ class PlayerParts(private val context: Context, gate: YoutubeGate) {
         scope.launch {
             AppGraph.downloads.downloads.map { all -> all.any { it.audioUri != null } }.distinctUntilChanged().collect(controller::downloads)
         }
+        scope.launch { AppTitles.news.collect { controller.media3.renamed() } }
         scope.launch { settings.settings.map { it.audioOnly }.distinctUntilChanged().collect { controller.media3.soundOnly = it } }
         scope.launch { settings.settings.map { it.maxQuality }.distinctUntilChanged().collect { limitQuality() } }
     }

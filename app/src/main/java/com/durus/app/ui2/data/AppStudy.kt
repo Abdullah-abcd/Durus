@@ -10,7 +10,6 @@ import com.durus.app.data.model.Channel
 import com.durus.app.data.model.Favorite
 import com.durus.app.data.model.QueueContext
 import com.durus.app.data.model.QueueItem
-import com.durus.app.data.translate.TitleTranslator
 import com.durus.app.data.userdb.schema.SavedRow
 import com.durus.app.data.userdb.schema.SignalRow
 import com.durus.app.player.Playback
@@ -35,7 +34,7 @@ object AppStudy {
     val study: Study by lazy {
         Study(
             AppGraph.io, source(), person(), MarksStore(AppGraph.settingsStore, Clock.System) { BackgroundErrors.note(it) },
-            Titles(TitleTranslator.language, TitleTranslator.translations, TitleTranslator::request), AppHands, Proofs.source, onError = { BackgroundErrors.note(it) },
+            AppTitles.titles, AppHands, Proofs.source, onError = { BackgroundErrors.note(it) },
         )
     }
 

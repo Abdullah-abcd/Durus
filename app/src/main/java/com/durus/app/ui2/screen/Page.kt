@@ -21,6 +21,7 @@ import com.durus.app.ui2.component.VideoUi
 import com.durus.app.ui2.data.Load
 import com.durus.app.ui2.data.LocalStudy
 import com.durus.app.ui2.data.Study
+import com.durus.app.ui2.data.TitleBook
 import com.durus.app.ui2.data.Crossed
 import com.durus.app.ui2.data.translated
 import com.durus.app.ui2.design.DurusIcons
@@ -54,7 +55,7 @@ sealed interface Page<out T> {
 /** A part of a list, with how many there are in all. */
 @Immutable
 data class LessonsUi(val count: Int, val more: Boolean, val rows: List<VideoUi>) {
-    fun translated(titles: Map<String, String>) = copy(rows = rows.map { it.translated(titles) })
+    fun translated(titles: TitleBook) = copy(rows = rows.map { it.translated(titles) })
     companion object { val None = LessonsUi(0, false, emptyList()) }
 }
 
@@ -68,7 +69,7 @@ abstract class PageViewModel<T : Any>(protected val study: Study, protected val 
 
     /** Null: not in the catalogue. */
     protected abstract suspend fun make(w: Crossed, online: Boolean): T?
-    protected open fun translated(page: T, titles: Map<String, String>): T = page
+    protected open fun translated(page: T, titles: TitleBook): T = page
 
     val state: StateFlow<Page<T>> by lazy {
         combine(study.world, online, limits, choice) { w, o, _, _ -> w to o }.mapLatest { (load, online) ->
@@ -80,7 +81,7 @@ abstract class PageViewModel<T : Any>(protected val study: Study, protected val 
                     is Outcome.Fail -> { made.orReport(); Page.Failed }
                 }
             }
-        }.combine(study.titles.translations) { page, titles -> if (page is Page.Ready) Page.Ready(translated(page.value, titles)) else page }
+        }.combine(study.titles.book) { page, titles -> if (page is Page.Ready) Page.Ready(translated(page.value, titles)) else page }
             .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Page.Waiting)
     }
 

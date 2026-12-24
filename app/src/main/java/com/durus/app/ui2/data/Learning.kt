@@ -99,17 +99,21 @@ class Learning(
     /** fr, en or ar. */
     val language: String,
     val today: LocalDate, val clock: Clock, val zone: ZoneId, private val newPerDay: Int = SessionRules().newPerDay,
+    val titles: TitleBook = TitleBook(language), private val from: Learning? = null,
 ) {
+    /** The same day with other titles: nothing is worked out again. */
+    fun named(titles: TitleBook) = Learning(person, shelf, choices, downloads, online, language, today, clock, zone, newPerDay, titles, from ?: this)
+
     val entries get() = person.entries
-    val plan: List<PlanItem> = person.plan.map { it.toItem() }
-    val progress = Progress(entries)
-    private val refs = person.refs.associateBy { it.videoId }
-    private val places = person.progress.associateBy { it.videoId }
-    private val saved = downloads.filter { it.audioUri != null }.associateBy { it.videoId }
+    val plan: List<PlanItem> = from?.plan ?: person.plan.map { it.toItem() }
+    val progress: Progress = from?.progress ?: Progress(entries)
+    private val refs: Map<String, VideoRefRow> = from?.refs ?: person.refs.associateBy { it.videoId }
+    private val places: Map<String, ProgressRow> = from?.places ?: person.progress.associateBy { it.videoId }
+    private val saved: Map<String, Download> = from?.saved ?: downloads.filter { it.audioUri != null }.associateBy { it.videoId }
 
     fun subjectsOf(id: String): List<String> =
         shelf.rows[id]?.let { strings(it.subjects) } ?: refs[id]?.subjects?.split(',')?.filter { it.isNotBlank() }.orEmpty()
-    val taste = Taste(
+    val taste: Taste = from?.taste ?: Taste(
         followedScholars = person.saved.filter { it.kind == "scholar" }.mapTo(HashSet()) { it.ref } +
             person.saved.filter { it.kind == "channel" }.mapNotNull { shelf.channels[it.ref]?.scholarId },
         likedSubjects = Interest.liked(Interest.bySubject(entries, today, ::subjectsOf), choices.subjects),
@@ -118,10 +122,11 @@ class Learning(
     private val kept = plan.filter { it.todo }.map { VideoRef(it.videoId, refs[it.videoId]?.dupGroup) }
     private fun libraryOf(videos: List<RankedVideo>) =
         Library(videos, person.progress.map { it.toWatched(refs[it.videoId]) }, kept, snapshots = person.refs.map { it.toRanked() } + shelf.ranked)
-    val library = libraryOf(shelf.ranked)
+    val library: Library = from?.library ?: libraryOf(shelf.ranked)
 
     /** Books with a saved mark or a lesson begun, the last used first: one track per book, in the channel where the person is. */
     val followed: List<SeriesTrack> by lazy {
+        if (from != null) return@lazy from.followed
         val used = person.progress.sortedByDescending { it.updatedAt }.mapNotNull { library.find(it.videoId)?.series }.distinctBy { it.book }
         val marked = person.saved.mapNotNull { it.followedBook() }.mapNotNull { (channel, book) ->
             if (channel != null) SeriesKey(channel, book)
@@ -132,7 +137,7 @@ class Learning(
         (used.map { chosen[it.book] ?: it } + marked).distinctBy { it.book }.mapNotNull(::track)
     }
     private val tracks = HashMap<SeriesKey, SeriesTrack?>()
-    @Synchronized fun track(key: SeriesKey): SeriesTrack? = tracks.getOrPut(key) {
+    @Synchronized fun track(key: SeriesKey): SeriesTrack? = if (from != null) from.track(key) else tracks.getOrPut(key) {
         // The catalogue numbers its lessons; the engine also accepts a playlist, so the numbers serve as places.
         SeriesTrack.build(key, shelf.ranked.filter { it.book == key.book && it.channel == key.channel }.map { it.copy(playlist = it.lesson?.let { _ -> key.book }, playlistPos = it.lesson) })
             .takeIf { it.lessons.isNotEmpty() }
@@ -140,6 +145,7 @@ class Learning(
 
     /** One lesson for tonight. The level that was chosen only holds back the suggestions, never what the person kept. */
     val queue: TodayQueue by lazy {
+        if (from != null) return@lazy from.queue
         val level = choices.level
         val fit = if (level == null) library else libraryOf(shelf.ranked.filter { v -> (v.level ?: 0) <= level })
         todayQueue(fit, taste, plan, followed, Interest.usualDurationSec(sessions()), clock, zone, shelf.welcome?.let(library::find))
@@ -148,10 +154,11 @@ class Learning(
 
     /** The cards that « Réviser » would show now. */
     val waitingCards: Int by lazy {
-        if (person.cards.isEmpty()) 0
+        if (from != null) from.waitingCards
+        else if (person.cards.isEmpty()) 0
         else Evening(Fsrs6(), clock, zone, SessionRules(newPerDay = newPerDay)).available(person.cards.map { it.toCard() }, person.reviews.filter { it.sBefore == null }.map { it.at })
     }
-    val path: DayPath by lazy { DayPath.of(today, entries, waitingCards, choices.wordsLater == today.toEpochDay()) }
+    val path: DayPath by lazy { from?.path ?: DayPath.of(today, entries, waitingCards, choices.wordsLater == today.toEpochDay()) }
     val knownWords: Int get() = progress.totals.words + person.cards.count { it.state == CardState.KNOWN.name.lowercase() && entries.none { e -> e.type == JournalType.WORD_KNOWN && e.ref == it.lemma } }
 
     // ---- the day ----
@@ -175,27 +182,26 @@ class Learning(
     fun scholarName(s: ScholarRow): String = (when (language) { "ar" -> s.nameAr; "fr" -> s.nameFr; else -> s.nameEn } ?: s.nameFr ?: s.nameEn ?: s.nameAr).orEmpty()
 
     private fun original(id: String): String = shelf.rows[id]?.title ?: refs[id]?.title ?: saved[id]?.title.orEmpty()
-    fun title(id: String): String {
-        val french = (shelf.rows[id]?.titleFr ?: refs[id]?.titleTr).takeIf { language == "fr" }
-        return french?.takeIf { it.isNotBlank() } ?: original(id)
-    }
+    /** The catalogue of today wins over the picture kept beside the plan. */
+    private fun names(id: String) = RawTitle(original(id), shelf.rows[id].let { row -> if (row != null) row.titleFr else refs[id]?.titleTr })
+    fun title(id: String): String = titles.of(names(id)).title
 
     /** Null: nothing at all is known of this video. */
     fun ui(id: String): VideoUi? {
         val v = library.find(id)
         if (v == null && id !in saved) return null
-        val first = title(id)
-        val second = original(id).takeIf { it != first && isArabic(it) }
+        val names = names(id)
+        val shown = titles.of(names)
         val channel = v?.channel?.let(shelf.channels::get)
         val scholar = v?.scholar?.let(shelf.scholars::get)
         val name = scholar?.let(::scholarName)?.ifBlank { null } ?: channel?.let { c -> c.nameTr.takeIf { language != "ar" } ?: c.name }
             ?: refs[id]?.channelName ?: saved[id]?.channelName.orEmpty()
         val place = places[id]
         return VideoUi(
-            id, first, name, (v?.length ?: saved[id]?.durationSec?.toInt() ?: 0).toLong(), second, scholar?.nameAr,
+            id, shown.title, name, (v?.length ?: saved[id]?.durationSec?.toInt() ?: 0).toLong(), shown.arabic, scholar?.nameAr,
             scholarSeen = v?.visual == Visual.SCHOLAR,
             progress = place?.takeIf { it.durationMs > 0 }?.let { (it.positionMs.toFloat() / it.durationMs).coerceIn(0f, 1f) } ?: 0f,
-            done = v?.let(library::isDone) ?: (place?.done == true), needsNetwork = !online && id !in saved, kept = plannedDay(id) != null,
+            done = v?.let(library::isDone) ?: (place?.done == true), needsNetwork = !online && id !in saved, kept = plannedDay(id) != null, names = names,
         )
     }
 

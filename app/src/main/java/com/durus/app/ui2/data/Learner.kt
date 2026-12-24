@@ -83,8 +83,11 @@ class Learner(
     private val onError: (Throwable) -> Unit = { BackgroundErrors.note("ui2_read", it) },
     /** [LibraryRepository.changePlan] in the app; null: straight in `user.db`. */
     private val plan: (suspend (at: Long, picture: VideoRefRow?, how: (List<PlanItem>) -> List<PlanItem>) -> Outcome<Unit>)? = null,
+    titles: Titles? = null,
 ) {
     val language = MutableStateFlow("fr")
+    /** The same as in Explorer; a test without them: the language of the screens. */
+    private val titles = titles ?: Titles(language)
     /** « Mes téléchargements » was touched in the player: Mon fil opens on them, once. */
     val showDownloads = MutableStateFlow(false)
     /** First opening of the day, until the card of the event is answered. */
@@ -152,6 +155,7 @@ class Learner(
     /** Null while the phone reads. */
     val now: StateFlow<Learning?> = tries
         .flatMapLatest { live.catch { e -> onError(e); _broken.value = true } }
+        .combine(this.titles.book) { l, titles -> l.named(titles) }
         .conflate().flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.WhileSubscribed(KEEP_MS), null)
 
     // ---- the day ----
@@ -216,7 +220,7 @@ class Learner(
             catalogue.first()?.catalog()?.let { dao ->
                 dao.videos(listOf(id)).firstOrNull()?.let { v ->
                     val rows = (listOf(v) + v.bookId?.let { dao.lessonsOf(it) }.orEmpty()).distinctBy { it.id }
-                    Learning(Person(), Shelf(true, rows, dao.channels().first(), dao.scholars().first(), emptyList(), dao.books().first()), Choices(), emptyList(), true, language.value, today(), clock, zone())
+                    Learning(Person(), Shelf(true, rows, dao.channels().first(), dao.scholars().first(), emptyList(), dao.books().first()), Choices(), emptyList(), true, language.value, today(), clock, zone(), titles = titles.now)
                 }
             }
         }
@@ -261,7 +265,7 @@ class Learner(
         private const val DAY_CHECK_MS = 60_000L
 
         fun real(scope: CoroutineScope, user: Flow<UserData?>, published: Flow<PublishedCatalogue?>, store: ChoiceStore, downloads: Flow<List<Download>>, online: Flow<Boolean>, outside: Outside, library: LibraryRepository) = Learner(
-            scope, user.map { it?.db }, published.map { it?.db }, { published.first()?.store?.search(it).orEmpty() }, store, downloads, online, outside, plan = library::changePlan,
+            scope, user.map { it?.db }, published.map { it?.db }, { published.first()?.store?.search(it).orEmpty() }, store, downloads, online, outside, plan = library::changePlan, titles = AppTitles.titles,
         )
     }
 }

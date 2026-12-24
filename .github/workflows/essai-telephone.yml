@@ -2,6 +2,7 @@ name: Essai sur telephone virtuel
 
 # Installe l'app sur un Android virtuel et l'essaie dans 5 situations. Ne publie jamais rien.
 # Resultat : branche test-report (rapport.json et captures), lue par l'agent testeur.
+# La nouvelle interface (cachee) a son propre telephone, en meme temps : dossier nouvelle/ de la meme branche. Jamais pendant une publication.
 on:
   push:
     branches: ["claude/**", "check"]
@@ -70,3 +71,69 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan test-report && git rm -rfq . || true
           git clean -fdxq; cp -r /tmp/essai/* . && git add -A && git commit -qm "Essai telephone : ${{ job.status }}" && git push -f origin HEAD:test-report
+
+  nouvelle:
+    if: ${{ !inputs.apk }} # the family never sees this interface: it does not hold a release back
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - name: Essayer l'essai (faux telephone)
+        run: python3 tests/phone/test_nouvelle.py
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.14.3" }
+      - name: Compiler (cle de test, jamais publiee ; sans le mode strict, qui fausserait les mesures)
+        run: |
+          set -o pipefail; mkdir -p /tmp/nouvelle
+          gradle :app:assembleRelease -PversionCode=99999 -PghRepo=${{ github.repository }} 2>&1 | tee build.log
+          cp app/build/outputs/apk/release/app-release.apk /tmp/app.apk
+      - name: Autoriser l'acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Essayer la nouvelle interface
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 tests/phone/nouvelle.py /tmp/app.apk com.durus.app /tmp/nouvelle
+      - name: Preparer le rapport
+        if: always()
+        run: |
+          mkdir -p /tmp/nouvelle && [ -f build.log ] && tail -c 60000 build.log > /tmp/nouvelle/build.log
+          echo "ref=${{ github.ref_name }} sha=${{ github.sha }} status=${{ job.status }}" > /tmp/nouvelle/status.txt
+          sudo apt-get install -yqq imagemagick >/dev/null 2>&1 || true
+          # The short side stays 540 wide, so that a phone on its side can be read too.
+          find /tmp/nouvelle -name '*.png' -exec mogrify -resize '540x540^>' -quality 80 -format jpg {} \; -delete || true
+          sed -i 's/\.png/.jpg/g' /tmp/nouvelle/rapport.json /tmp/nouvelle/LISEZ-MOI.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: rapport-nouvelle, path: /tmp/nouvelle, retention-days: 7 }
+
+  # After both: "essai" replaces the whole branch, this one adds its folder to it.
+  rapport-nouvelle:
+    needs: [essai, nouvelle]
+    if: ${{ always() && !cancelled() && !inputs.apk && needs.nouvelle.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: rapport-nouvelle, path: /tmp/nouvelle }
+      - name: Ajouter nouvelle/ a la branche test-report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for essai in 1 2 3; do
+            if git fetch -q --depth 1 origin test-report; then git checkout -qfB test-report FETCH_HEAD; else git checkout -q --orphan test-report; git rm -rfq .; fi
+            git clean -fdxq; rm -rf nouvelle; cp -r /tmp/nouvelle nouvelle
+            git add -A && git commit -qm "Essai telephone : nouvelle interface, ${{ needs.nouvelle.result }}" && git push -q origin HEAD:test-report && exit 0
+            sleep 5
+          done
+          exit 1

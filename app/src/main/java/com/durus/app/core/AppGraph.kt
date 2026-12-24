@@ -109,6 +109,7 @@ object AppGraph {
             com.durus.app.data.db.CacheCleaner(db).clean()
         }
         com.durus.app.data.translate.TitleTranslator.init(db, io, settings.current.titleLanguage)
+        io.launch { outcome("titles") { com.durus.app.ui2.data.AppTitles.follow() }.orReport() }
         library = LibraryRepository(ProgressDao(db), ContextDao(db), FavoriteDao(db), io)
         catalog = CatalogRepository(
             WhitelistSource(context), RssSource()::latest, newPipe, ChannelDao(db), VideoDao(db), kv, io,
