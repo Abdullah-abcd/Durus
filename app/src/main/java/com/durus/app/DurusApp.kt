@@ -21,6 +21,7 @@ class DurusApp : Application() {
         com.durus.app.core.AppLocale.applyTo(this)
         com.durus.app.work.Notifier.createChannels(this)
         com.durus.app.work.RefreshWorker.schedule(this)
+        com.durus.app.work.CatalogWorker.schedule(this)
         com.durus.app.update.Updater.cleanStaleSessions(this)
         AppGraph.io.launch { com.durus.app.update.Updater.reportVersionChange(this@DurusApp) }
     }

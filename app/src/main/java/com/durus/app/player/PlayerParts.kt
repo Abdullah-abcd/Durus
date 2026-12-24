@@ -65,6 +65,7 @@ class PlayerParts(private val context: Context, gate: YoutubeGate) {
             val answer = gate.run(GatePriority.Play) { engine.about(id, GateRequest(GatePriority.Play, tapped = true)) }
             (answer as? GateResult.Done)?.value ?: Outcome.Fail(Failure("superseded", "another video was asked for"))
         },
+        published = { withContext(Dispatchers.IO) { AppGraph.published.value?.source } },
     )
 
     private val hooks = object : Media3Adapter.Hooks {
@@ -82,7 +83,7 @@ class PlayerParts(private val context: Context, gate: YoutubeGate) {
         PlayerController(
             scope, Clock.System,
             LocalFirstEngine(::savedFile, engine), gate,
-            LegacyProgress(AppGraph.library::save, AppGraph.library::savedProgress, Playback::placeInList),
+            LibraryProgress(AppGraph.library, Playback::placeInList, Playback::session),
             sources::create, Playback::describe, bytes::count, hooks, AppPort(::onApp),
             onError = { BackgroundErrors.note(it) },
         )

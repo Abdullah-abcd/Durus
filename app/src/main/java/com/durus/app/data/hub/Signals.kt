@@ -39,11 +39,13 @@ object Signals {
 
     /** A share, or a clip watched to 80 %. */
     fun record(kind: String, item: QueueItem) {
+        val at = System.currentTimeMillis()
+        AppGraph.library.signal(if (kind == "share") "shared" else "watched", item, at)
         AppGraph.io.launch {
             AppGraph.kv.update(LOG) { old ->
                 val a = list(old)
                 a.put(JSONObject().put("k", kind).put("id", item.videoId).put("t", item.title).put("c", item.channelName)
-                    .put("ci", item.channelId).put("at", System.currentTimeMillis()))
+                    .put("ci", item.channelId).put("at", at))
                 val keep = JSONArray(); val start = (a.length() - 300).coerceAtLeast(0)
                 for (i in start until a.length()) keep.put(a.get(i))
                 keep.toString()

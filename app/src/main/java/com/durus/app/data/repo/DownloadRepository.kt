@@ -119,6 +119,9 @@ class DownloadRepository(
         }
     }
 
+    // used by the reconciler
+    internal fun all(): List<Download> = dao.all()
+
     // used by the worker
     internal fun next(): Download? = dao.next()
     /** False once the user cancelled it (the job then stops and removes the partial file). */

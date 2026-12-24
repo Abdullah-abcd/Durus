@@ -136,10 +136,10 @@ class VideoDao(private val db: SQLiteDatabase) {
 }
 
 class ProgressDao(private val db: SQLiteDatabase) {
-    fun put(videoId: String, positionMs: Long, durationMs: Long) {
+    fun put(videoId: String, positionMs: Long, durationMs: Long, at: Long) {
         db.insertWithOnConflict("progress", null, ContentValues().apply {
             put("video_id", videoId); put("position", positionMs); put("duration", durationMs)
-            put("updated", System.currentTimeMillis())
+            put("updated", at)
         }, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
@@ -228,7 +228,15 @@ class KvDao(private val db: SQLiteDatabase) {
     fun get(key: String): String? =
         db.rawQuery("SELECT v FROM kv WHERE k = ?", arrayOf(key)).use { if (it.moveToFirst()) it.getString(0) else null }
 
+    /** Told of each value written (see SettingsMirror). */
+    @Volatile var onWrite: (key: String, value: String) -> Unit = { _, _ -> }
+
+    fun all(): Map<String, String> = db.rawQuery("SELECT k, v FROM kv", null).use { c ->
+        buildMap { while (c.moveToNext()) c.getString(1)?.let { put(c.getString(0), it) } }
+    }
+
     private val store = TextStore(::get) { key, value ->
+        onWrite(key, value)
         try {
             db.insertWithOnConflict("kv", null, ContentValues().apply { put("k", key); put("v", value) },
                 SQLiteDatabase.CONFLICT_REPLACE)

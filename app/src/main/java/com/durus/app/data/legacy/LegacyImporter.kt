@@ -173,7 +173,7 @@ class LegacyImporter(
                     plan = newPlan, saved = newSaved, signals = signals.map { it.first } + seenClips,
                 ),
                 downloads.map { it.row },
-                kv.filterKeys { !it.startsWith(DAY) && it != "signals" && it != "clips_seen" },
+                kv.filterKeys(::isSetting),
                 newest,
                 newProgress.size + newLists.size + newSaved.size + newPlan.size + downloads.count { isNew(it.row.addedAt) },
                 file.problems,
@@ -189,16 +189,7 @@ class LegacyImporter(
             // A damaged line of the list goes; the place stays on the same video.
             val items = all.filterNotNull()
             val index = all.take(wanted.coerceIn(0, all.size)).count { it != null }.coerceIn(0, maxOf(items.lastIndex, 0))
-            val ref = key.substringAfter(':', "")
-            val (kind, source) = when {
-                key == "shorts" -> ListKind.CLIPS to null
-                key == "wl" -> ListKind.LATER to null
-                key.startsWith("pl:") -> ListKind.PLAYLIST to (playlistId(ref) ?: ref)
-                key.startsWith("ch:") -> ListKind.CHANNEL to (channelIds[ref] ?: channelId(ref) ?: ref)
-                key.startsWith("dl:") -> ListKind.DOWNLOADS to ref
-                key.startsWith("v:") -> ListKind.SINGLE to ref
-                else -> ListKind.PLAYLIST to null
-            }
+            val (kind, source) = listKind(key, channelIds::get)
             return OldList(
                 ListCtxRow(key, kind, title, source, index, l.long("finished") == 1L, l.long("updated")),
                 items, index, l.long("position").coerceAtLeast(0), duration,
@@ -237,8 +228,10 @@ class LegacyImporter(
             val seconds = v.toIntOrNull()
             if (day == null || seconds == null) { file.problems += "$k: $v"; null }
             else {
+                // Listened since the rebuild: ProgressWriter has noted it, lesson by lesson.
+                val before = seconds - (kv[COUNTED + day]?.toIntOrNull() ?: 0)
                 val at = java.time.LocalDate.parse(day).atTime(12, 0).atZone(zone).toInstant().toEpochMilli()
-                JournalRow(day, JournalType.LISTEN.code, LISTENED_BEFORE, seconds.coerceAtLeast(0), at)
+                if (before <= 0 && kv[COUNTED + day] != null) null else JournalRow(day, JournalType.LISTEN.code, LISTENED_BEFORE, before.coerceAtLeast(0), at)
             }
         }.sortedBy { it.day }
 
@@ -269,15 +262,7 @@ class LegacyImporter(
 
             fun toRef() = videoId?.let { ref(it, title, null, subtitle, 0, 0) }
 
-            fun toSaved(channelIds: Map<String, String>): SavedRow {
-                val id = when (kind) {
-                    "CHANNEL" -> channelIds[ref] ?: channelId(ref)
-                    "PLAYLIST" -> playlistId(ref)
-                    else -> null
-                } ?: ref
-                val name = kind.lowercase().ifEmpty { "video" }
-                return SavedRow(SavedRow.keyOf(name, id), name, id, added, false, title, subtitle, image, ref.takeIf { it.startsWith("http") }, count)
-            }
+            fun toSaved(channelIds: Map<String, String>) = savedRow(kind, ref, added, title, subtitle, image, count, channelIds::get)
         }
 
         private inner class OldDownload(l: LegacyFile.Line) {
@@ -285,7 +270,7 @@ class LegacyImporter(
             val row = DownloadRow(
                 videoId = l.text("video_id").orEmpty(),
                 bytesTotal = l.long("total"), bytesDone = l.long("done"),
-                state = when (l.text("status")) { "DONE" -> "done"; "QUEUED", "DOWNLOADING" -> "queued"; else -> "failed" },
+                state = downloadState(l.text("status")),
                 failCount = l.long("size").toInt(), // the old app kept the number of failures in this column
                 legacyPath = l.text("audio"), legacyThumb = l.text("thumb"), legacySubs = l.text("subs"),
                 collection = l.text("collection"), collectionTitle = l.text("collection_title"), collectionPos = l.long("position").toInt(),
@@ -301,6 +286,8 @@ class LegacyImporter(
         const val LISTENED_BEFORE = "before"
 
         private const val DAY = "act:"
+        /** "counted:2026-12-24": the part of "act:2026-12-24" that is also in the journal, lesson by lesson. */
+        const val COUNTED = "counted:"
         private val DATE = Regex("\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])")
         private val ITEM_ID = Regex("\"v\"\\s*:\\s*\"([A-Za-z0-9_-]{11})\"")
         private val DOWNLOAD_COLUMNS = listOf(
@@ -309,12 +296,44 @@ class LegacyImporter(
         )
 
         /** Only there to go faster, or about the old catalogue: made again by itself. Everything else is kept, even unknown. */
-        private val CACHES = listOf("plof:", "plcheck:", "plinfo:", "plsize:", "recq:", "recpl:", "hub:", "hubpl:", "booksearch:", "rss:", "shorts:")
+        private val CACHES = listOf("plof:", "plcheck:", "plinfo:", "plsize:", "recq:", "recpl:", "hub:", "hubpl:", "booksearch:", "rss:", "shorts:", "cat:")
         private val MARKERS = setOf("subs_client", "subs_diag_day", "short_dates", "update_notified")
         internal fun isCache(key: String) = key in MARKERS || CACHES.any(key::startsWith)
 
+        /** A choice or a marker of the person: neither a cache, nor what has its own table in `user.db`. */
+        internal fun isSetting(key: String) = !isCache(key) && !key.startsWith(DAY) && !key.startsWith(COUNTED) && key != "signals" && key != "clips_seen"
+
+        /** The kind and the source of a list, from the name the old screens give it. */
+        internal fun listKind(key: String, channelIdOf: (String) -> String?): Pair<String, String?> {
+            val ref = key.substringAfter(':', "")
+            return when {
+                key == "shorts" -> ListKind.CLIPS to null
+                key == "wl" -> ListKind.LATER to null
+                key.startsWith("pl:") -> ListKind.PLAYLIST to (playlistId(ref) ?: ref)
+                key.startsWith("ch:") -> ListKind.CHANNEL to (channelIdOf(ref) ?: channelId(ref) ?: ref)
+                key.startsWith("dl:") -> ListKind.DOWNLOADS to ref
+                key.startsWith("v:") -> ListKind.SINGLE to ref
+                else -> ListKind.PLAYLIST to null
+            }
+        }
+
+        /** [kind] and [ref] as in the old table of favourites. Not for "watch later", which is in the plan. */
+        internal fun savedRow(
+            kind: String, ref: String, added: Long, title: String, subtitle: String, image: String?, count: Long, channelIdOf: (String) -> String?,
+        ): SavedRow {
+            val id = when (kind) {
+                "CHANNEL" -> channelIdOf(ref) ?: channelId(ref)
+                "PLAYLIST" -> playlistId(ref)
+                else -> null
+            } ?: ref
+            val name = kind.lowercase().ifEmpty { "video" }
+            return SavedRow(SavedRow.keyOf(name, id), name, id, added, false, title, subtitle, image, ref.takeIf { it.startsWith("http") }, count)
+        }
+
+        internal fun downloadState(status: String?) = when (status) { "DONE" -> "done"; "QUEUED", "DOWNLOADING" -> "queued"; else -> "failed" }
+
         private val CHANNEL_ID = Regex("UC[A-Za-z0-9_-]{22}")
-        private fun isChannelId(id: String) = CHANNEL_ID.matches(id)
+        internal fun isChannelId(id: String) = CHANNEL_ID.matches(id)
         internal fun channelId(url: String) = CHANNEL_ID.find(url)?.value
         internal fun playlistId(url: String) = Regex("[?&]list=([A-Za-z0-9_-]+)").find(url)?.groupValues?.get(1)
     }

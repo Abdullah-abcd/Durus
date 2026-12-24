@@ -475,7 +475,9 @@ object Playback {
         val ctx = series.copy(index = i, positionMs = place?.posMs ?: 0, durationMs = place?.durMs ?: 0, updatedAt = now())
         follow = null
         list = ctx; loaded = ctx
-        if (place != null) AppGraph.library.save(current.videoId, place.posMs, place.durMs, ctx)
+        if (place != null) session().let { (play, speed) ->
+            AppGraph.library.save(Sample(current.videoId, place.posMs, place.durMs, SaveCause.Tick, 0, ctx.updatedAt), ctx, play, speed)
+        }
         parts.session.save(ctx, controller.state.value.playId?.value ?: 0)
         render()
         fillQueue()
@@ -516,6 +518,9 @@ object Playback {
         _state.update { it.copy(context = asked ?: list, playing = loaded) }
         return placed
     }
+
+    /** Number of the playback, and speed chosen: kept with the list being played. */
+    fun session(): Pair<Long, Float> = (controller.state.value.playId?.value ?: 0) to speed.value
 
     /** Android closed the app and the person comes back: the same list, paused at the same place (P3). */
     suspend fun restore() {

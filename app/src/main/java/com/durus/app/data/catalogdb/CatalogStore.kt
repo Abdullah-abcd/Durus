@@ -68,6 +68,11 @@ class CatalogStore(
 
     fun staging(version: Long) = File(root, "staging/$version")
 
+    /** Accepted before, and still on the phone. */
+    fun has(path: String) = File(good, path).isFile
+
+    fun accepted(path: String): ByteArray? = File(good, path).takeIf { it.isFile }?.readBytes()
+
     suspend fun install(from: File): Outcome<Install> = withContext(io) { one.withLock { outcome("catalog") { load(from) } } }
 
     /** When the database is empty though a version had been accepted. Null: nothing to do. */

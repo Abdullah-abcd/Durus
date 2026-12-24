@@ -22,6 +22,17 @@ data class ContinueRow(
     val items: Int,
 )
 
+/** A video of a list, as its picture in `video_ref` shows it. */
+data class ListVideo(
+    @ColumnInfo(name = "ctx_key") val ctxKey: String,
+    @ColumnInfo(name = "video_id") val videoId: String,
+    val title: String?,
+    @ColumnInfo(name = "channel_id") val channelId: String?,
+    @ColumnInfo(name = "channel_name") val channelName: String?,
+    @ColumnInfo(name = "duration_s") val durationS: Int?,
+    @ColumnInfo(name = "published_at") val publishedAt: Long?,
+)
+
 /** Everything about `user.db` except writing `progress`. The functions returning a Flow follow each change of their tables. */
 @Dao
 abstract class UserDao {
@@ -31,6 +42,12 @@ abstract class UserDao {
 
     @Query("SELECT * FROM progress WHERE video_id = :videoId")
     abstract fun progressOf(videoId: String): Flow<ProgressRow?>
+
+    @Query("SELECT * FROM progress")
+    abstract fun progressNow(): List<ProgressRow>
+
+    @Query("SELECT * FROM progress WHERE video_id IN (:ids)")
+    abstract fun progressOf(ids: List<String>): List<ProgressRow>
 
     // ---- journal: lines are added, never changed (the listening time is added by ProgressWriter) ----
     @Query("SELECT * FROM journal ORDER BY day, at")
@@ -56,6 +73,16 @@ abstract class UserDao {
 
     @Query("SELECT * FROM list_ctx WHERE ctx_key = :key")
     abstract fun list(key: String): ListCtxRow?
+
+    /** The most recent first, without the clips. */
+    @Query("SELECT * FROM list_ctx WHERE kind <> 'clips' AND (finished = 0 OR :finishedToo) ORDER BY updated_at DESC, ctx_key LIMIT :limit")
+    abstract fun recentLists(limit: Int, finishedToo: Boolean): List<ListCtxRow>
+
+    @Query(
+        """SELECT i.ctx_key, i.video_id, v.title, v.channel_id, v.channel_name, v.duration_s, v.published_at
+           FROM list_item i LEFT JOIN video_ref v ON v.video_id = i.video_id WHERE i.ctx_key IN (:keys) ORDER BY i.ctx_key, i.pos""",
+    )
+    abstract fun listVideos(keys: List<String>): List<ListVideo>
 
     @Query("SELECT video_id FROM list_item WHERE ctx_key = :key ORDER BY pos")
     abstract fun videosOf(key: String): List<String>
@@ -140,8 +167,18 @@ abstract class UserDao {
     @Query("SELECT * FROM saved ORDER BY added_at DESC, `key`")
     abstract fun saved(): Flow<List<SavedRow>>
 
+    @Query("SELECT * FROM saved ORDER BY added_at DESC, `key`")
+    abstract fun savedNow(): List<SavedRow>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     abstract suspend fun save(row: SavedRow)
+
+    @Query("DELETE FROM saved WHERE `key` IN (:keys)")
+    abstract fun unsaveNow(keys: List<String>)
+
+    /** The same thing under its real id. If that one is there already, only the old line goes. */
+    @Transaction
+    internal open fun renameSaved(old: SavedRow, new: SavedRow) { unsaveNow(listOf(old.key)); saveAll(listOf(new)) }
 
     @Query("DELETE FROM saved WHERE `key` = :key")
     abstract suspend fun unsave(key: String)
@@ -152,6 +189,9 @@ abstract class UserDao {
     // ---- downloads ----
     @Query("SELECT * FROM download ORDER BY added_at DESC, collection_pos")
     abstract fun downloads(): Flow<List<DownloadRow>>
+
+    @Query("SELECT * FROM download") abstract fun downloadsNow(): List<DownloadRow>
+    @Query("DELETE FROM download WHERE video_id = :videoId") internal abstract fun removeDownload(videoId: String)
 
     @Upsert abstract suspend fun putDownload(row: DownloadRow)
     @Query("DELETE FROM download WHERE video_id = :videoId") abstract suspend fun deleteDownload(videoId: String)
@@ -200,6 +240,9 @@ abstract class UserDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     internal abstract fun addSignals(rows: List<SignalRow>)
 
+    @Query("DELETE FROM signal WHERE video_id = :videoId")
+    abstract fun forgetSignals(videoId: String)
+
     /** Give now − 180 days. */
     @Query("DELETE FROM signal WHERE at < :before")
     abstract suspend fun dropSignalsBefore(before: Long)
@@ -222,6 +265,10 @@ abstract class UserDao {
     abstract fun importState(source: String): ImportStateRow?
 
     @Upsert internal abstract fun putImportState(row: ImportStateRow)
+
+    /** What is written in both databases must not be imported from the old one. Only once everything before has been. */
+    @Query("UPDATE import_state SET seen_until = :at WHERE source = :source AND seen_until < :at")
+    internal abstract fun seenUntil(source: String, at: Long)
 }
 
 private fun VideoRefRow.completedBy(n: VideoRefRow) = VideoRefRow(

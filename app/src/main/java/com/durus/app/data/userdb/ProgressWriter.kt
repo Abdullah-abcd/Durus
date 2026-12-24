@@ -4,6 +4,7 @@ import android.database.sqlite.SQLiteCantOpenDatabaseException
 import android.database.sqlite.SQLiteDatabaseLockedException
 import android.database.sqlite.SQLiteDiskIOException
 import android.database.sqlite.SQLiteFullException
+import com.durus.app.data.legacy.LegacyImporter
 import com.durus.app.data.userdb.schema.ListCtxRow
 import com.durus.app.data.userdb.schema.PlaybackSessionRow
 import com.durus.app.data.userdb.schema.VideoRefRow
@@ -48,7 +49,7 @@ class ProgressWriter(
     private sealed interface Job
     private sealed interface Write : Job
     private class Line(val sample: Sample) : Write
-    private class Session(val list: PlayingList, val session: PlaybackSession, val at: Long) : Write
+    private class Session(val list: PlayingList, val videos: List<VideoRefRow>, val index: Int, val lastPlayId: Long, val speed: Float, val at: Long) : Write
     private class Read<T>(val answer: CompletableDeferred<Outcome<T>>, val block: () -> T) : Job {
         fun run() { answer.complete(outcome("progress_read", block)) }
     }
@@ -72,7 +73,15 @@ class ProgressWriter(
 
     /** Call it when the video, the queue or the speed changes. Also keeps the list for "Continuer" and a picture of its videos. */
     fun saveSession(list: PlayingList, session: PlaybackSession, at: Long) {
-        if (session.queue.isNotEmpty()) jobs.trySend(Session(list, session, at))
+        saveList(
+            list, session.queue.map { VideoRefRow(it.videoId, it.title, channelId = it.channelId.ifEmpty { null }, durationS = it.durationSec.takeIf { d -> d > 0 }, snapAt = at) },
+            session.index, session.lastPlayId, session.speed, at,
+        )
+    }
+
+    /** The same, for whoever has the videos of the list and not the queue of the player. */
+    fun saveList(list: PlayingList, videos: List<VideoRefRow>, index: Int, lastPlayId: Long, speed: Float, at: Long) {
+        if (videos.isNotEmpty()) jobs.trySend(Session(list, videos, index.coerceIn(videos.indices), lastPlayId, speed, at))
     }
 
     override suspend fun load(videoId: String): SavedPosition? = read {
@@ -83,7 +92,7 @@ class ProgressWriter(
     /** Null when nothing was playing. */
     suspend fun loadSession(): SavedSession? = read {
         waiting.filterIsInstance<Session>().lastOrNull()?.let { s ->
-            return@read SavedSession(s.list, s.session.queue.map { it.videoId }, s.session.index, s.session.lastPlayId, s.session.speed)
+            return@read SavedSession(s.list, s.videos.map { it.videoId }, s.index, s.lastPlayId, s.speed)
         }
         val row = db.user().session() ?: return@read null
         val list = db.user().list(row.ctxKey) ?: return@read null
@@ -162,22 +171,23 @@ class ProgressWriter(
                 dao.advanceLists(s.videoId)
                 dao.planDone(s.videoId, day, s.at)
             }
+            db.user().seenUntil(LegacyImporter.SOURCE, s.at)
         }
         restMs = listened % 1000
     }
 
     private fun write(job: Session) {
-        val (list, session) = job.list to job.session
-        val index = session.index.coerceIn(session.queue.indices)
+        val list = job.list
         val user = db.user()
         db.transaction {
-            user.snap(session.queue.map { VideoRefRow(it.videoId, it.title, channelId = it.channelId.ifEmpty { null }, durationS = it.durationSec.takeIf { d -> d > 0 }, snapAt = job.at) })
-            user.putItems(list.key, session.queue.map { it.videoId })
-            user.putList(ListCtxRow(list.key, list.kind, list.title, list.sourceRef, index, finished = false, updatedAt = job.at))
+            user.snap(job.videos)
+            user.putItems(list.key, job.videos.map { it.videoId })
+            user.putList(ListCtxRow(list.key, list.kind, list.title, list.sourceRef, job.index, finished = false, updatedAt = job.at))
             // A lesson already finished is not the one to continue; a finished last lesson means a finished list (A8).
-            val current = session.queue[index].videoId
+            val current = job.videos[job.index].videoId
             if (db.progressDao().get(current)?.done == true) db.progressDao().advanceLists(current)
-            user.putSession(PlaybackSessionRow(1, list.key, index, session.lastPlayId, session.speed, job.at))
+            user.putSession(PlaybackSessionRow(1, list.key, job.index, job.lastPlayId, job.speed, job.at))
+            user.seenUntil(LegacyImporter.SOURCE, job.at)
         }
     }
 
