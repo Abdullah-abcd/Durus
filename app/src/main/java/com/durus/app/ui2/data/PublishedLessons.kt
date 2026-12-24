@@ -11,6 +11,9 @@ import com.durus.core.catalog.ShopLink
 import com.durus.core.rank.RankedVideo
 import com.durus.core.rank.Visual
 import com.durus.core.text.TextNorm
+import com.durus.core.util.Outcome
+import com.durus.core.util.orNull
+import com.durus.core.util.outcome
 import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -74,7 +77,7 @@ class PublishedLessons(
         val key = "1 $each ${dao.lastRow()} " + rows.joinToString(" ") { "${it.id}:${it.loadedHash}" }.let { "${it.length}-${it.hashCode()}" }
         kept?.takeIf { it.exists() }?.let { f ->
             // Damaged, or of another catalogue: made again.
-            runCatching { f.readText().let { t -> if (t.substringBefore('\n') == key) LightVideo.lines(t, key.length + 1) else null } }.getOrNull()?.let { return it }
+            outcome("explorer_kept") { f.readText().let { t -> if (t.substringBefore('\n') == key) LightVideo.lines(t, key.length + 1) else null } }.orNull()?.let { return it }
         }
         val since = nowSec() - NEW_DAYS * 86_400L
         val all = if (rows.sumOf { it.n ?: 0 } > readAll) null else (0..(dao.lastRow() ?: 0) step PART).flatMap { LightVideo.lines(dao.part(it, it + PART)) }
@@ -84,11 +87,12 @@ class PublishedLessons(
         for (v in best) chosen[v.id] = v
         for (v in fresh) chosen.getOrPut(v.id) { v }
         kept?.let { f ->
-            runCatching {
+            val written = outcome("explorer_keep") {
                 val whole = File(f.path + ".new")
                 whole.bufferedWriter().use { w -> w.append(key).append('\n'); chosen.values.forEachIndexed { i, v -> if (i > 0) w.append(LightVideo.NEXT_LINE); v.writeTo(w) } }
                 check(whole.renameTo(f))
-            }.onFailure { f.delete() } // a full phone: it is made again next time
+            }
+            if (written is Outcome.Fail) f.delete() // a full phone: it is made again next time
         }
         return chosen.values.toList()
     }
