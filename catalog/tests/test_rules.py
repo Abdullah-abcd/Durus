@@ -1,13 +1,15 @@
 """Titles, books, copies, order of the lessons, pictures: every case found on real titles stays here."""
+import csv
 import json
-import os
 import re
+import subprocess
+import tempfile
+import unicodedata
 import unittest
 from pathlib import Path
 
-from durus_catalog import adapters, classify, dups, images, series
-
-ROOT = Path(__file__).resolve().parents[2]
+from fake import CORE, ROOT          # first: it finds durus_catalog
+from durus_catalog import adapters, classify, dups, images, norm, series
 
 
 def v(i, title, d=600, **more):
@@ -47,10 +49,7 @@ class Titles(unittest.TestCase):
         self.assertEqual(set(re.findall(r'"(\w+)"', listed)), {s["id"] for s in classify.SUBJECTS})
 
     def test_rules_of_core(self):
-        core = os.environ.get("CORE")
-        if not core or not Path(ROOT / core).exists():
-            self.skipTest("CORE is not set")
-        said, rules = classify.facts([("شرح كتاب التوحيد\nالدرس 3", "قناة\tعلمية", False), ("  ", "", False)], str(ROOT / core))
+        said, rules = classify.facts([("شرح كتاب التوحيد\nالدرس 3", "قناة\tعلمية", False), ("  ", "", False)], str(CORE))
         self.assertEqual((said[0]["b"], said[0]["n"], said[0]["k"]), ("tawhid", 3, "c"))
         self.assertGreaterEqual(rules, 1)
 
@@ -64,6 +63,24 @@ class Titles(unittest.TestCase):
         ids = adapters.legacy_ids(p["name"] for p in json.loads((ROOT / "data/scholars.json").read_text(encoding="utf-8")))
         self.assertEqual(len(ids), len(set(ids.values())))
         self.assertTrue(all(re.fullmatch(r"D[0-9a-f]{7}", i) for i in ids.values()))
+
+
+class Words(unittest.TestCase):
+    def test_same_words_as_core(self):
+        """300 real titles, then every letter of Unicode 3.2 inside a word (Java and Python know different newer ones)."""
+        with open(ROOT / "docs/refonte/echantillon.csv", encoding="utf-8", newline="") as f:
+            texts = [row["titre"] for row in csv.DictReader(f)]
+        self.assertEqual(len(texts), 300)
+        texts += [f"ب{chr(c)}ت" for c in range(32, 0x1FFFF) if unicodedata.ucd_3_2_0.category(chr(c)) not in ("Cc", "Zl", "Zp", "Cn", "Cs")]
+        texts += ["روائـــع الـــدروس", "l'islam", "qu’Allah", "Qur'an", "'", "ـ", "", "  ا  ", "درس ٢٣ ۱۲", "é'a"]
+        texts = [" ".join(t.splitlines()) for t in texts]
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "t").write_text("".join(t + "\n" for t in texts), encoding="utf-8")
+            done = subprocess.run([CORE, "norm", Path(folder) / "t"], capture_output=True, check=True)
+        self.assertEqual(done.stdout.decode("utf-8").split("\n")[:-1], [f"{norm.fold(t)}\t{norm.norm(t)}" for t in texts])
+
+    def test_a_stretched_word_stays_whole(self):
+        self.assertEqual(norm.norm("روائـــع الـــدروس"), "روايع الدروس")
 
 
 class Copies(unittest.TestCase):

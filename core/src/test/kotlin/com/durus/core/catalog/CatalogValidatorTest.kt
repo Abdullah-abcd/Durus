@@ -11,7 +11,9 @@ class CatalogValidatorTest {
     private val validator = CatalogValidator(Fixture.limits)
 
     private fun phone(files: MemoryFiles, previous: Manifest? = null, app: Int = 90) = validator.onPhone(files, previous, keys.public, app)
-    private fun server(f: Fixture, previous: Manifest? = null) = validator.onServer(f.files(null), previous)
+    /** Without [previous] the fixture is a first version; with it, `before` is filled as the server does. */
+    private fun server(f: Fixture, previous: Fixture? = null, dropTo: Int? = null) =
+        CatalogValidator(Fixture.limits.copy(dropTo = dropTo)).onServer((if (previous == null || f.before != null) f else f.after(previous)).files(null), previous?.manifest())
 
     private fun assertRefused(code: String, v: Validation, detail: String = "") {
         assertTrue("accepted instead of $code", v is Validation.Refused)
@@ -40,11 +42,12 @@ class CatalogValidatorTest {
     @Test fun anEmptyCatalogue() {
         assertRefused("too_few", server(Fixture(channels = 0, compilations = null)))
         assertRefused("too_few", server(Fixture(videosPerChannel = 0, compilations = null)))
+        assertRefused("too_few", server(Fixture(perChannel = mapOf(5 to 0))), channelId(5))
         assertRefused("too_few", CatalogValidator().onServer(Fixture(channels = 199).files(null), null))
     }
 
     @Test fun oneFifthOfTheChannelsMayGoButNoMore() {
-        val before = Fixture(version = 1, channels = 100).manifest()
+        val before = Fixture(version = 1, channels = 100)
         // With "removed" and full channels, only the number of channels is in question.
         fun after(n: Int) = Fixture(version = 2, channels = n, videosPerChannel = 1000 / n + 1, removed = (n + 1..100).map { RemovedChannel(channelId(it)) })
         assertRefused("drop", server(after(79), before), "channels: 100 → 79")
@@ -79,14 +82,14 @@ class CatalogValidatorTest {
     // ---- other drops ----
 
     @Test fun videosAndScholarsMayLoseATenth() {
-        val before = Fixture(version = 1, scholars = 10).manifest()
+        val before = Fixture(version = 1, scholars = 10)
         assertAccepted(server(Fixture(version = 2, scholars = 9, videosPerChannel = 9), before))
         assertRefused("drop", server(Fixture(version = 2, scholars = 8), before), "scholars")
         assertRefused("drop", server(Fixture(version = 2, perChannel = (1..6).associateWith { 8 }), before), "videos")
     }
 
     @Test fun aChannelThatEmptiesIsRefusedUnlessAnnounced() {
-        val before = Fixture(version = 1, channels = 20).manifest()
+        val before = Fixture(version = 1, channels = 20)
         assertAccepted(server(Fixture(version = 2, channels = 20, perChannel = mapOf(5 to 8)), before))
         assertRefused("drop", server(Fixture(version = 2, channels = 20, perChannel = mapOf(5 to 7)), before), channelId(5))
         assertRefused("drop", server(Fixture(version = 2, channels = 19), before), channelId(20))
@@ -95,10 +98,89 @@ class CatalogValidatorTest {
 
     /** §5.3: "a channel's file ≥ 80 % of its n unless it is in `removed`": such a channel is shorter and still there. */
     @Test fun aChannelMayAnnounceThatItLostVideos() {
-        val before = Fixture(version = 1, channels = 20).manifest()
+        val before = Fixture(version = 1, channels = 20)
         val after = Fixture(version = 2, channels = 20, perChannel = mapOf(5 to 3))
         assertRefused("drop", server(after, before), channelId(5))
         assertAccepted(server(after.copy(removed = listOf(RemovedChannel(channelId(5), "videos deleted on YouTube"))), before))
+    }
+
+    // ---- a big drop that is wanted ----
+
+    /** 100 channels, then the owner keeps 40 of them. */
+    private val full = Fixture(version = 100, channels = 100, scholars = 50)
+    private val gone = (41..100).map { RemovedChannel(channelId(it), "no longer in the list") }
+    private val small = Fixture(version = 101, channels = 40, scholars = 10, removed = gone).after(full)
+
+    @Test fun anAnnouncedDropIsAcceptedEverywhere() {
+        assertAccepted(server(small.announced(), full, dropTo = 40))
+        assertAccepted(phone(small.announced().files(), full.manifest()))
+    }
+
+    @Test fun aDropIsRefusedWhenItIsNotAnnounced() {
+        assertRefused("drop", server(small, full), "channels: 100 → 40")
+        assertRefused("drop", phone(small.files(), full.manifest()), "channels: 100 → 40")
+        // Announced in the file only, by hand only, or with another number: the server signs none of them.
+        assertRefused("not_announced", server(small.announced(), full))
+        assertRefused("not_announced", server(small, full, dropTo = 40))
+        assertRefused("not_announced", server(small.announced(), full, dropTo = 60))
+        assertRefused("format", server(small.announced(reason = " "), full, dropTo = 40), "reason")
+        val lie = small.announced().let { it.copy(drop = it.drop!!.copy(videos = 1000)) }
+        assertRefused("count", server(lie, full, dropTo = 40), "drop")
+        assertRefused("count", phone(lie.files(), full.manifest()), "drop")
+    }
+
+    @Test fun anAnnouncementChangesNothingToTheOtherChecks() {
+        assertRefused("signature", phone(small.announced().files(otherKeys), full.manifest()))
+        assertRefused("signature", phone(small.announced().files(null), full.manifest()))
+        assertRefused("old_version", phone(small.announced().files(), small.copy(version = 102).manifest()))
+        // A channel that is kept may not lose its videos in the same breath, nor one leave without being named.
+        assertRefused("drop", server(small.copy(perChannel = mapOf(5 to 1)).announced(), full, dropTo = 40), channelId(5))
+        assertRefused("drop", phone(small.copy(removed = gone.drop(1)).announced().files(), full.manifest()), channelId(41))
+        val empty = Fixture(version = 101, channels = 0, compilations = null, removed = (1..100).map { RemovedChannel(channelId(it)) }).after(full).announced()
+        assertRefused("too_few", server(empty, full, dropTo = 0))
+        assertRefused("too_few", phone(empty.files(), full.manifest()))
+    }
+
+    @Test fun aDropMayGoUnderTheUsualMinimumButNotUnderTheLastOne() {
+        val usual = CatalogValidator(CatalogLimits())
+        val before = Fixture(version = 100, channels = 250)
+        fun to(n: Int) = Fixture(version = 101, channels = n, removed = (n + 1..250).map { RemovedChannel(channelId(it)) }).after(before).announced()
+        fun phone(f: Fixture, old: Fixture) = usual.onPhone(f.files(), old.manifest(), keys.public, 90)
+        assertAccepted(phone(to(150), before))
+        assertAccepted(usual.onPhone(to(150).files(), null, keys.public, 90)) // a new phone
+        assertAccepted(phone(Fixture(version = 102, channels = 149, removed = listOf(RemovedChannel(channelId(150)))).after(to(150)), to(150)))
+        assertRefused("too_few", phone(to(19), before), "at least 20")
+        // Day after day the minimum does not slide down with the catalogue.
+        val lower = Fixture(version = 103, channels = 119, removed = listOf(RemovedChannel(channelId(120)))).after(to(150)).copy(before = Figures(102, 120, 1200, 10))
+        assertRefused("too_few", phone(lower, lower.copy(version = 102, channels = 120)), "at least 120")
+    }
+
+    @Test fun aPhoneThatWasOffForALongTimeCatchesUp() {
+        // Two months later: the drop is old, `removed` is empty again, a channel lost its videos little by little.
+        val later = Fixture(version = 160, channels = 40, scholars = 10, perChannel = mapOf(5 to 2)).after(small.announced().copy(version = 159, perChannel = mapOf(5 to 2)))
+            .copy(drop = small.announced().drop)
+        assertAccepted(phone(later.files(), full.manifest()))
+        assertAccepted(phone(later.files(), small.manifest()))
+        assertRefused("signature", phone(later.files(otherKeys), full.manifest()))
+        // The last step is still checked, with the figures of the day before.
+        assertRefused("drop", phone(later.copy(before = Figures(159, 60, 600, 10)).files(), full.manifest()), "channels: 60 → 40")
+        assertRefused("drop", phone(later.copy(before = null).files(), full.manifest()), "channels: 100 → 40")
+    }
+
+    @Test fun theServerChecksWhatTheManifestSaysOfThePast() {
+        val next = Fixture(version = 102, channels = 40, scholars = 10)
+        val old = small.announced()
+        assertAccepted(server(next, old))
+        assertRefused("format", server(next.copy(before = old.figures().copy(channels = 41)), old), "before")
+        assertRefused("format", server(next.copy(before = old.figures())), "before")
+        assertRefused("not_announced", server(next.after(old).copy(drop = null), old))
+        assertRefused("not_announced", server(next.after(old).copy(drop = old.drop!!.copy(channels = 20)), old))
+        assertRefused("format", phone(next.copy(before = Figures(102, 40, 400, 10)).files()), "before")
+    }
+
+    @Test fun theServerPublishesOnlyTheLevelsOfTheRules() {
+        val filtering = CatalogValidator(Fixture.limits.copy(levels = setOf("N4")))
+        assertRefused("outside_list", filtering.onServer(Fixture().files(null), null), "levels")
     }
 
     @Test fun aDeniedChannelCannotStay() {

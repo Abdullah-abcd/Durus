@@ -14,13 +14,12 @@ from pathlib import Path
 from unittest import mock
 
 import fake
-from fake import cid, vid
+from fake import CORE, cid, vid
 from durus_catalog import __main__ as program
-from durus_catalog import collect, publish, sources, validate
+from durus_catalog import collect, publish, sources
 
 CHANNELS = 30
 RULES = {"scholar_levels_shown": None, "channel_deny": [], "min_channels": 25, "max_drop": 0.2, "welcome": None}
-ROOT = Path(__file__).resolve().parents[2]
 
 
 class Day(unittest.TestCase):
@@ -60,10 +59,9 @@ class Day(unittest.TestCase):
 
     def run_program(self, *args):
         date = fake.dt.datetime.fromtimestamp(self.tube.now, fake.dt.timezone.utc).date().isoformat()
-        line = ["x", *args, "--state", self.dir / "state", "--staging", self.dir / "staging", "--published", self.dir / "published", "--data", self.dir / "data",
-                "--rules", self.dir / "rules.json", "--compilations", self.dir / "comp.json", "--today", date]
-        if os.environ.get("CORE"):
-            line += ["--core", ROOT / os.environ["CORE"]]
+        line = ["x", args[0], "--state", self.dir / "state", "--staging", self.dir / "staging", "--published", self.dir / "published", "--data", self.dir / "data",
+                "--rules", self.dir / "rules.json", "--compilations", self.dir / "comp.json", "--today", date,
+                "--core", CORE, "--certificate", self.dir / "cert.pem", "--keystore", self.dir / "k.p12", *args[1:]]
         out, code = io.StringIO(), 0
         with mock.patch("sys.argv", [str(x) for x in line]), contextlib.redirect_stdout(out):
             try:
@@ -73,14 +71,15 @@ class Day(unittest.TestCase):
         self.assertNotIn("secret-key", out.getvalue())
         return code, out.getvalue()
 
-    def one_day(self, send=True):
-        """collect + build (+ publish). Returns (exit code, output)."""
+    def one_day(self, send=True, drop=()):
+        """collect + build (+ sign + publish). Returns (exit code, output)."""
         code, said = self.run_program("collect")
-        if not code:
-            code, more = self.run_program("build")
-            said += more
-        if not code and send:
-            self.run_program("publish")
+        for step in ["build"] + ["sign", "publish"] * send:
+            if not code:
+                if step == "sign":
+                    self.keystore()
+                code, more = self.run_program(step, *(drop if step == "build" else drop[:2]))
+                said += more
         return code, said
 
     def next_day(self, days=1):
@@ -210,9 +209,58 @@ class Day(unittest.TestCase):
         lists["channels"] = lists["channels"][:23]
         (self.dir / "data/whitelist.json").write_text(json.dumps(lists))
         self.rules({**RULES, "min_channels": 5})
-        self.refused(self.one_day(), "channels fell from 30 to 23")
+        self.refused(self.one_day(), "channels: 30 → 23")
         self.rules(RULES)
-        self.refused(self.one_day(), "too few channels")
+        self.refused(self.one_day(), "too_few: 23 channels")
+
+    def keep(self, n):
+        """The owner keeps n channels, of one scholar only."""
+        lists = json.loads((self.dir / "data/whitelist.json").read_text())
+        lists["channels"] = [c for c in lists["channels"] if c["scholars"] == [fake.SCHOLARS[0]]][:n]
+        (self.dir / "data/whitelist.json").write_text(json.dumps(lists))
+        people = json.loads((self.dir / "data/scholars.json").read_text())
+        (self.dir / "data/scholars.json").write_text(json.dumps(people[:1]))
+
+    def test_a_drop_announced_by_hand(self):
+        self.rules({**RULES, "min_channels": 5})
+        self.compilations([])
+        self.one_day()
+        self.next_day()
+        self.keep(8)
+        result = self.one_day()
+        self.refused(result, "channels: 30 → 8")
+        self.assertIn("drop_to", result[1])                          # it says what to do
+        self.refused(self.one_day(drop=("--drop-to", 9, "--drop-reason", "un seul savant")), "drop to 8 channels, 9 was announced")
+        self.assertEqual(self.one_day(drop=("--drop-to", 8))[0], 1)       # no reason
+        self.assertEqual(self.manifest()["counts"]["channels"], 30)
+        # Signing asks again: the announcement must be there too.
+        drop = ("--drop-to", 8, "--drop-reason", "un seul savant")
+        self.assertEqual(self.one_day(send=False, drop=drop)[0], 0)
+        self.refused(self.run_program("sign"), "not_announced")
+        self.assertFalse((self.dir / "staging/manifest.sig").exists())
+        code, said = self.one_day(drop=drop)
+        self.assertEqual(code, 0, said)
+        m = self.manifest()
+        self.assertEqual((m["counts"]["channels"], m["drop"]["reason"], m["drop"]["version"], m["before"]["channels"]), (8, "un seul savant", m["version"], 30))
+        self.assertEqual(len(m["removed"]), 22)
+        self.next_day(40)                                          # the days after are ordinary ones, and still say it
+        self.assertEqual(self.one_day()[0], 0)
+        after = self.manifest()
+        self.assertEqual((after["drop"], after["before"]["channels"], after["removed"]), (m["drop"], 8, []))
+
+    def test_many_channels_really_closed(self):
+        self.rules({**RULES, "min_channels": 5})
+        self.compilations([])
+        self.one_day()
+        self.tube.closed.update(cid(n) for n in range(20, 30))
+        for _ in range(4):
+            self.next_day()
+            code, said = self.one_day()
+            self.assertEqual((code, self.manifest()["counts"]["channels"]), (0, 30), said)
+        self.assertIn("10 channels look closed", said)
+        self.next_day()
+        code, said = self.one_day(drop=("--drop-to", 20, "--drop-reason", "chaînes supprimées"))
+        self.assertEqual((code, self.manifest()["counts"]["channels"]), (0, 20), said)
 
     def test_one_channel_taken_away_is_said(self):
         self.one_day()
@@ -267,83 +315,63 @@ class Day(unittest.TestCase):
         self.assertEqual(self.one_day()[0], 0)
         self.assertEqual([c["id"] for c in self.file("compilations")["compilations"]], ["good"])
 
-    def test_the_validator_refuses(self):
+    def test_nothing_is_signed_or_published_without_a_yes(self):
+        self.assertEqual(self.one_day(), (0, mock.ANY))
+        live = self.manifest()
+        self.next_day()
+        self.assertEqual(self.one_day(send=False)[0], 0)
+        path = self.dir / "staging/manifest.json"
+        good = path.read_text()
+        path.write_text(good.replace('"schema":1', '"schema":1,"new":2', 1))      # a field the phones do not know
+        self.refused(self.run_program("sign"), "REFUSED")
+        self.assertFalse((self.dir / "staging/manifest.sig").exists())
+        path.write_text(good)
+        self.assertEqual(self.run_program("sign")[0], 0)
+        path.write_text(good + " ")                                               # changed after the signature
+        self.refused(self.run_program("publish"), "signature")
+        path.write_text(good)
+        (self.dir / "staging/manifest.sig").unlink()
+        self.refused(self.run_program("publish"), "signature")
+        for core, why in (("/bin/true", "exit code 0"), ("/bin/false", "exit code 1"), (self.dir / "absent", "No such file")):
+            for step in ("sign", "publish"):                      # no answer is not a yes
+                code, said = self.run_program(step, "--core", core)
+                self.assertEqual((code, why in said), (2, True), said)
+        code, said = self.run_program("sign", "--rules", self.dir / "absent.json")       # wrong command: exit code 2
+        self.assertEqual((code, "exit code 2" in said), (2, True), said)
+        self.assertEqual(self.manifest(), live)
+
+    def test_a_live_manifest_changed_by_someone(self):
+        """Fewer channels written by hand in the branch would hide a drop."""
         self.assertEqual(self.one_day()[0], 0)
         self.next_day()
-        self.assertEqual(self.one_day(send=False)[0], 0)
-        old, good, folder = self.manifest(), self.manifest("staging"), self.dir / "staging"
-
-        def check(why, change=None, previous=old, rules=RULES):
-            m = json.loads(json.dumps(good))
-            if change:
-                change(m)
-            (folder / "manifest.json").write_text(json.dumps(m))
-            with self.assertRaisesRegex(validate.Bad, why):
-                validate.validate(folder, rules, previous)
-
-        def rewrite(name, change, key=None):
-            def f(m):
-                entry = m["files"][name][key] if key else m["files"][name]
-                value = json.loads(gzip.decompress((folder / entry["path"]).read_bytes()))
-                change(value)
-                data = gzip.compress(json.dumps(value).encode())
-                h = hashlib.sha256(data).hexdigest()
-                path = f"{entry['path'].split('.')[0]}.{h[:8]}.json.gz"
-                (folder / path).write_bytes(data)
-                entry.update(path=path, sha256=h, bytes=len(data))
-            return f
-
-        validate.validate(folder, RULES, old)
-        check("not newer", previous=good)
-        check("wrong fingerprint", lambda m: m["files"]["common"].update(sha256="0" * 64))
-        check("counts", lambda m: m["counts"].update(videos=5))
-        check("the two lists differ", lambda m: m["files"]["channel"].pop(cid(1)))
-        check("videos fell", previous={**old, "counts": {**old["counts"], "videos": 5000}})
-        check("scholars fell", previous={**old, "counts": {**old["counts"], "scholars": 9}})
-        check("fell from 500", previous={**old, "files": {**old["files"], "channel": {**old["files"]["channel"], cid(1): {"n": 500}}}})
-        check("unknown subject", rewrite("channel", lambda f: f["videos"][0].update(s=["magic"]), cid(3)))
-        check("wrong or empty", rewrite("channel", lambda f: f.update(videos=[]), cid(3)))
-        check("unknown field", rewrite("channel", lambda f: f["videos"][0].update(zz=1), cid(3)))
-        check("unknown video", rewrite("common", lambda f: f["series"][0]["items"].append("xxxxxxxxxxx")))
-        check("same video twice", rewrite("common", lambda f: f["series"][0]["items"].append(f["series"][0]["items"][0])))
-        check("unknown scholar", rewrite("common", lambda f: f["channels"][0].update(scholar="S999")))
-        check("outside the video", rewrite("compilations", lambda f: f["compilations"][0]["segments"][0].update(e=10 ** 6)))
-        (folder / good["files"]["books"]["path"]).unlink()
-        check("file missing")
-
-    @unittest.skipUnless(os.environ.get("CORE"), "CORE is not set")
-    def test_the_validator_of_core_accepts(self):
-        self.one_day()
-        self.next_day()
-        self.rules({**RULES, "channel_deny": [cid(4)]})
-        self.assertEqual(self.one_day(send=False)[0], 0)
-        self.keystore()
-        publish.sign(self.dir / "staging", self.dir / "k.p12", "TEST_PASSWORD", self.dir / "cert.pem")
-
-        def core(*more):
-            return subprocess.run([ROOT / os.environ["CORE"], "validate", self.dir / "staging", "--min-channels", "25", *more], capture_output=True, text=True)
-        done = core("--previous", self.dir / "published/manifest.json", "--cert", self.dir / "cert.pem")
-        self.assertEqual(done.returncode, 0, done.stdout)
-        self.assertIn("signature: valid", done.stdout)
-        with open(self.dir / "staging/manifest.json", "a") as f:
-            f.write(" ")
-        self.assertEqual(core("--cert", self.dir / "cert.pem").returncode, 1)
+        path = self.dir / "published/manifest.json"
+        path.write_text(path.read_text().replace('"min_app"', ' "min_app"', 1))
+        with self.assertRaisesRegex(RuntimeError, "live manifest was not signed"):
+            self.one_day()
 
     # -- signature and branches --
     def keystore(self):
-        p = mock.patch.dict(os.environ, {"TEST_PASSWORD": "only-for-the-test"})
+        """One key for the whole test, like the one of the app."""
+        if (self.dir / "k.p12").exists():
+            return
+        p = mock.patch.dict(os.environ, {"DURUS_KEY_PASSWORD": "only-for-the-test"})
         p.start()
         self.addCleanup(p.stop)
         run = lambda *a: subprocess.run(["openssl", *a], check=True, capture_output=True, cwd=self.dir)
         run("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", "k.pem", "-out", "c.pem", "-days", "2", "-subj", "/CN=test")
-        run("pkcs12", "-export", "-inkey", "k.pem", "-in", "c.pem", "-out", "k.p12", "-passout", "env:TEST_PASSWORD")
+        run("pkcs12", "-export", "-inkey", "k.pem", "-in", "c.pem", "-out", "k.p12", "-passout", "env:DURUS_KEY_PASSWORD")
 
     def test_signature(self):
         self.one_day(send=False)
-        with self.assertRaisesRegex(RuntimeError, "missing"):
-            publish.sign(self.dir / "staging", self.dir / "k.p12", "NO_SUCH_PASSWORD")
+        with mock.patch.dict(os.environ):
+            os.environ.pop("DURUS_KEY_PASSWORD", None)
+            with self.assertRaisesRegex(RuntimeError, "missing"):
+                self.run_program("sign")
+        with self.assertRaisesRegex(RuntimeError, "not signed"):
+            self.run_program("publish")
         self.keystore()
-        publish.sign(self.dir / "staging", self.dir / "k.p12", "TEST_PASSWORD", self.dir / "cert.pem")
+        code, said = self.run_program("sign")
+        self.assertEqual((code, "signature: valid" in said), (0, True), said)
         self.assertEqual(len(base64.b64decode((self.dir / "staging/manifest.sig").read_bytes())), 256)
         self.assertNotIn("PRIVATE", (self.dir / "cert.pem").read_text())
         self.assertFalse([p for p in (self.dir / "staging").rglob("*") if p.suffix == ".pem"])

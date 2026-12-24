@@ -48,6 +48,22 @@ class CliTest {
         listOf("[]", """{"max_drop":3}""", "").forEach { assertEquals(it, 2, run("validate", dir, "--rules", rules(it)).first) }
     }
 
+    @Test fun aDropAnnouncedByHand() {
+        val old = Fixture(version = 1, channels = 50)
+        val previous = write(old.files(null), "old") + "/manifest.json"
+        val dir = write(Fixture(version = 2, channels = 30, removed = (31..50).map { RemovedChannel(channelId(it)) }).after(old).announced().files(null), "new")
+        fun check(vararg more: String) = run("validate", dir, "--min-channels", "5", "--previous", previous, *more)
+        assertEquals(0, check("--drop-to", "30").first)
+        assertEquals(1, check().first)
+        assertEquals(1, check("--drop-to", "31").first)
+        listOf("0", "-3", "x", "").forEach { assertEquals(it, 2, check("--drop-to", it).first) }
+    }
+
+    @Test fun norm() {
+        val file = folder.newFile().apply { writeText("(الـــدرس ٢٣)\n\n") }
+        assertEquals(0 to "(الدرس 23)\tالدرس 23\n\t\n", run("norm", file.path))
+    }
+
     @Test fun wrongCommands() {
         val dir = folder.root.path
         listOf(listOf(), listOf("x"), listOf("validate"), listOf("validate", "/absent"), listOf("validate", dir, "--previous"), listOf("validate", dir, "--what"),

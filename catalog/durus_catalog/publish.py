@@ -21,22 +21,39 @@ def _openssl(*args, data=None):
     return done.stdout
 
 
-def sign(staging, keystore, password_variable="DURUS_KEY_PASSWORD", certificate_file=None):
-    """manifest.sig = SHA256withRSA of manifest.json, base64, with the key that signs the app. Checked before returning."""
+def signed(folder, certificate_file):
+    """True if manifest.sig of the folder is right. Without it, someone could shrink the live manifest to hide a drop."""
+    folder = Path(folder)
+    with tempfile.TemporaryDirectory() as t:
+        public, raw = Path(t) / "public.pem", Path(t) / "sig"
+        public.write_bytes(_openssl("x509", "-pubkey", "-noout", "-in", str(certificate_file)))
+        try:
+            raw.write_bytes(base64.b64decode((folder / "manifest.sig").read_bytes()))
+            _openssl("dgst", "-sha256", "-verify", str(public), "-signature", str(raw), str(folder / "manifest.json"))
+        except (OSError, ValueError, RuntimeError):
+            return False
+    return True
+
+
+def sign(staging, published, keystore, accept, certificate_file, password_variable="DURUS_KEY_PASSWORD"):
+    """manifest.sig = SHA256withRSA of manifest.json, base64, with the key that signs the app.
+    accept(certificate): the validator of :core, asked before (None) and after with the public certificate. It raises to refuse."""
+    (Path(staging) / "manifest.sig").unlink(missing_ok=True)
+    accept(None)
     if not os.environ.get(password_variable):
         raise RuntimeError(f"secret {password_variable} missing: nothing is published")
     manifest = Path(staging) / "manifest.json"
     with tempfile.TemporaryDirectory() as folder:
-        key, public, raw = (Path(folder) / n for n in ("key.pem", "public.pem", "sig"))
+        key, raw = Path(folder) / "key.pem", Path(folder) / "sig"
         key.touch(0o600)
         key.write_bytes(_openssl("pkcs12", "-in", str(keystore), "-nocerts", "-nodes", "-passin", "env:" + password_variable))
         raw.write_bytes(_openssl("dgst", "-sha256", "-sign", str(key), str(manifest)))
         certificate = _openssl("pkcs12", "-in", str(keystore), "-clcerts", "-nokeys", "-passin", "env:" + password_variable)
-        if certificate_file:
-            write(certificate_file, _openssl("x509", data=certificate))       # public part only: lets :core check the signature
-        public.write_bytes(_openssl("x509", "-pubkey", "-noout", data=certificate))
-        _openssl("dgst", "-sha256", "-verify", str(public), "-signature", str(raw), str(manifest))
+        write(certificate_file, _openssl("x509", data=certificate))           # public part only
+        if current(published) and not signed(published, certificate_file):
+            raise RuntimeError("the live manifest was not signed with this key: nothing is signed")
         write(Path(staging) / "manifest.sig", base64.b64encode(raw.read_bytes()) + b"\n")
+    accept(certificate_file)
 
 
 def _paths(manifest):
@@ -52,8 +69,11 @@ def current(published):
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
-def publish(staging, published):
-    """Adds the new files, keeps the last 7 manifests and what they name, deletes the rest."""
+def publish(staging, published, accept, certificate_file):
+    """Adds the new files, keeps the last 7 manifests and what they name, deletes the rest. Asks the validator one last time."""
+    if not Path(certificate_file).exists():
+        raise RuntimeError("not signed: nothing is published")
+    accept(certificate_file)
     staging, published = Path(staging), Path(published)
     manifest = json.loads((staging / "manifest.json").read_text(encoding="utf-8"))
     fresh = 0
@@ -63,10 +83,9 @@ def publish(staging, published):
             fresh += 1
     history = published / "manifests"
     for name in ("manifest.sig", "manifest.json"):
-        if (staging / name).exists():
-            data = (staging / name).read_bytes()
-            write(history / f"{manifest['version']}{Path(name).suffix}", data)
-            write(published / name, data)
+        data = (staging / name).read_bytes()
+        write(history / f"{manifest['version']}{Path(name).suffix}", data)
+        write(published / name, data)
     old = sorted(history.glob("*.json"), reverse=True)
     for path in old[KEEP_MANIFESTS:]:
         path.unlink()

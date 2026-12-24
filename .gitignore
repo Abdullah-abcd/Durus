@@ -15,3 +15,5 @@ __pycache__/
 /_staging/
 /_published/
 /collect.txt
+/build.txt
+/_durus.pem

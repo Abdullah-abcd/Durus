@@ -25,6 +25,8 @@ internal data class Fixture(
     val scholars: Int = 10,
     val removed: List<RemovedChannel> = emptyList(),
     val minApp: Int = 90,
+    val before: Figures? = null,
+    val drop: Figures? = null,
     val compilations: CompilationsFile? = CompilationsFile(
         1, listOf(Compilation("prayer-1", titleFr = "La prière", subject = "prayer", segments = listOf(Segment(videoId(1, 0), 10, 60), Segment(EXTRA, 5, 50, label = "un extrait")))),
         listOf(Video(EXTRA, channel = channelId(999), title = "hors liste", duration = 100)),
@@ -72,7 +74,7 @@ internal data class Fixture(
         val manifest = editManifest(
             Manifest(
                 1, version, "2026-12-24T03:23:00Z", minApp, 1,
-                Counts(channels, ids.sumOf(::count), scholars, common.series.size, compilations?.compilations?.size ?: 0, words?.lemmas?.size ?: 0), files, removed,
+                Counts(channels, ids.sumOf(::count), scholars, common.series.size, compilations?.compilations?.size ?: 0, words?.lemmas?.size ?: 0), files, removed, before, drop,
             ),
         )
         val bytes = CatalogJson.format.encodeToString(Manifest.serializer(), manifest).toByteArray()
@@ -80,6 +82,12 @@ internal data class Fixture(
         if (sign != null) out.sign(sign)
         return out
     }
+
+    /** The same version, published after [previous]. */
+    fun after(previous: Fixture) = copy(before = previous.figures(), drop = drop ?: previous.drop)
+    /** The same version, with its own drop announced. */
+    fun announced(reason: String? = "savants filtrés") = copy(drop = figures().copy(reason = reason))
+    fun figures() = Figures(version, channels, (1..channels).sumOf(::count), scholars)
 
     fun manifest(): Manifest = CatalogJson.format.decodeFromString(Manifest.serializer(), files(null).content.getValue("manifest.json").decodeToString())
 

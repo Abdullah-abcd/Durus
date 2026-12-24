@@ -11,7 +11,7 @@ from . import adapters, publish
 from .build import build, engine_file
 from .collect import Clock, Collector
 from .state import State
-from .validate import Bad, validate
+from .validate import CannotCheck, Refused, validate
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -50,19 +50,38 @@ def main():
     p.add_argument("--keystore", default=str(ROOT / "app/durus.jks"))
     p.add_argument("--minutes", type=float, default=240)
     p.add_argument("--images", type=int, default=20000)
-    p.add_argument("--core", help="program of :core (core/build/install/core/bin/core): same rules for the titles as the phone")
-    p.add_argument("--certificate", help="sign: where to write the public certificate")
+    p.add_argument("--core", default=str(ROOT / "core/build/install/core/bin/core"), help="program of :core: reads the titles and judges the catalogue")
+    p.add_argument("--certificate", default="_durus.pem", help="public certificate: written by sign, read by publish")
+    p.add_argument("--drop-to", type=int, help="build, sign, publish: a big drop is wanted, this many channels are left")
+    p.add_argument("--drop-reason", help="build: why, written in the manifest")
     p.add_argument("--branch", help="pull, push: name of the branch")
     p.add_argument("--folder", help="pull, push: its content")
     p.add_argument("--today", help="YYYY-MM-DD, to rehearse another day")
     p.add_argument("--only", help="file with the channel ids of a trial")
     p.add_argument("--min-channels", type=int)
     a = p.parse_args()
+    live = Path(a.published) / "manifest.json"
+
+    def accept(certificate=None):
+        print(validate(a.staging, a.core, a.rules, live if live.exists() else None, a.drop_to, certificate, a.min_channels))
+    try:
+        _run(a, accept)
+    except Refused as e:
+        print(f"{e}\nNothing is published, the last good version stays.")
+        if "  drop: " in str(e) or "  too_few: " in str(e):
+            print("If this drop is wanted: start again by hand with drop_to = the number of channels left, and the reason.")
+        sys.exit(1)
+    except CannotCheck as e:
+        print(f"The validator of :core did not answer, nothing is published. {e}")
+        sys.exit(2)
+
+
+def _run(a, accept):
     if a.command == "sign":
-        publish.sign(a.staging, a.keystore, certificate_file=a.certificate)
+        publish.sign(a.staging, a.published, a.keystore, accept, a.certificate)
         return print("signed and checked")
     if a.command == "publish":
-        return print("published, new files:", publish.publish(a.staging, a.published))
+        return print("published, new files:", publish.publish(a.staging, a.published, accept, a.certificate))
     if a.command in ("pull", "push"):
         if not a.branch or not a.folder or a.branch == "main":
             sys.exit("--branch and --folder are needed")
@@ -91,15 +110,15 @@ def main():
             print("REFUSED: less than half of the channels answered, nothing is published")
             sys.exit(3)
         return None
-    shutil.rmtree(a.staging, ignore_errors=True)
     previous = publish.current(a.published)
-    manifest, notes = build(state, channels, people, details, ids, compilations, a.staging, clock, rules, previous, engine_file(a.data), a.core)
+    if a.drop_to is not None and not (previous and (a.drop_reason or "").strip()):
+        sys.exit("--drop-to needs --drop-reason and a catalogue already published")
+    shutil.rmtree(a.staging, ignore_errors=True)
+    manifest, notes = build(state, channels, people, details, ids, compilations, a.staging, clock, rules, previous, engine_file(a.data), a.core, a.drop_to, (a.drop_reason or "").strip())
     print("\n".join(notes))
-    try:
-        validate(a.staging, rules, previous)
-    except Bad as e:
-        print(f"REFUSED, the last good version stays: {e}")
-        sys.exit(1)
+    accept()
+    if a.drop_to is not None:
+        print("announced drop:", " ".join(f"{k} {previous['counts'][k]} -> {manifest['counts'][k]}" for k in ("channels", "videos", "scholars")))
     state.save()
     print("valid", json.dumps({"version": manifest["version"], **manifest["counts"], "seconds": round(time.monotonic() - started, 1)}))
 

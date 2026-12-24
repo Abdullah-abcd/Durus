@@ -2,6 +2,7 @@ package com.durus.core.catalog
 
 import com.durus.core.catalog.Validation.Accepted
 import com.durus.core.catalog.Validation.Refused
+import com.durus.core.text.TextNorm
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
@@ -15,10 +16,13 @@ import java.security.cert.CertificateFactory
 import kotlin.system.exitProcess
 
 private const val USAGE = """Usage:
-  validate <folder> [--previous <manifest.json>] [--cert <certificate.pem>] [--rules <rules.json>] [--min-channels <n>] [--max-drop <0.2>]
-      Checks a catalogue ready to publish. --rules gives min_channels, max_drop and channel_deny (the options win).
+  validate <folder> [--previous <manifest.json>] [--cert <certificate.pem>] [--rules <rules.json>] [--min-channels <n>] [--max-drop <0.2>] [--drop-to <n>]
+      Checks a catalogue ready to publish. --rules gives min_channels, max_drop, channel_deny and scholar_levels_shown (the options win).
+      --drop-to: number of channels after a big drop that is wanted; the manifest must announce it too.
       Without --cert the signature is NOT checked.
       Exit code: 0 accepted, 1 refused, 2 wrong command.
+  norm <file>
+      One text per line. Prints TextNorm: fold<TAB>normalize. The scripts of catalog/ are compared with it.
   classify <file> [--json]
       One title per line, or "title<TAB>channel name". Prints: kind, book, lesson, subjects, title."""
 
@@ -33,6 +37,7 @@ internal class Cli(private val out: PrintStream) {
     fun run(args: List<String>): Int = try {
         when (args.firstOrNull()) {
             "validate" -> validate(args.drop(1))
+            "norm" -> norm(args.drop(1))
             "classify" -> classify(args.drop(1))
             else -> throw WrongUse("unknown command")
         }
@@ -67,16 +72,17 @@ internal class Cli(private val out: PrintStream) {
     private class Rules(
         @SerialName("min_channels") val minChannels: Int? = null, @SerialName("max_drop") val maxDrop: Double? = null,
         @SerialName("channel_deny") val denied: List<String> = emptyList(),
+        @SerialName("scholar_levels_shown") val levels: List<String>? = null,
     ) {
         fun limits(): CatalogLimits {
             require(maxDrop == null || maxDrop in 0.0..1.0) { "max_drop $maxDrop" }
             val usual = CatalogLimits()
-            return CatalogLimits(minChannels ?: usual.minChannels, maxDrop ?: usual.maxDrop, denied = denied.toSet())
+            return CatalogLimits(minChannels ?: usual.minChannels, maxDrop ?: usual.maxDrop, denied = denied.toSet(), levels = levels?.toSet())
         }
     }
 
     private fun validate(args: List<String>): Int {
-        val (path, options) = parse(args, setOf("--previous", "--cert", "--rules", "--min-channels", "--max-drop"), emptySet())
+        val (path, options) = parse(args, setOf("--previous", "--cert", "--rules", "--min-channels", "--max-drop", "--drop-to"), emptySet())
         val previous = options["--previous"]?.let {
             try {
                 CatalogJson.format.decodeFromString(Manifest.serializer(), file(it).readText())
@@ -101,6 +107,7 @@ internal class Cli(private val out: PrintStream) {
         val limits = base.copy(
             minChannels = options["--min-channels"]?.let { it.toIntOrNull() ?: throw WrongUse("--min-channels $it") } ?: base.minChannels,
             maxDrop = options["--max-drop"]?.let { v -> v.toDoubleOrNull()?.takeIf { it in 0.0..1.0 } ?: throw WrongUse("--max-drop $v") } ?: base.maxDrop,
+            dropTo = options["--drop-to"]?.let { v -> v.toIntOrNull()?.takeIf { it > 0 } ?: throw WrongUse("--drop-to $v") },
         )
         return when (val result = CatalogValidator(limits).onServer(DirectoryFiles(file(path)), previous, key)) {
             is Accepted -> with(result.manifest) {
@@ -115,6 +122,11 @@ internal class Cli(private val out: PrintStream) {
                 1
             }
         }
+    }
+
+    private fun norm(args: List<String>): Int {
+        file(parse(args, emptySet(), emptySet()).first).useLines { lines -> lines.forEach { out.println("${TextNorm.fold(it)}\t${TextNorm.normalize(it)}") } }
+        return 0
     }
 
     /** Fields named as in the catalogue. */

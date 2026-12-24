@@ -6,6 +6,7 @@ import java.io.File
 import java.io.IOException
 import java.security.PublicKey
 import java.util.zip.GZIPInputStream
+import kotlin.math.ceil
 
 /** Where the files of one version of the catalogue are. A file that is not there gives null. */
 interface CatalogFiles {
@@ -30,6 +31,12 @@ data class CatalogLimits(
     val maxTotalDrop: Double = 0.10,
     /** Channels that must not come back (`channel_deny`). */
     val denied: Set<String> = emptySet(),
+    /** An announced drop may go under [minChannels], never under this. */
+    val hardMinChannels: Int = 20,
+    /** Server only: the number of channels typed by the owner to announce a drop today. */
+    val dropTo: Int? = null,
+    /** Server only: the levels of scholars that `catalog/rules.json` allows (null: all). */
+    val levels: Set<String>? = null,
 )
 
 data class Problem(val code: String, val detail: String) {
@@ -151,20 +158,48 @@ class CatalogValidator(private val limits: CatalogLimits = CatalogLimits()) {
             val c = m.counts
             check(c.channels == f.channel.size, "count") { "${c.channels} channels announced, ${f.channel.size} files" }
             check(c.videos.toLong() == f.channel.values.sumOf { (it.n ?: 0).toLong() }, "count") { "${c.videos} videos announced, ${f.channel.values.sumOf { it.n ?: 0 }} in the files" }
-            check(c.channels >= limits.minChannels, "too_few") { "${c.channels} channels, at least ${limits.minChannels} expected" }
+            val least = m.drop?.let { minOf(limits.minChannels, maxOf(limits.hardMinChannels, ceil(it.channels * (1 - limits.maxDrop) - 1e-9).toInt())) } ?: limits.minChannels
+            check(c.channels >= least, "too_few") { "${c.channels} channels, at least $least expected" }
             check(c.videos > 0 && c.scholars > 0, "too_few") { "${c.videos} videos, ${c.scholars} scholars" }
             // A channel of `removed` may still be published: it lost videos on YouTube, and this announces it (§5.3).
             limits.denied.forEach { check(it !in f.channel, "outside_list") { "$it is denied and still published" } }
+            checkFigures(m)
             previous?.let { checkDrop(m, it) }
         }
+
+        /** What the manifest says of the past must be true: the server can check it, a phone has only the signature. */
+        fun checkFigures(m: Manifest) {
+            m.before?.let { check(it.version in 1 until m.version, "format") { "before: version ${it.version}" } }
+            m.drop?.let { d ->
+                check(d.version in 1..m.version && !d.reason.isNullOrBlank(), "format") { "drop: version ${d.version}, reason ${d.reason}" }
+                check(d.version != m.version || d.copy(reason = null) == m.figures(), "count") { "drop does not have the figures of this version" }
+            }
+            if (!onServer) return
+            check(m.before == previous?.figures(), "format") { "before is not the version published last" }
+            if (m.drop?.version == m.version) {
+                check(limits.dropTo == m.counts.channels, "not_announced") { "drop to ${m.counts.channels} channels, ${limits.dropTo ?: "nothing"} was announced by hand" }
+            } else {
+                check(m.drop == previous?.drop, "not_announced") { "drop is not the one published before" }
+                check(limits.dropTo == null, "not_announced") { "a drop to ${limits.dropTo} channels was announced, the manifest does not have it" }
+            }
+        }
+
+        fun Manifest.figures() = Figures(version, counts.channels, counts.videos, counts.scholars)
 
         fun checkDrop(m: Manifest, old: Manifest) {
             check(m.version > old.version, "old_version") { "version ${m.version}, already at ${old.version}" }
             fun kept(what: String, now: Int, before: Int, drop: Double) =
                 check(now >= before * (1 - drop) - 1e-9, "drop") { "$what: $before → $now" }
-            kept("channels", m.counts.channels, old.counts.channels, limits.maxDrop)
-            kept("videos", m.counts.videos, old.counts.videos, limits.maxTotalDrop)
-            kept("scholars", m.counts.scholars, old.counts.scholars, limits.maxTotalDrop)
+            // A phone that missed some versions: the server compared each of them with the one before, only the last step is left to check.
+            val late = m.before != null && m.before.version > old.version
+            val from = if (late) m.before else old.figures()
+            // The version of an announced drop has its exact figures (checkFigures): there is nothing to compare them with.
+            if (m.drop?.version != m.version) {
+                kept("channels", m.counts.channels, from.channels, limits.maxDrop)
+                kept("videos", m.counts.videos, from.videos, limits.maxTotalDrop)
+                kept("scholars", m.counts.scholars, from.scholars, limits.maxTotalDrop)
+            }
+            if (late) return
             val removed = m.removed.map { it.channel }.toSet()
             old.files.channel.forEach { (id, ref) -> if (id !in removed) kept("channel $id", m.files.channel[id]?.n ?: 0, ref.n ?: 0, limits.maxDrop) }
         }
@@ -308,6 +343,7 @@ class CatalogValidator(private val limits: CatalogLimits = CatalogLimits()) {
             }
 
             fun checkScholars() {
+                if (onServer) check(scholars.levelsShown?.toSet() == limits.levels, "outside_list") { "levels ${scholars.levelsShown}, the rules say ${limits.levels}" }
                 scholars.scholars.forEach { s ->
                     check(SCHOLAR.matches(s.id), "format") { "scholar ${s.id}" }
                     https(s.photo?.url, "scholar ${s.id}")
@@ -362,6 +398,7 @@ class CatalogValidator(private val limits: CatalogLimits = CatalogLimits()) {
                 val file = load(ref, ChannelFile.serializer()) ?: return
                 schema(file.schema, ref.path)
                 check(file.channel == id, "format") { "${ref.path} is about ${file.channel}" }
+                check(!onServer || file.videos.isNotEmpty(), "too_few") { "channel $id is empty" }
                 check(file.videos.size == ref.n, "count") { "channel $id: ${ref.n} videos announced, ${file.videos.size} found" }
                 val ids = HashSet<String>(file.videos.size * 2)
                 file.videos.forEach { v ->

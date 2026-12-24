@@ -14,6 +14,12 @@ on:
       images:
         description: "Pictures to classify at most"
         default: "20000"
+      drop_to:
+        description: "Only for a big drop that is wanted: number of channels left (the refused run says it)"
+        default: ""
+      drop_reason:
+        description: "Why (written in the catalogue)"
+        default: ""
 #  schedule:
 #    - cron: "23 3 * * *"
 
@@ -33,9 +39,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 340
     env:
-      PYTHONPATH: catalog
-      CORE: core/build/install/core/bin/core
+      PYTHONPATH: catalog        # for "python -m durus_catalog"; the tests find it alone
+      FOLDERS: --state _work/state --staging _work/staging --published _work/published --certificate _work/durus.pem
       IMAGES: ${{ inputs.images || '20000' }}
+      DROP_TO: ${{ inputs.drop_to }}
+      DROP_REASON: ${{ inputs.drop_reason }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -72,22 +80,18 @@ jobs:
 
       - name: Build and check
         run: |
-          python -m durus_catalog build --state _work/state --staging _work/staging --published _work/published --core "$CORE"
-          echo "--rules catalog/rules.json" > _work/limits
-          if [ -f _work/published/manifest.json ]; then echo "--previous _work/published/manifest.json" >> _work/limits; fi
-          "$CORE" validate _work/staging $(cat _work/limits)
+          python -m durus_catalog build $FOLDERS ${DROP_TO:+--drop-to "$DROP_TO"} --drop-reason "$DROP_REASON" | tee build.txt
 
-      - name: Sign, then check again with the public certificate
+      # build, sign and publish ask the validator of :core themselves, and stop when it does not say yes.
+      - name: Check, sign, check again with the public certificate
         env:
           DURUS_KEY_PASSWORD: ${{ secrets.DURUS_KEY_PASSWORD }}
-        run: |
-          python -m durus_catalog sign --staging _work/staging --certificate _work/durus.pem
-          "$CORE" validate _work/staging $(cat _work/limits) --cert _work/durus.pem
+        run: python -m durus_catalog sign $FOLDERS ${DROP_TO:+--drop-to "$DROP_TO"}
 
       - name: Publish in one push
         if: github.event_name == 'schedule' || inputs.publish
         run: |
-          python -m durus_catalog publish --staging _work/staging --published _work/published
+          python -m durus_catalog publish $FOLDERS ${DROP_TO:+--drop-to "$DROP_TO"}
           python -m durus_catalog push --branch catalog --folder _work/published
 
       # Also after a refusal: what was collected (and the quota already spent) is not lost.
@@ -98,5 +102,5 @@ jobs:
       - name: Summary
         if: always()
         run: |
-          { echo '```'; cat collect.txt 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '```'; cat collect.txt build.txt 2>/dev/null || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           [ "${{ job.status }}" = "success" ] || echo "::error::Catalogue not published. The phones keep the last good version."

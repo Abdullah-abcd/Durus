@@ -1,9 +1,17 @@
 """An invented YouTube (channels, feeds, API) and invented lists of the app: no test touches the network."""
 import datetime as dt
 import json
+import os
 import re
-import urllib.parse
+import sys
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "catalog"))       # the tests run from any folder: every test file imports this one first
+CORE = ROOT / os.environ.get("CORE", "core/build/install/core/bin/core")
+if not CORE.exists():
+    raise SystemExit(f"{CORE} is missing: run gradle :core:installDist")
+os.environ["JAVA_OPTS"] = "-XX:TieredStopAtLevel=1 -XX:+UseSerialGC"        # started hundreds of times: quick start first
 
 NOW = dt.datetime(2026, 12, 24, 3, 23, tzinfo=dt.timezone.utc).timestamp()
 SCHOLARS = ["Savant Un", "Savant Deux", "Savant Trois"]

@@ -32,7 +32,15 @@ data class Manifest(
     val counts: Counts,
     val files: ManifestFiles,
     val removed: List<RemovedChannel> = emptyList(),
+    /** The version published just before this one. A phone that is further behind compares with it, not with its own old catalogue. */
+    val before: Figures? = null,
+    /** The last big drop that the owner announced by hand; kept in the versions that follow. */
+    val drop: Figures? = null,
 )
+
+/** The size of one version. [reason]: why it is smaller, for an announced drop. */
+@Serializable
+data class Figures(val version: Long, val channels: Int, val videos: Int, val scholars: Int, val reason: String? = null)
 
 @Serializable
 data class Counts(

@@ -136,12 +136,13 @@ def _compilations(items, extra, by_id, removed, warn):
     return kept, list(extras.values())
 
 
-def build(state, channels, people, details, ids, compilations, staging, clock, rules, previous=None, engine=None, core=None):
-    """Writes every file and manifest.json into `staging`. Returns (manifest, notes)."""
+def build(state, channels, people, details, ids, compilations, staging, clock, rules, previous=None, engine=None, core=None, drop_to=None, reason=None):
+    """Writes every file and manifest.json into `staging`. Returns (manifest, notes).
+    drop_to, reason: a big drop that the owner wants. The figures written are the real ones: the validator compares them with drop_to."""
     staging, notes = Path(staging), []
     langs_of = {c["channel_id"]: sorted(set(c.get("subtitle_languages") or []) - {"ar"}) for c in channels}
     official = {c["channel_id"] for c in channels if c.get("official")}
-    everything, playlists, closed = {}, {}, _closed(state, len(channels))
+    everything, playlists, closed = {}, {}, _closed(state, len(channels), drop_to is not None, notes.append)
     raws, rows, seen = {}, [], set()
     for c in channels:
         raws[c["channel_id"]] = here = []
@@ -244,17 +245,28 @@ def build(state, channels, people, details, ids, compilations, staging, clock, r
                 "counts": {"channels": len(everything), "videos": len(flat), "scholars": len(people), "series": len(all_series),
                            "compilations": len(kept), "lemmas": 0},
                 "files": files, "removed": gone}
+    if previous:
+        manifest["before"] = _figures(previous)
+        if previous.get("drop"):
+            manifest["drop"] = previous["drop"]
+    if drop_to is not None:
+        manifest["drop"] = {**_figures(manifest), "reason": reason}
     write(staging / "manifest.json", dump(manifest))
     notes.append(f"duplicate groups: {groups}")
     return manifest, notes
 
 
-def _closed(state, total):
+def _figures(manifest):
+    return {"version": manifest["version"], **{k: manifest["counts"][k] for k in ("channels", "videos", "scholars")}}
+
+
+def _closed(state, total, announced, warn):
     """Notes the channels that closed or lost more than 20 % of their videos (seen on 3 days): the phone accepts it only when the manifest
     names them in `removed`. Returns those that are closed; the others stay published, shorter."""
     log = state.meta.setdefault("removed", {})
     lost = state.meta.pop("shrunk", {})
-    if len(lost) > max(3, total // 20):
+    if len(lost) > max(3, total // 20) and not announced:
+        warn(f"{len(lost)} channels look closed or much shorter at once: taken for a fault, they stay. If it is true, announce a drop.")
         lost = {}                       # so many at once is a fault of the source, not a cleaning by the channels
     for channel, when in lost.items():
         log[channel] = {"reason": SHRUNK, "day": when}
