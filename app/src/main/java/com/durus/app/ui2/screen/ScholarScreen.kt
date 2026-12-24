@@ -1,5 +1,6 @@
 package com.durus.app.ui2.screen
 
+import com.durus.app.ui2.component.InkIconButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -57,6 +58,8 @@ import com.durus.core.scholar.ScholarPage
     /** The app receives proofs: only then does it speak of them. */
     val proofsOn: Boolean,
     val start: VideoUi?, val books: List<BookRowUi>, val lessons: LessonsUi,
+    /** His own channel on YouTube, the official one first: what is shared. Null: none is only his. */
+    val url: String? = null,
 )
 
 class ScholarViewModel(study: Study, language: String, private val id: String) : PageViewModel<ScholarPageUi>(study, language) {
@@ -77,6 +80,7 @@ class ScholarViewModel(study: Study, language: String, private val id: String) :
             id, scholar?.name(language) ?: names.firstOrNull() ?: proofs?.nameFr ?: proofs?.nameAr ?: return null, scholar?.ar ?: proofs?.nameAr, w.person.follows("scholar", id),
             proofs, study.proofs !== NoProofs, start?.let { study.cards(w, listOf(it), online, language).firstOrNull() },
             bookRows(w, w.shelf.books.keys, language, who = id), lessons(w, sorted, online, "lessons", found.size >= FOUND, start = 20),
+            his.mapNotNull { w.shelf.channels[it] }.filter { it.scholar == id }.sortedByDescending { it.official }.firstOrNull()?.url,
         )
     }
 
@@ -97,7 +101,8 @@ fun FollowChip(followed: Boolean, onClick: () -> Unit) =
 fun ScholarContent(page: Page<ScholarPageUi>, onMore: () -> Unit, onRetry: () -> Unit) {
     val hands = rememberHands(); val online = LocalOnline.current; val c = Durus.colors
     val p = (page as? Page.Ready)?.value
-    ScreenFrame(null, trailing = { if (p != null) FollowChip(p.followed) { hands.follow("scholar", p.id, !p.followed, p.name) } }) {
+    val sharing = rememberSharing()
+    ScreenFrame(null, trailing = { if (p != null) Row(verticalAlignment = Alignment.CenterVertically) { p.url?.let { url -> InkIconButton(DurusIcons.Share, stringResource(R.string.ui2_share), { sharing.link(p.name, url) }) }; FollowChip(p.followed) { hands.follow("scholar", p.id, !p.followed, p.name) } } }) {
         if (p == null) { otherwise(page, online, onRetry); return@ScreenFrame }
         part("name") {
             p.nameAr?.let { NameBlock(it, Modifier.padding(top = Space.xs)) }

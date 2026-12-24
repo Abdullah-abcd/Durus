@@ -36,4 +36,46 @@ object Surahs {
         if (Regex("سور[ةه]\\s+$a(?![\\p{L}])").containsMatchIn(t)) return true
         return a.length >= 5 && Regex("(?<![\\p{L}])$a(?![\\p{L}])").containsMatchIn(t)
     }
+
+    /** Whole surah [n] among [videos] rather than a short passage: the longest. */
+    fun <T> longest(videos: List<T>, n: Int, title: (T) -> String, seconds: (T) -> Long): T? = videos.filter { matches(title(it), n) }.maxByOrNull(seconds)
+
+    // ---- the search by name, however it is written ----
+
+    private val article = Regex("^(al|an|ar|as|ash|ach|at|ad|adh|az|el)[ '’-]+(?=.)")
+    private val surah = Regex("^(sourate|sourat|surah|surat|sura|سوره)\\s+")
+    /** One spelling for « Moulk » and « Mulk », « Yassine » and « Ya-Sin », « Baqarah » and « Baqara ». */
+    private fun sound(text: String): String {
+        val s = text.filter { it.isLetter() }.replace("tch", "sh").replace("ch", "sh").replace("dj", "j").replace("ou", "u").replace("oo", "u").replace("w", "u").replace("ee", "i")
+        val sb = StringBuilder(); for (c in s) if (sb.isEmpty() || sb.last() != c) sb.append(c)
+        while (sb.length > 3 && (sb.last() == 'h' || sb.last() == 'e')) sb.setLength(sb.length - 1)
+        return sb.toString()
+    }
+    private class Name(val whole: String, val short: String, val arabic: String)
+    private fun arabic(text: String) = com.durus.core.text.TextNorm.fold(text).removePrefix("ال")
+    private fun latin(text: String) = article.replace(com.durus.core.text.TextNorm.fold(text), "")
+    private val known: List<Name> by lazy { names.map { (ar, latin) -> Name(sound(com.durus.core.text.TextNorm.fold(latin)), sound(latin(latin)), arabic(ar)) } }
+
+    /** The numbers of the surahs that [text] names, the nearest first: a name, a part of a name, or a number. */
+    fun find(text: String): List<Int> = asked(text) { name, q -> q in name }
+    /** The same, only from the beginning of the name and with three letters: for a search that looks for everything. */
+    fun named(text: String): List<Int> = if (text.count { it.isLetter() } < 3) emptyList() else asked(text) { name, q -> name.startsWith(q) }
+
+    private fun asked(text: String, has: (String, String) -> Boolean): List<Int> {
+        val t = surah.replace(com.durus.core.text.TextNorm.fold(text), "")
+        t.toIntOrNull()?.let { return if (it in 1..names.size) listOf(it) else emptyList() }
+        val ar = arabic(t).trim(); val short = sound(latin(t)); val whole = sound(t)
+        // « zzz »: nothing is left of it.
+        if (ar.isEmpty() || short.isEmpty() || short.length == 1 && ar.length > 2) return emptyList()
+        return known.indices.mapNotNull { i ->
+            val n = known[i]
+            val at = when {
+                n.arabic == ar || n.short == short || n.whole == whole -> 0
+                n.arabic.startsWith(ar) || n.short.startsWith(short) || n.whole.startsWith(whole) -> 1
+                has(n.arabic, ar) || has(n.short, short) -> 2
+                else -> return@mapNotNull null
+            }
+            at to i + 1
+        }.sortedBy { it.first }.map { it.second }
+    }
 }

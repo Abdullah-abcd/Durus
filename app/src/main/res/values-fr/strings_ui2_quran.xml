@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The new interface: the recitations of the Qur’an. Only names and buttons: no word of the Qur’an is written here. -->
+<resources>
+    <string name="ui2_quran_kick">Récitations</string>
+    <string name="ui2_quran_hint">Une sourate, un récitateur</string>
+    <string name="ui2_quran_one">Une sourate</string>
+    <string name="ui2_quran_reciters">Récitateurs</string>
+    <string name="ui2_quran_reciter">Récitateur</string>
+    <string name="ui2_quran_surahs">Sourates</string>
+    <string name="ui2_quran_surah">Sourate %1$s</string>
+    <string name="ui2_quran_listen">Choisis un récitateur</string>
+    <string name="ui2_quran_read">Lire cette sourate</string>
+    <string name="ui2_quran_nothing">Aucune récitation trouvée.</string>
+    <string name="ui2_quran_try">Essaie le nom d’une sourate.</string>
+    <string name="ui2_quran_no_surah">Pas trouvé chez ce récitateur. Essaie un autre.</string>
+    <string name="ui2_quran_failed">La recherche n’a pas marché. Réessaie.</string>
+    <string name="ui2_quran_network">Cette sourate demande Internet.</string>
+    <string name="ui2_quran_seeking">Recherche en cours</string>
+</resources>

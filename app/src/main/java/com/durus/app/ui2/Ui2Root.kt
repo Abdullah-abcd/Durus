@@ -46,8 +46,10 @@ import com.durus.app.ui2.nav.MiniActions
 import com.durus.app.ui2.nav.Route
 import com.durus.app.ui2.nav.Shell
 import com.durus.app.ui2.nav.rememberShellState
+import com.durus.app.ui2.screen.LocalQuran
 import com.durus.app.ui2.screen.LocalShorts
 import com.durus.app.ui2.screen.PlayerScreen
+import com.durus.app.ui2.screen.RealQuran
 import com.durus.app.ui2.screen.RealShorts
 import com.durus.app.ui2.screen.ScreenOf
 import kotlinx.coroutines.flow.Flow
@@ -99,7 +101,7 @@ fun Ui2Root(theme: ThemeMode, links: Navigator) {
     // The size chosen in « Réglages » comes on top of the phone's own.
     val density = LocalDensity.current
     val scale = (choices?.text ?: TextChoice.NORMAL).scale
-    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * scale), LocalLearner provides learner, LocalStudy provides AppStudy.study, LocalShorts provides RealShorts, LocalUpdates provides Ui2Graph.updates, LocalLeaveUi2 provides { Ui2Switch.set(false) }) {
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * scale), LocalLearner provides learner, LocalStudy provides AppStudy.study, LocalShorts provides RealShorts, LocalQuran provides RealQuran, LocalUpdates provides Ui2Graph.updates, LocalLeaveUi2 provides { Ui2Switch.set(false) }) {
         InkTheme(dark) { Ready(links, learner, choices) }
     }
 }

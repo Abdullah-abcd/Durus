@@ -47,7 +47,7 @@ class ShellStateTest {
     @Test fun `kept and found again, for every kind of screen`() {
         val all = listOf(
             Route.Welcome, Route.Subject("s"), Route.Scholar("s"), Route.Biography("s"), Route.Sources("s"), Route.Book("b"), Route.Channel("c"),
-            Route.Compilation("c"), Route.Shorts(), Route.Shorts("v"), Route.Quran, Route.Cards(), Route.Cards("v"), Route.Settings,
+            Route.Compilation("c"), Route.Shorts(), Route.Shorts("v"), Route.Quran, Route.Reciter("r"), Route.Surah(2), Route.Cards(), Route.Cards("v"), Route.Settings,
         )
         s.select(Tab.THREAD); all.forEach(s::open); s.openPlayer()
         val back = ShellState.restore(s.save())

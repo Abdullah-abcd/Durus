@@ -112,15 +112,4 @@ fun ReciterScreen(name: String, nav: Navigator, play: PlayActions) {
     }
 }
 
-private fun findSurah(row: com.durus.app.data.repo.CatalogRepository.Row?, n: Int): Video? {
-    row ?: return null
-    // His recent videos first (already on the phone).
-    val local = (row.videos + row.channels.flatMap { ch -> ch.id?.let { AppGraph.catalog.channelLatest(it, 400) }.orEmpty() })
-        .distinctBy { it.id }.filter { !it.isShort && Surahs.matches(it.title, n) }
-    // A whole surah rather than a short passage: the longest.
-    local.maxByOrNull { it.durationSec }?.let { return it }
-    val ids = row.channels.mapNotNull { it.id }.toSet()
-    val found = runCatching { AppGraph.newPipe.searchVideos("سورة " + Surahs.names[n - 1].first + " " + row.title, ids) }.getOrDefault(emptyList())
-        .filter { Surahs.matches(it.title, n) }.maxByOrNull { it.durationSec } ?: return null
-    return Video(found.videoId, found.title, found.channelId, found.channelName, found.publishedAt, found.durationSec)
-}
+private fun findSurah(row: com.durus.app.data.repo.CatalogRepository.Row?, n: Int): Video? = row?.let { runCatching { com.durus.app.data.repo.Recitations.find(it, n) }.getOrNull() }
