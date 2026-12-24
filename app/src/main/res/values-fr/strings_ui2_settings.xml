@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Réglages (T-025). -->
+<resources>
+    <string name="ui2_set_language">Langue</string>
+    <string name="ui2_set_theme">Apparence</string>
+    <string name="ui2_set_auto">Auto</string>
+    <string name="ui2_set_light">Clair</string>
+    <string name="ui2_set_dark">Sombre</string>
+    <string name="ui2_set_text">Taille du texte</string>
+    <string name="ui2_set_text_normal">Normal</string>
+    <string name="ui2_set_text_large">Grand</string>
+    <string name="ui2_set_text_huge">Très grand</string>
+    <string name="ui2_set_day">Mon moment</string>
+    <string name="ui2_set_reminder">Rappel</string>
+    <string name="ui2_set_reminder_on">Une fois, à %1$s. Jamais deux.</string>
+    <string name="ui2_set_reminder_off">Éteint</string>
+    <string name="ui2_set_morning">Matin</string>
+    <string name="ui2_set_noon">Midi</string>
+    <string name="ui2_set_evening">Soir</string>
+    <string name="ui2_set_blocked">Android bloque Durus.</string>
+    <string name="ui2_set_unblock">Touche pour l’autoriser</string>
+    <string name="ui2_set_reminder_title">Ta leçon est prête.</string>
+    <string name="ui2_set_reminder_body">Quelques minutes suffisent.</string>
+    <string name="ui2_set_taste">Pour toi</string>
+    <string name="ui2_set_copy">Sauvegarde</string>
+    <string name="ui2_set_save">Enregistrer une copie</string>
+    <string name="ui2_set_save_text">Ton plan, ta progression, tes cartes.</string>
+    <string name="ui2_set_restore">Reprendre une copie</string>
+    <string name="ui2_set_restore_text">Rien n’est effacé ici.</string>
+    <string name="ui2_set_saved">Copie enregistrée.</string>
+    <string name="ui2_set_restored">Copie reprise.</string>
+    <string name="ui2_set_app">Application</string>
+    <string name="ui2_set_private">Sans compte, sans publicité.</string>
+    <string name="ui2_set_version">Version %1$s</string>
+</resources>

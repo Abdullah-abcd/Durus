@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 object Pip {
     /** The player screen then shows the picture alone. */
     val showing = MutableStateFlow(false)
+    /** The new interface: its player is open over the tabs (the old one has a screen for that). */
+    val playerOpen = MutableStateFlow(false)
 
     /** Android refuses, by a crash, a window longer than 2.39 : 1. Unknown size: 16 : 9. */
     fun ratio(width: Int, height: Int): Pair<Int, Int> = when {
@@ -33,6 +35,11 @@ object Pip {
     fun enter(activity: Activity, size: Pair<Int, Int>) {
         if (Build.VERSION.SDK_INT < 31 && supported(activity))
             outcome("pip") { activity.enterPictureInPictureMode(params(size, true)) }.orReport()
+    }
+
+    /** The button of the player: at once, whatever the version. */
+    fun open(activity: Activity, size: Pair<Int, Int>) {
+        if (supported(activity)) outcome("pip") { activity.enterPictureInPictureMode(params(size, true)) }.orReport()
     }
 
     private fun params(size: Pair<Int, Int>, auto: Boolean): PictureInPictureParams {

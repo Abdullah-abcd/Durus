@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The player and what is under it (T-025). -->
+<resources>
+    <string name="ui2_play_refused">YouTube isn’t answering for now.</string>
+    <string name="ui2_play_gone">This lesson is no longer on YouTube.</string>
+    <string name="ui2_play_official">Open the backup video</string>
+    <string name="ui2_play_tomorrow">Plan for tomorrow</string>
+    <string name="ui2_play_no_network">No network. The lesson will resume by itself.</string>
+    <string name="ui2_play_downloads">My downloads</string>
+    <string name="ui2_play_download_begins">The download begins.</string>
+    <string name="ui2_play_done">Lesson finished</string>
+    <string name="ui2_play_again">Watch again</string>
+    <string name="ui2_play_next_in">Next lesson in %1$s s</string>
+    <string name="ui2_play_now">Now</string>
+    <string name="ui2_play_stop">Cancel</string>
+    <string name="ui2_play_nothing">No lesson is open.</string>
+    <string name="ui2_play_show">show the buttons</string>
+    <string name="ui2_play_bar">Place in the lesson</string>
+    <string name="ui2_play_speed">Speed</string>
+    <string name="ui2_play_subs_on">Show subtitles</string>
+    <string name="ui2_play_subs_off">Hide subtitles</string>
+    <string name="ui2_play_window">Small window</string>
+    <string name="ui2_play_full">Full screen</string>
+    <string name="ui2_play_full_off">Leave full screen</string>
+    <string name="ui2_play_next">Next lesson</string>
+    <string name="ui2_play_previous">Previous lesson</string>
+    <string name="ui2_play_book">%1$s · lesson %2$s</string>
+    <string name="ui2_play_keep">Keep</string>
+    <string name="ui2_play_kept">Kept</string>
+    <string name="ui2_play_download">Download</string>
+    <string name="ui2_play_downloaded">Downloaded</string>
+    <string name="ui2_play_percent">%1$s %%</string>
+    <string name="ui2_play_share">Share</string>
+    <string name="ui2_play_lesson_words">Words of this lesson: %1$s</string>
+    <string name="ui2_play_cards">Cards to review: %1$s</string>
+    <string name="ui2_play_cards_see">See them</string>
+    <string name="ui2_play_from_here">From this lesson</string>
+    <string name="ui2_play_what_follows">What follows</string>
+    <string name="ui2_play_further">Further</string>
+    <string name="ui2_play_complement">To complete</string>
+    <string name="ui2_play_your_plan">Your plan</string>
+    <string name="ui2_play_plan_go">Resume my plan</string>
+    <string name="ui2_play_to_plan">Back to my plan</string>
+</resources>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The player and what is under it (T-025). -->
+<resources>
+    <string name="ui2_play_refused">يوتيوب لا يستجيب الآن.</string>
+    <string name="ui2_play_gone">لم يعد هذا الدرس على يوتيوب.</string>
+    <string name="ui2_play_official">فتح الفيديو البديل</string>
+    <string name="ui2_play_tomorrow">تأجيل إلى الغد</string>
+    <string name="ui2_play_no_network">لا توجد شبكة. سيعود الدرس وحده.</string>
+    <string name="ui2_play_downloads">تنزيلاتي</string>
+    <string name="ui2_play_download_begins">بدأ التنزيل.</string>
+    <string name="ui2_play_done">انتهى الدرس</string>
+    <string name="ui2_play_again">إعادة المشاهدة</string>
+    <string name="ui2_play_next_in">الدرس التالي بعد %1$s ث</string>
+    <string name="ui2_play_now">الآن</string>
+    <string name="ui2_play_stop">إلغاء</string>
+    <string name="ui2_play_nothing">لا يوجد درس مفتوح.</string>
+    <string name="ui2_play_show">إظهار الأزرار</string>
+    <string name="ui2_play_bar">الموضع في الدرس</string>
+    <string name="ui2_play_speed">السرعة</string>
+    <string name="ui2_play_subs_on">إظهار الترجمة</string>
+    <string name="ui2_play_subs_off">إخفاء الترجمة</string>
+    <string name="ui2_play_window">نافذة صغيرة</string>
+    <string name="ui2_play_full">ملء الشاشة</string>
+    <string name="ui2_play_full_off">الخروج من ملء الشاشة</string>
+    <string name="ui2_play_next">الدرس التالي</string>
+    <string name="ui2_play_previous">الدرس السابق</string>
+    <string name="ui2_play_book">%1$s · الدرس %2$s</string>
+    <string name="ui2_play_keep">حفظ</string>
+    <string name="ui2_play_kept">محفوظ</string>
+    <string name="ui2_play_download">تنزيل</string>
+    <string name="ui2_play_downloaded">تم التنزيل</string>
+    <string name="ui2_play_percent">%1$s %%</string>
+    <string name="ui2_play_share">مشاركة</string>
+    <string name="ui2_play_lesson_words">كلمات هذا الدرس: %1$s</string>
+    <string name="ui2_play_cards">بطاقات للمراجعة: %1$s</string>
+    <string name="ui2_play_cards_see">عرضها</string>
+    <string name="ui2_play_from_here">انطلاقًا من هذا الدرس</string>
+    <string name="ui2_play_what_follows">التالي</string>
+    <string name="ui2_play_further">للتوسع</string>
+    <string name="ui2_play_complement">للإكمال</string>
+    <string name="ui2_play_your_plan">خطتك</string>
+    <string name="ui2_play_plan_go">متابعة خطتي</string>
+    <string name="ui2_play_to_plan">العودة إلى خطتي</string>
+</resources>

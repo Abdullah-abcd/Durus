@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Réglages (T-025). -->
+<resources>
+    <string name="ui2_set_language">Language</string>
+    <string name="ui2_set_theme">Appearance</string>
+    <string name="ui2_set_auto">Auto</string>
+    <string name="ui2_set_light">Light</string>
+    <string name="ui2_set_dark">Dark</string>
+    <string name="ui2_set_text">Text size</string>
+    <string name="ui2_set_text_normal">Normal</string>
+    <string name="ui2_set_text_large">Large</string>
+    <string name="ui2_set_text_huge">Very large</string>
+    <string name="ui2_set_day">My moment</string>
+    <string name="ui2_set_reminder">Reminder</string>
+    <string name="ui2_set_reminder_on">Once, at %1$s. Never twice.</string>
+    <string name="ui2_set_reminder_off">Off</string>
+    <string name="ui2_set_morning">Morning</string>
+    <string name="ui2_set_noon">Midday</string>
+    <string name="ui2_set_evening">Evening</string>
+    <string name="ui2_set_blocked">Android blocks Durus.</string>
+    <string name="ui2_set_unblock">Touch to allow it</string>
+    <string name="ui2_set_reminder_title">Your lesson is ready.</string>
+    <string name="ui2_set_reminder_body">A few minutes are enough.</string>
+    <string name="ui2_set_taste">For you</string>
+    <string name="ui2_set_copy">Backup</string>
+    <string name="ui2_set_save">Save a copy</string>
+    <string name="ui2_set_save_text">Your plan, your progress, your cards.</string>
+    <string name="ui2_set_restore">Bring back a copy</string>
+    <string name="ui2_set_restore_text">Nothing here is erased.</string>
+    <string name="ui2_set_saved">Copy saved.</string>
+    <string name="ui2_set_restored">Copy brought back.</string>
+    <string name="ui2_set_app">App</string>
+    <string name="ui2_set_private">No account, no ads.</string>
+    <string name="ui2_set_version">Version %1$s</string>
+</resources>

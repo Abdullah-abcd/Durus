@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The player and what is under it (T-025). -->
+<resources>
+    <string name="ui2_play_refused">YouTube ne répond pas pour l’instant.</string>
+    <string name="ui2_play_gone">Cette leçon n’est plus sur YouTube.</string>
+    <string name="ui2_play_official">Ouvrir la vidéo de secours</string>
+    <string name="ui2_play_tomorrow">Prévoir pour demain</string>
+    <string name="ui2_play_no_network">Pas de réseau. La leçon reprendra toute seule.</string>
+    <string name="ui2_play_downloads">Mes téléchargements</string>
+    <string name="ui2_play_download_begins">Le téléchargement commence.</string>
+    <string name="ui2_play_done">Leçon terminée</string>
+    <string name="ui2_play_again">Revoir</string>
+    <string name="ui2_play_next_in">Leçon suivante dans %1$s s</string>
+    <string name="ui2_play_now">Maintenant</string>
+    <string name="ui2_play_stop">Annuler</string>
+    <string name="ui2_play_nothing">Aucune leçon ouverte.</string>
+    <string name="ui2_play_show">afficher les boutons</string>
+    <string name="ui2_play_bar">Moment de la leçon</string>
+    <string name="ui2_play_speed">Vitesse</string>
+    <string name="ui2_play_subs_on">Afficher les sous-titres</string>
+    <string name="ui2_play_subs_off">Masquer les sous-titres</string>
+    <string name="ui2_play_window">Petite fenêtre</string>
+    <string name="ui2_play_full">Plein écran</string>
+    <string name="ui2_play_full_off">Quitter le plein écran</string>
+    <string name="ui2_play_next">Leçon suivante</string>
+    <string name="ui2_play_previous">Leçon précédente</string>
+    <string name="ui2_play_book">%1$s · leçon %2$s</string>
+    <string name="ui2_play_keep">Garder</string>
+    <string name="ui2_play_kept">Gardé</string>
+    <string name="ui2_play_download">Télécharger</string>
+    <string name="ui2_play_downloaded">Téléchargé</string>
+    <string name="ui2_play_percent">%1$s %%</string>
+    <string name="ui2_play_share">Partager</string>
+    <string name="ui2_play_lesson_words">Mots de cette leçon : %1$s</string>
+    <string name="ui2_play_cards">Cartes à revoir : %1$s</string>
+    <string name="ui2_play_cards_see">Les voir</string>
+    <string name="ui2_play_from_here">À partir de cette leçon</string>
+    <string name="ui2_play_what_follows">La suite</string>
+    <string name="ui2_play_further">Plus loin</string>
+    <string name="ui2_play_complement">Pour compléter</string>
+    <string name="ui2_play_your_plan">Ton plan</string>
+    <string name="ui2_play_plan_go">Reprendre mon plan</string>
+    <string name="ui2_play_to_plan">Revenir à mon plan</string>
+</resources>

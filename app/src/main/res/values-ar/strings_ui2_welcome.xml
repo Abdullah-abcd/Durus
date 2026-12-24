@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bienvenue (T-025). -->
+<resources>
+    <string name="ui2_welcome_title">علماء حقيقيون.\nبلا إعلانات.</string>
+    <string name="ui2_welcome_again">موادي ومستواي</string>
+    <string name="ui2_welcome_level">ما مستواك؟</string>
+    <string name="ui2_welcome_level_1">مبتدئ</string>
+    <string name="ui2_welcome_level_2">أعرف الأساسيات</string>
+    <string name="ui2_welcome_level_3">متقدم</string>
+    <string name="ui2_welcome_go">ابدأ</string>
+    <string name="ui2_welcome_ok">تم</string>
+    <string name="ui2_welcome_free">مجاني. بلا حساب.</string>
+</resources>

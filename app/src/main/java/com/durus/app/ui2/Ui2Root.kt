@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -15,6 +16,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.durus.app.core.AppGraph
 import com.durus.app.core.NetworkState
@@ -27,7 +31,15 @@ import com.durus.app.ui2.component.MiniUi
 import com.durus.app.ui2.component.VideoUi
 import com.durus.app.ui2.design.Durus
 import com.durus.app.ui2.design.InkTheme
+import com.durus.app.player2.Pip
+import com.durus.app.work.Reminder
+import com.durus.app.ui2.data.Choices
+import com.durus.app.ui2.data.Learner
+import com.durus.app.ui2.data.LocalLearner
+import com.durus.app.ui2.data.TextChoice
+import com.durus.app.ui2.data.Ui2Graph
 import com.durus.app.ui2.nav.MiniActions
+import com.durus.app.ui2.nav.Route
 import com.durus.app.ui2.nav.Shell
 import com.durus.app.ui2.nav.rememberShellState
 import com.durus.app.ui2.screen.PlayerScreen
@@ -35,6 +47,8 @@ import com.durus.app.ui2.screen.ScreenOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * The switch. The new interface needs both: a phone that receives the trial versions (7 taps on the version, in Settings), and the
@@ -66,21 +80,45 @@ fun ChooseInterface(
 @Composable
 fun Ui2Root(theme: ThemeMode, links: Navigator) {
     val dark = when (theme) { ThemeMode.DARK -> true; ThemeMode.LIGHT -> false; ThemeMode.SYSTEM -> isSystemInDarkTheme() }
-    InkTheme(dark) {
-        val shell = rememberShellState()
-        val online by NetworkState.online.collectAsStateWithLifecycle()
-        val playback by Playback.state.collectAsStateWithLifecycle()
-        val item = playback.playing?.current
-        // The cross: paused, and out of the way until something plays again.
-        var closed by rememberSaveable { mutableStateOf<String?>(null) }
-        LaunchedEffect(playback.isPlaying) { if (playback.isPlaying) closed = null }
-        val mini = item?.takeIf { it.videoId != closed }?.let { MiniUi(remember(it) { VideoUi(it.videoId, it.title, it.channelName, it.durationSec) }, playback.isPlaying) }
-        // A link or the notification asked the old navigator for the player: it opens here.
-        LaunchedEffect(links.current) { if (links.current == Screen.Player) { links.back(); shell.openPlayer() } }
-        CompositionLocalProvider(LocalLeaveUi2 provides { Ui2Switch.set(false) }) {
-            Box(Modifier.fillMaxSize().background(Durus.colors.background)) {
-                Shell(shell, online, mini, MiniActions(onPlayPause = { Playback.togglePlay() }, onClose = { Playback.player?.pause(); closed = item?.videoId }), player = { PlayerScreen(mini) }) { ScreenOf(it) }
-            }
-        }
+    val learner = Ui2Graph.learner
+    val choices by Ui2Graph.choices.choices.collectAsStateWithLifecycle(null)
+    val language = LocalConfiguration.current.locales[0].language
+    LaunchedEffect(language) { learner.language.value = language }
+    // The reminder follows what is written: after a copy brought back, or a stay in the old interface.
+    val reminder = choices?.let { it.reminder to it.moment }
+    LaunchedEffect(reminder) { reminder?.let { (on, moment) -> withContext(Dispatchers.IO) { Reminder.set(AppGraph.app, on, moment) } } }
+    // Nothing starts by itself here, except the next lesson of a book.
+    DisposableEffect(Unit) { Playback.onlyBooksFollow = true; onDispose { Playback.onlyBooksFollow = false } }
+    // The size chosen in « Réglages » comes on top of the phone's own.
+    val density = LocalDensity.current
+    val scale = (choices?.text ?: TextChoice.NORMAL).scale
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * scale), LocalLearner provides learner, LocalLeaveUi2 provides { Ui2Switch.set(false) }) {
+        InkTheme(dark) { Ready(links, learner, choices) }
+    }
+}
+
+@Composable
+private fun Ready(links: Navigator, learner: Learner, choices: Choices?) {
+    val shell = rememberShellState()
+    val online by NetworkState.online.collectAsStateWithLifecycle()
+    val playback by Playback.state.collectAsStateWithLifecycle()
+    val now by learner.now.collectAsStateWithLifecycle()
+    val item = playback.playing?.current
+    // The cross: paused, and out of the way until something plays again.
+    var closed by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(playback.isPlaying) { if (playback.isPlaying) closed = null }
+    val video = remember(item, now) { item?.let { now?.ui(it.videoId)?.copy(needsNetwork = false) ?: VideoUi(it.videoId, it.title, it.channelName, it.durationSec) } }
+    val mini = video?.takeIf { it.id != closed }?.let { MiniUi(it, playback.isPlaying) }
+    // A link or the notification asked the old navigator for the player: it opens here.
+    LaunchedEffect(links.current) { if (links.current == Screen.Player) { links.back(); shell.openPlayer() } }
+    LaunchedEffect(shell.playerOpen) { Pip.playerOpen.value = shell.playerOpen }
+    DisposableEffect(Unit) { onDispose { Pip.playerOpen.value = false } }
+    // The very first time. Someone who already used Durus is not asked anything.
+    val first = choices?.welcomed == false && now?.let { it.person.progress.isEmpty() && it.person.plan.isEmpty() } == true
+    LaunchedEffect(first) {
+        if (first && !shell.playerOpen && shell.current == Route.Today) shell.open(Route.Welcome)
+    }
+    Box(Modifier.fillMaxSize().background(Durus.colors.background)) {
+        Shell(shell, online, mini, MiniActions(onPlayPause = { Playback.togglePlay() }, onClose = { Playback.player?.pause(); closed = item?.videoId }), player = { PlayerScreen(mini) }) { ScreenOf(it) }
     }
 }

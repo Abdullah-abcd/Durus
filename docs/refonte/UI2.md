@@ -39,3 +39,10 @@ Dessin : `maquette/app.css`, `EXPERIENCE.md` §9, `EXPERIENCE-2.md` §0. L'ancie
 ## Essais
 Hérite de `Ui2Test` : `show(langue, largeur, hauteur, fontScale, dark, reduced) { … }`, `checkTouchTargets()`, `checkNoCutText()`, `back()`, `killAndReturn()`. Captures : `captureScreenRoboImage`, dans `app/build/outputs/roborazzi` (écrites à chaque passage, sans comparaison automatique) ; compare-les à la maquette.
 `gradle :app:testReleaseUnitTest --tests 'com.durus.app.ui2.*' -PghRepo=…`
+
+## Écrans réels (T-025) : Aujourd'hui, Lecteur, Bienvenue, Mon fil, Réglages
+
+- `ui2/data/Learner` est la porte entre ces écrans et les données ; `ChoiceStore` garde les choix (un texte JSON « ui2_choices » dans SettingsStore).
+- Rappel : `work/Reminder.kt`. `Ui2Root` le règle d'après ce qui est écrit ; il s'arrête seul dans l'ancienne interface.
+- Copie : `ui2/data/Copies.kt`, sur le même `UserExport` ; `ChoiceStore.merge` complète les choix sans effacer ceux du téléphone.
+- DataStore peut manquer une écriture qui tombe pendant la toute première lecture d'un nouveau collecteur (vu en test) : s'abonner avant d'écrire.

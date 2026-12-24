@@ -180,10 +180,12 @@ class ShellTest : Ui2Test() {
 
     @Test fun `every page opens, with a way back and big enough buttons`() {
         open(screen = { ScreenOf(it) })
-        for (r in listOf(Route.Welcome, Route.Subject("s"), Route.Scholar("s"), Route.Biography("s"), Route.Sources("s"), Route.Book("b"), Route.Channel("c"), Route.Compilation("c"), Route.Shorts(), Route.Quran, Route.Cards(), Route.Settings)) {
+        go { open(Route.Welcome) }; checkTouchTargets(); back(); assertEquals(Route.Today, shell.current) // its own button, « Commencer »
+        for (r in listOf(Route.Subject("s"), Route.Scholar("s"), Route.Biography("s"), Route.Sources("s"), Route.Book("b"), Route.Channel("c"), Route.Compilation("c"), Route.Shorts(), Route.Quran, Route.Cards(), Route.Settings)) {
             go { open(r) }; checkTouchTargets(); compose.onNodeWithContentDescription("Retour").performClick(); compose.waitForIdle(); assertEquals(Route.Today, shell.current)
         }
-        compose.onNodeWithContentDescription("Réglages").performClick(); compose.onNodeWithText("Revenir à l’ancienne interface").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Réglages").performClick(); compose.waitForIdle()
+        compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(hasText("Revenir à l’ancienne interface")); compose.onNodeWithText("Revenir à l’ancienne interface").assertExists()
     }
 
     @Test fun `text at 200 percent - the four tabs stay whole`() {

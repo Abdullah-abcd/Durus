@@ -4,7 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -94,7 +95,7 @@ fun Shell(
                 BackHandler(enabled = state.playerOpen) { state.back() }
                 Column(
                     // Touches never go through to the screen behind.
-                    Modifier.testTag("player").fillMaxSize().background(Durus.colors.background).clickable(remember { MutableInteractionSource() }, null, enabled = false) { }
+                    Modifier.testTag("player").fillMaxSize().background(Durus.colors.background).pointerInput(Unit) { detectTapGestures { } }
                         .windowInsetsPadding(sides).imePadding(),
                 ) {
                     Box(Modifier.weight(1f)) { player() }

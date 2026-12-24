@@ -190,7 +190,11 @@ object Playback {
         list = new
     }
 
-    private fun kindOf(ctx: QueueContext) = if (ctx.key == WATCH_LATER || follow != null) QueueKind.Book else QueueKind.Plain
+    /** The new interface: nothing starts by itself, except the next lesson of a book, after its countdown (EXPERIENCE-2 §6). */
+    @Volatile var onlyBooksFollow = false
+    private fun isBook(ctx: QueueContext) = onlyBooksFollow && ctx.key.startsWith("book:")
+
+    private fun kindOf(ctx: QueueContext) = if (ctx.key == WATCH_LATER || follow != null || isBook(ctx)) QueueKind.Book else QueueKind.Plain
     private fun speedFor(ctx: QueueContext?) = if (ctx?.key == SHORTS) 1f else speed.value
 
     /** Gives the machine the rest of the list, without the videos that may not be played. */
@@ -344,7 +348,7 @@ object Playback {
             if (view.wantPlay && i > ctx.index) goOn(ctx, i, tapped = false)
             return
         }
-        if (ctx.key == SHORTS || follow != null) return
+        if (ctx.key == SHORTS || follow != null || onlyBooksFollow) return
         scope.launch {
             val alone = ctx.items.size == 1
             controller.busy.value = true
@@ -365,7 +369,7 @@ object Playback {
     /** Near the end of the last lesson of a list: what follows is chosen now, so that it starts even with the screen off. */
     private fun decideEarly(playId: Long) {
         val ctx = list ?: return
-        if (playId <= ignoredUpTo || decidedFor == playId || asked != null || follow != null) return
+        if (playId <= ignoredUpTo || decidedFor == playId || asked != null || follow != null || onlyBooksFollow) return
         if (ctx.key == SHORTS || ctx.index < ctx.items.lastIndex || !settings.current.autoplay) return
         if (controller.state.value.status != PlayerView.Status.Playing) return
         decidedFor = playId

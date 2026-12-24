@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aujourd’hui, the dates and the day of a lesson (T-025). -->
+<resources>
+    <string name="ui2_day_tomorrow">Tomorrow</string>
+    <string name="ui2_day_yesterday">Yesterday</string>
+    <string name="ui2_day_later">Later</string>
+    <string name="ui2_day_when">When?</string>
+    <string name="ui2_day_remove">Remove from my thread</string>
+    <string name="ui2_day_plan">Plan</string>
+    <string name="ui2_day_planned">Planned: %1$s</string>
+    <string name="ui2_day_kept">Kept for later.</string>
+    <string name="ui2_day_pick">Choose a day</string>
+    <string name="ui2_day_removed">Removed from your thread.</string>
+    <string name="ui2_day_next">Next</string>
+    <string name="ui2_day_resume_here">Pick up here</string>
+    <string name="ui2_day_for_today">Planned for today</string>
+    <string name="ui2_day_next_lesson">Your book, next lesson</string>
+    <string name="ui2_day_you_kept">You kept it</string>
+    <string name="ui2_day_lesson">Today’s lesson</string>
+    <string name="ui2_day_to_begin">To begin</string>
+    <string name="ui2_day_one_more">Done for today. One more?</string>
+    <string name="ui2_day_in_phone">Already in your phone</string>
+    <string name="ui2_day_resume">Resume · %1$s min left</string>
+    <string name="ui2_day_watch">Watch · %1$s</string>
+    <string name="ui2_day_watch_plain">Watch</string>
+    <string name="ui2_day_other">Another one</string>
+    <string name="ui2_day_step_watch">Watch</string>
+    <string name="ui2_day_step_words">The words of this lesson</string>
+    <string name="ui2_day_step_cards">The cards to review</string>
+    <string name="ui2_day_step_done">Done</string>
+    <string name="ui2_day_ask">What interests you?</string>
+    <string name="ui2_day_all_seen">You have seen everything.</string>
+    <string name="ui2_day_find">Find a lesson</string>
+    <string name="ui2_day_coming">The lessons are on their way.</string>
+    <string name="ui2_day_coming_text">The first time, it takes a moment.</string>
+    <string name="ui2_day_hijri">Hijri date</string>
+    <string name="ui2_day_minus">− 1 day</string>
+    <string name="ui2_day_computed">Computed</string>
+    <string name="ui2_day_plus">+ 1 day</string>
+    <string name="ui2_day_hijri_note">The computed date can differ by a day from the announcement in your country. This choice holds for this month.</string>
+    <string name="ui2_day_announced">The date depends on the official announcement.</string>
+    <string name="ui2_day_event_close">Close this suggestion</string>
+    <string name="ui2_hijri_first">1</string>
+    <string name="ui2_hijri_date">%1$s %2$s %3$s</string>
+    <string name="ui2_event_today">today</string>
+    <string name="ui2_event_tomorrow">tomorrow</string>
+    <string name="ui2_event_tomorrow_about">around tomorrow</string>
+    <string name="ui2_event_in">in %1$s days</string>
+    <string name="ui2_event_in_about">in about %1$s days</string>
+    <string name="ui2_event_eid_fitr">Eid al-Fitr</string>
+    <string name="ui2_event_eid_adha">Eid al-Adha</string>
+    <string name="ui2_event_arafah">Arafah</string>
+    <string name="ui2_event_ashura">Ashura</string>
+    <string name="ui2_event_tashriq">Tashriq</string>
+    <string name="ui2_event_white_days">White days</string>
+    <string name="ui2_event_last_ten">Last ten nights</string>
+    <string name="ui2_event_ramadan">Ramadan</string>
+    <string name="ui2_event_ten_days">Ten days of Dhul-Hijjah</string>
+    <string name="ui2_event_six_shawwal">Six of Shawwal</string>
+    <string name="ui2_event_friday">Friday</string>
+    <string name="ui2_event_monday_thursday">Monday and Thursday</string>
+    <string-array name="ui2_hijri_months">
+        <item>Muharram</item>
+        <item>Safar</item>
+        <item>Rabi’ al-Awwal</item>
+        <item>Rabi’ al-Thani</item>
+        <item>Jumada al-Ula</item>
+        <item>Jumada al-Akhirah</item>
+        <item>Rajab</item>
+        <item>Sha’ban</item>
+        <item>Ramadan</item>
+        <item>Shawwal</item>
+        <item>Dhul-Qa’dah</item>
+        <item>Dhul-Hijjah</item>
+    </string-array>
+</resources>

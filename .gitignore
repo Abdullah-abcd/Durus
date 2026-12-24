@@ -17,3 +17,5 @@ __pycache__/
 /collect.txt
 /build.txt
 /_durus.pem
+
+.kotlin/
