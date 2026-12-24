@@ -14,6 +14,7 @@
     <string name="ui2_book_have">عندي الكتاب</string>
     <string name="ui2_book_find">الحصول على الكتاب</string>
     <string name="ui2_book_missing">الدرس %1$s غير موجود</string>
+    <string name="ui2_book_missing_many">الدروس من %1$s إلى %2$s غير موجودة</string>
     <string name="ui2_level_1">مبتدئ</string>
     <string name="ui2_level_2">متوسط</string>
     <string name="ui2_level_3">متقدم</string>

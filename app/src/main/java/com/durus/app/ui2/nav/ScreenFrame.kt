@@ -57,7 +57,7 @@ fun ScreenFrame(
                     Box(Modifier.weight(1f)) { above?.invoke() }
                     Box(Modifier.offset(x = 8.dp)) { trailing() }
                 }
-                if (title != null) Text(title, Modifier.padding(top = Space.xs).semantics { heading() }, style = Type.screenTitle)
+                if (title != null) Text(title, Modifier.fillMaxWidth().padding(top = Space.xs).semantics { heading() }, style = Type.screenTitle)
                 if (!online) OfflineLine()
                 head?.invoke()
             }

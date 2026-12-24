@@ -14,6 +14,7 @@
     <string name="ui2_book_have">J’ai le livre</string>
     <string name="ui2_book_find">Trouver le livre</string>
     <string name="ui2_book_missing">Leçon %1$s introuvable</string>
+    <string name="ui2_book_missing_many">Leçons %1$s à %2$s introuvables</string>
     <string name="ui2_level_1">Débutant</string>
     <string name="ui2_level_2">Intermédiaire</string>
     <string name="ui2_level_3">Avancé</string>

@@ -39,3 +39,8 @@ Dessin : `maquette/app.css`, `EXPERIENCE.md` §9, `EXPERIENCE-2.md` §0. L'ancie
 ## Essais
 Hérite de `Ui2Test` : `show(langue, largeur, hauteur, fontScale, dark, reduced) { … }`, `checkTouchTargets()`, `checkNoCutText()`, `back()`, `killAndReturn()`. Captures : `captureScreenRoboImage`, dans `app/build/outputs/roborazzi` (écrites à chaque passage, sans comparaison automatique) ; compare-les à la maquette.
 `gradle :app:testReleaseUnitTest --tests 'com.durus.app.ui2.*' -PghRepo=…`
+
+## Explorer et ses pages (T-026)
+- Données : `ui2/data/Study` (`LocalStudy`, branché sur l'appli par `AppStudy`) ; catalogue publié (`PublishedLessons`) ou, tant qu'il n'y en a pas, chaînes de l'ancienne interface (`OldLessons`). Tirages, visites et « ✕ » : `MarksStore` (DataStore, clés `ui2_*`), écrits aussitôt.
+- **Preuves des savants : ÉTEINTES** (accord du propriétaire attendu). Une seule ligne à changer : `Proofs.source` dans `ui2/data/ScholarProofs.kt`. Un essai vérifie qu'elles sont éteintes ; il faudra le changer avec.
+- `AfterLesson` (« À partir de cette leçon ») est réutilisable sous le lecteur, avec `Study.after`.

@@ -128,7 +128,7 @@ fun Ring(done: Int, all: Int, modifier: Modifier = Modifier) {
 
 // ---- the page ----
 
-@Immutable data class BookLessonUi(val key: String, val number: Int?, /** Null: « introuvable ». */ val video: VideoUi?, val current: Boolean)
+@Immutable data class BookLessonUi(val key: String, val number: Int?, /** Null: « introuvable ». */ val video: VideoUi?, val current: Boolean, /** Several missing one after the other: the last of them. */ val until: Int? = null)
 @Immutable data class ExplainerUi(val channel: String, val name: String, val lessons: Int, val done: Int)
 @Immutable data class BookPageUi(
     val id: String, val title: String, val titleAr: String?, val author: String?, val level: Int?, val subject: String?, val subjectId: String?,
@@ -164,6 +164,12 @@ class BookViewModel(study: Study, language: String, private val id: String, priv
         val cards = study.cards(w, track.videos, online, language).associateBy { it.id }
         val todo = track.firstTodo(library)
         val rows = all.mapIndexed { i, l -> BookLessonUi(l.video?.id ?: "gap-$i", l.number ?: (i + 1), l.video?.let { cards[it.id] }, l.video != null && l.video!!.id == todo?.id) }
+            // Twenty missing lessons are one line, not twenty.
+            .fold(ArrayList<BookLessonUi>()) { out, l ->
+                val before = out.lastOrNull()
+                if (l.video == null && before != null && before.video == null) out[out.lastIndex] = before.copy(until = l.number) else out += l
+                out
+            }
         val scholar = info?.scholar ?: track.videos.firstOrNull()?.scholar
         fun name(channel: String) = (series.firstOrNull { it.channel == channel }?.scholar ?: tracks[channel]?.videos?.firstOrNull()?.scholar)?.let { w.shelf.scholars[it]?.name(language) } ?: w.shelf.channels[channel]?.label(language).orEmpty()
         val subject = w.shelf.subjects.firstOrNull { it.id == book.subject }
@@ -239,7 +245,7 @@ fun BookContent(page: Page<BookPageUi>, onExplainer: (String) -> Unit, onRetry: 
                 if (p.links.isNotEmpty() && !p.hasBook) InkChip(stringResource(R.string.ui2_book_find), false, { sheet = "links" }, icon = DurusIcons.Link)
             }
         }
-        part("lessons-title", "title") { SectionTitle(lessonsText(p.lessons.size)) }
+        part("lessons-title", "title") { SectionTitle(lessonsText(p.total)) }
         items(p.lessons, key = { "l-${it.key}" }, contentType = { if (it.video == null) "gap" else "line" }) { l ->
             Column(Modifier.fillMaxWidth().padding(horizontal = Space.screen)) { BookLesson(l, open); if (l !== p.lessons.last()) HorizontalDivider(color = c.line) }
         }
@@ -268,10 +274,10 @@ private fun BookLesson(l: BookLessonUi, open: (VideoUi) -> Unit) {
     ) {
         Box(Modifier.size(32.dp).background(if (v?.done == true) c.success else if (l.current) c.amber else c.surface2, Radius.pill), contentAlignment = Alignment.Center) {
             if (v?.done == true) Icon(DurusIcons.Check, null, Modifier.size(18.dp), tint = c.onSuccess)
-            else Text(l.number?.toString().orEmpty(), color = if (l.current) c.onAmber else c.text2, style = with(androidx.compose.ui.platform.LocalDensity.current) { Type.tiny.copy(fontSize = 13.dp.toSp(), lineHeight = 16.dp.toSp()) })
+            else Text(if (l.until != null) "…" else l.number?.toString().orEmpty(), color = if (l.current) c.onAmber else c.text2, style = with(androidx.compose.ui.platform.LocalDensity.current) { Type.tiny.copy(fontSize = 13.dp.toSp(), lineHeight = 16.dp.toSp()) })
         }
         Column(Modifier.weight(1f)) {
-            if (v == null) Text(stringResource(R.string.ui2_book_missing, l.number?.toString().orEmpty()), color = c.text2, style = Type.small)
+            if (v == null) Text(if (l.until == null) stringResource(R.string.ui2_book_missing, l.number?.toString().orEmpty()) else stringResource(R.string.ui2_book_missing_many, l.number.toString(), l.until.toString()), color = c.text2, style = Type.small)
             else {
                 Text(sameOrder(v.title), color = if (v.needsNetwork) c.text2 else c.text, style = Type.strong, maxLines = if (Durus.textSize.isHuge) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
                 if (v.durationSec > 0) Text(durationText(v.durationSec), color = c.text2, style = Type.small)

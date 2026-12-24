@@ -75,7 +75,7 @@ fun SubjectBar(subjects: List<SubjectUi>, selected: String?, onSelect: (String?)
     if (Durus.textSize.isLarge) {
         // Small phone and very large text: two columns would cut the words, four lines would take half of the screen.
         if (Durus.textSize.isHuge && LocalConfiguration.current.screenWidthDp < 360) {
-            Column(modifier.fillMaxWidth().background(c.background).padding(horizontal = Space.screen, vertical = Space.xs)) {
+            Column(modifier.fillMaxWidth().background(c.background).padding(horizontal = Space.screen, vertical = Space.xs), verticalArrangement = Arrangement.spacedBy(Space.s)) {
                 val now = subjects.firstOrNull { it.id == selected }
                 InkChip(now?.label ?: everything, true, { onSelect(null) }, trailing = if (now != null) DurusIcons.Close else null, maxLines = 2, fill = true)
                 InkChip(all, false, onAll, icon = DurusIcons.Grid, maxLines = 2, fill = true)

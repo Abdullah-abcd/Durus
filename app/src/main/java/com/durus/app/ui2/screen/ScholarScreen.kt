@@ -101,7 +101,7 @@ fun ScholarContent(page: Page<ScholarPageUi>, onMore: () -> Unit, onRetry: () ->
         if (p == null) { otherwise(page, online, onRetry); return@ScreenFrame }
         part("name") {
             p.nameAr?.let { NameBlock(it, Modifier.padding(top = Space.xs)) }
-            Text(sameOrder(p.name), Modifier.padding(top = Space.l).semantics { heading() }, style = Type.screenTitle)
+            Text(sameOrder(p.name), Modifier.fillMaxWidth().padding(top = Space.l).semantics { heading() }, style = Type.screenTitle)
             val checked = p.proofs?.points?.isNotEmpty() == true
             if (p.proofsOn) Row(Modifier.padding(top = Space.xs), horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.CenterVertically) {
                 Icon(if (checked) DurusIcons.Verified else DurusIcons.Clock, null, Modifier.size(20.dp), tint = if (checked) c.success else c.text2)

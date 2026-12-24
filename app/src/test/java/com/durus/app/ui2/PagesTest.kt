@@ -63,7 +63,7 @@ class PagesTest : StudyTest() {
     @Test fun `book - where I am, the next lesson, the whole list plays`() {
         world.watch("t1", 1f); world.watch("t2", 1f); world.watch("t3", 0.4f)
         open(Route.Book("tawhid")); waitFor("Reprendre · leçon 3"); compose.onNodeWithText("2 sur 14 leçons").assertIsDisplayed(); look("book", 3)
-        scrollTo("Leçon 7 introuvable"); scrollTo("Leçon 14 introuvable"); scrollTo("Reprendre · leçon 3")
+        scrollTo("Leçon 7 introuvable"); scrollTo("Leçons 13 à 14 introuvables"); scrollTo("Reprendre · leçon 3")
         tap("Reprendre · leçon 3"); waitUntil { world.played.isNotEmpty() }
         val (list, at) = world.played.single(); assertEquals("t3", list.items[at].videoId); assertEquals(11, list.items.size); assertTrue(shell.playerOpen)
         back(); world.watch("t3", 1f); waitFor("Leçon suivante · 4"); compose.onNodeWithText("3 sur 14 leçons").assertIsDisplayed()
@@ -77,7 +77,7 @@ class PagesTest : StudyTest() {
         tap("J’ai le livre"); waitUntil { count("Trouver le livre") == 0 }; assertTrue(world.person.value.saved.getValue("book:tawhid").hasBook)
     }
 
-    @Test fun `book - no link in the catalogue, no button`() { open(Route.Book("rawd")); waitFor("Commencer", substring = true); assertEquals(0, count("Trouver le livre")); shoot("book-no-link") }
+    @Test fun `book - no link in the catalogue, no button`() { open(Route.Book("rawd")); waitFor("Commencer", substring = true); assertEquals(0, count("Trouver le livre")); scrollTo("Leçons 1 à 16 introuvables"); shoot("book-no-link") }
 
     @Test fun `book - another explanation, kept after Android closed the app`() {
         open(Route.Book("tawhid")); waitFor("Autres explications"); tap("Autres explications"); look("book-explainers"); compose.onAllNodesWithText("Ibn ’Outheymine").onLast().performClick(); compose.waitForIdle(); compose.onNodeWithText("0 sur 14 leçons").assertIsDisplayed()
@@ -141,7 +141,7 @@ class PagesTest : StudyTest() {
 
     @Test fun `shelves`() {
         open(Route.Shelf(ShelfKind.BOOKS)); waitFor("Kitâb at-Tawhîd"); look("shelf-books"); tap("Kitâb at-Tawhîd"); waitFor("Commencer · leçon 1"); back()
-        shell.open(Route.Shelf(ShelfKind.SCHOLARS)); waitFor("Savants"); look("shelf-scholars", 2); scrollTo("Sâlih al-Fawzân"); assertEquals("no lesson, not in the list", 0, count("Sâlih al-Louhaydân"))
+        shell.open(Route.Shelf(ShelfKind.SCHOLARS)); waitFor("Ibn ’Outheymine"); look("shelf-scholars", 2); scrollTo("Sâlih al-Fawzân"); assertEquals("no lesson, not in the list", 0, count("Sâlih al-Louhaydân"))
         shell.open(Route.Shelf(ShelfKind.COMPILATIONS)); waitFor("Les bienfaits de la prière"); look("shelf-compilations"); tap("Les bienfaits de la prière"); assertEquals(Route.Compilation("prayer-1"), shell.current)
     }
 }
