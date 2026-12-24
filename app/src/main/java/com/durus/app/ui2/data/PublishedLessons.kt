@@ -2,6 +2,7 @@ package com.durus.app.ui2.data
 
 import androidx.sqlite.db.SimpleSQLiteQuery
 import com.durus.app.data.catalogdb.CatalogDb
+import com.durus.app.data.catalogdb.ChannelRow
 import com.durus.app.data.catalogdb.LightVideo
 import com.durus.app.data.catalogdb.strings
 import com.durus.core.catalog.CatalogJson
@@ -9,6 +10,7 @@ import com.durus.core.catalog.ShopLink
 import com.durus.core.rank.RankedVideo
 import com.durus.core.rank.Visual
 import com.durus.core.text.TextNorm
+import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -19,10 +21,21 @@ import kotlinx.serialization.builtins.ListSerializer
 class PublishedLessons(
     private val db: CatalogDb, override val stamp: Any, private val nowSec: () -> Long = { System.currentTimeMillis() / 1000 },
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    /** Where the choice made for Explorer is kept until the catalogue changes: sorting every channel again at each start was its longest wait. */
+    private val kept: File? = null,
+    /** Up to so many lessons, the whole catalogue is read to choose; above, each channel gives its best. The answer is the same. */
+    private val readAll: Int = 120_000,
 ) : LessonSource {
     private val dao = db.shelf()
     private val lists = HashMap<String, List<String>>()
-    private class Channels(val scholar: Map<String, String?>, val official: Set<String>, val languages: Map<String, List<String>>)
+    private inner class Channels(val scholar: Map<String, String?>, val official: Set<String>, val languages: Map<String, List<String>>) {
+        private val both = java.util.concurrent.ConcurrentHashMap<String, List<String>>()
+        /** Those of the channel, and those of its translations. The same list for the lessons that say the same. */
+        fun spoken(channel: String, tr: String): List<String> {
+            val said = languages[channel].orEmpty()
+            return if (tr == "[]") said else both.getOrPut("$channel $tr") { (said + list(tr)).distinct() }
+        }
+    }
     @Volatile private var known: Channels? = null
 
     /** Few different lists for many videos: each is read, and kept, once. */
@@ -39,10 +52,7 @@ class PublishedLessons(
         val series = dao.series().map { SeriesInfo(it.id, it.bookId, it.channelId, it.scholarId ?: known!!.scholar[it.channelId], it.playlist, it.lessons) }
         val sizes = dao.compilationSizes().associateBy { it.id }
         val each = (POOL / rows.size.coerceAtLeast(1)).coerceIn(EACH)
-        val pool = LinkedHashMap<String, RankedVideo>()
-        for (c in rows) for (v in dao.bestOf(c.id, each)) pool[v.id] = v.ranked()
-        val fresh = SimpleSQLiteQuery("SELECT ${LightVideo.COLUMNS} FROM video v WHERE v.extra = 0 AND v.published_at > ? AND (v.kind IS NULL OR v.kind <> 'r') ORDER BY v.published_at DESC LIMIT $NEW", arrayOf(nowSec() - NEW_DAYS * 86_400L))
-        for (v in dao.find(fresh)) pool.getOrPut(v.id) { v.ranked() }
+        val pool = chosen(rows, each).map { it.ranked() }
         Catalogue(
             catalog.subjects().first().filter { it.id !in NOT_A_SUBJECT }.map { s ->
                 Subject(s.id, s.fr, s.en, s.ar, strings(s.near), KnownSubjects.words(s.id))
@@ -54,8 +64,32 @@ class PublishedLessons(
             },
             series,
             catalog.compilations().first().mapNotNull { c -> sizes[c.id]?.let { CompilationInfo(c.id, c.titleFr, c.titleEn, c.titleAr ?: c.title, c.subjectId, strings(c.keywords), it.parts, it.seconds, it.firstVideo) } },
-            pool.values.toList(),
+            pool,
         )
+    }
+
+    /** The best of each channel, then what is new. */
+    private fun chosen(rows: List<ChannelRow>, each: Int): List<LightVideo> {
+        val key = "1 $each ${dao.lastRow()} " + rows.joinToString(" ") { "${it.id}:${it.loadedHash}" }.let { "${it.length}-${it.hashCode()}" }
+        kept?.takeIf { it.exists() }?.let { f ->
+            // Damaged, or of another catalogue: made again.
+            runCatching { f.readText().let { t -> if (t.substringBefore('\n') == key) LightVideo.lines(t, key.length + 1) else null } }.getOrNull()?.let { return it }
+        }
+        val since = nowSec() - NEW_DAYS * 86_400L
+        val all = if (rows.sumOf { it.n ?: 0 } > readAll) null else (0..(dao.lastRow() ?: 0) step PART).flatMap { LightVideo.lines(dao.part(it, it + PART)) }
+        val best = if (all == null) rows.flatMap { LightVideo.lines(dao.bestOf(it.id, each)) } else all.groupBy { it.channelId }.let { by -> rows.flatMap { by[it.id].orEmpty().sortedWith(BEST_FIRST).take(each) } }
+        val fresh = if (all == null) LightVideo.lines(dao.newSince(since, NEW)) else all.filter { (it.publishedAt ?: 0) > since }.sortedWith(NEWEST).take(NEW)
+        val chosen = LinkedHashMap<String, LightVideo>(best.size * 2)
+        for (v in best) chosen[v.id] = v
+        for (v in fresh) chosen.getOrPut(v.id) { v }
+        kept?.let { f ->
+            runCatching {
+                val whole = File(f.path + ".new")
+                whole.bufferedWriter().use { w -> w.append(key).append('\n'); chosen.values.forEachIndexed { i, v -> if (i > 0) w.append(LightVideo.NEXT_LINE); v.writeTo(w) } }
+                check(whole.renameTo(f))
+            }.onFailure { f.delete() } // a full phone: it is made again next time
+        }
+        return chosen.values.toList()
     }
 
     private suspend fun channels(): Channels = known ?: withContext(io) {
@@ -67,10 +101,9 @@ class PublishedLessons(
 
     private fun LightVideo.ranked(): RankedVideo {
         val c = known!!
-        val said = c.languages[channelId].orEmpty(); val translated = list(tr)
         return RankedVideo(
             id, channelId, c.scholar[channelId], Visual.of(visual), durationS, publishedAt, bookId, lessonNo, level, list(subjects), dupGroup,
-            if (translated.isEmpty()) said else (said + translated).distinct(), officialChannel = channelId in c.official,
+            c.spoken(channelId, tr), officialChannel = channelId in c.official,
         )
     }
 
@@ -123,6 +156,11 @@ class PublishedLessons(
         const val POOL = 40_000
         val EACH = 20..200
         const val NEW = 5_000
+        /** A text of about 200 KB: Android refuses 2 MB. */
+        const val PART = 2_000
+        /** The order of `ShelfDao.bestOf`. */
+        val NEWEST = compareByDescending<LightVideo> { it.publishedAt }.thenBy { it.id }
+        val BEST_FIRST = compareBy<LightVideo> { when (it.visual) { "V" -> 0; "T" -> 2; else -> 1 } }.then(NEWEST)
         const val NEW_DAYS = 31
         /** Recitations are the shelf « Coran », not a subject to learn. */
         val NOT_A_SUBJECT = setOf("recitation")

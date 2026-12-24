@@ -66,7 +66,10 @@ class SpeedTest : DataTest() {
             time("find: word + subject") { lessons.find(Query("كتاب", subject = "fiqh"), 200) }
             time("find: subject + scholar seen") { lessons.find(Query("", subject = "fiqh", scholarSeen = true), 200) }
             time("find: length only") { lessons.find(Query("", seconds = 0..600), 200) }
-            val shelf = time("the shelf of Explorer") { PublishedLessons(db, 1, { BigPhone.NOW }).shelf() }
+            time("the shelf of Explorer, new catalogue") { PublishedLessons(db, 1, { BigPhone.NOW }).shelf() }
+            val kept = File(context.filesDir, "explorer.txt")
+            val shelf = time("the shelf of Explorer") { PublishedLessons(db, 1, { BigPhone.NOW }, kept = kept).shelf() }
+            lines += "  its file: ${kept.length() / 1000} KB"
             lines += "  lessons in it: ${shelf.pool.size}"
         }
     }
@@ -105,8 +108,9 @@ class SpeedTest : DataTest() {
                 time("old: latest 20 of 3") { videos.latest(20, all.take(3)) }
                 com.durus.app.data.db.CacheCleaner(sql).clean()
                 time("old: clips") { videos.latestShorts(300, all) }
-                time("old: search") { videos.search("الزواج") }
-                time("old: search, nothing found") { videos.search("zzz") }
+                val index = com.durus.app.data.search.SearchIndex(videos.latest(20_000, all))
+                time("old: search") { index.search("الزواج") }
+                time("old: search, nothing found") { index.search("zzz") }
                 time("old: a subject, 6 words") { videos.matchingAny(listOf("a1", "b2", "c3", "d4", "e5", "الزواج")) }
                 time("old: to continue") { ContextDao(sql).unfinished(20) }
                 time("old: progress, all") { ProgressDao(sql).fractions() }
@@ -119,7 +123,7 @@ class SpeedTest : DataTest() {
 
     /** Every SELECT of the two databases, as written in the source, with values in place of its arguments. */
     private fun queries(vararg files: String): List<String> = files.flatMap { f ->
-        val code = File("src/main/java/com/durus/app/data/$f").readText()
+        val code = File("src/main/java/com/durus/app/data/$f").readText().replace("\"\"\" + LightVideo.LINE + \"\"\"", com.durus.app.data.catalogdb.LightVideo.LINE)
         Regex("@Query\\(\\s*(\"\"\"(.*?)\"\"\"|\"(.*?)\")", RegexOption.DOT_MATCHES_ALL).findAll(code).map { (it.groupValues[2] + it.groupValues[3]).replace(Regex("\\s+"), " ") }
             .filter { it.startsWith("SELECT") }.map { q -> q.replace(Regex("\\(:\\w+\\)"), "('a','b')").replace(":limit", "20").replace(":finishedToo", "0").replace(Regex(":\\w+"), "'x'") }
     }
@@ -135,7 +139,7 @@ class SpeedTest : DataTest() {
             of("SELECT * FROM video WHERE extra = 0 ORDER BY published_at").let { assertTrue(it, "index_video_published_at_id" in it && "TEMP" !in it) }
             of("SELECT * FROM video WHERE extra = 0 AND channel_id IN").let { assertTrue(it, "index_video_channel_id_published_at" in it) }
             of("SELECT v.* FROM video_fts").let { assertTrue("the words first: $it", "VIRTUAL TABLE" in it.substringBefore(" / ")) }
-            of("SELECT v.id, v.channel_id").let { assertTrue(it, "channel_id=?" in it) }
+            of("SELECT group_concat(line, char(30)) FROM ( SELECT v.id").let { assertTrue(it, "channel_id=?" in it) }
         }
         val sql = Database(context).sql
         try {

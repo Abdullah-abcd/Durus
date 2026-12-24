@@ -18,6 +18,8 @@
 ## Grandes listes
 - `SpeedTest` : 50 000 vidéos simulées. `DURUS_SPEED=1 gradle :app:testReleaseUnitTest --tests '*SpeedTest'` écrit `app/build/reports/speed.txt`.
 - Ne jamais mettre `extra` en tête d'un index de `video` : la recherche passe de 24 à 916 ms, l'étagère d'Explorer de 0,6 à 43 s.
+- Étagère d'Explorer (sur PC, 50 000 leçons) : 487 ms avant ; 70 ms ensuite, quand la liste choisie est déjà gardée dans `cache/explorer.txt` ; 354 ms la première fois, et après chaque nouveau catalogue.
+- La recherche de l'ancienne interface est en mémoire (`SearchIndex`, 20 à 90 ms). La requête `LIKE` qui coûtait 104 ms n'était plus appelée : retirée.
 
 ## Compose
 - `-PcomposeReports` écrit dans `app/build/compose` ce que Compose peut sauter. `app/compose_stability.conf` lui dit quelles valeurs ne changent jamais.

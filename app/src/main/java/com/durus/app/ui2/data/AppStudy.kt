@@ -16,6 +16,7 @@ import com.durus.app.player.Playback
 import com.durus.core.rank.Watched
 import com.durus.core.util.Clock
 import com.durus.core.util.outcome
+import java.io.File
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -44,7 +45,7 @@ object AppStudy {
         if (published == null) {
             // A moment after the opening. If it never comes, its failure was reported and the old way works.
             emit(null); delay(OPENING_MS); emitAll(old())
-        } else emitAll(published.db.catalog().version().transformLatest { version -> if (version == null) emitAll(old()) else emit(PublishedLessons(published.db, Loaded(version, System.nanoTime()))) })
+        } else emitAll(published.db.catalog().version().transformLatest { version -> if (version == null) emitAll(old()) else emit(PublishedLessons(published.db, Loaded(version, System.nanoTime()), kept = File(AppGraph.app.cacheDir, "explorer.txt"))) })
     }
 
     /** The same version is given again when more of its channels arrived. */

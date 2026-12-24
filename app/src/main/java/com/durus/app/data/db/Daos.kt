@@ -96,12 +96,6 @@ class VideoDao(private val db: SQLiteDatabase) {
         }
     }
 
-    fun search(text: String, limit: Int = 100): List<Video> =
-        query(
-            "SELECT * FROM videos WHERE title LIKE ? OR channel_name LIKE ? ORDER BY published DESC LIMIT $limit",
-            arrayOf("%$text%", "%$text%")
-        )
-
     /** Older versions invented a recent date for clips without one: unknown again, the feed gives the real ones. */
     fun forgetShortDates() { db.execSQL("UPDATE videos SET published = 0 WHERE short = 1") }
 

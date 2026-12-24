@@ -63,6 +63,20 @@ class LessonsTest : DataTest() {
         }
     }
 
+    /** The choice of Explorer is kept in a file: the same as the one made by reading everything, and never the one of another catalogue. */
+    @Test fun `published - the kept shelf says the same`() {
+        published(some); val file = File(context.filesDir, "explorer.txt")
+        fun pool() = io { PublishedLessons(db, 1, { now / 1000 }, kept = file).shelf().pool }
+        val read = io { PublishedLessons(db, 1, { now / 1000 }).shelf().pool }
+        assertEquals(read, pool()); assertTrue(file.exists()); assertEquals(read, pool())
+        assertEquals("channel by channel, for a very big catalogue", read, io { PublishedLessons(db, 1, { now / 1000 }, readAll = 0).shelf().pool })
+        assertEquals("as cell by cell", io { PublishedLessons(db, 1).byId(read.map { it.id }) }.associateBy { it.id }, read.associateBy { it.id })
+        val good = file.readText()
+        file.writeText("damaged"); assertEquals(read, pool()); assertEquals("made again", good, file.readText())
+        db.openHelper.writableDatabase.execSQL("UPDATE video SET row = (SELECT max(row) + 1 FROM video) WHERE id = '${videoId(3, 1)}'")
+        assertEquals(read.toSet(), pool().toSet()); assertTrue("another catalogue", file.readText() != good)
+    }
+
     @Test fun `published - filters and search, cumulated`() {
         val lessons = published(some)
         io {
