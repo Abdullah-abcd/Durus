@@ -154,6 +154,14 @@ class PlayerTest : ScreenTest() {
         assertEquals(listOf("keep t3", "open t4", "plan"), said)
     }
 
+    @Test fun `a passage can be kept as soon as the lesson plays, without looking for it above`() {
+        val stage = androidx.compose.runtime.mutableStateOf(ui().copy(stage = Stage.LOADING))
+        show(fontScale = 2f) { InShell(player = { PlayerContent(stage.value, MutableStateFlow(Place(0, 552_000))) }) { }; LaunchedEffect(Unit) { shell.openPlayer() } }
+        compose.onNodeWithText("Garder ce passage").assertDoesNotExist()
+        stage.value = stage.value.copy(stage = Stage.PLAYING); compose.waitForIdle()
+        compose.onNodeWithText("Garder ce passage").assertIsDisplayed()
+    }
+
     @Test fun `a passage is kept - the lesson waits, then goes on`() {
         val stage = androidx.compose.runtime.mutableStateOf(ui().copy(subtitles = true)); val asked = ArrayList<Pair<Long, String?>>(); var closed: () -> Unit = {}; var toggles = 0
         show {

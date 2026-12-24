@@ -39,7 +39,7 @@ import com.durus.app.ui2.design.Space
 import com.durus.app.ui2.design.Type
 import kotlinx.coroutines.delay
 
-class Message(val text: String, val action: String? = null, val onAction: () -> Unit = {})
+class Message(val text: String, val action: String? = null, val onAction: () -> Unit = {}, val stays: Boolean = false)
 
 /** The message of the moment: 4 s, one action at most (« Annuler »). A new one takes the place of the old one. Main thread. */
 @Stable
@@ -48,6 +48,8 @@ class Messages {
         private set
 
     fun show(text: String, action: String? = null, onAction: () -> Unit = {}) { current = Message(text, action, onAction) }
+    /** Until it is dismissed or another one comes. */
+    fun showUntilDone(text: String): Message = Message(text, stays = true).also { current = it }
     fun dismiss(message: Message) { if (current === message) current = null }
 }
 
@@ -63,7 +65,7 @@ fun MessageBar(modifier: Modifier = Modifier) {
     val now = messages.current
     val time = LocalAccessibilityManager.current
     LaunchedEffect(now) {
-        if (now == null) return@LaunchedEffect
+        if (now == null || now.stays) return@LaunchedEffect
         // Longer when the person asked Android for it (or uses TalkBack).
         delay(time?.calculateRecommendedTimeoutMillis(4_000, containsIcons = false, containsText = true, containsControls = now.action != null) ?: 4_000)
         messages.dismiss(now)

@@ -6,13 +6,20 @@ import com.durus.app.data.model.QueueContext
 import com.durus.app.data.model.QueueItem
 import com.durus.app.data.model.Video
 import com.durus.app.player.Playback
+import com.durus.app.ui2.Ui2Switch
+import com.durus.app.ui2.data.lessonOf
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Starting playback from any screen, then showing the player. */
-class PlayActions(private val nav: Navigator) {
+class PlayActions(
+    private val nav: Navigator,
+    /** A lesson of the published catalogue. New interface only: the old one asks YouTube, as before. */
+    private val published: suspend (videoId: String) -> QueueItem? = { id -> if (Ui2Switch.isOnNow()) inTheCatalogue(id) else null },
+) {
     suspend fun playVideo(video: Video) =
         playSingle(QueueItem(video.id, video.title, video.channelName, video.durationSec))
 
@@ -30,8 +37,9 @@ class PlayActions(private val nav: Navigator) {
                 .mapNotNull { it.id }.toSet()
             val saved = AppGraph.downloads.downloads.value.firstOrNull { it.videoId == videoId }?.toQueueItem()
             // Already known: no need to ask YouTube (works without network for a saved lesson).
-            val known = saved?.channelId?.ifEmpty { null } ?: AppGraph.catalog.knownChannelId(videoId)
-            val item = saved ?: try {
+            val lesson = saved ?: published(videoId)
+            val known = lesson?.channelId?.ifEmpty { null } ?: AppGraph.catalog.knownChannelId(videoId)
+            val item = lesson ?: try {
                 AppGraph.newPipe.videoItem(videoId)
             } catch (e: Exception) {
                 QueueItem(videoId, "", "", channelId = known.orEmpty())
@@ -53,3 +61,7 @@ class PlayActions(private val nav: Navigator) {
         nav.open(Screen.Player)
     }
 }
+
+/** Just opened: the catalogue takes a moment to be read. */
+private suspend fun inTheCatalogue(videoId: String): QueueItem? =
+    withTimeoutOrNull(5_000) { AppGraph.published.filterNotNull().first() }?.db?.lessonOf(videoId)

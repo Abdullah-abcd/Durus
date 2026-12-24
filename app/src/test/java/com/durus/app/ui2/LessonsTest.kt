@@ -13,6 +13,7 @@ import com.durus.app.ui2.data.NameSearch
 import com.durus.app.ui2.data.OldLessons
 import com.durus.app.ui2.data.PublishedLessons
 import com.durus.app.ui2.data.Query
+import com.durus.app.ui2.data.lessonOf
 import com.durus.app.ui2.data.personOf
 import com.durus.app.ui2.screen.bioSources
 import com.durus.core.discover.DrawRecord
@@ -75,6 +76,13 @@ class LessonsTest : DataTest() {
         file.writeText("damaged"); assertEquals(read, pool()); assertEquals("made again", good, file.readText())
         db.openHelper.writableDatabase.execSQL("UPDATE video SET row = (SELECT max(row) + 1 FROM video) WHERE id = '${videoId(3, 1)}'")
         assertEquals(read.toSet(), pool().toSet()); assertTrue("another catalogue", file.readText() != good)
+    }
+
+    @Test fun `published - a link gives its lesson and its channel, without YouTube`() {
+        published(some)
+        val lesson = io { db.lessonOf(videoId(3, 1)) }!!
+        assertEquals(videoId(3, 1) to channelId(3), lesson.videoId to lesson.channelId); assertTrue(lesson.title.isNotEmpty() && lesson.channelName.isNotEmpty())
+        assertNull(io { db.lessonOf("mo7TSY0ySdM") })
     }
 
     @Test fun `published - filters and search, cumulated`() {

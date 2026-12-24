@@ -37,4 +37,5 @@
     <string name="ui2_leave">Revenir à l’ancienne interface</string>
     <string name="ui2_try_title">Nouvelle interface (essai)</string>
     <string name="ui2_try_text">Encore en travaux. Pour revenir : Réglages, « Revenir à l’ancienne interface ».</string>
+    <string name="ui2_link_checking">On vérifie ce lien…</string>
 </resources>

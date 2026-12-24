@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -44,6 +45,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -81,6 +84,9 @@ fun Shell(
         SystemBarIcons(darkIcons = !Durus.colors.isDark && !state.playerOpen && !state.current.onBlack)
         val full = state.current.fullScreen
         val typing = keyboardOpen()
+        // Opened from a search: the keyboard would stay over half of the lesson.
+        val focus = LocalFocusManager.current; val keyboard = LocalSoftwareKeyboardController.current
+        LaunchedEffect(state.playerOpen) { if (state.playerOpen) { focus.clearFocus(); keyboard?.hide() } }
         Box(Modifier.fillMaxSize().background(Durus.colors.background)) {
             Column(Modifier.fillMaxSize().imePadding()) {
                 Screens(state, Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(sides), screen)

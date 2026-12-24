@@ -188,6 +188,9 @@ fun PlayerContent(
     val on = remember(actions) { actions.picture.withSpeed { speeds = true } }
     val list = rememberLazyListState()
     LaunchedEffect(state.video?.id) { list.scrollToItem(0) }
+    // « Garder ce passage » comes when the lesson begins to play, above a title that stays where it is: it would be there, unseen.
+    val canKeep = (state.stage == Stage.PLAYING || state.stage == Stage.PAUSED) && (state.piece == null || state.piece.whole != null)
+    LaunchedEffect(canKeep) { if (canKeep && list.firstVisibleItemIndex <= 1 && list.firstVisibleItemScrollOffset == 0) list.scrollToItem(0) }
     // Very large words over the picture: it scrolls with the page, or it would take the whole screen.
     val scrolls = !full && Durus.textSize.isHuge && state.stage in setOf(Stage.BLOCKED, Stage.ENDED, Stage.NO_NETWORK)
     val film: @Composable () -> Unit = { PlayerPicture(state, place, full, bare, on, if (full) Modifier.fillMaxSize() else Modifier.fillMaxWidth(), { subtitles(it, keepPassage) }, picture) }
@@ -202,7 +205,7 @@ fun PlayerContent(
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), list, contentPadding = PaddingValues(bottom = Space.xl)) {
             if (scrolls) item("film") { film() }
             if (state.stage == Stage.ENDED && state.fromDraw) part("back") { BackPair(actions) }
-            if ((state.stage == Stage.PLAYING || state.stage == Stage.PAUSED) && (state.piece == null || state.piece.whole != null)) part("passage") {
+            if (canKeep) part("passage") {
                 InkChip(stringResource(R.string.ui2_cards_add), false, { keepPassage(null) }, Modifier.padding(top = Space.m), icon = DurusIcons.Words, maxLines = 2)
             }
             part("titles") { Titles(video, state) }

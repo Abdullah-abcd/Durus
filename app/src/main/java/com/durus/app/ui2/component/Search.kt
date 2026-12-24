@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -33,13 +34,13 @@ import com.durus.app.ui2.design.Type
 /** The field to search: the same in Explorer and in the Qur'an. */
 @Composable
 fun SearchBox(text: String, hint: String, onText: (String) -> Unit, modifier: Modifier = Modifier) {
-    val c = Durus.colors; val focus = LocalFocusManager.current
+    val c = Durus.colors; val focus = LocalFocusManager.current; val keyboard = LocalSoftwareKeyboardController.current
     Row(modifier.clip(Radius.tile).background(c.surface).heightIn(min = 52.dp).padding(start = Space.l), verticalAlignment = Alignment.CenterVertically) {
         Icon(DurusIcons.Search, null, Modifier.size(24.dp), tint = c.text2)
         BasicTextField(
             text, onText, Modifier.weight(1f).heightIn(min = 52.dp).semantics { contentDescription = hint },
             textStyle = Type.body.copy(color = c.text), cursorBrush = SolidColor(c.amber), singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus(); keyboard?.hide() }),
             decorationBox = { field ->
                 // The margins are inside: the whole height is touched.
                 Box(Modifier.heightIn(min = 52.dp).padding(horizontal = Space.m, vertical = Space.s), contentAlignment = Alignment.CenterStart) {

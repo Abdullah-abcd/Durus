@@ -80,6 +80,8 @@ class MainActivity : ComponentActivity() {
     private val nav: Navigator by viewModels()
     private var controller: ListenableFuture<MediaController>? = null
     private lateinit var play: PlayActions
+    private var linkAsked: kotlinx.coroutines.Job? = null
+    private var linkNumber = 0
 
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -144,13 +146,18 @@ class MainActivity : ComponentActivity() {
         }
         val text = intent?.dataString ?: intent?.getStringExtra(Intent.EXTRA_TEXT) ?: return
         val id = videoIdFromUrl(text) ?: return
-        lifecycleScope.launch {
-            val message = when (play.playById(id)) {
+        linkAsked?.cancel() // the last link touched wins
+        val mine = ++linkNumber
+        linkAsked = lifecycleScope.launch {
+            nav.linkWords = R.string.ui2_link_checking
+            val answer = try { play.playById(id) } finally { if (mine == linkNumber) nav.linkWords = null }
+            val message = when (answer) {
                 LinkGate.Answer.PLAY -> return@launch
                 LinkGate.Answer.NOT_IN_DURUS -> R.string.link_not_in_durus
                 LinkGate.Answer.UNKNOWN -> R.string.link_not_checked
             }
-            android.widget.Toast.makeText(this@MainActivity, message, android.widget.Toast.LENGTH_LONG).show()
+            if (nav.saysLinkWords) nav.linkWords = message
+            else android.widget.Toast.makeText(this@MainActivity, message, android.widget.Toast.LENGTH_LONG).show()
         }
     }
 

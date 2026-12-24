@@ -37,4 +37,5 @@
     <string name="ui2_leave">العودة إلى الواجهة القديمة</string>
     <string name="ui2_try_title">الواجهة الجديدة (تجريبية)</string>
     <string name="ui2_try_text">ما زالت قيد الإعداد. للعودة: الإعدادات، «العودة إلى الواجهة القديمة».</string>
+    <string name="ui2_link_checking">نتحقق من هذا الرابط…</string>
 </resources>

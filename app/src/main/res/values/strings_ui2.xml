@@ -37,4 +37,5 @@
     <string name="ui2_leave">Back to the old interface</string>
     <string name="ui2_try_title">New interface (trial)</string>
     <string name="ui2_try_text">Still being made. The old one stays: Settings, « Back to the old interface ».</string>
+    <string name="ui2_link_checking">Checking this link…</string>
 </resources>

@@ -19,6 +19,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.durus.app.core.AppGraph
@@ -29,6 +30,8 @@ import com.durus.app.data.settings.Shell as ShellChoice
 import com.durus.app.player.Playback
 import com.durus.app.ui.navigation.Navigator
 import com.durus.app.ui.navigation.Screen
+import com.durus.app.R
+import com.durus.app.ui2.component.Messages
 import com.durus.app.ui2.component.MiniUi
 import com.durus.app.ui2.component.VideoUi
 import com.durus.app.ui2.design.Durus
@@ -55,6 +58,7 @@ import com.durus.app.ui2.screen.RealQuran
 import com.durus.app.ui2.screen.RealShorts
 import com.durus.app.ui2.screen.ScreenOf
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
@@ -66,6 +70,8 @@ import kotlinx.coroutines.withContext
  */
 object Ui2Switch {
     fun isOn(trialPhone: Boolean, choice: ShellChoice): Boolean = trialPhone && choice == ShellChoice.NEW
+
+    suspend fun isOnNow(): Boolean = AppGraph.settings.settings.value.trialVersions && AppGraph.settingsStore.settings.first().shell == ShellChoice.NEW
 
     fun set(on: Boolean) {
         AppGraph.io.launch { AppGraph.settingsStore.update { it.copy(shell = if (on) ShellChoice.NEW else ShellChoice.OLD) } }
@@ -124,6 +130,8 @@ private fun Ready(links: Navigator, learner: Learner, choices: Choices?) {
     val mini = video?.takeIf { it.id != closed }?.let { MiniUi(it, playback.isPlaying) }
     // A link or the notification asked the old navigator for the player: it opens here.
     LaunchedEffect(links.current) { if (links.current == Screen.Player) { links.back(); if (short == null) shell.openPlayer() else if (shell.current !is Route.Shorts) shell.open(Route.Shorts(short)) } }
+    val messages = remember { Messages() }
+    LinkWords(links, messages)
     LaunchedEffect(shell.playerOpen) { Pip.playerOpen.value = shell.playerOpen }
     DisposableEffect(Unit) { onDispose { Pip.playerOpen.value = false } }
     // The very first time. Someone who already used Durus is not asked anything.
@@ -132,6 +140,25 @@ private fun Ready(links: Navigator, learner: Learner, choices: Choices?) {
         if (first && !shell.playerOpen && shell.current == Route.Today) shell.open(Route.Welcome)
     }
     Box(Modifier.fillMaxSize().background(Durus.colors.background)) {
-        Shell(shell, online, mini, MiniActions(onPlayPause = { Playback.togglePlay() }, onClose = { Playback.player?.pause(); closed = item?.videoId }), player = { PlayerScreen(mini) }) { ScreenOf(it) }
+        Shell(shell, online, mini, MiniActions(onPlayPause = { Playback.togglePlay() }, onClose = { Playback.player?.pause(); closed = item?.videoId }), messages, player = { PlayerScreen(mini) }) { ScreenOf(it) }
+    }
+}
+
+/** « On vérifie ce lien… » at once, for as long as it takes; then the answer, or nothing when the player opens. */
+@Composable
+internal fun LinkWords(links: Navigator, messages: Messages) {
+    DisposableEffect(links) { links.saysLinkWords = true; onDispose { links.saysLinkWords = false } }
+    val words = links.linkWords
+    val text = words?.let { stringResource(it) }
+    DisposableEffect(words) {
+        if (words == null || text == null) return@DisposableEffect onDispose { }
+        if (words == R.string.ui2_link_checking) {
+            val shown = messages.showUntilDone(text)
+            onDispose { messages.dismiss(shown) }
+        } else {
+            messages.show(text)
+            links.linkWords = null // said once
+            onDispose { }
+        }
     }
 }

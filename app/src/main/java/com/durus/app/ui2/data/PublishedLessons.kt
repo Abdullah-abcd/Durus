@@ -5,6 +5,7 @@ import com.durus.app.data.catalogdb.CatalogDb
 import com.durus.app.data.catalogdb.ChannelRow
 import com.durus.app.data.catalogdb.LightVideo
 import com.durus.app.data.catalogdb.strings
+import com.durus.app.data.model.QueueItem
 import com.durus.core.catalog.CatalogJson
 import com.durus.core.catalog.ShopLink
 import com.durus.core.rank.RankedVideo
@@ -165,5 +166,12 @@ class PublishedLessons(
         /** Recitations are the shelf « Coran », not a subject to learn. */
         val NOT_A_SUBJECT = setOf("recitation")
         val LINKS = ListSerializer(ShopLink.serializer())
+    }
+}
+
+/** A lesson known by its address alone. */
+suspend fun CatalogDb.lessonOf(videoId: String): QueueItem? = withContext(Dispatchers.IO) {
+    shelf().titles(listOf(videoId)).firstOrNull()?.let { v ->
+        QueueItem(v.id, v.title, catalog().channels().first().firstOrNull { it.id == v.channelId }?.name.orEmpty(), (v.durationS ?: 0).toLong(), v.channelId, (v.publishedAt ?: 0) * 1000)
     }
 }

@@ -14,6 +14,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -21,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.ViewModel
@@ -142,6 +145,36 @@ class ShellTest : Ui2Test() {
         compose.mainClock.autoAdvance = false
         compose.runOnUiThread { messages.show("Un autre") }; compose.waitForIdle(); compose.mainClock.advanceTimeBy(1_000); compose.onNodeWithText("Un autre").assertIsDisplayed()
         compose.mainClock.advanceTimeBy(4_500); compose.onNodeWithText("Un autre").assertDoesNotExist()
+    }
+
+    @Test fun `a link - checked at once, then its answer, said once`() {
+        val links = com.durus.app.ui.navigation.Navigator(); links.linkWords = com.durus.app.R.string.ui2_link_checking // before the first picture
+        show { shell = rememberShellState(); LinkWords(links, messages); Shell(shell, online, mini, MiniActions(), messages, { PlayerScreen(mini) }) { Lines(it) } }
+        assertTrue(links.saysLinkWords)
+        compose.onNodeWithText("On vérifie ce lien…").assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(20_000); compose.onNodeWithText("On vérifie ce lien…").assertIsDisplayed() // YouTube may take long
+        compose.runOnUiThread { links.linkWords = null; links.linkWords = com.durus.app.R.string.link_not_in_durus }; compose.waitForIdle()
+        assertEquals("said once", null, links.linkWords)
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { links.linkWords = com.durus.app.R.string.ui2_link_checking }; compose.waitForIdle(); compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithText("On vérifie ce lien…").assertIsDisplayed()
+        compose.runOnUiThread { links.linkWords = com.durus.app.R.string.link_not_in_durus }; compose.waitForIdle(); compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText("Cette chaîne n’est pas dans Durus.").assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(4_500); compose.onNodeWithText("Cette chaîne n’est pas dans Durus.").assertDoesNotExist()
+        // It plays: nothing more to say.
+        compose.runOnUiThread { links.linkWords = com.durus.app.R.string.ui2_link_checking }; compose.waitForIdle(); compose.mainClock.advanceTimeBy(500)
+        compose.runOnUiThread { links.linkWords = null }; compose.waitForIdle(); compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText("On vérifie ce lien…").assertDoesNotExist()
+    }
+
+    @Test fun `a lesson opened from a search - the keyboard goes away`() {
+        var asked by mutableStateOf("")
+        open { r -> if (r == Route.Explore) com.durus.app.ui2.component.SearchBox(asked, "Chercher", { asked = it }) else Text("Page $r") }
+        tab("Explorer"); val box = compose.onNodeWithContentDescription("Chercher")
+        box.performTextInput("pluie"); box.assertIsFocused()
+        go { openPlayer() }; box.assertIsNotFocused()
+        back(); compose.onNodeWithText("pluie").assertExists(); box.assertIsNotFocused()
+        box.performClick(); box.assertIsFocused(); box.performImeAction(); box.assertIsNotFocused()
     }
 
     @Test fun `offline - one line under the title, everything stays`() {
