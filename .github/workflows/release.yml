@@ -134,6 +134,10 @@ jobs:
           echo "sha256=$(sha256sum "/tmp/apk/durus-1.0.$CODE.apk" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with: { name: apk-publie, path: /tmp/apk, retention-days: 14 }
+      # Without it, the lines of an R8 crash report cannot be found again.
+      - uses: actions/upload-artifact@v4
+        if: inputs.r8
+        with: { name: mapping, path: app/build/outputs/mapping/release/mapping.txt, retention-days: 90 }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: journal, path: build.log, retention-days: 14 }
