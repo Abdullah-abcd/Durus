@@ -18,6 +18,7 @@ def sh(c, t=60): return adb("shell", c, t=t)
 def shot(n):
     d = adb("exec-out", "screencap", "-p", raw=True)
     if d[:4] == b"\x89PNG": open(f"{OUT}/{n}.png", "wb").write(d)
+    return int.from_bytes(d[16:20], "big") > int.from_bytes(d[20:24], "big")  # couche ?
 def nodes(encore=3):
     # L'ancien fichier est efface : une lecture ratee ne doit pas faire appuyer sur un ecran deja quitte.
     sh("rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml", 30); s = adb("exec-out", "cat", "/sdcard/u.xml")
@@ -72,7 +73,9 @@ def scene(name, before, after=(), fresh=True):
         w, x, y, a, b = todo[0]; sizes[(a // 8, b // 8)] = sizes.get((a // 8, b // 8), 0) + 1; seen.add((w, y // 60)); sh(f"input tap {x} {y}"); time.sleep(2.5)
         clavier(); r["gestes"].append(w or f"({x},{y})"); shot(f"{name}-{i:02d}")
         if crash(): break
-    sh("settings put system user_rotation 1"); time.sleep(2); shot(f"{name}-paysage"); sh("settings put system user_rotation 0")
+    # Les captures du 24/12 etaient toutes debout avec le reglage seul : on le demande aussi au gestionnaire de fenetres.
+    sh("settings put system user_rotation 1; wm user-rotation lock 1"); time.sleep(4)
+    r["paysage"] = shot(f"{name}-paysage"); sh("settings put system user_rotation 0; wm user-rotation lock 0"); time.sleep(2)
     sh(f"monkey -p {PKG} --throttle 120 --pct-syskeys 0 -s 7 250", 120); time.sleep(2)
     r["plantage"] = crash(); r["vide"] = all(g == "retour" for g in r["gestes"])  # aucun bouton touche : rien n'a ete essaye
     r["reussi"] = r["ouvert"] and not r["vide"] and not r["plantage"]
@@ -171,7 +174,8 @@ def lecteur():
     print("lecteur", ("OK" if r["youtube"] else "NON VERIFIE (YouTube refuse ce serveur)") if r["reussi"] else "ECHEC", r, flush=True); return r
 
 print(adb("install", "-r", "-g", APK, t=180).strip()[-200:])
-sh("settings put system accelerometer_rotation 0")
+# « Pixel Launcher ne repond pas » cachait toutes les captures : aucune fenetre de panne ; celles de Durus se lisent dans le journal.
+sh("settings put system accelerometer_rotation 0; settings put global hide_error_dialogs 1")
 loc = lambda l: f"cmd locale set-app-locales {PKG} --locales {l}"
 R = [scene("francais", [loc("fr")]),
      scene("arabe-sombre", [loc("ar"), "cmd uimode night yes"], ["cmd uimode night no"]),

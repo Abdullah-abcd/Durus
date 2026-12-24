@@ -279,7 +279,9 @@ def vu(n, titres):
         appuyer(onglet)
     return out
 def plantages(n):
-    c = adb("logcat", "-d", "-b", "crash"); dire(f"{n} : pas de plantage", f"Process: {PKG}" not in c, c[-1200:] if f"Process: {PKG}" in c else "")
+    c = adb("logcat", "-d", "-b", "crash"); c = c[-1200:] if f"Process: {PKG}" in c else ""
+    bloque = "\n".join(l for l in adb("logcat", "-d").splitlines() if f"ANR in {PKG}" in l)
+    dire(f"{n} : ni plantage ni blocage", not c and not bloque, c + bloque)
 def compare(n, d, attendu, noms):
     if not os.path.exists(f"{d}/user.db"): return dire(f"{n} : user.db existe", False)
     for partie, ok, phrase in comparer(attendu, nouveau(f"{d}/user.db", f"{d}/settings.preferences_pb"), noms): dire(f"{n} : user.db, {partie}", ok, phrase)
@@ -299,7 +301,7 @@ def essai():
     L_ECRAN, H_ECRAN = map(int, re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1])
     adb("root"); time.sleep(3); adb("wait-for-device"); time.sleep(2)
     if not dire("Le telephone d'essai laisse lire les bases (adb root)", "uid=0" in sh("id"), sh("id").strip()): return
-    sh("settings put system accelerometer_rotation 0; settings put global heads_up_notifications_enabled 0")
+    sh("settings put system accelerometer_rotation 0; settings put global heads_up_notifications_enabled 0; settings put global hide_error_dialogs 1")
     # Un code d'avant la refonte, republie sous un numero neuf (retour en arriere) : pas de user.db, tout reste dans durus.db.
     with zipfile.ZipFile(NOUVELLE) as z: refonte = any(b"user.db" in z.read(f) for f in z.namelist() if re.fullmatch(r"classes\d*\.dex", f))
 

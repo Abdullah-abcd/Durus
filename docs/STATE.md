@@ -539,4 +539,7 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - Durus alone is cut from internet there (iptables), so nothing leaves for ntfy.
 - Going back: Android refuses a lower versionCode without uninstalling (= everything lost). Only an old code with a new number works;
   the trial forces it with `install -d`, which only a test phone accepts.
+- Phone run of commit 1b995d7: 7 scenes green (player: YouTube refused, so not verified). Seen on the captures and repaired: name of the
+  chosen tab unreadable (Material3 now uses `secondary`), version on 4 lines with large text, name cut in the small medallion;
+  in the trial: launcher error window over every capture, "landscape" never turned.
 - Checked without a phone: the comparison against the real importer (Robolectric), the whole script against a fake adb.
