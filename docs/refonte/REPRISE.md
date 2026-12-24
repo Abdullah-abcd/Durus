@@ -65,3 +65,8 @@ Il veut le son sans Internet « meme si c'est pas permis », usage familial. Mes
 - T-036 assemblé : 4 moteurs sans écran (petits sons `AppSounds`, mots connus `Ui2Graph.shares`, fil du jour `Ui2Graph.days`, recherche `study.answer`). Core 364, appli 572 essais verts.
 - Le 3e essai sur téléphone virtuel n'avait pas démarré : le faux téléphone ne connaissait pas la réponse qui reste. Corrigé (19 essais verts), relancé avec ce commit.
 - Limites : aucune liste de mots dans le catalogue, donc les pourcentages restent cachés ; recherche 22/25 sur des phrases neuves ; mots liés en arabe à relire.
+
+## Point du 24/12, 19:35 UTC
+- Téléphone virtuel, nouvelle interface (df9d4d9) : 198 bons, 0 échec, 4 non vérifiés.
+- T-036 : 16 problèmes du 1er testeur corrigés et assemblés, essais complets verts. 2e testeur neuf en cours.
+- À faire dans les écrans après son oui : UI2.md (« Compris », « Dans les titres », mots non trouvés), message du fil selon `DayNow.why`. « fawzan » seul ne désigne personne : proposer les savants de ce nom.
