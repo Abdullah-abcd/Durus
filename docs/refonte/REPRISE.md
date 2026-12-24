@@ -87,3 +87,7 @@ Il veut le son sans Internet « meme si c'est pas permis », usage familial. Mes
 - Faits prêts : FAITS-4.md (possible ou non), PROGRAMME-FAITS.md (12 étapes sourcées, cartes de science), LIVRES-FAITS.md (format des livres ; planche /mnt/project-files/durus-maquette/livre/planche.json).
 - En cours : dessin 🟣 Fable EXPERIENCE-4.md, puis maquette 4. « Sans regarder » : 5 problèmes du 2e testeur en correction (rapport /tmp/t37c, liste ci-dessous).
   1 leçon bloquée si on ne touche pas à l'étape 2 (EyesFree.kt:359,404) ; 2 consigne dite une seule fois ; 3 reculer perd le son de la carte d'avant (EyesFreeRun.kt:103) ; 4 « Pas d'Internet » dit à tort (EyesFree.kt:467) ; 5 leçon sans mot (433) ; 6 test CardsModelTest instable (attendre tonight == 9 puis REVIEW).
+
+## Point du 24/12, 21:45 UTC
+- EXPERIENCE-4.md écrit par 🟣 Fable (dessin de la maquette 4). Suite : construire en lots (§12), sources de la maquette dans /tmp/t12/src (git local) et docs/refonte/maquette.
+- « Sans regarder » : derniers points corrigés et assemblés. Téléphone virtuel lancé sur ce commit.
