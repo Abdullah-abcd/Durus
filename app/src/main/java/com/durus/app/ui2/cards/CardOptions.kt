@@ -21,11 +21,16 @@ class CardOptions(private val read: suspend (String) -> String?, private val wri
     /** « Écoute, puis répète pendant le silence. » was read. */
     suspend fun loopKnown() = write(LOOP_KNOWN, "1")
 
+    /** « Sans regarder »: the three phrases of the first time were heard. */
+    suspend fun knowsEyesFree(): Boolean = read(EYES_FREE_KNOWN) == "1"
+    suspend fun eyesFreeKnown() = write(EYES_FREE_KNOWN, "1")
+
     companion object {
         const val SHOW = "card_show"
         const val SLOW = "card_slow"
         const val NEW_PER_DAY = "cards_new_per_day"
         const val LOOP_KNOWN = "card_loop_known"
+        const val EYES_FREE_KNOWN = "card_eyes_free_known"
 
         fun perDay(text: String?): Int = text?.toIntOrNull()?.takeIf { it in SessionRules.NEW_PER_DAY_CHOICES } ?: SessionRules().newPerDay
 

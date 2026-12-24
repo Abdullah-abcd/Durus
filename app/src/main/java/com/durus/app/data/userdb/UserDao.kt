@@ -219,7 +219,26 @@ abstract class UserDao {
 
     /** The answer to a card and its line in the history, together or not at all. */
     @Transaction
-    open fun answer(card: CardRow, review: ReviewLogRow) { putCard(card); insertReview(review.copy(cardId = card.id)) }
+    open fun answer(card: CardRow, review: ReviewLogRow): Long { putCard(card); return insertReview(review.copy(cardId = card.id)) }
+
+    @Query("DELETE FROM review_log WHERE id = :id")
+    internal abstract fun deleteReview(id: Long): Int
+
+    /**
+     * « Reculer »: the line [reviewId] leaves the history, and the card is again what the answer had changed in [before]. What is not
+     * part of an answer (a sentence set aside since) stays. Nothing at all if that line is not there any more.
+     */
+    @Transaction
+    open fun unanswer(before: CardRow, reviewId: Long) {
+        if (deleteReview(reviewId) == 0) return
+        val now = card(before.guid, before.lemma) ?: return
+        putCard(
+            now.copy(
+                state = before.state, stability = before.stability, difficulty = before.difficulty, dueAt = before.dueAt,
+                lastReviewAt = before.lastReviewAt, reps = before.reps, lapses = before.lapses,
+            ),
+        )
+    }
 
     @Query("SELECT * FROM word_known")
     abstract fun words(): Flow<List<WordKnownRow>>

@@ -47,8 +47,11 @@ class CardRig(context: Context, given: UserDb? = null) : AutoCloseable {
     val kit = CardKit(
         opened, CardOptions({ settings[it] }, { k, v -> if (v == null) settings.remove(k) else settings[k] = v }), text, { lexicon }, online,
         newSound = { CardSound(it, listOf(SavedLesson { id -> if (id in savedLessons) com.durus.app.player2.LocalFile("file:///$id", 60_000) else null }, LessonOnline), voice, phone) },
-        writes = BackgroundErrors.scope(Dispatchers.IO), scholarAr = { "محمد بن صالح" }, openLesson = { lessons += it }, clock = clock,
+        writes = BackgroundErrors.scope(Dispatchers.IO), scholarAr = { "محمد بن صالح" }, openLesson = { lessons += it }, clock = clock, newEyesFree = { FakeEyes().also { eyes = it; whenEyes(it) } },
     )
+
+    var eyes: FakeEyes? = null
+    var whenEyes: (FakeEyes) -> Unit = {}
 
     fun <T> io(block: suspend () -> T): T = runBlocking(Dispatchers.IO) { block() }
     fun put(vararg cards: Card) = io { cards.forEach { db.user().insertCard(it.toRow()) } }
@@ -84,6 +87,32 @@ class CardRig(context: Context, given: UserDb? = null) : AutoCloseable {
         override suspend fun exists() = here
         override suspend fun speak(text: String, speed: Float, onSound: () -> Unit): Boolean { said += text; onSound(); return end.await() }
         override fun release() = Unit
+    }
+
+    /** All that « Sans regarder » makes heard, written down. Each thing lasts one second. */
+    class FakeEyes : EyesFreeSounds {
+        val voices = mutableSetOf("fr", "en", "ar")
+        var clips = true
+        var given = true
+        var cuts: EyesFreeSounds.Cuts? = null
+        var released = false
+        var now = 0
+        val log = ArrayList<String>()
+        private suspend fun last(what: String): Boolean {
+            log += what; check(++now == 1) { "two sounds together: $log" }
+            try { delay(1_000) } finally { now-- }
+            return true
+        }
+        override suspend fun speaks(lang: String) = lang in voices
+        override suspend fun find(card: Card, online: Boolean) = if (clips && card.face == com.durus.core.cards.CardFace.SENTENCE) Clip(card.videoId, card.startMs, card.endMs) else null
+        override suspend fun ready(clip: Clip) = true
+        override fun prepare(clip: Clip) = Unit
+        override suspend fun play(card: Card, clip: Clip) = last("sound")
+        override suspend fun say(text: String, lang: String) = last("$lang: $text")
+        override fun beep(beep: com.durus.core.cards.Beep) { log += beep.name }
+        override fun hushBeeps() = Unit
+        override fun take(cuts: EyesFreeSounds.Cuts): Boolean { this.cuts = cuts; return given }
+        override fun release() { released = true }
     }
 
     class FakeText : LessonText {

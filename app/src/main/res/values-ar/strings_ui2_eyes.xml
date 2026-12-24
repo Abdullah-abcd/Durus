@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- « Sans regarder »: the texts T0 to T17 of docs/refonte/SANS-REGARDER.md §9. Several are only spoken. -->
+<resources>
+    <string name="ui2_eyes_link">دون نظر</string>
+    <string name="ui2_eyes_known">المس الوسط إن عرفت الكلمة.</string>
+    <string name="ui2_eyes_miss">وإلا فلا تفعل شيئًا: ستعود.</string>
+    <string name="ui2_eyes_goback">في الأسفل: البطاقة السابقة.</string>
+    <string name="ui2_eyes_paused">توقف مؤقت.</string>
+    <string name="ui2_eyes_there">هل أنت هنا؟ المس للمتابعة.</string>
+    <string name="ui2_eyes_nonet">لا يوجد إنترنت. بعض البطاقات ستنتظر.</string>
+    <string name="ui2_eyes_done">انتهينا. %1$d من %2$d.</string>
+    <string name="ui2_eyes_novoice">الصوت الإنجليزي غير موجود في هذا الهاتف.</string>
+    <string name="ui2_eyes_install">تثبيت الصوت</string>
+    <string name="ui2_eyes_nosound">هذه البطاقات بلا صوت بعد.</string>
+    <string name="ui2_eyes_got">فهمت</string>
+    <string name="ui2_eyes_back">البطاقة السابقة</string>
+    <string name="ui2_eyes_pause">إيقاف مؤقت</string>
+    <string name="ui2_eyes_resume">متابعة</string>
+    <string name="ui2_eyes_close">إغلاق</string>
+    <plurals name="ui2_eyes_waiting">
+        <item quantity="zero">لا بطاقات تنتظرك على الشاشة.</item>
+        <item quantity="one">بطاقة واحدة تنتظرك على الشاشة.</item>
+        <item quantity="two">بطاقتان تنتظرانك على الشاشة.</item>
+        <item quantity="few">%d بطاقات تنتظرك على الشاشة.</item>
+        <item quantity="many">%d بطاقة تنتظرك على الشاشة.</item>
+        <item quantity="other">%d بطاقة تنتظرك على الشاشة.</item>
+    </plurals>
+</resources>

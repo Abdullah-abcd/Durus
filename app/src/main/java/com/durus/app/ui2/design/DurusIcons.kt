@@ -35,6 +35,10 @@ object DurusIcons {
     val Back by icon("back", line("M19 12H5M11 6l-6 6 6 6"), mirrored = true)
     val Close by icon("x", line("M6 6l12 12M18 6L6 18"))
     val Eye by icon("eye", line("M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"), line("M9.25 12a2.75 2.75 0 1 0 5.5 0a2.75 2.75 0 1 0 -5.5 0z"))
+    val EyeOff by icon("eyeOff", line("M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"), line("M9.25 12a2.75 2.75 0 1 0 5.5 0a2.75 2.75 0 1 0 -5.5 0z"), line("M4.500 4l15 16"))
+    val Ear by icon("ear", line("M6.500 9.500a5.500 5.500 0 0 1 11 0c0 4.500-4 4.700-4 8a3 3 0 0 1-5.700 1.300"), line("M9.500 9.500a2.500 2.500 0 0 1 5 0c0 1.800-2 2.200-2 4"))
+    /** « Reculer »: the same in Arabic. */
+    val Undo by icon("undo", line("M8.500 5L4 9.500l4.500 4.500"), line("M4.500 9.500h9.500a5.500 5.500 0 0 1 0 11H9.500"))
     val Arabic by icon("lang", line("M4 6h9M8.5 4v2M11 6c-.6 3.6-3 6.300-6.500 8M6.500 9.500c1 2 3 3.800 5 4.500M13 20l4-9 4 9M14.500 17h5"))
     val Clock by icon("clock", line("M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0z"), line("M12 7v5.500l3.500 2"))
     val Book by icon("book", line("M5 4.500h10.500A2.500 2.500 0 0 1 18 7v13H7.500A2.500 2.500 0 0 1 5 17.500v-13z"), line("M5 17.500A2.500 2.500 0 0 1 7.500 15H18"), mirrored = true)

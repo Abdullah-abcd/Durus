@@ -1,6 +1,7 @@
 package com.durus.app.ui2.cards
 
 import com.durus.app.data.userdb.UserDao
+import com.durus.app.data.userdb.schema.CardRow
 import com.durus.app.data.userdb.schema.WordKnownRow
 import com.durus.app.data.userdb.toCard
 import com.durus.app.data.userdb.toEntry
@@ -10,6 +11,7 @@ import com.durus.core.cards.CardSession
 import com.durus.core.cards.CardState
 import com.durus.core.cards.Evening
 import com.durus.core.cards.Fsrs6
+import com.durus.core.cards.ReviewOrigin
 import com.durus.core.cards.Reviewed
 import com.durus.core.cards.SentenceFault
 import com.durus.core.cards.SessionRules
@@ -81,19 +83,31 @@ class CardDesk(
     }
     fun more(deck: Deck, newPerDay: Int): CardSession? = evening(newPerDay).more(deck.cards, deck.firstReviews, deck::rank)
     fun waiting(deck: Deck, newPerDay: Int): Int = evening(newPerDay).available(deck.cards, deck.firstReviews)
-    fun rate(card: Card, answer: com.durus.core.cards.Answer): Reviewed = evening(SessionRules().newPerDay).answer(card, answer)
+    fun rate(card: Card, answer: com.durus.core.cards.Answer, origin: ReviewOrigin? = null): Reviewed = evening(SessionRules().newPerDay).answer(card, answer, origin)
 
     fun week(deck: Deck): Week = Progress(deck.journal).week(dayOf(clock.now(), zone()))
     /** A card was answered today. */
     fun reviewedToday(deck: Deck): Boolean = dayOf(clock.now(), zone()).let { today -> deck.journal.any { it.type == JournalType.CARD_REVIEW && it.day == today } }
 
-    /** The answer, its line in the history, and the day that counts. */
-    suspend fun save(reviewed: Reviewed) = withContext(io) {
-        val old = user.card(reviewed.card.guid, reviewed.card.lemma) ?: return@withContext
+    /** What an answer replaced, for [unsave]. */
+    class Saved internal constructor(internal val before: CardRow, internal val review: Long)
+
+    /**
+     * The answer, its line in the history, and the day that counts. [day] false: nobody may be there, [reviewed] says it later.
+     * That line of the day is never taken back (the journal only grows): it says that the person was there with this card.
+     */
+    suspend fun save(reviewed: Reviewed, day: Boolean = true): Saved? = withContext(io) {
+        val old = user.card(reviewed.card.guid, reviewed.card.lemma) ?: return@withContext null
         // The sentence may have been put aside a moment ago: that is kept.
-        user.answer(reviewed.card.copy(fault = old.toCard().fault).toRow(old.id), reviewed.log.toRow(old.id))
-        user.addToJournal(line(JournalType.CARD_REVIEW, reviewed.card.guid))
+        val line = user.answer(reviewed.card.copy(fault = old.toCard().fault).toRow(old.id), reviewed.log.toRow(old.id))
+        if (day) reviewed(reviewed.card.guid)
+        Saved(old, line)
     }
+
+    /** « Reculer »: the card and its history as before the answer. */
+    suspend fun unsave(saved: Saved) = withContext(io) { user.unanswer(saved.before, saved.review) }
+
+    suspend fun reviewed(guid: String) = withContext(io) { user.addToJournal(line(JournalType.CARD_REVIEW, guid)) }
 
     suspend fun save(card: Card) = withContext(io) { user.card(card.guid, card.lemma)?.let { user.putCard(card.toRow(it.id)) } ?: Unit }
 

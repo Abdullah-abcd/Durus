@@ -238,7 +238,7 @@ fun PhoneVoiceButton(onClick: () -> Unit, speaking: Boolean = false) = com.durus
 
 /** The lines at the top: one per card, the present one in amber, the middle one a little bigger. */
 @Composable
-fun SessionLines(size: Int, done: Int, milestone: Int?, again: Boolean, label: String, modifier: Modifier = Modifier) {
+fun SessionLines(size: Int, done: Int, milestone: Int?, again: Boolean, label: String, modifier: Modifier = Modifier, ink: Color = Durus.colors.text) {
     val c = Durus.colors
     Row(
         modifier.widthIn(max = 210.dp).fillMaxWidth().heightIn(min = 8.dp).clearAndSetSemantics { contentDescription = label },
@@ -246,7 +246,7 @@ fun SessionLines(size: Int, done: Int, milestone: Int?, again: Boolean, label: S
     ) {
         for (i in 0 until size) Box(
             Modifier.weight(1f).heightIn(min = if (i + 1 == milestone) 7.dp else 4.dp)
-                .background(if (i < done) c.text else if (i == done && !again) c.amber else c.line, Radius.pill),
+                .background(if (i < done) ink else if (i == done && !again) c.amber else c.line, Radius.pill),
         )
     }
 }

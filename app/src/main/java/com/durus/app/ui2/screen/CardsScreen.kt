@@ -53,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -144,6 +145,10 @@ fun CardsScreen(videoId: String?) {
     val shell = LocalShell.current
     LaunchedEffect(shell.playerOpen) { if (shell.playerOpen && ui.phase == CardsUi.Phase.CARD) model.sound.stop() }
 
+    val eyes = ui.eyesFree
+    if (EyesFreeWindow(eyes != null && !shell.playerOpen)) { Box(Modifier.fillMaxSize().background(Color.Black)); return }
+    if (eyes != null) { model.eyesFree?.let { EyesFreeScreen(eyes, it) }; return }
+    ui.noEyesFree?.let { NoEyesFreeSheet(it, model::noEyesFreeSeen) }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         when (ui.phase) {
             CardsUi.Phase.CARD -> OneCard(ui, model, lang)
@@ -363,7 +368,10 @@ private fun SoundPart(ui: CardsUi, sound: SoundUi, model: CardsModel, online: Bo
 
 @Composable
 private fun Bottom(ui: CardsUi, model: CardsModel, answer: (Answer) -> Unit) {
-    if (!ui.open) { PrimaryButton(stringResource(R.string.ui2_cards_see), model::open); return }
+    if (!ui.open) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) { PrimaryButton(stringResource(R.string.ui2_cards_see), model::open); EyesFreeLink(model) }
+        return
+    }
     // The same height, also when one text takes two lines.
     Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
         SecondaryButton(stringResource(R.string.ui2_cards_review_again), { answer(Answer.REVIEW_AGAIN) }, Modifier.weight(1f).fillMaxHeight())

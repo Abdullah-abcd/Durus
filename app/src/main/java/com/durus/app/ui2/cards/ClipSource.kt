@@ -61,6 +61,9 @@ interface ClipVoice {
     /** Makes [clip] ready without a sound, so that it starts at once later. */
     fun prepare(clip: Clip)
 
+    /** Waits until [clip] can start at once. False: it cannot. */
+    suspend fun ready(clip: Clip): Boolean = true
+
     /**
      * [tapped]: the person asked for it now. [onSound]: the voice starts. Cancelled: it is silent at once.
      */

@@ -8,6 +8,7 @@ import com.durus.core.cards.Answer
 import com.durus.core.cards.Card
 import com.durus.core.cards.CardSession
 import com.durus.core.cards.CardShow
+import com.durus.core.cards.EyesFreeState
 import com.durus.core.cards.SentenceFault
 import com.durus.core.progress.Week
 import com.durus.core.util.Outcome
@@ -42,7 +43,13 @@ data class CardsUi(
     /** « Écoute, puis répète pendant le silence. » */
     val loopHelp: Boolean = false,
     val end: End? = null,
+    /** « Sans regarder » is on the screen. */
+    val eyesFree: EyesFreeState? = null,
+    /** Why it did not start. */
+    val noEyesFree: NoEyesFree? = null,
 ) {
+    enum class NoEyesFree { /** No voice for the sense. */ VOICE, /** Nothing in the cards can be heard. */ SOUND }
+
     enum class Phase { LOADING, FAILED, /** Nothing was ever kept. */ EMPTY, CARD, END }
     /** [cards] = 0: there was nothing to see this time. */
     @Immutable data class End(val cards: Int, val new: List<Card>, val week: Week, val more: Boolean)
@@ -71,7 +78,7 @@ class CardsModel(
 
     init {
         load(saved)
-        viewModelScope.launch { kit.online.drop(1).collect { on -> _state.value.card?.takeIf { soundOn }?.let { sound.network(it, on) } } }
+        viewModelScope.launch { kit.online.drop(1).collect { on -> _state.value.card?.takeIf { soundOn }?.takeIf { run == null }?.let { sound.network(it, on) } } }
     }
 
     fun retry() = load(null)
@@ -217,6 +224,44 @@ class CardsModel(
         }
     }
 
+    // ---- « Sans regarder » ----
+
+    private var run: EyesFreeRun? = null
+    private var entering = false
+
+    /** The same session, from the card on the screen. [talkBack]: asked at each card. */
+    fun withoutLooking(words: EyesFreeWords, talkBack: () -> Boolean = { false }) {
+        val session = _state.value.session ?: return
+        if (_state.value.phase != CardsUi.Phase.CARD || _state.value.open || run != null || entering) return
+        entering = true
+        sound.stop()
+        viewModelScope.launch {
+            val sounds = kit.newEyesFree()
+            val made = outcome("eyes_free_open") { EyesFreeRun.prepare(sounds, session, lang, words, kit, viewModelScope, talkBack, ::write, desk) { eyesFree(it) } }
+            entering = false
+            made.orReport()
+            val ready = (made as? Outcome.Ok)?.value
+            // Meanwhile the person did something else.
+            val same = _state.value.let { it.session === session && !it.open && it.phase == CardsUi.Phase.CARD }
+            when {
+                ready is EyesFreeRun.Prepared.Yes && same -> { sound.show(null, null, false, false); run = ready.run; ready.run.start() }
+                else -> { sounds.release(); if (same) _state.update { it.copy(noEyesFree = (ready as? EyesFreeRun.Prepared.No)?.why ?: CardsUi.NoEyesFree.VOICE) } }
+            }
+        }
+    }
+    fun noEyesFreeSeen() = _state.update { it.copy(noEyesFree = null) }
+
+    val eyesFree: EyesFreeRun? get() = run
+
+    private fun eyesFree(now: EyesFreeState) {
+        val over = now.phase == EyesFreeState.Phase.OVER
+        _state.update { it.copy(eyesFree = now.takeIf { !over }, session = now.session, open = false) }
+        if (!over) return
+        val left = run?.left == true
+        run?.release(); run = null
+        if (now.session.over) viewModelScope.launch { finish() } else arrive(start = !left)
+    }
+
     fun openLesson() { _state.value.card?.let { sound.stop(); kit.openLesson(it) } }
 
     /**
@@ -244,7 +289,7 @@ class CardsModel(
         }
     }
 
-    override fun onCleared() { if (lazySound.isInitialized()) sound.release() }
+    override fun onCleared() { run?.let { run = null; it.close() }; if (lazySound.isInitialized()) sound.release() }
 
     private companion object { const val OPEN_MS = 10_000L }
 }

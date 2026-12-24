@@ -40,13 +40,16 @@ abstract class UserDb : RoomDatabase() {
     abstract fun user(): UserDao
 
     companion object {
-        const val VERSION = 2
+        const val VERSION = 3
         const val NAME = "user.db"
 
         /** One per version, additive only. */
         val MIGRATIONS: Array<Migration> = arrayOf(
             object : Migration(1, 2) {
                 override fun migrate(db: SupportSQLiteDatabase) = db.execSQL("ALTER TABLE `card` ADD COLUMN `fault` TEXT")
+            },
+            object : Migration(2, 3) {
+                override fun migrate(db: SupportSQLiteDatabase) = db.execSQL("ALTER TABLE `review_log` ADD COLUMN `origin` TEXT")
             },
         )
     }

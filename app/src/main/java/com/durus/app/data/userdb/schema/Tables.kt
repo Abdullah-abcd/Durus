@@ -215,6 +215,8 @@ data class ReviewLogRow(
     @ColumnInfo(name = "scheduled_days") @SerialName("scheduled_days") val scheduledDays: Int,
     @ColumnInfo(name = "s_before") @SerialName("s_before") val sBefore: Double? = null,
     @ColumnInfo(name = "d_before") @SerialName("d_before") val dBefore: Double? = null,
+    /** « Sans regarder »: tap, silence. Null: the buttons of the card. Since version 3. */
+    val origin: String? = null,
 )
 
 @Serializable

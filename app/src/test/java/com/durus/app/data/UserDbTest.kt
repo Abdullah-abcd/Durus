@@ -125,6 +125,42 @@ class UserDbTest : DataTest() {
         assertEquals(emptyList<Any>(), errors)
     }
 
+    @Test fun `from 2 to 3 - every line of every table is still there, and an answer can say where it comes from`() {
+        val tables = schema(2).getJSONArray("entities").let { a -> (0 until a.length()).map(a::getJSONObject) }
+        fun columns(e: JSONObject) = e.getJSONArray("fields").let { f -> (0 until f.length()).map(f::getJSONObject) }
+        fun lines(read: (String) -> android.database.Cursor) = tables.associate { e ->
+            val name = e.getString("tableName")
+            name to read("SELECT ${columns(e).joinToString { "`${it.getString("columnName")}`" }} FROM `$name` ORDER BY rowid").use { c ->
+                buildList { while (c.moveToNext()) add((0 until c.columnCount).map { if (c.isNull(it)) null else c.getString(it) }) }
+            }
+        }
+        lateinit var before: Map<String, List<List<String?>>>
+        createOld(2) { db ->
+            // 3 lines in each table, every column filled; the third one keeps its empty columns empty.
+            for (e in tables) for (n in 1..3) {
+                val fields = columns(e).filter { n < 3 || it.optBoolean("notNull") }
+                val values = fields.map { f -> when (f.getString("affinity")) { "TEXT" -> "'${f.getString("columnName")}$n'"; "BLOB" -> "x'0$n'"; "REAL" -> "$n.5"; else -> "$n" } }
+                db.execSQL("INSERT INTO `${e.getString("tableName")}`(${fields.joinToString { "`${it.getString("columnName")}`" }}) VALUES(${values.joinToString()})")
+            }
+            before = lines { db.rawQuery(it, null) }
+        }
+        assertTrue(before.values.all { it.size == 3 })
+        val db = openUser()
+        io {
+            assertEquals(before, lines { db.openHelper.readableDatabase.query(it) })
+            assertEquals(4, db.openHelper.readableDatabase.query("SELECT name FROM sqlite_master WHERE type = 'trigger' AND (name LIKE 'journal_%' OR name LIKE 'plan_%')").use { it.count })
+            val u = db.user()
+            assertEquals(listOf(null, null, null), u.reviews().first().map { it.origin })
+            val card = u.card("guid1", "")!!
+            val line = u.answer(card.copy(reps = 9), ReviewLogRow(0, 0, 77, 3, 0, 1, origin = "tap"))
+            assertEquals("tap", u.reviews().first().single { it.id == line }.origin)
+            u.unanswer(card, line)
+            assertEquals(card, u.card("guid1", "")); assertEquals(3, u.reviews().first().size)
+        }
+        assertEquals("a copy was made before", 1, opener().backup.copies().size)
+        assertEquals(emptyList<Any>(), errors)
+    }
+
     /** Table → column → type; a column without a default value must accept null. */
     private fun removed(old: JSONObject, new: JSONObject): List<String> {
         fun tables(s: JSONObject) = s.getJSONArray("entities").let { a -> (0 until a.length()).map { a.getJSONObject(it) }.associate { e ->

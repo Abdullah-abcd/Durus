@@ -59,6 +59,8 @@ class LessonVoice(
     /** The lesson that was playing goes silent. */
     private val beforeSound: () -> Unit = {},
     private val renderers: (Context) -> RenderersFactory = { DefaultRenderersFactory(it) },
+    /** False: somebody else watches the calls, the other apps and the earphones for all the sounds together (« Sans regarder »). */
+    private val alone: Boolean = true,
 ) : ClipVoice {
     private val scope: CoroutineScope = BackgroundErrors.scope(Dispatchers.Main.immediate)
 
@@ -70,6 +72,22 @@ class LessonVoice(
         // YouTube refused somewhere in the app: nothing is asked that nobody waits for.
         if (!clip.inPhone && gate.closedUntil != null) return
         if (ready.none { it.clip == clip }) load(clip, GateRequest(GatePriority.Preload))
+    }
+
+    override suspend fun ready(clip: Clip): Boolean {
+        val known = ready.firstOrNull { it.clip == clip }?.takeIf { !it.loaded.isCompleted || it.loaded.await() || run { drop(it); false } }
+        val r = known ?: load(clip, GateRequest(GatePriority.Play))
+        if (!r.loaded.await()) return false
+        val end = CompletableDeferred<Boolean>()
+        val listener = object : Player.Listener {
+            override fun onPlaybackStateChanged(state: Int) { said(state) }
+            fun said(state: Int) { if (state == Player.STATE_READY || state == Player.STATE_ENDED) end.complete(true) }
+            override fun onPlayerError(error: PlaybackException) { end.complete(false) }
+        }
+        r.player.addListener(listener)
+        // An error stays there: « play » tries again with other links, and says it if the file is damaged.
+        if (r.player.playerError != null) end.complete(clip.inPhone) else listener.said(r.player.playbackState)
+        try { return end.await() } finally { r.player.removeListener(listener) }
     }
 
     override suspend fun play(clip: Clip, speed: Float, tapped: Boolean, onSound: () -> Unit): Heard {
@@ -162,8 +180,8 @@ class LessonVoice(
     private fun newPlayer(): ExoPlayer = ExoPlayer.Builder(context, renderers(context))
         // A few seconds of voice: small buffers, and what was heard stays, for « Réécouter ».
         .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(15_000, 20_000, 250, 500).setBackBuffer(20_000, true).build())
-        .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_SPEECH).build(), true)
-        .setHandleAudioBecomingNoisy(true)
+        .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_SPEECH).build(), alone)
+        .setHandleAudioBecomingNoisy(alone)
         .build().apply { trackSelectionParameters = trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true).build() }
 
     private enum class End { YES, LEFT, ERROR, UNREADABLE, TOO_LONG }

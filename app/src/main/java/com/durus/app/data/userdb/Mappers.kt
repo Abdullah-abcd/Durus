@@ -6,6 +6,7 @@ import com.durus.core.cards.CardState
 import com.durus.core.cards.Memory
 import com.durus.core.cards.Rating
 import com.durus.core.cards.ReviewLog
+import com.durus.core.cards.ReviewOrigin
 import com.durus.core.cards.SentenceFault
 import com.durus.core.plan.PlanItem
 import com.durus.core.plan.PlanRule
@@ -63,7 +64,7 @@ fun Card.toRow(id: Long = 0) = CardRow(
 )
 
 fun ReviewLogRow.toLog(guid: String): ReviewLog? = Rating.entries.firstOrNull { it.value == rating }?.let {
-    ReviewLog(guid, at, it, elapsedDays, scheduledDays, if (sBefore != null && dBefore != null) Memory(sBefore, dBefore) else null)
+    ReviewLog(guid, at, it, elapsedDays, scheduledDays, if (sBefore != null && dBefore != null) Memory(sBefore, dBefore) else null, ReviewOrigin.entries.firstOrNull { o -> o.name.lowercase() == origin })
 }
 
-fun ReviewLog.toRow(cardId: Long) = ReviewLogRow(0, cardId, at, rating.value, elapsedDays, scheduledDays, before?.stability, before?.difficulty)
+fun ReviewLog.toRow(cardId: Long) = ReviewLogRow(0, cardId, at, rating.value, elapsedDays, scheduledDays, before?.stability, before?.difficulty, origin?.name?.lowercase())

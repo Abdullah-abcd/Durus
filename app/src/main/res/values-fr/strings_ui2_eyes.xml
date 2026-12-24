@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- « Sans regarder »: the texts T0 to T17 of docs/refonte/SANS-REGARDER.md §9. Several are only spoken. -->
+<resources>
+    <string name="ui2_eyes_link">Sans regarder</string>
+    <string name="ui2_eyes_known">Touche le milieu si tu connais le mot.</string>
+    <string name="ui2_eyes_miss">Sinon, ne fais rien : il reviendra.</string>
+    <string name="ui2_eyes_goback">En bas : la carte d’avant.</string>
+    <string name="ui2_eyes_paused">Pause.</string>
+    <string name="ui2_eyes_there">Tu es là ? Touche pour reprendre.</string>
+    <string name="ui2_eyes_nonet">Pas d’Internet. Certaines cartes attendront.</string>
+    <string name="ui2_eyes_done">C’est fini. %1$d sur %2$d.</string>
+    <string name="ui2_eyes_novoice">Il manque la voix française sur ce téléphone.</string>
+    <string name="ui2_eyes_install">Installer la voix</string>
+    <string name="ui2_eyes_nosound">Ces cartes n’ont pas encore de son.</string>
+    <string name="ui2_eyes_got">J’ai compris</string>
+    <string name="ui2_eyes_back">Carte d’avant</string>
+    <string name="ui2_eyes_pause">Pause</string>
+    <string name="ui2_eyes_resume">Reprendre</string>
+    <string name="ui2_eyes_close">Quitter</string>
+    <plurals name="ui2_eyes_waiting">
+        <item quantity="one">%d carte t’attend à l’écran.</item>
+        <item quantity="many">%d cartes t’attendent à l’écran.</item>
+        <item quantity="other">%d cartes t’attendent à l’écran.</item>
+    </plurals>
+</resources>

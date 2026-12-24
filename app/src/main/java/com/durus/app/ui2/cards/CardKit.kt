@@ -49,6 +49,10 @@ class CardKit(
     /** « Voir dans la leçon »: the lesson plays from this sentence. The screen opens the player. */
     val openLesson: (Card) -> Unit = {},
     val clock: Clock = Clock.System,
+    /** The sounds of « Sans regarder », for one time. */
+    val newEyesFree: () -> EyesFreeSounds = { error("no sound here") },
+    /** Goes only forward. */
+    val ticks: Clock = Clock { android.os.SystemClock.elapsedRealtime() },
 ) {
     companion object {
         val app: CardKit by lazy {
@@ -81,6 +85,15 @@ class CardKit(
                     }.orReport()
                 },
                 openLesson = ::openInPlayer,
+                newEyesFree = {
+                    val parts = AppGraph.playerParts
+                    val silence = { if (Playback.state.value.isPlaying) Playback.player?.pause() ?: Unit }
+                    PhoneSounds(
+                        AppGraph.app, listOf(AppSounds.kept, SavedLesson(::savedFile), LessonOnline),
+                        LessonVoice(AppGraph.app, parts.engine, AppGraph.gate, parts.clipSources, parts.permissions::authorize, parts.engine::forget, beforeSound = silence, alone = false),
+                        beforeSound = silence,
+                    )
+                },
             )
         }
 
