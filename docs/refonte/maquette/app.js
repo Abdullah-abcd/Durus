@@ -99,7 +99,7 @@ const pl=(n,un,des)=>n>1?des:un;
 const dur=s=>{if(s<60)return s+' s';const m=Math.round(s/60);return m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')};
 const clock=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x};
 const rang=c=>({V:0,F:1,P:1,T:2}[c]??1);
-const score=v=>100*(2-rang(v.c))+20*(S.suiv[v.s]?1:0)+15*(S.interet===v.m?1:0)+10*(v.tr?1:0)-30*(S.done[v.id]?1:0);
+const score=v=>100*(2-rang(v.c))+20*(S.suiv[v.s]?1:0)+15*(S.interet===v.m?1:0)+10*(v.tr?1:0)-30*(S.done[v.id]?1:0)+facil(v);
 const tri=l=>[...l].sort((a,b)=>score(b)-score(a)||VID.indexOf(a)-VID.indexOf(b));
 const lessons=b=>VID.filter(v=>v.b===b).sort((a,b)=>a.n-b.n);
 const nextLesson=b=>lessons(b).find(v=>!S.done[v.id]);
@@ -155,7 +155,7 @@ const matDe=T=>T.length?Object.keys(MAT).filter(m=>T.every(w=>synOk(w,m))):[];
 const trouve=(T,foin,m)=>{const h=norm(foin);return T.every(w=>h.includes(w)||(m&&synOk(w,m)))};
 const DUR=[['Moins de 5 min',0,300],['5 à 15 min',300,900],['15 à 30 min',900,1800],['30 à 60 min',1800,3600],['Plus d’une heure',3600,1e9]];
 function results(partout){const f=S.filt,T=S.q.trim()?mots(S.q):[],M=partout?null:S.mat,ms=matDe(T),rg=new Map();
- const l=tri(VID.filter(v=>(!M||v.m===M)&&(!f.b||v.b===f.b)&&(!f.s||v.s===f.s)&&(f.du==null||(v.d>=DUR[f.du][1]&&v.d<DUR[f.du][2]))&&(!f.v||v.c==='V')&&(!f.tr||v.tr)&&(!f.niv||(v.b&&LIV[v.b].niv===f.niv))
+ const l=tri(VID.filter(v=>(!M||v.m===M)&&(!f.b||v.b===f.b)&&(!f.s||v.s===f.s)&&(f.du==null||(v.d>=DUR[f.du][1]&&v.d<DUR[f.du][2]))&&(!f.v||v.c==='V')&&(!f.tr||v.tr)&&(!f.fa||facil(v)>0)&&(!f.niv||(v.b&&LIV[v.b].niv===f.niv))
   &&(!T.length||trouve(T,foin(v),v.m))));
  if(T.length)for(const v of l)rg.set(v.id,(ms.includes(v.m)?2:0)+(trouve(T,foin(v))?1:0));
  return T.length?l.map((v,i)=>[v,i]).sort((a,b)=>rg.get(b[0].id)-rg.get(a[0].id)||a[1]-b[1]).map(x=>x[0]):l}
@@ -167,7 +167,7 @@ function th(v,cls,live){const im=IMG[v.id],p=S.pos[v.id]||0,hx=S.off&&S.dl[v.id]
  return `<span class="th ${cls||''}${v.vt?' vt':''}${v.ni?' ni':''}${hx?' hx':''}${live&&im.length>1?' live':''}" style="background-image:url(${im[0]})">${live&&im.length>1?im.map((u,i)=>`<span class="fr${i?'':' on'}" style="background-image:url(${u})"></span>`).join(''):''}${nmc(v)}${hx?`<span class="bd ho">${ic('nuageoff')}</span>`:v.c==='V'&&!v.ni?`<span class="bd ey">${ic('eye')}${cls==='big'?'On voit le savant':''}</span>`:''}<span class="bd du">${dur(v.d)}</span>${S.done[v.id]?`<span class="bd dn">${ic('check')}</span>`:p>.02?`<span class="pg" style="width:${p*100}%"></span>`:''}</span>`}
 /* sans image : le nom du savant calligraphié sur le vert */
 const nmc=v=>v.ni?`<span class="nmc rq">${SAV[v.s].ar}</span>`:'';
-const sub=v=>`${esc(SAV[v.s].fr)}`;
+const sub=v=>`${esc(SAV[v.s].fr)}${badge(v)}`;
 const meme=(f,b)=>f===b||f.replace(/^(l’|le |la |les |une? )/,'')===b; /* même sens : ne pas le répéter */
 const kept=id=>!!S.plan[id]&&!S.plan[id].auto; /* auto : posé par un livre suivi, pas gardé à la main */
 function row(v,opt){opt=opt||{};const href=opt.href||lk(v);
@@ -306,11 +306,11 @@ const vuesM=m=>[...VID,...SEG].filter(v=>v.m===m&&S.done[v.id]); /* tout ce qui 
 const vuesTxt=k=>k+' vue'+(k>1?'s':'');
 const vivant=m=>nouv(m)>0&&!S.vuM[m]; /* point ambre : s'éteint à l'ouverture de la matière */
 const matBar=cur=>`<div class="mbar"><div class="chips" id="mch"><button class="chip${cur?'':' on'}" data-act="mat" data-m="">Tout</button>${MATS.map(m=>`<button class="chip${cur===m?' on':''}" data-act="mat" data-m="${m}">${ic(MAT[m].ic)}${MAT[m].fr}${vivant(m)?'<i class="nou" title="Du nouveau"></i>':''}</button>`).join('')}</div><button class="ib tt" data-act="allMat" aria-label="Toutes les matières">${ic('grid')}<span>Toutes les matières</span></button></div>`;
-const nAff=()=>['v','du','s','tr'].filter(k=>S.filt[k]!=null&&S.filt[k]!==false).length;
+const nAff=()=>['v','du','s','tr','fa'].filter(k=>S.filt[k]!=null&&S.filt[k]!==false).length;
 SCR.explorer=()=>({html:`<h1 style="margin-top:.75rem">Explorer</h1><div class="chp"><label class="field">${ic('search')}<input id="q" type="search" placeholder="Sujet, livre, savant" value="${esc(S.q)}" autocomplete="off" aria-label="Chercher"></label><button class="ib aff" data-act="affiner" aria-label="Affiner">${ic('filtre')}${nAff()?`<i class="nb">${nAff()}</i>`:''}</button></div>${matBar(S.mat)}<div id="exb">${exBody()}</div>`,tab:'explorer',titre:'Explorer'});
 const RAY=[['livres','book','Livres'],['courts','court','Courts'],['coran','wave','Coran'],['savants','savant','Savants'],['compilations','layers','Compilations'],['sujet-rappels','leaf','Rappels'],['sujet-preches','mic','Prêches']];
 const rayons=()=>`<div class="tiles ray">${RAY.map(r=>`<a class="tile" href="#${r[0]}">${ic(r[1])}<span>${r[2]}</span></a>`).join('')}</div>`;
-function puces(){const f=S.filt,o=[];if(f.v)o.push(['v','On voit le savant']);if(f.du!=null)o.push(['du',DUR[f.du][0]]);if(f.s)o.push(['s',SAV[f.s].fr]);if(f.tr)o.push(['tr','Chaîne traduite']);
+function puces(){const f=S.filt,o=[];if(f.v)o.push(['v','On voit le savant']);if(f.du!=null)o.push(['du',DUR[f.du][0]]);if(f.s)o.push(['s',SAV[f.s].fr]);if(f.tr)o.push(['tr','Chaîne traduite']);if(f.fa)o.push(['fa','Facile pour moi']);
  return o.length?`<div class="chips wrap pfl">${o.map(x=>`<button class="chip on" data-act="fset" data-k="${x[0]}" data-v="" aria-label="Enlever : ${esc(x[1])}">${esc(x[1])}${ic('x')}</button>`).join('')}</div>`:''}
 function exBody(){const m=S.mat;let h=puces();
  if(active()){const T=S.q.trim()?mots(S.q):[],cq=T.length>0,comps=M=>cq&&!nAff()?CMP.filter(c=>(!M||c.m===M)&&trouve(T,c.fr+' '+c.ar+' '+c.kw.join(' '),c.m)):[];
@@ -447,21 +447,21 @@ const mot=a=>S.words[a]||{...base(a),n:0,st:'neuf'};
 const leconDe=a=>(S.words[a]&&S.words[a].v)||LV[TOUS.indexOf(a)%LV.length];
 const nvFaits=()=>S.nv&&S.nv.k===jourCle()?S.nv.n:0;
 /* mots nouveaux possibles maintenant : 5 par séance, S.nvMax par jour, aucun si 10 cartes ou plus attendent */
-const neufs=max=>TOUS.filter(a=>!S.words[a]).slice(0,Math.max(0,Math.min(5,max,S.nvMax-nvFaits())));
+const neufs=max=>nouveaux().slice(0,Math.max(0,Math.min(5,max,S.nvMax-nvFaits())));
 /* « Encore 5 » : l'appui vaut accord. Les cartes à revoir, puis des mots nouveaux (15 par jour au plus), puis la relecture libre des cartes du jour. Jamais vide. */
 const NVDUR=15;
-function encorePile(taille){const d=dueW().map(x=>x[0]).slice(0,taille),n=TOUS.filter(a=>!S.words[a]).slice(0,Math.max(0,Math.min(taille-d.length,NVDUR-nvFaits()))),l=[...d,...n];
+function encorePile(taille){const d=dueW().map(x=>x[0]).slice(0,taille),n=nouveaux().slice(0,Math.max(0,Math.min(taille-d.length,Math.max(NVDUR,S.nvMax)-nvFaits()))),l=[...d,...n];
  const lire=Object.entries(S.words).filter(x=>!l.includes(x[0])).sort((a,b)=>(b[1].rev?1:0)-(a[1].rev?1:0)||(a[1].rl||0)-(b[1].rl||0)).slice(0,taille-l.length).map(x=>({a:x[0],lib:1}));
  return[...l,...lire]}
 function pile(taille){const d=dueW().map(x=>x[0]);const q=d.slice(0,taille);return d.length>=10?q:[...q,...neufs(taille-q.length)]}
 const motsLecon=v=>v.st?neufs(5):[];
-const minutes=n=>Math.max(1,Math.round(n*.3));
+const minutes=n=>Math.max(1,Math.round(n*8/60)); /* 8 s par carte (hypothèse, EXPERIENCE-3 §1.6) */
 SCR.mots=()=>{const w=Object.entries(S.words),app=w.filter(x=>x[1].st==='keep'),kn=w.filter(x=>x[1].st==='known'),q=pile(10),pe=encorePile(5);
  let h=`<h1 style="margin-top:.75rem">Mots</h1>`;
  const faite=S.jr.some(e=>e.o===0&&e.t==='w');
  if(!w.length)h+=empty('cards','Touche un mot dans une leçon pour le garder.','',`<a class="btn" href="#lecteur-v7">Voir une leçon</a><button class="btn t" data-act="courants">Commencer avec 5 mots courants</button>`);
  else{const plus=faite||!q.length,n=plus?pe.length:q.length;h+=`<div class="card ce" style="margin-top:1rem"><p class="kick">${faite?'C’est fait. Si tu veux :':plus?'Rien à revoir. Si tu veux :':'Ce soir'}</p><p class="t1" style="margin:.25rem 0 .875rem">${plus?'Encore '+n:n} carte${n>1?'s':''} · environ ${minutes(n)} min</p><button class="btn${plus?' q':''}" data-act="${plus?'encore':'reviser'}">${ic('cards')}${plus?'Encore '+n:'Réviser'}</button></div>`;
-  const li=(a,x)=>`<button class="set wrow" data-act="motVoir" data-w="${a}" data-st="${x.st}"><span class="ar">${a}</span><span class="mid"><b class="t2">${esc(x.fr)}</b>${x.b!==a?`<span class="s">vient de <span class="ar">${x.b}</span>${meme(x.fr,x.bf)?'':' · '+esc(x.bf)}</span>`:''}</span>${x.st==='known'?ic('check'):''}</button>`;
+  const li=(a,x)=>`<button class="set wrow" data-act="motVoir" data-w="${a}" data-st="${x.st}"><span class="ar">${a}</span><span class="mid">${J().lg==='ar'?'':`<b class="t2">${esc(x.fr)}</b>`}${x.b!==a?`<span class="s">vient de <span class="ar">${x.b}</span>${J().lg==='ar'||meme(x.fr,x.bf)?'':' · '+esc(x.bf)}</span>`:''}</span>${x.st==='known'?ic('check'):''}</button>`;
   if(app.length)h+=`<h2>À apprendre<span class="s">${app.length}</span></h2><p class="s glis">${ic('glisse')}Glisse à droite : je le connais</p><div class="list">${app.map(x=>li(...x)).join('')}</div>`;
   if(kn.length)h+=`<h2>Connus<span class="s">${kn.length}</span></h2><div class="list">${kn.map(x=>li(...x)).join('')}</div>`}
  return{html:h,tab:'mots',titre:'Mots'}};
@@ -514,7 +514,7 @@ SCR.fil=()=>{const tab=S.filTab,f=S.filF;
     h+=`</div>`}}}
  else{const days=[...new Set(S.jr.map(e=>e.o))].sort((a,b)=>b-a),wk=weekOffs().filter(o=>o<=0&&dayDone(o)).length,nd=Object.keys(S.done).length,sec=Object.keys(S.done).reduce((a,i)=>a+(V(i)?V(i).d:C(i)?cdur(C(i)):0),0),mn=Math.max(1,Math.round(sec/60)),kn=Object.values(S.words).filter(x=>x.st==='known').length;
   if(!days.length)h+=empty('fil','Ta ligne commence aujourd’hui.','Chaque leçon finie s’ajoute ici.',`<a class="btn" href="#aujourdhui">Le cours d’aujourd’hui</a>`);
-  else{h+=`<p class="t1" style="margin:1.25rem 0 .75rem">${wk} jour${wk>1?'s':''} cette semaine</p><div class="stat"><div><b>${nd}</b><span>${pl(nd,'leçon terminée','leçons terminées')}</span></div><div><b style="white-space:nowrap">${mn<60?mn:dur(sec)}</b><span>${mn<60?pl(mn,'minute écoutée','minutes écoutées'):'écoutées'}</span></div><div><b>${kn}</b><span>${pl(kn,'mot connu','mots connus')}</span></div></div>`;
+  else{h+=calHtml();
    const bs=Object.keys(LIV).filter(b=>bookProg(b).d);if(bs.length)h+=`<h2>Livres</h2><div class="list">${bs.map(bookRow).join('')}</div>`;
    h+=`<h2>Ligne du temps</h2><div class="fil">`;
    for(const o of days){h+=`<div class="day ${o===0?'td':'dn'}"><h3>${dayName(o)}<small>${dayDate(o)}</small></h3>`;
@@ -587,7 +587,7 @@ const ACT={
  nopeBack(d){delete S.nope[d.id];$('#toast').hidden=true;render()},
  mat(d){const m=d.m||null,n=route().n;closeSheet();if(m)S.vuM[m]=jourNum()+1;if(n==='sujet'&&m&&MATS.includes(route().a)){go('#sujet-'+m);return}S.mat=m;S.filt={};S.q='';if(n==='explorer'){render();$('#view').scrollTop=0}else location.hash='#explorer'},
  allMat(){sheet(`<h2>Matières</h2><div class="tiles">${MATS.map(m=>`<button class="tile${S.mat===m?' sel':''}" data-act="mat" data-m="${m}">${ic(MAT[m].ic)}<span>${MAT[m].fr}${vivant(m)?' <i class="nou"></i>':''}<small>${MAT[m].d}${vuesM(m).length?' · '+vuesTxt(vuesM(m).length):''}</small></span></button>`).join('')}</div><h2 style="margin-top:1.25rem">Rayons</h2>${rayons()}`)},
- affiner(){const f=S.filt,n=results().length;sheet(`<h2>Affiner</h2><button class="set${f.v?' on':''}" data-act="ftog" data-k="v">${ic('eye')}<span class="mid"><b class="t2">On voit le savant</b></span><span class="sw"></span></button><h3 class="kick">Durée</h3><div class="chips wrap pfl">${DUR.map((x,i)=>`<button class="chip${f.du===i?' on':''}" data-act="aset" data-k="du" data-v="${i}">${x[0]}</button>`).join('')}</div><h3 class="kick">Savant</h3><div class="chips wrap pfl">${Object.keys(SAV).map(s=>`<button class="chip${f.s===s?' on':''}" data-act="aset" data-k="s" data-v="${s}">${esc(SAV[s].fr)}</button>`).join('')}</div><div class="colle"><button class="btn" data-act="closeSheet">${active()?(n?'Voir '+n+' leçon'+(n>1?'s':''):'Aucune leçon'):'Fermer'}</button></div>`)},
+ affiner(){const f=S.filt,n=results().length;sheet(`<h2>Affiner</h2><button class="set${f.v?' on':''}" data-act="ftog" data-k="v">${ic('eye')}<span class="mid"><b class="t2">On voit le savant</b></span><span class="sw"></span></button><button class="set${f.fa?' on':''}" data-act="ftog" data-k="fa">${ic('leaf')}<span class="mid"><b class="t2">Facile pour moi</b></span><span class="sw"></span></button><h3 class="kick">Durée</h3><div class="chips wrap pfl">${DUR.map((x,i)=>`<button class="chip${f.du===i?' on':''}" data-act="aset" data-k="du" data-v="${i}">${x[0]}</button>`).join('')}</div><h3 class="kick">Savant</h3><div class="chips wrap pfl">${Object.keys(SAV).map(s=>`<button class="chip${f.s===s?' on':''}" data-act="aset" data-k="s" data-v="${s}">${esc(SAV[s].fr)}</button>`).join('')}</div><div class="colle"><button class="btn" data-act="closeSheet">${active()?(n?'Voir '+n+' leçon'+(n>1?'s':''):'Aucune leçon'):'Fermer'}</button></div>`)},
  aset(d){const k=d.k,v=k==='du'?+d.v:d.v;if(S.filt[k]===v)delete S.filt[k];else S.filt[k]=v;ACT.reAff()},
  reAff(){const t=$('#sheet').scrollTop;render();ACT.affiner();$('#sheet').scrollTop=t},
  hijri(){const x=evenement();sheet(`<h2>Date hégirienne</h2><p class="t1" style="text-align:center;margin:.5rem 0 1rem">${hijTxt(hij(0))}</p><div class="seg">${[['-1','− 1 jour'],['0','Calcul'],['1','+ 1 jour']].map(o=>`<button class="${String(decal())===o[0]?'on':''}" data-act="decal" data-v="${o[0]}">${o[1]}</button>`).join('')}</div><p class="s" style="margin-top:.75rem">Le calcul peut différer d’un jour de l’annonce de ton pays. Ce choix vaut pour ce mois.</p><div class="colle"><button class="btn" data-act="closeSheet">Fermer</button></div>`)},
