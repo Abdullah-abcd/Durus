@@ -156,8 +156,11 @@ class BookViewModel(study: Study, language: String, private val id: String, priv
         val channel = track.key.channel
         val info = series.filter { it.channel == channel }.maxByOrNull { it.lessons }
         // The catalogue says how many there should be: the ones missing at the end are said too.
-        val last = track.lessons.mapNotNull { it.number }.maxOrNull()
-        val all = track.lessons + if (last == null || info == null || track.lessons.any { it.number == null }) emptyList() else (last + 1..info.lessons).map { Lesson(it, null) }
+        fun whole(t: SeriesTrack): List<Lesson> {
+            val last = t.lessons.mapNotNull { it.number }.maxOrNull(); val said = series.filter { it.channel == t.key.channel }.maxOfOrNull { it.lessons }
+            return t.lessons + if (last == null || said == null || t.lessons.any { it.number == null }) emptyList() else (last + 1..said).map { Lesson(it, null) }
+        }
+        val all = whole(track)
         val cards = study.cards(w, track.videos, online, language).associateBy { it.id }
         val todo = track.firstTodo(library)
         val rows = all.mapIndexed { i, l -> BookLessonUi(l.video?.id ?: "gap-$i", l.number ?: (i + 1), l.video?.let { cards[it.id] }, l.video != null && l.video!!.id == todo?.id) }
@@ -166,7 +169,7 @@ class BookViewModel(study: Study, language: String, private val id: String, priv
         val subject = w.shelf.subjects.firstOrNull { it.id == book.subject }
         return BookPageUi(
             id, book.title(language), book.ar, book.author, book.level, subject?.label(language), subject?.id, channel, scholar?.takeIf { it in w.shelf.scholars }, name(channel),
-            best.map { t -> ExplainerUi(t.key.channel, name(t.key.channel), t.videos.size, done(t)) }, done(track), all.size, rows, rows.firstOrNull { it.current },
+            best.map { t -> ExplainerUi(t.key.channel, name(t.key.channel), whole(t).size, done(t)) }, done(track), all.size, rows, rows.firstOrNull { it.current },
             todo != null && library.isBegun(todo), w.person.follows("book", bookRef(channel, id)), w.person.saved["book:$id"]?.hasBook == true, book.links,
             info?.playlist?.let { "pl:https://www.youtube.com/playlist?list=$it" } ?: "bk:$channel:$id",
         )
@@ -241,15 +244,15 @@ fun BookContent(page: Page<BookPageUi>, onExplainer: (String) -> Unit, onRetry: 
             Column(Modifier.fillMaxWidth().padding(horizontal = Space.screen)) { BookLesson(l, open); if (l !== p.lessons.last()) HorizontalDivider(color = c.line) }
         }
     }
+    val go = rememberLinks()
     if (p == null) return
     if (sheet == "explainers") InkSheet(stringResource(R.string.ui2_book_other), { sheet = null }) { close ->
         for (e in p.explainers) OpenRow(
             e.name, { onExplainer(e.channel); close() }, text = stringResource(R.string.ui2_book_progress, e.done.toString(), e.lessons.toString()),
-            icon = if (e.channel == p.channel) DurusIcons.Check else null,
+            before = { Box(Modifier.size(22.dp)) { if (e.channel == p.channel) Icon(DurusIcons.Check, stringResource(R.string.ui2_step_now), tint = c.amberText) } },
         )
     }
     if (sheet == "links") InkSheet(stringResource(R.string.ui2_book_find), { sheet = null }) { _ ->
-        val go = rememberLinks()
         for (l in p.links) OpenRow(l.shop, { go(l.url) }, icon = DurusIcons.Link)
     }
 }
@@ -265,7 +268,7 @@ private fun BookLesson(l: BookLessonUi, open: (VideoUi) -> Unit) {
     ) {
         Box(Modifier.size(32.dp).background(if (v?.done == true) c.success else if (l.current) c.amber else c.surface2, Radius.pill), contentAlignment = Alignment.Center) {
             if (v?.done == true) Icon(DurusIcons.Check, null, Modifier.size(18.dp), tint = c.onSuccess)
-            else Text(l.number?.toString().orEmpty(), color = if (l.current) c.onAmber else c.text2, style = Type.tiny.copy(fontSize = with(androidx.compose.ui.platform.LocalDensity.current) { 13.dp.toSp() }))
+            else Text(l.number?.toString().orEmpty(), color = if (l.current) c.onAmber else c.text2, style = with(androidx.compose.ui.platform.LocalDensity.current) { Type.tiny.copy(fontSize = 13.dp.toSp(), lineHeight = 16.dp.toSp()) })
         }
         Column(Modifier.weight(1f)) {
             if (v == null) Text(stringResource(R.string.ui2_book_missing, l.number?.toString().orEmpty()), color = c.text2, style = Type.small)

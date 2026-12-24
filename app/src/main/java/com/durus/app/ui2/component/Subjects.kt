@@ -28,6 +28,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -72,6 +73,15 @@ fun SubjectBar(subjects: List<SubjectUi>, selected: String?, onSelect: (String?)
     val everything = stringResource(R.string.ui2_everything)
     val fresh = stringResource(R.string.ui2_new)
     if (Durus.textSize.isLarge) {
+        // Small phone and very large text: two columns would cut the words, four lines would take half of the screen.
+        if (Durus.textSize.isHuge && LocalConfiguration.current.screenWidthDp < 360) {
+            Column(modifier.fillMaxWidth().background(c.background).padding(horizontal = Space.screen, vertical = Space.xs)) {
+                val now = subjects.firstOrNull { it.id == selected }
+                InkChip(now?.label ?: everything, true, { onSelect(null) }, trailing = if (now != null) DurusIcons.Close else null, maxLines = 2, fill = true)
+                InkChip(all, false, onAll, icon = DurusIcons.Grid, maxLines = 2, fill = true)
+            }
+            return
+        }
         val shown = subjects.take(3).let { first -> subjects.firstOrNull { it.id == selected }?.takeIf { it !in first }?.let { first.take(2) + it } ?: first }
         Column(modifier.fillMaxWidth().background(c.background).padding(horizontal = Space.screen, vertical = Space.xs), verticalArrangement = Arrangement.spacedBy(Space.s)) {
             (listOf(null) + shown).chunked(2).forEach { line ->

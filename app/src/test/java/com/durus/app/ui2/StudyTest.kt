@@ -42,6 +42,9 @@ abstract class StudyTest : Ui2Test() {
     protected var world = StudyWorld(dir)
     protected var online by mutableStateOf(true)
     protected lateinit var shell: ShellState
+    /** Addresses given to the browser. */
+    protected val opened = java.util.concurrent.CopyOnWriteArrayList<String>()
+    private val browser = object : androidx.compose.ui.platform.UriHandler { override fun openUri(uri: String) { opened += uri } }
 
     protected fun newWorld(proofs: Boolean = true, empty: Boolean = false) { world.scope.cancel(); world = StudyWorld(dir, proofs, empty, "marks-$proofs-$empty") }
 
@@ -63,14 +66,14 @@ abstract class StudyTest : Ui2Test() {
         show(language, w, h, font, dark) {
             shell = rememberShellState()
             // Only the first time: after Android has closed the app, the page comes back by itself.
-            var opened by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-            LaunchedEffect(Unit) { if (!opened) { opened = true; shell.open(Route.Explore); if (route != Route.Explore) shell.open(route) } }
-            CompositionLocalProvider(LocalStudy provides world.study) { Shell(shell, online, null, player = {}) { ScreenOf(it) } }
+            var here by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+            LaunchedEffect(Unit) { if (!here) { here = true; shell.open(Route.Explore); if (route != Route.Explore) shell.open(route) } }
+            CompositionLocalProvider(LocalStudy provides world.study, androidx.compose.ui.platform.LocalUriHandler provides browser) { Shell(shell, online, null, player = {}) { ScreenOf(it) } }
         }
     }
 
     protected fun waitFor(text: String, substring: Boolean = false) {
-        try { compose.waitUntil(10_000) { compose.onAllNodesWithText(text, substring).fetchSemanticsNodes().isNotEmpty() } } catch (e: androidx.compose.ui.test.ComposeTimeoutException) { shoot("failed"); throw AssertionError("« $text » never came. ${world.errors.map { it.kind + ": " + it.message }}", e) }
+        try { compose.waitUntil(10_000) { compose.onAllNodesWithText(text, substring).fetchSemanticsNodes().isNotEmpty() } } catch (e: androidx.compose.ui.test.ComposeTimeoutException) { shoot("failed-" + text.filter { it.isLetterOrDigit() }); throw AssertionError("« $text » never came. ${world.errors.map { it.kind + ": " + it.message }}", e) }
         compose.waitForIdle()
     }
     protected fun waitUntil(what: () -> Boolean) { compose.waitUntil(10_000) { what() }; compose.waitForIdle() }
@@ -78,7 +81,7 @@ abstract class StudyTest : Ui2Test() {
     protected val vertical = hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
     protected fun swipe() { compose.onNode(vertical).performTouchInput { swipeUp(bottom * 0.9f, bottom * 0.2f, 1_000) }; compose.waitForIdle() }
     protected fun scrollTo(text: String, substring: Boolean = false) { compose.onNode(vertical).performScrollToNode(hasText(text, substring)); compose.waitForIdle() }
-    protected fun shoot(name: String) { compose.waitForIdle(); captureScreenRoboImage("build/outputs/roborazzi/$name.png") }
+    protected fun shoot(name: String) { compose.waitForIdle(); captureScreenRoboImage("build/outputs/roborazzi/t26-$name.png") }
     /** A picture, the size of what is touched, and no word cut; then the same lower down, [pages] times. */
     protected fun look(name: String, pages: Int = 1) {
         shoot(name); checkTouchTargets(); checkNoCutText()

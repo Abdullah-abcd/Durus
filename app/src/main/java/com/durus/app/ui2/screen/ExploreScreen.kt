@@ -339,7 +339,12 @@ private fun LazyListScope.results(r: ResultsUi, state: ExploreUiState, onAsk: (A
         if (r.compilations.isNotEmpty()) { SectionTitle(stringResource(R.string.ui2_compilations)); for (s in r.compilations) OpenRow(s.name, { hands.go(Route.Compilation(s.id)) }, icon = DurusIcons.Layers) }
     }
     if (r.elsewhere) part("elsewhere") { Text(stringResource(R.string.ui2_elsewhere, state.chosen?.name.orEmpty()), Modifier.padding(top = Space.l), style = Type.body) }
-    part("results-title", "title") { SectionTitle(lessonsText(r.count, r.more), link = stringResource(R.string.ui2_clear_all)) { onAsk(Ask()) } }
+    part("results-title", "title") { 
+        Row(verticalAlignment = Alignment.Bottom) {
+            SectionTitle(lessonsText(r.count, r.more), Modifier.weight(1f))
+            InkChip(stringResource(R.string.ui2_clear_all), false, { onAsk(Ask()) }, trailing = DurusIcons.Close)
+        }
+    }
     lessons(r.rows, hands, "r-", onMore)
 }
 

@@ -6,7 +6,8 @@ import com.durus.core.text.TextNorm
 /* What Explorer and the pages behind it read, whichever catalogue the phone has: the published one, or the channels followed by RSS. */
 
 data class Subject(val id: String, val fr: String, val en: String, val ar: String, val near: List<String> = emptyList(), val words: List<String> = emptyList()) {
-    fun label(language: String) = when (language) { "fr" -> fr; "ar" -> ar; else -> en }
+    /** Without what is between brackets: it does not fit in a button. */
+    fun label(language: String) = when (language) { "fr" -> fr; "ar" -> ar; else -> en }.substringBefore(" (")
 }
 
 /** [channels]: where he speaks; his own first. */

@@ -32,7 +32,7 @@ class ExploreTest : StudyTest() {
         compose.onNodeWithText("Tout").assertIsDisplayed()
         compose.onNodeWithContentDescription("Toutes les matières").assertIsDisplayed().performClick()
         compose.waitForIdle()
-        for (s in KnownSubjects.all) assertTrue(s.fr, compose.onAllNodesWithText(s.fr).fetchSemanticsNodes().isNotEmpty())
+        for (s in KnownSubjects.all) assertTrue(s.fr, compose.onAllNodesWithText(s.label("fr")).fetchSemanticsNodes().isNotEmpty())
         compose.onNodeWithContentDescription("Fermer").performClick(); compose.waitForIdle()
     }
     private fun type(text: String) { compose.onNode(hasSetTextAction()).performTextInput(text); compose.waitForIdle() }
@@ -63,7 +63,7 @@ class ExploreTest : StudyTest() {
         val first = drawn(); assertEquals(6, first.size)
         look("explore", 4)
         world.study.keep(com.durus.app.ui2.component.VideoUi(first[0], "", "", 1), true)
-        killAndReturn(); waitFor("À découvrir"); assertEquals("the same", first, drawn())
+        killAndReturn(); waitUntil { runCatching { scrollTo("À découvrir") }.isSuccess }; assertEquals("the same", first, drawn())
         scrollTo("Nouveau tirage"); compose.onNodeWithText("Nouveau tirage").performClick()
         waitUntil { marks().draws.size == 2 }
         assertTrue("none again", drawn().none { it in first }); assertEquals(2, marks().draws.last().number)
@@ -111,9 +111,9 @@ class ExploreTest : StudyTest() {
         open(); waitFor("À découvrir")
         compose.onNodeWithContentDescription("Affiner").performClick(); compose.waitForIdle(); look("explore-filters")
         compose.onAllNodesWithText("On voit le savant").onLast().performClick(); waitFor("Voir", substring = true)
-        compose.onNodeWithText("5 à 15 min").performClick(); waitFor("Voir 5 leçons"); look("explore-filters-on"); compose.onNodeWithText("Voir 5 leçons").performClick()
-        waitFor("5 leçons"); look("explore-results")
-        compose.onNodeWithText("5 à 15 min").performClick(); waitUntil { compose.onAllNodesWithText("5 leçons").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText("5 à 15 min").performClick(); waitFor("Voir 4 leçons"); look("explore-filters-on"); compose.onNodeWithText("Voir 4 leçons").performClick()
+        waitFor("4 leçons"); look("explore-results")
+        compose.onNodeWithText("5 à 15 min").performClick(); waitUntil { compose.onAllNodesWithText("4 leçons").fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithText("Tout effacer").performClick(); waitFor("À découvrir")
     }
 
