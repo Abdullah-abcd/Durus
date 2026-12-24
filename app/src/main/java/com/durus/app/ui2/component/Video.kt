@@ -80,7 +80,7 @@ data class VideoUi(
 )
 
 /** hq and mq always exist; the 4:3 bands of hq go away in the 16:9 frame. */
-fun youtubeImages(id: String) = listOf("https://i.ytimg.com/vi/$id/hqdefault.jpg", "https://i.ytimg.com/vi/$id/mqdefault.jpg")
+fun youtubeImages(id: String) = com.durus.core.catalog.ExtractId.videoOf(id).let { listOf("https://i.ytimg.com/vi/$it/hqdefault.jpg", "https://i.ytimg.com/vi/$it/mqdefault.jpg") }
 
 /** « 45 s », « 9 min », « 1 h 33 ». Western digits in every language. */
 @Composable

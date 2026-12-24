@@ -26,6 +26,7 @@ sealed interface AuthorizedSegment : Authorized {
     val index: Int
     val startSec: Int
     val endSec: Int
+    val extract: ExtractId get() = ExtractId(compilationId, index, videoId, startSec, endSec)
 }
 
 // Private to this file and behind sealed interfaces: no other code, even in this module, can make one.

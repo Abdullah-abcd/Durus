@@ -46,7 +46,9 @@ abstract class StudyTest : Ui2Test() {
     protected val opened = java.util.concurrent.CopyOnWriteArrayList<String>()
     private val browser = object : androidx.compose.ui.platform.UriHandler { override fun openUri(uri: String) { opened += uri } }
 
-    protected fun newWorld(proofs: Boolean = true, empty: Boolean = false) { world.scope.cancel(); world = StudyWorld(dir, proofs, empty, "marks-$proofs-$empty") }
+    protected fun newWorld(proofs: Boolean = true, empty: Boolean = false, compilations: com.durus.app.data.Compilations = com.durus.app.data.Compilations.None) {
+        world.scope.cancel(); world = StudyWorld(dir, proofs, empty, "marks-$proofs-$empty-${compilations !== com.durus.app.data.Compilations.None}", compilations)
+    }
 
     /** The lessons that show the scholar have a picture; the others his name, as when there is no network. */
     @Before fun pictures() {

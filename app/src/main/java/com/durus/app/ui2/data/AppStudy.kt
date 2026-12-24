@@ -36,6 +36,7 @@ object AppStudy {
         Study(
             AppGraph.io, source(), person(), MarksStore(AppGraph.settingsStore, Clock.System) { BackgroundErrors.note(it) },
             Titles(TitleTranslator.language, TitleTranslator.translations, TitleTranslator::request), AppHands, Proofs.source, onError = { BackgroundErrors.note(it) },
+            compilations = AppGraph.compilations, playing = Playback.state.map { it.playing?.current?.videoId }.distinctUntilChanged(),
         )
     }
 
@@ -96,6 +97,11 @@ open class PersonHands(
         }
         val user = user() ?: return
         withContext(Dispatchers.IO) { if (on) user.save(row) else user.unsave(row.key) }
+    }
+
+    override suspend fun playFrom(lesson: QueueItem, atMs: Long) {
+        val begun = user()?.let { withContext(Dispatchers.IO) { it.progressOf(listOf(lesson.videoId)).isNotEmpty() } } == true
+        learner().open(QueueContext.single(lesson), OpenedFrom.ELSEWHERE, atMs = atMs.takeIf { !begun })
     }
 
     override suspend fun play(list: QueueContext, index: Int, from: OpenedFrom, draw: DrawPlace?) {

@@ -3,6 +3,7 @@ package com.durus.app.ui2.data
 import com.durus.core.rec.OpenedFrom
 import com.durus.core.rec.TodayQueue
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.durus.app.data.Compilations
 import com.durus.app.data.model.QueueContext
 import com.durus.app.data.model.QueueItem
 import com.durus.app.data.userdb.schema.SavedRow
@@ -16,6 +17,7 @@ import com.durus.core.rank.Taste
 import com.durus.core.rec.Interest
 import com.durus.core.rec.UnderVideo
 import com.durus.core.rec.underVideo
+import com.durus.core.catalog.Compilation
 import com.durus.core.util.Clock
 import com.durus.core.util.Failure
 import com.durus.core.util.Outcome
@@ -64,6 +66,8 @@ interface Hands {
     suspend fun follow(row: SavedRow, on: Boolean)
     /** A lesson, where it was left, with its book when it has one; or a list. [draw]: touched in the draw, or in what follows one of its lessons. */
     suspend fun play(list: QueueContext, index: Int, from: OpenedFrom, draw: DrawPlace? = null)
+    /** A lesson never begun starts at this moment; one that was left goes on where it was. */
+    suspend fun playFrom(lesson: QueueItem, atMs: Long) = play(QueueContext.single(lesson), 0, OpenedFrom.ELSEWHERE)
     /** Asks for what is missing. [asked]: by a touch, so at once; else only when it is old. */
     suspend fun refresh(asked: Boolean) {}
 
@@ -94,12 +98,15 @@ class Study(
     private val language: () -> String = { java.util.Locale.getDefault().language },
     private val work: CoroutineDispatcher = Dispatchers.Default,
     private val onError: (Failure) -> Unit = {},
+    val compilations: Compilations = Compilations.None,
+    /** What the player holds: the id of a lesson, or the name of an extract. */
+    val playing: Flow<String?> = flowOf(null),
 ) {
     private var kept: Pair<Any, Catalogue>? = null
 
     private val shelves: Flow<Pair<LessonSource, Catalogue>?> = source.transformLatest { s ->
         if (s == null) { emit(null); return@transformLatest }
-        val here = kept?.takeIf { it.first == s.stamp }?.second ?: s.shelf().also { kept = s.stamp to it }
+        val here = kept?.takeIf { it.first == s.stamp }?.second ?: s.shelf().let { c -> compilations.all().let { if (it.isEmpty()) c else c.with(it.map(Compilation::info)) } }.also { kept = s.stamp to it }
         emit(s to here)
     }
 

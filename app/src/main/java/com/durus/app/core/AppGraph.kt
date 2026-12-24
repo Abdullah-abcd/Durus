@@ -1,5 +1,8 @@
 package com.durus.app.core
 
+import com.durus.app.data.Compilations
+import com.durus.app.data.InTheApp
+import com.durus.app.data.InTheCatalogue
 import com.durus.app.data.download.DownloadReconciler
 import com.durus.app.data.legacy.ChannelNames
 import kotlinx.coroutines.flow.drop
@@ -80,6 +83,11 @@ object AppGraph {
     private val _published = MutableStateFlow<PublishedCatalogue?>(null)
     /** The catalogue made by our server, a moment after the opening. It may hold nothing yet: see [PublishedCatalogue.isHere]. */
     val published: StateFlow<PublishedCatalogue?> = _published.asStateFlow()
+
+    /** The compilations of extracts: from the catalogue when it has some, else those that came with the app. */
+    val compilations by lazy {
+        Compilations({ published.value?.let { InTheCatalogue(it.db) } }, InTheApp { app.assets.open("compilations.json").bufferedReader().use { it.readText() } })
+    }
 
     fun init(context: Context) {
         app = context.applicationContext

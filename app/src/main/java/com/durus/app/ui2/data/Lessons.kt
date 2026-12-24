@@ -57,6 +57,7 @@ class Catalogue(
     val subjectIds: List<String> = subjects.map { it.id }
 
     fun isEmpty() = pool.isEmpty()
+    fun with(compilations: List<CompilationInfo>) = Catalogue(subjects, channels, scholars, books, series, compilations, pool)
 
     fun scholarName(v: RankedVideo, language: String): String =
         v.scholar?.let { scholars[it]?.name(language) } ?: channels[v.channel]?.label(language).orEmpty()

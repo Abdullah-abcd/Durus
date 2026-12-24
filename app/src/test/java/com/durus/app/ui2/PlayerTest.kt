@@ -35,7 +35,12 @@ import com.durus.core.hijri.HijriEvent
 import com.durus.core.player.BlockReason
 import com.durus.core.player.Exit
 import com.durus.core.player.PlayerView
+import com.durus.app.data.InTheApp
+import com.durus.app.data.model.QueueItem
+import com.durus.app.ui2.data.COMPILATION_KEY
+import com.durus.core.catalog.ExtractId
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -201,6 +206,32 @@ class PlayerTest : ScreenTest() {
     @Test fun `back closes the player first`() {
         show { Page(ui()) }; assertTrue(shell.playerOpen); back(); assertFalse(shell.playerOpen)
     }
+
+    // ---- an extract of a compilation ----
+
+    private fun extract(l: Learning = World.learning(), index: Int = 1, whole: Boolean = true, state: (QueueContext) -> Playback.UiState = { Playback.UiState(it, it, isPlaying = true) }): PlayerUi {
+        val c = runBlocking { InTheApp { java.io.File("src/main/assets/compilations.json").readText() }.all().first { it.id == "arabe-2" } }
+        val ctx = QueueContext(COMPILATION_KEY + c.id, c.titleFr!!, c.segments.mapIndexed { i, s -> QueueItem(ExtractId.of(c, i).toString(), s.labelFr!!.replaceFirstChar(Char::uppercase), s.scholar!!, (s.e - s.s).toLong()) }, index)
+        val own = if (whole) QueueItem(c.segments[index].v, c.segments[index].labelFr!!, "Chaîne", 5_000, c.segments[index].channel!!) else null
+        return playerUi(l, state(ctx), PlayerView(), false, null, 1f, false, whole = own)
+    }
+
+    @Test fun `an extract - its neighbours, its lesson, nothing to keep nor to plan`() {
+        val s = extract(); assertEquals("Apprendre l’arabe : pratiquer", s.piece!!.title); assertTrue(s.hasNext && s.hasPrevious); assertNull(s.book); assertFalse(s.official)
+        val said = ArrayList<String>()
+        show { Page(s, PlayerActions(jump = { said += "jump $it" }, whole = { said += "whole" })) }
+        assertEquals(0, compose.onAllNodesWithText("Garder").fetchSemanticsNodes().size + compose.onAllNodesWithText("Prévoir").fetchSemanticsNodes().size)
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Leçon entière")); compose.onNodeWithText("Leçon entière").performClick()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(s.piece!!.items[0].title)); compose.onAllNodesWithText(s.piece!!.items[0].title)[0].performClick()
+        assertEquals(listOf("whole", "jump 0"), said)
+    }
+    @Test fun `an extract whose lesson is not in the list - it is not offered`() {
+        show { Page(extract(whole = false)) }; assertEquals(0, compose.onAllNodesWithText("Leçon entière").fetchSemanticsNodes().size); assertEquals(0, compose.onAllNodesWithText("Garder ce passage").fetchSemanticsNodes().size)
+    }
+    @Test fun `picture, extract`() = picture("extract", extract())
+    @Test fun `picture, extract, 200 percent`() = picture("extract-200", extract(whole = false), w = 320, h = 640, font = 2f, pages = 4)
+    @Test fun `picture, extract, Arabic, dark`() = picture("extract-ar", extract(World.learning(language = "ar")), language = "ar", dark = true)
+    @Test fun `picture, compilation ended`() = picture("extract-ended", extract(index = 0, state = ended).let { it.copy(hasNext = false) })
 
     // ---- pictures ----
 

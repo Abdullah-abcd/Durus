@@ -29,6 +29,7 @@ object Ui2Graph {
             AppGraph.io, AppGraph.userData, AppGraph.published, choices, AppGraph.downloads.downloads, NetworkState.online,
             object : Outside {
                 override fun play(list: QueueContext) { AppGraph.playerParts.scope.launch(Dispatchers.Main.immediate) { Playback.play(list) } }
+                override fun playAt(list: QueueContext, atMs: Long) { AppGraph.playerParts.scope.launch(Dispatchers.Main.immediate) { Playback.play(list, atMs = atMs) } }
                 override fun download(item: QueueItem) = AppGraph.downloads.enqueue(listOf(item), { null })
                 override fun erase(id: String) = AppGraph.downloads.delete(id)
                 override suspend fun fetchCatalogue() { AppGraph.updateCatalogue() }

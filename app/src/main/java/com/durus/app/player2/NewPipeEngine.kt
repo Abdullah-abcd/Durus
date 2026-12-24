@@ -3,6 +3,7 @@ package com.durus.app.player2
 import com.durus.app.core.BoundedMap
 import com.durus.app.net.YoutubeCalls
 import com.durus.app.net.YoutubeLabel
+import com.durus.core.catalog.ExtractId
 import com.durus.core.gate.GateRequest
 import com.durus.core.media.AudioTrack
 import com.durus.core.media.ByteRange
@@ -178,5 +179,16 @@ class LocalFirstEngine(private val saved: suspend (videoId: String) -> LocalFile
     override suspend fun resolve(videoId: String, mode: ResolveMode, skipLocal: Boolean, gate: GateRequest): Outcome<PlayableMedia> {
         val file = if (skipLocal) null else saved(videoId)
         return if (file != null) Outcome.Ok(file) else online.resolve(videoId, mode, skipLocal, gate)
+    }
+}
+
+/** The extracts of the compilations: the streams of their lesson, of which only the piece can be heard. */
+class ExtractEngine(private val lessons: StreamEngine) : StreamEngine {
+    override suspend fun resolve(videoId: String, mode: ResolveMode, skipLocal: Boolean, gate: GateRequest): Outcome<PlayableMedia> {
+        val extract = ExtractId.of(videoId) ?: return lessons.resolve(videoId, mode, skipLocal, gate)
+        return when (val answer = lessons.resolve(extract.video, mode, skipLocal, gate)) {
+            is Outcome.Ok -> Outcome.Ok(ExtractMedia(answer.value as AppMedia, extract.startSec * 1000L, extract.endSec * 1000L))
+            is Outcome.Fail -> answer
+        }
     }
 }

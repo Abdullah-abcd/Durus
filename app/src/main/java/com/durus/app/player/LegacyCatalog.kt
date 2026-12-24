@@ -4,12 +4,16 @@ import com.durus.app.core.BackgroundErrors
 import com.durus.app.core.BoundedMap
 import com.durus.app.data.model.QueueItem
 import com.durus.app.player2.NewPipeEngine
+import com.durus.core.catalog.Authorized
+import com.durus.core.catalog.AuthorizedSegment
 import com.durus.core.catalog.AuthorizedVideo
 import com.durus.core.catalog.Catalog
 import com.durus.core.catalog.CatalogSource
 import com.durus.core.catalog.Channel
 import com.durus.core.catalog.Compilation
+import com.durus.core.catalog.ExtractId
 import com.durus.core.catalog.Video
+import com.durus.core.util.Failure
 import com.durus.core.util.Outcome
 import com.durus.core.util.outcome
 
@@ -29,8 +33,12 @@ class LegacyCatalog(
     private val ask: suspend (videoId: String) -> Outcome<NewPipeEngine.About>,
     /** The published catalogue; null when there is none. */
     private val published: suspend () -> CatalogSource? = { null },
+    private val extract: suspend (ExtractId) -> Outcome<AuthorizedSegment> = { Outcome.Fail(Failure(Catalog.NOT_ALLOWED, "no compilations")) },
 ) : CatalogSource {
     private val catalog = Catalog(this)
+
+    /** A lesson, or an extract: that one only from its compilation, whatever is said of its video elsewhere. */
+    suspend fun permit(item: QueueItem, tapped: Boolean): Outcome<Authorized> = ExtractId.of(item.videoId)?.let { extract(it) } ?: authorize(item, tapped)
     private val videos = BoundedMap<String, Video>(2_000)
     private val savedChannels = BoundedMap<String, Channel>(200)
 
