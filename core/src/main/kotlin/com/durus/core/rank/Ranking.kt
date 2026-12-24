@@ -10,7 +10,12 @@ data class Taste(
     val followedScholars: Set<String> = emptySet(),
     val likedSubjects: Set<String> = emptySet(),
     val language: String? = null,
-)
+    /** How easy each lesson is for this person ([com.durus.core.words.KnownShare.place]); a lesson that is absent has no reliable number. */
+    val easePlaces: Map<String, Int> = emptyMap(),
+) {
+    /** Smallest first. All equal while nothing is known. */
+    fun ease(videoId: String): Int = easePlaces[videoId] ?: com.durus.core.words.KnownShare.UNKNOWN_PLACE
+}
 
 /** `score(video)` of EXPERIENCE §6. Ages are whole local days, so the order moves once a day at most. */
 class Scorer(private val library: Library, private val taste: Taste, clock: Clock, private val zone: ZoneId) {
@@ -37,6 +42,7 @@ class Scorer(private val library: Library, private val taste: Taste, clock: Cloc
     }
 
     /**
+     * The easiest first when [easeFirst] (inside one subject, EXPERIENCE-3 §5.4); else ease only separates equal scores.
      * Best score, then (in the evening) the shortest, then the newest, then the id: never a random order.
      * With [limit], only the first ones are kept in order, which avoids sorting the whole catalogue for one card.
      */
@@ -44,21 +50,24 @@ class Scorer(private val library: Library, private val taste: Taste, clock: Cloc
         videos: List<RankedVideo>,
         shortestFirst: Boolean = false,
         limit: Int = Int.MAX_VALUE,
+        easeFirst: Boolean = false,
         tier: (RankedVideo) -> Int = { 0 },
     ): List<RankedVideo> {
         val order = Comparator<Row> { a, b ->
             var c = a.tier.compareTo(b.tier)
+            if (c == 0 && easeFirst) c = a.ease.compareTo(b.ease)
             if (c == 0) c = b.score.compareTo(a.score)
+            if (c == 0) c = a.ease.compareTo(b.ease)
             if (c == 0 && shortestFirst) c = (a.v.length ?: Int.MAX_VALUE).compareTo(b.v.length ?: Int.MAX_VALUE)
             if (c == 0) c = (b.v.date ?: Long.MIN_VALUE).compareTo(a.v.date ?: Long.MIN_VALUE)
             if (c == 0) c = a.v.id.compareTo(b.v.id)
             c
         }
-        if (limit >= videos.size) return videos.map { Row(it, score(it), tier(it)) }.sortedWith(order).map { it.v }
+        if (limit >= videos.size) return videos.map { row(it, tier) }.sortedWith(order).map { it.v }
         if (limit <= 0) return emptyList()
         val worstFirst = PriorityQueue(limit + 1, order.reversed())
         for (v in videos) {
-            val row = Row(v, score(v), tier(v))
+            val row = row(v, tier)
             if (worstFirst.size < limit) {
                 worstFirst += row
             } else if (order.compare(row, worstFirst.peek()) < 0) {
@@ -69,7 +78,8 @@ class Scorer(private val library: Library, private val taste: Taste, clock: Cloc
         return worstFirst.sortedWith(order).map { it.v }
     }
 
-    private class Row(val v: RankedVideo, val score: Double, val tier: Int)
+    private fun row(v: RankedVideo, tier: (RankedVideo) -> Int) = Row(v, score(v), tier(v), taste.ease(v.id))
+    private class Row(val v: RankedVideo, val score: Double, val tier: Int, val ease: Int)
 }
 
 /**

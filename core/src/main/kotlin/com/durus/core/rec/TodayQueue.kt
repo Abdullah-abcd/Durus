@@ -85,7 +85,7 @@ fun todayQueue(
 
     if (cards.size < limit) {
         val scorer = Scorer(library, taste, clock, zone)
-        scorer.sort(library.fresh, shortestFirst = evening, limit = limit + cards.size) { v ->
+        scorer.sort(library.fresh, shortestFirst = evening, limit = limit + cards.size, easeFirst = true) { v ->
             val fits = v.length.let { it != null && it <= usualDurationSec }
             when {
                 !fits -> 3

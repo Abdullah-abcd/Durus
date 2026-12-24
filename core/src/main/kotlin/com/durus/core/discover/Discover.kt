@@ -65,7 +65,7 @@ data class Draw(
  */
 class Discover(
     private val library: Library,
-    taste: Taste,
+    private val taste: Taste,
     private val subjects: List<String>,
     private val near: Map<String, List<String>>,
     private val journal: List<JournalEntry>,
@@ -142,7 +142,7 @@ class Discover(
     private fun scoreOf(v: RankedVideo) = scores.getOrPut(v.id) { scorer.score(v) }
 
     private val bestFirst: Comparator<RankedVideo> =
-        compareByDescending<RankedVideo> { scoreOf(it) }.thenByDescending { it.date ?: Long.MIN_VALUE }.thenBy { it.id }
+        compareBy<RankedVideo> { taste.ease(it.id) }.thenByDescending { scoreOf(it) }.thenByDescending { it.date ?: Long.MIN_VALUE }.thenBy { it.id }
 
     /** What the cards already on the table still allow. Each rule only counts what is spent, so an early card never lies. */
     private class Spent(cards: List<DrawCard>, private val oneSubject: Boolean) {
