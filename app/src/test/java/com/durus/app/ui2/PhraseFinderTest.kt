@@ -6,6 +6,7 @@ import com.durus.app.ui2.data.Load
 import com.durus.app.ui2.data.PublishedLessons
 import com.durus.app.ui2.data.Query
 import com.durus.core.search.Answers
+import com.durus.core.search.Topic
 import com.durus.core.text.TextNorm
 import java.io.File
 import kotlinx.coroutines.flow.first
@@ -45,6 +46,17 @@ class PhraseFinderTest : DataTest() {
             assertEquals("Affiner", setOf("v6", "v11"), ids(ask("prière", Query(seconds = 400 until 600))).toSet())
             assertEquals(emptyList<String>(), ids(ask("prière", Query(channels = emptyList()))))
             assertEquals("Facile pour moi", listOf("v11"), ids(world.study.answer(w, "prière") { it == "v11" }))
+        }
+    }
+
+    @Test fun `a family name alone is asked, then he is found`() {
+        val w = onPhone()
+        io {
+            val which = world.study.answer(w, "cheikh moutlaq prière").asked
+            assertTrue(which.topics.none { it is Topic.Scholar }); assertEquals(1, which.maybe.size)
+            val then = world.study.answer(w, which.choosing(which.maybe.single(), "fr"))
+            assertEquals(which.maybe.single().id, then.asked.topics.filterIsInstance<Topic.Scholar>().single().scholar.id); assertTrue(then.asked.maybe.isEmpty())
+            assertEquals(setOf("v6", "v11"), then.sections.first().hits.map { it.video.id }.toSet())
         }
     }
 

@@ -37,7 +37,89 @@ class PhraseNamesTest {
     /** Written before anything was corrected. */
     @Test fun `sentences written before the correction`() = score("names, before", BEFORE)
 
+    /** Others, written once the correction was finished; first score 29 of 30, the last one then corrected. */
+    @Test fun `sentences written after the correction`() = score("names, after", AFTER)
+
+    private fun ask(text: String) = runBlocking { reader.read(text) { true } }
+    private fun Understood.scholar() = topics.filterIsInstance<Topic.Scholar>().singleOrNull()?.scholar
+
+    /** All 216, in the three languages: he alone, no word left over. It is also what the field holds once « Lequel ? » is answered. */
+    @Test fun `every whole name`() {
+        val bad = PhoneNames.scholars.flatMap { s ->
+            (s.names + listOf("fr", "en", "ar").map { Understood(emptyList()).choosing(s, it) }).distinct().flatMap { n -> listOf(n.substringBefore(" ("), "cheikh ${n.substringBefore(" (")}") }.mapNotNull { n ->
+                val u = ask(n)
+                if (u.scholar()?.id == s.id && u.topics.size == 1 && u.maybe.isEmpty()) null else "$n -> ${u.topics.map { it.label("fr") }} ${u.maybe.map { it.id }} ${u.notFound}"
+            }
+        }
+        println("whole names: wrong ${bad.size}"); bad.forEach { println("  $it") }
+        assertTrue(bad.joinToString("\n"), bad.isEmpty())
+    }
+
+    /** « حاتم الحويني »: with the first name of nobody of the list, every family name is somebody else. */
+    @Test fun `another first name is another person`() {
+        val bad = PhoneNames.scholars.flatMap { s -> s.names.map { it.substringBefore(" (") } }.filter { ' ' in it }.flatMap { n ->
+            val arabic = n.any { it in '\u0600'..'\u06FF' }
+            val words = n.split(' ')
+            val from = words.indexOfLast { it.lowercase() in setOf("ibn", "abd", "'abd", "âl", "بن", "عبد", "آل") }.takeIf { it == words.lastIndex - 1 } ?: words.lastIndex
+            val family = words.drop(from).joinToString(" ")
+            (if (arabic) listOf("حاتم", "الشيخ وائل") else listOf("Hatem", "cheikh Wael")).map { "$it $family" }
+        }.distinct().mapNotNull { t -> ask(t).let { u -> (u.scholar()?.id ?: u.maybe.firstOrNull()?.id)?.let { "$t -> $it" } } }
+        println("another first name: wrong ${bad.size}"); bad.forEach { println("  $it") }
+        assertTrue(bad.joinToString("\n"), bad.isEmpty())
+    }
+
+    /** Every way the file writes them: he, or he among those proposed; never another. Only [NOBODY] is not understood, each for its reason. */
+    @Test fun `every usual name`() {
+        var he = 0; var among = 0
+        val mute = ArrayList<String>(); val other = ArrayList<String>()
+        for (s in PhoneNames.scholars) for (n in PhoneNames.usual[s.id]!!) {
+            val u = ask(n)
+            when { u.scholar()?.id == s.id -> he++; u.scholar() != null -> other += "$n -> ${u.scholar()!!.id}"; u.maybe.any { it.id == s.id } -> among++; u.maybe.isNotEmpty() -> other += "$n -> ${u.maybe.map { it.id }}"; else -> mute += n }
+        }
+        val told = NOBODY.lines().flatMap { it.substringAfter(':').split('|') }.map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        println("usual names: he $he, among others $among, nobody ${mute.size}, another ${other.size}"); (mute - told).forEach { println("  nobody: $it") }; other.forEach { println("  other: $it") }; println("  told but found: ${told - mute.toSet()}")
+        assertTrue("$other", other.isEmpty()); assertTrue("${mute - told}", mute.toSet() == told)
+    }
+
     private companion object {
+        const val NOBODY = """
+            first a word, a month, a book: jami | العباد
+            somebody of the past: ابن زيد | ابن مبارك | ابن سلمان | ابن نصر | محمد بن نصر | ابن شاكر | ابن رسلان | ابن حسان | ابن يعقوب | محمد بن يعقوب | حسن البنا | ابن مسعود | عمر بن مسعود | ابن جابر | ابن يوسف | محمد بن يوسف
+            made by a machine, « عبد » or « أبو » cut from the name: بكر بن زيد | بكر زيد | عبد السلام الكريم | عبد الله العزيز العقيل | عبد الرزاق المحسن البدر | عبد الله المحسن التركي | عبد الله الرحيم البخاري | صالح العزيز السندي | ناصر الكريم العقل | عبد الرحمن الخالق | محمد اللطيف | سعيد العظيم | حسن الوهاب البنا | محمد الوهاب البنا
+            made by a machine, « ibn » put before a family name or a piece lost: ابن طالب | صالح بن طالب | محمد الدين | ابن فريد | ابن بالي | طارق الله | ابن جمعة | ابن ماضي | ابن شريفي | ابن ظهير | عبد الله الله | ابن رحماني | ابن رباني
+        """
+        const val AFTER = """
+            فتاوى الشيخ ابن سعدي رحمه الله تعالى | !?رحمه | As-Sa'dî | -
+            ibn saadi et la patience | patience | As-Sa'dî | -
+            cheikh otheimine et le voile | voile | Outhaymîn | -
+            محمد بن هادي وخطر البدع | innovation | Mouhammad Ibn Hâdî | -
+            عبد السلام بن برجس | | Ibn Bourjis | -
+            دروس الشيخ العصيمي في التجويد | tajwid | 'Ousaymî | -
+            خطبة الشيخ محمد رسلان عن الموت | mort | Raslân | -
+            le divorce selon ibn baz | divorce | Ibn Bâz | -
+            sheikh al fawzan hafidhahullah and the hijab | voile, !?hafidh | - | Sâlih Al-Fawzân, 'Abd al-'Azîz Al-Fawzân, 'Abdallah Al-Fawzân
+            الشيخ الشنقيطي والتفسير | exégèse | - | al-Amîn Ach-Chinqîtî, Al-Moukhtâr Ach-Chinqîtî
+            cheikh dawsari | ?dawsari | - | 'Abd ar-Rahmân Ad-Dawsarî, Yâsir Ad-Dawsarî
+            الحذيفي سورة البقرة | sourate | - | 'Alî Al-Houdhayfî, Ahmad Al-Houdhayfî
+            cheikh bazmoul | ?bazmoul | - | Mouhammad Bâzmoûl, Ahmad Bâzmoûl
+            عبد الله العدني | | 'Abdallah Ibn Mar'î | -
+            الشيخ البدر وعقوق الوالدين | parents | - | 'Abd al-Mouhsin Al-'Abbâd, ar-Razzâq Al-Badr
+            خالد الفوزان | ?الفوزان | - | -
+            mourad ferkous | ?ferkous | - | Farkoûs
+            nabil al awadi | ?awadi | - | -
+            sahih al boukhari | ?boukhari | - | -
+            الإمام ابن حجر رحمه الله | ?حجر, !?رحمه | - | -
+            الأنصاري | ?الأنصاري | - | -
+            salman al farissi radhia allahou anhou | ?salman, !?radhia, !?anhou | - | -
+            mariage du prophète sallallahou alayhi wa sallam | mariage, !?sallallahou, !?alayhi | - | -
+            Jésus paix sur lui | ?jésus, !?paix | - | -
+            موت الرسول عليه الصلاة والسلام | mort, !prière, !?والسلام | - | -
+            الصلاة والسلام على رسول الله | prière | - | -
+            كيف ننال رحمة الله | ?رحمة | - | -
+            la paix dans le foyer | ?paix | - | -
+            les nouveaux musulmans | !naissance et ‘aqiqa, ?nouveaux | - | -
+            حسن اختيار الأصدقاء | amitié | - | -
+        """
         const val BEFORE = """
             ابن عثيمين | | Outhaymîn | -
             فتاوى ابن عثيمين في الصيام | jeûne | Outhaymîn | -

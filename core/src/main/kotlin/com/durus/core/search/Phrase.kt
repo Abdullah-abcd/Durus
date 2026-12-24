@@ -48,6 +48,10 @@ data class Understood(
 
     /** « ✕ » on a chip: what the field then holds. */
     fun without(topic: Topic): String = topics.filter { it !== topic }.flatMap { it.typed }.joinToString(" ")
+
+    /** « Lequel ? » was answered: what the field then holds, his whole name in place of [maybeTyped]. */
+    fun choosing(scholar: ScholarName, language: String): String =
+        (listOf(Topic.Scholar(scholar, emptyList()).label(language).substringBefore(" (")) + topics.filter { t -> t.typed.any { it !in maybeTyped } }.flatMap { it.typed }).joinToString(" ")
 }
 
 /**
@@ -85,10 +89,11 @@ class PhraseReader(
         }
 
         // On every word: « al » and « ibn » are a part of a name.
-        this.scholars.find(all.map { it.token })?.let { (scholar, at) ->
-            val words = all.slice(at)
+        val name = this.scholars.find(all.map { it.token }, { i -> theme(all[i]) != null }) { i -> all[i].let { EmptyWords.has(it.token) || WideWords.has(it.root) || it.token[0].isDigit() } }
+        if (name?.scholar != null) {
+            val words = all.slice(name.at)
             words.forEach { it.used = true }
-            add(all.indexOf(words.first()), Topic.Scholar(scholar, words.map { it.chunk }.distinct()))
+            add(name.at.first, Topic.Scholar(name.scholar, words.map { it.chunk }.distinct()))
         }
         // « règles » alone: rules or menses. Told, not chosen.
         all.filter { !it.used && it.link == Homographs.UNSURE }.forEach { it.used = true; lost += it.chunk }
@@ -106,7 +111,12 @@ class PhraseReader(
         for (w in full) {
             if (w.used) continue
             val at = all.indexOf(w)
-            val theme = w.link?.let { l -> WordRoot.forms(l, w.raw).firstNotNullOfOrNull(byWord::get) }
+            // « أبو بكر الصديق » is one name.
+            if (w.link == null && w.token == "الصديق" && at > 0) {
+                val i = found.indexOfFirst { (_, t) -> t is Topic.Word && t.root == all[at - 1].root }
+                if (i >= 0) { found[i] = found[i].first to (found[i].second as Topic.Word).let { it.copy(typed = it.typed + w.chunk) }; continue }
+            }
+            val theme = theme(w)
             if (theme != null) { add(at, Topic.Theme(theme, listOf(w.chunk))); lost += parts; parts.clear(); continue }
             if (WideWords.has(w.root) || w.token.all { it.isDigit() }) { if (parts.isEmpty()) hints += w.root else parts += w.chunk; continue }
             if (w.token in TITLES && full.size > 1) continue
@@ -119,8 +129,10 @@ class PhraseReader(
         lost += parts
         // « l'islam » alone is a search like another.
         if (found.isEmpty()) full.filter { it.root in hints }.forEach { w -> add(all.indexOf(w), Topic.Word(w.root, listOf(w.chunk))) }
-        return Understood(found.sortedBy { it.first }.map { it.second }, if (found.isEmpty()) emptySet() else hints, lost.distinct(), cut)
+        return Understood(found.sortedBy { it.first }.map { it.second }, if (found.isEmpty()) emptySet() else hints, lost.distinct(), cut, name?.maybe.orEmpty(), if (name?.scholar != null) emptyList() else name?.at?.map { all[it].chunk }.orEmpty().distinct())
     }
+
+    private fun theme(w: Typed): LinkedTheme? = w.link?.let { l -> WordRoot.forms(l, w.raw).firstNotNullOfOrNull(byWord::get) }
 
     /** The words of the beginning of the text, and whether there was more. */
     private fun typed(text: String): Pair<List<Typed>, Boolean> {
@@ -128,10 +140,13 @@ class PhraseReader(
         // A cut word would be another word.
         val part = if (start.length <= MOST_LETTERS) start else start.take(MOST_LETTERS).let { s -> s.indexOfLast { it.isWhitespace() }.let { if (it > 0) s.take(it) else s } }
         val every = part.split(SPACES).filter { it.isNotEmpty() }.flatMap { chunk -> TextNorm.tokens(chunk).map { it to chunk } }
-        val read = every.take(MOST_WORDS)
+        val first = every.take(MOST_WORDS)
+        val formulas = Formulas.places(first.map { it.first }, first.map { Homographs.raw(it.second) })
+        // « عليه السلام » alone is what is looked for.
+        val read = first.filterIndexed { i, _ -> i !in formulas }.takeIf { l -> l.any { !EmptyWords.has(it.first) } } ?: first
         val raws = read.map { Homographs.raw(it.second) }
         val links = Homographs.of(read.map { it.first }, raws)
-        return read.mapIndexed { i, (token, chunk) -> Typed(token, raws[i], links[i], chunk.trim { !it.isLetterOrDigit() }) } to (part.length < start.trimEnd().length || every.size > read.size)
+        return read.mapIndexed { i, (token, chunk) -> Typed(token, raws[i], links[i], chunk.trim { !it.isLetterOrDigit() }) } to (part.length < start.trimEnd().length || every.size > MOST_WORDS)
     }
 
     /**
@@ -160,6 +175,7 @@ class PhraseReader(
         const val MOST_LETTERS = 400
         const val MOST_WORDS = 40
         const val MOST_TOPICS = 5
+        const val MOST_MAYBE = 5
         private val SPACES = Regex("\\s+")
         private val DOUBLED = Regex("(.)\\1+")
         private val TITLES = setOf("cheikh", "chaykh", "sheikh", "shaykh", "الشيخ", "شيخ")
