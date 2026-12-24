@@ -1,0 +1,114 @@
+package com.durus.app.ui2.cards
+
+import android.content.Context
+import androidx.room.Room
+import com.durus.app.core.BackgroundErrors
+import com.durus.app.data.userdb.UserDb
+import com.durus.app.data.userdb.schema.WordKnownRow
+import com.durus.app.data.userdb.toCard
+import com.durus.app.data.userdb.toRow
+import com.durus.core.cards.Card
+import com.durus.core.cards.CardState
+import com.durus.core.cards.Memory
+import com.durus.core.util.Clock
+import com.durus.core.words.Cue
+import com.durus.core.words.Lemma
+import com.durus.core.words.MemoryLexicon
+import com.durus.core.words.SenseState
+import com.durus.core.words.WordFinder
+import java.time.LocalDateTime
+import java.time.ZoneId
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+
+/** The real cards, on a real database in memory; only the sound, the subtitles and the network are false. */
+class CardRig(context: Context) : AutoCloseable {
+    val zone: ZoneId = ZoneId.of("Europe/Paris")
+    var now = at("2026-12-24T21:30")
+    val clock = Clock { now }
+    fun at(s: String) = LocalDateTime.parse(s).atZone(zone).toInstant().toEpochMilli()
+
+    val db = Room.inMemoryDatabaseBuilder(context, UserDb::class.java).allowMainThreadQueries().build()
+    val desk = CardDesk(db.user(), { null }, clock, { zone })
+    val settings = java.util.concurrent.ConcurrentHashMap<String, String>()
+    val online = MutableStateFlow(true)
+    val opened = MutableStateFlow<CardDesk?>(desk)
+    val voice = FakeVoice()
+    val phone = FakePhone()
+    val text = FakeText()
+    var lexicon = WordFinder(MemoryLexicon(WORDS))
+    val lessons = ArrayList<Card>()
+    var savedLessons = emptySet<String>()
+
+    val kit = CardKit(
+        opened, CardOptions({ settings[it] }, { k, v -> if (v == null) settings.remove(k) else settings[k] = v }), text, { lexicon }, online,
+        newSound = { CardSound(it, listOf(SavedLesson { id -> if (id in savedLessons) com.durus.app.player2.LocalFile("file:///$id", 60_000) else null }, LessonOnline), voice, phone) },
+        writes = BackgroundErrors.scope(Dispatchers.IO), scholarAr = { "محمد بن صالح" }, openLesson = { lessons += it }, clock = clock,
+    )
+
+    fun <T> io(block: suspend () -> T): T = runBlocking(Dispatchers.IO) { block() }
+    fun put(vararg cards: Card) = io { cards.forEach { db.user().insertCard(it.toRow()) } }
+    fun card(lemma: String): Card? = io { db.user().card(Card.guidOf(lemma), lemma)?.toCard() }
+    fun all(): List<Card> = io { db.user().cards().first().map { it.toCard() } }
+    fun reviews() = io { db.user().reviews().first() }
+    fun journal() = io { db.user().journal().first().map { it.type to it.ref } }
+    fun know(lemma: String) = io { db.user().putWord(WordKnownRow(lemma, "known", now)) }
+    override fun close() = db.close()
+
+    /** The sound of the lessons, held by the test. */
+    class FakeVoice : ClipVoice {
+        class Asked(val clip: Clip, val speed: Float, val tapped: Boolean, val onSound: () -> Unit) { val end = CompletableDeferred<Boolean>(); var stopped = false }
+        val asked = ArrayList<Asked>()
+        val prepared = ArrayList<Clip>()
+        var released = false
+        val last get() = asked.last()
+        override fun prepare(clip: Clip) { prepared += clip }
+        override suspend fun play(clip: Clip, speed: Float, tapped: Boolean, onSound: () -> Unit): Boolean {
+            val a = Asked(clip, speed, tapped, onSound).also { asked += it }
+            try { return a.end.await() } finally { if (!a.end.isCompleted) a.stopped = true }
+        }
+        override fun release() { released = true }
+    }
+
+    class FakePhone : SpeakVoice {
+        var here = false
+        val said = ArrayList<String>()
+        var end = CompletableDeferred<Boolean>()
+        override suspend fun exists() = here
+        override suspend fun speak(text: String, speed: Float, onSound: () -> Unit): Boolean { said += text; onSound(); return end.await() }
+        override fun release() = Unit
+    }
+
+    class FakeText : LessonText {
+        var answer: LessonText.Answer = LessonText.Answer.Found(CUES)
+        var translations = mapOf(SAID to "Aujourd’hui, nous lisons un nouveau chapitre", NEXT to "Puis nous écrivons dans le cahier")
+        var byPerson = false
+        override suspend fun arabic(videoId: String) = answer
+        override suspend fun translate(videoId: String, text: String, startMs: Long, endMs: Long, lang: String) = translations[text]?.let { LessonText.Translation(it, byPerson) }
+    }
+
+    companion object {
+        // The everyday sentence of the mockup: nothing religious is made up for a test.
+        const val SAID = "اليوم نقرأ بابا جديدا"
+        const val NEXT = "ثم نكتب في الدفتر"
+        const val VOWELS = "اَلْيَوْمَ نَقْرَأُ بَابًا جَدِيدًا"
+        val CUES = listOf(Cue(10_000, 13_000, SAID), Cue(16_000, 19_000, NEXT))
+        val WORDS = listOf(
+            Lemma("يَوْم", 40, senseEn = "day", senseFr = "jour"), Lemma("جَدِيد", 90, senseEn = "new", senseFr = "nouveau"), Lemma("دَفْتَر", 900, senseEn = "notebook", senseFr = "cahier"),
+        )
+
+        fun word(lemma: String, surface: String, fr: String, i: Int = 0, picture: String? = null, state: CardState = CardState.NEW, sentence: String = VOWELS, video: String = "aaaaaaaaaaa", due: Long = 0) = Card(
+            guid = Card.guidOf(lemma), lemma = lemma, surface = surface, senseFr = fr, senseEn = "$fr (en)", senseState = SenseState.OK, sentenceAr = sentence, sentenceTr = "Aujourd’hui, nous lisons un nouveau chapitre.",
+            videoId = video, startMs = 9_700, endMs = 13_300, imagePath = picture, state = state, memory = if (state == CardState.REVIEW) Memory(3.0, 5.0) else null, dueAt = due, lastReviewAt = if (state == CardState.REVIEW) due - 3 * 86_400_000 else null,
+            createdAt = 1_000L + i,
+        )
+
+        fun ten(picture: String?) = listOf(
+            Triple("يَوْم", "اَلْيَوْمَ", "aujourd’hui"), Triple("قَرَأَ", "نَقْرَأُ", "nous lisons"), Triple("بَاب", "بَابًا", "chapitre"), Triple("جَدِيد", "جَدِيدًا", "nouveau"), Triple("مُهِمّ", "مُهِمٌّ", "important"),
+            Triple("كَتَبَ", "نَكْتُبُ", "nous écrivons"), Triple("دَفْتَر", "الدَّفْتَرِ", "le cahier"), Triple("مُعَلِّم", "اَلْمُعَلِّمُ", "le maître, l’enseignant"), Triple("بَيْت", "الْبَيْتِ", "la maison"), Triple("كَبِير", "كَبِيرٌ", "grand"),
+        ).mapIndexed { i, (l, s, fr) -> word(l, s, fr, i, picture, CardState.REVIEW) }
+    }
+}

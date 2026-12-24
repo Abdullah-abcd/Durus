@@ -51,3 +51,7 @@ Hérite de `Ui2Test` : `show(langue, largeur, hauteur, fontScale, dark, reduced)
 - Données : `ui2/data/Study` (`LocalStudy`, branché sur l'appli par `AppStudy`) ; catalogue publié (`PublishedLessons`) ou, tant qu'il n'y en a pas, chaînes de l'ancienne interface (`OldLessons`). Tirages, visites et « ✕ » : `MarksStore` (DataStore, clés `ui2_*`), écrits aussitôt.
 - **Preuves des savants : ÉTEINTES** (accord du propriétaire attendu). Une seule ligne à changer : `Proofs.source` dans `ui2/data/ScholarProofs.kt`. Un essai vérifie qu'elles sont éteintes ; il faudra le changer avec.
 - `AfterLesson` (« À partir de cette leçon ») est réutilisable sous le lecteur, avec `Study.after`.
+
+## Garder un mot ou une phrase depuis le lecteur
+`AddCardSheet(videoId, positionMs, onClosed, word = null)` (`ui2/screen/AddCardSheet.kt`). Mettre la leçon en pause, composer la feuille, l'enlever à `onClosed`. Elle lit elle-même le texte de la leçon et écrit dans `user.db`.
+Le son des cartes passe par `ClipSource` (`ui2/cards/ClipSource.kt`) : une source de plus = une classe de plus dans la liste de `CardKit`. Rien n'est conservé tant que D-029 est ouverte.

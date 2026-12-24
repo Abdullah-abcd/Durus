@@ -199,6 +199,8 @@ data class CardRow(
     val reps: Int = 0,
     val lapses: Int = 0,
     @ColumnInfo(name = "created_at") @SerialName("created_at") val createdAt: Long,
+    /** « La phrase est fausse »: arabic_not_as_said, wrong_translation, sound_cut. Null: nothing is wrong. Since version 2. */
+    val fault: String? = null,
 )
 
 @Serializable

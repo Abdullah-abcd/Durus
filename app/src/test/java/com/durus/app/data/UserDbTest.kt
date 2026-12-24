@@ -11,6 +11,7 @@ import com.durus.app.data.userdb.changePlanItems
 import com.durus.app.data.userdb.schema.*
 import com.durus.app.data.userdb.toCard
 import com.durus.app.data.userdb.toRow
+import com.durus.core.cards.SentenceFault
 import com.durus.core.plan.Planner
 import com.durus.core.util.Outcome
 import java.io.ByteArrayOutputStream
@@ -59,28 +60,68 @@ class UserDbTest : DataTest() {
 
     // ---- D2 ----
 
+    /** The file as the app of version [v] made it. */
+    private fun createOld(v: Int, fill: (SQLiteDatabase) -> Unit) = rawOpen(file).use { db ->
+        val s = schema(v)
+        val entities = s.getJSONArray("entities")
+        for (i in 0 until entities.length()) entities.getJSONObject(i).let { e ->
+            val name = e.getString("tableName")
+            db.execSQL(e.getString("createSql").replace("\${TABLE_NAME}", name))
+            e.optJSONArray("indices")?.let { ix -> for (k in 0 until ix.length()) db.execSQL(ix.getJSONObject(k).getString("createSql").replace("\${TABLE_NAME}", name)) }
+        }
+        val setup = s.getJSONArray("setupQueries")
+        for (i in 0 until setup.length()) db.execSQL(setup.getString(i))
+        fill(db)
+        db.version = v
+    }
+
     @Test fun `every published schema opens in the present app`() {
         val versions = schemas.listFiles()!!.map { it.name.removeSuffix(".json").toInt() }.sorted()
         assertEquals("a schema is missing from app/schemas", (1..UserDb.VERSION).toList(), versions)
         for (v in versions) {
             context.deleteDatabase("user.db")
-            rawOpen(file).use { db ->
-                val s = schema(v)
-                val entities = s.getJSONArray("entities")
-                for (i in 0 until entities.length()) entities.getJSONObject(i).let { e ->
-                    val name = e.getString("tableName")
-                    db.execSQL(e.getString("createSql").replace("\${TABLE_NAME}", name))
-                    e.optJSONArray("indices")?.let { ix -> for (k in 0 until ix.length()) db.execSQL(ix.getJSONObject(k).getString("createSql").replace("\${TABLE_NAME}", name)) }
-                }
-                val setup = s.getJSONArray("setupQueries")
-                for (i in 0 until setup.length()) db.execSQL(setup.getString(i))
-                db.execSQL("INSERT INTO progress VALUES('kept', 5000, 60000, 1, 9, 1, 9)")
-                db.version = v
-            }
+            createOld(v) { it.execSQL("INSERT INTO progress VALUES('kept', 5000, 60000, 1, 9, 1, 9)") }
             val db = openUser()
             io { assertEquals(5000L, db.user().progressOf("kept").first()!!.positionMs) }
             db.close()
         }
+        assertEquals(emptyList<Any>(), errors)
+    }
+
+    @Test fun `from 1 to 2 - every line of every table is still there, and a card can say that its sentence is wrong`() {
+        val tables = schema(1).getJSONArray("entities").let { a -> (0 until a.length()).map(a::getJSONObject) }
+        fun columns(e: JSONObject) = e.getJSONArray("fields").let { f -> (0 until f.length()).map(f::getJSONObject) }
+        fun lines(read: (String) -> android.database.Cursor) = tables.associate { e ->
+            val name = e.getString("tableName")
+            name to read("SELECT ${columns(e).joinToString { "`${it.getString("columnName")}`" }} FROM `$name` ORDER BY rowid").use { c ->
+                buildList { while (c.moveToNext()) add((0 until c.columnCount).map { if (c.isNull(it)) null else c.getString(it) }) }
+            }
+        }
+        lateinit var before: Map<String, List<List<String?>>>
+        createOld(1) { db ->
+            // 3 lines in each table, every column filled; the third one keeps its empty columns empty.
+            for (e in tables) for (n in 1..3) {
+                val fields = columns(e).filter { n < 3 || it.optBoolean("notNull") }
+                val values = fields.map { f -> when (f.getString("affinity")) { "TEXT" -> "'${f.getString("columnName")}$n'"; "BLOB" -> "x'0$n'"; "REAL" -> "$n.5"; else -> "$n" } }
+                db.execSQL("INSERT INTO `${e.getString("tableName")}`(${fields.joinToString { "`${it.getString("columnName")}`" }}) VALUES(${values.joinToString()})")
+            }
+            before = lines { db.rawQuery(it, null) }
+        }
+        assertTrue(before.values.all { it.size == 3 })
+        val db = openUser()
+        io {
+            assertEquals(before, lines { db.openHelper.readableDatabase.query(it) })
+            assertEquals(4, db.openHelper.readableDatabase.query("SELECT name FROM sqlite_master WHERE type = 'trigger' AND (name LIKE 'journal_%' OR name LIKE 'plan_%')").use { it.count })
+            val u = db.user()
+            val row = u.card("guid1", "")!!
+            assertNull(row.fault)
+            u.putCard(row.toCard().setAside(SentenceFault.SOUND_CUT).toRow(row.id))
+            assertEquals("sound_cut", u.card("guid1", "")!!.fault)
+            assertEquals(SentenceFault.SOUND_CUT, u.card("guid1", "")!!.toCard().fault)
+            u.putCard(u.card("guid1", "")!!.toCard().restoreSentence().toRow(row.id))
+            assertNull(u.card("guid1", "")!!.fault)
+        }
+        assertEquals("a copy was made before", 1, opener().backup.copies().size)
         assertEquals(emptyList<Any>(), errors)
     }
 
@@ -243,6 +284,7 @@ class UserDbTest : DataTest() {
         io {
             val row = db.user().card("g1", "")!!
             assertEquals(row, row.toCard().toRow(row.id))
+            SentenceFault.entries.forEach { assertEquals(it, row.toCard().setAside(it).toRow(row.id).toCard().fault) }
         }
     }
 
