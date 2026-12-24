@@ -422,7 +422,7 @@ const nomSrc=(F,u)=>{const p=F.proofs.find(p=>p.url===u)||(livreId(u)&&F.proofs.
 const adresse=u=>{let a=u.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,'');try{a=decodeURIComponent(a)}catch(e){}return a};
 SCR.bio=s=>{const F=FICHE[s];if(!F)return SCR.savant(s);const g=new Map();
  for(const x of F.bio.fr.flatMap(b=>b.sources)){const nom=nomSrc(F,x.url),k=nom?(livreId(x.url)||x.url):x.url;if(!g.has(k))g.set(k,{nom,u:x.url,l:new Map()});g.get(k).l.set(x.url+'|'+x.page,x)}
- return{html:head('Biographie',{kick:esc(SAV[s].fr)})+`<div class="lire">${F.bio.fr.map(b=>`<p>${brut(b.text)}</p>`).join('')}</div><h2>D’où vient ce texte</h2><div class="list">${[...g.values()].map(e=>`<div class="srg">${e.nom?`<p class="ar">${brut(e.nom)}</p><p class="s">${brut(adresse(e.u).split('/')[0])}</p>`:`<p class="t2 adr" dir="ltr">${brut(adresse(e.u))}</p>`}<div class="chips wrap pfl">${[...e.l.values()].map(x=>S.off?`<span class="chip gris">${ic('nuageoff')}<bdi>${brut(x.page)}</bdi></span>`:`<a class="chip" href="${brut(x.url)}" target="_blank" rel="noopener noreferrer">${ic('link')}<bdi>${brut(x.page)}</bdi></a>`).join('')}</div></div>`).join('')}</div>`,tab:'explorer',titre:'Biographie'}};
+ return{html:head('Biographie',{kick:esc(SAV[s].fr)})+`<div class="lire" lang="fr" dir="ltr">${F.bio.fr.map(b=>`<p>${brut(b.text)}</p>`).join('')}</div><h2>D’où vient ce texte</h2><div class="list">${[...g.values()].map(e=>`<div class="srg">${e.nom?`<p class="ar">${brut(e.nom)}</p><p class="s">${brut(adresse(e.u).split('/')[0])}</p>`:`<p class="t2 adr" dir="ltr">${brut(adresse(e.u))}</p>`}<div class="chips wrap pfl">${[...e.l.values()].map(x=>S.off?`<span class="chip gris">${ic('nuageoff')}<bdi lang="fr">${brut(x.page)}</bdi></span>`:`<a class="chip" href="${brut(x.url)}" target="_blank" rel="noopener noreferrer">${ic('link')}<bdi lang="fr">${brut(x.page)}</bdi></a>`).join('')}</div></div>`).join('')}</div>`,tab:'explorer',titre:'Biographie'}};
 SCR.sources=(s,i)=>{const F=FICHE[s];if(!F)return SCR.savant(s);const pt=i&&F.points[+i-1],l=pt?pt.proofs.map(n=>preuve(F,n)):F.proofs;
  return{html:head(pt?(l.length>1?'Les sources':'La source'):'Toutes les sources',{kick:esc(SAV[s].fr)})+(pt?`<p class="t2" style="margin-top:.5rem">${brut(pt.text)}</p>`:'')+l.map(p=>`<article class="card prv"><p class="ar clipar">${brut(p.quote_ar).replace(/\n/g,'<br>')}</p><button class="chip pl3" data-act="lireTout" hidden>Lire tout l’arabe</button><p class="tq">${brut(p.quote_fr)}</p><p class="t2">${brut(p.by)}</p><p class="s"><bdi class="ar">${brut(p.source)}</bdi><br><bdi>${brut(p.page)}</bdi>${p.date?'<br>'+brut(p.date):''}</p>${S.off?`<div class="btn q gris">${ic('nuageoff')}Voir la source</div><p class="s" style="text-align:center">Le lien demande Internet.</p>`:`<a class="btn q" href="${brut(p.url)}" target="_blank" rel="noopener noreferrer">${ic('link')}Voir la source</a>`}</article>`).join('')+(pt?`<a class="btn t" href="#sources-${s}">Toutes les sources · ${F.proofs.length}</a>`:''),tab:'explorer',titre:'Sources'}};
 SCR.compilations=()=>({html:head('Compilations',{kick:'Des extraits courts, à la suite, par sujet'})+matBar('-')+`<div class="list" style="margin-top:.5rem">${CMP.map(compRow).join('')}</div>`,tab:'explorer',titre:'Compilations'});
@@ -713,6 +713,7 @@ function go(h){if(h===location.hash){render();return}rep=true;location.replace(h
 function applyLook(){const dark=S.theme==='dark'||(S.theme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.style.setProperty('--k',S.k);document.documentElement.classList.toggle('xl',S.k>=1.3);document.documentElement.classList.toggle('xxl',S.k>=1.8)}
 function renderMini(){const m=$('#mini'),r=route().n;$('#phone').classList.toggle('avecmini',!!S.mini);if(!S.mini||r==='lecteur'||r==='courts'||r==='cartes'||r==='bienvenue'){m.hidden=true;return}const v=V(S.mini);m.hidden=false;
  m.innerHTML=`<a href="${lk(v)}" aria-label="Rouvrir la leçon"><span class="th" style="background-image:url(${IMG[v.id][0]})"></span><span class="clip1" style="flex:1">${esc(v.fr)}</span></a><button class="ib" data-act="miniToggle" aria-label="Lecture ou pause">${ic(P.playing?'pause':'play').replace('class="i"','class="i pp"')}</button><button class="ib" data-act="miniClose" aria-label="Fermer">${ic('x')}</button>`}
+const HAUT={};let retour=false; /* en revenant en arrière, on retrouve l'écran à la même hauteur */
 let lastRoute='',apres=null,garde=false;
 function render(anim){let r=route();if(!SCR[r.n]||(r.n==='lecteur'&&!V(r.a))||(r.n==='bienvenue'&&!S.first)){go(S.first&&r.n!=='bienvenue'?'#bienvenue':'#aujourdhui');return}
  if(CD&&!(r.n==='lecteur'&&r.a===CD.de))cdStop();
@@ -725,7 +726,7 @@ function render(anim){let r=route();if(!SCR[r.n]||(r.n==='lecteur'&&!V(r.a))||(r
  /* sans Internet : une ligne fine sous le titre, partout */
  if(S.off&&o.tabs!==false)o.html=o.html.replace('</h1>','</h1><p class="offl">Sans Internet. Ce qui est dans le téléphone marche.</p>');
  view.innerHTML=`<div class="scr${o.flush?' flush':''}${o.cls?' '+o.cls:''}"${same&&!anim?' style="animation:none"':typeof anim==='string'?` data-a="${anim}"`:''}>${o.html}</div>`;
- view.scrollTop=same?top:0;lastRoute=key;
+ if(!same&&lastRoute)HAUT[lastRoute]=top;view.scrollTop=same?top:retour?HAUT[key]||0:0;retour=false;lastRoute=key;
  $('#tabs').hidden=o.tabs===false;$$('#tabs a').forEach(a=>a.getAttribute('href')==='#'+o.tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  { const c=$('#mch');if(c){const on=$('.on',c);if(mx!=null)c.scrollLeft=mx;if(on){const a=on.getBoundingClientRect(),b=c.getBoundingClientRect();if(a.left<b.left+8||a.right>b.right-8)c.scrollLeft+=a.left-b.left-(b.width-a.width)/2}}}
  $$('.clipar').forEach(e=>{if(e.scrollHeight>e.clientHeight+4)e.nextElementSibling.hidden=false});
@@ -738,7 +739,7 @@ function render(anim){let r=route();if(!SCR[r.n]||(r.n==='lecteur'&&!V(r.a))||(r
 new MutationObserver(degage).observe($('#toast'),{attributes:true,attributeFilter:['hidden'],childList:true});
 addEventListener('popstate',()=>{if(ignorer){ignorer=false;return}if(piege)closeSheet(true)});
 addEventListener('hashchange',()=>{if(location.hash.includes('/'))history.replaceState(null,'',propre(location.hash));
- const h=location.hash;if(rep){H[Math.max(0,H.length-1)]=h;rep=false}else if(H[H.length-2]===h)H.pop();else H.push(h);render()});
+ const h=location.hash;if(rep){H[Math.max(0,H.length-1)]=h;rep=false}else if(H[H.length-2]===h){H.pop();retour=true}else H.push(h);render()});
 document.addEventListener('click',e=>{const l=e.target.closest('a[href^="#"]');if(!l)return;const n=l.getAttribute('href'),c=route().n;
  /* 2e appui sur l'onglet Explorer : retour en haut, tout effacé */
  if(l.closest('#tabs')&&n==='#explorer'&&c==='explorer'){S.q='';S.filt={};S.mat=null;render();$('#view').scrollTop=0;return}

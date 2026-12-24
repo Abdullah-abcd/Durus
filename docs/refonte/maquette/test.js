@@ -15,12 +15,13 @@ const EXTRA = {
   'explorer': [null, "ACT.affiner();ACT.ftog({k:'v'});ACT.closeSheet()", "ACT.essaiQ();render()", "ACT.affiner()", "ACT.allMat()", "ACT.mat({m:'hadith'})",
     "(()=>{const q=document.querySelector('#q');q.value='zzzz';q.dispatchEvent(new Event('input',{bubbles:true}))})()"],
   'savant-rabi-fiabilite': [null, "ACT.pvt({v:'date'})", "ACT.pvf({v:'c'})", "ACT.pvTout()"],
+  'savant-ibnbaz-vie': [null, "J().lg='ar';langue();render()"],
   'questions': [null, "ACT.essaiR();render()"],
   'lecteur-v7': [null, "document.querySelector('[data-act=word][data-k=\"1\"]').click()"],
   'fil': [null, "document.querySelector('[data-t=fait]').click()", "document.querySelector('[data-f=livres]').click()", "document.querySelector('[data-f=dl]').click()"],
   'aujourdhui': [null, "ACT.petit()", "FINIR();render()", "monFil().pas.slice(0,1).forEach(p=>marque(p));render()", "majSheet()", "S.evO=false;render()", "ACT.ramadan();document.querySelector('#toast').hidden=true", "ACT.hijri()"],
   'lecteur-v8': [null, "S.src={t:'v8',m:null};S.chain=3;finish()"],
-  'reglages': [null, "ACT.autreNb()", "ACT.rap({v:'20'})", "J().lg='en';langue();render()", "J().lg='ar';langue();render()"],
+  'reglages': [null, "document.querySelectorAll('.ess3').forEach(d=>d.open=true)", "ACT.autreNb()", "ACT.rap({v:'20'})", "J().lg='en';langue();render()", "J().lg='ar';langue();render()"],
   'fini': ["FINIR();render()"],
   'cartes': [null, "J().cas='longue';CS=null;render()", "J().cas='longue';CS=null;render();ACT.flip()", "J().cas='seul';render();ACT.flip()", "J().cas='sonseul';render()", "ACT.flip()", "ACT.flip();ACT.faux()", "ACT.carteRegl()", "S.son='net';render()", "S.faux[CS.q[0]&&CS.q[0].a]=1;render()", "for(let i=0;i<30&&CS.i<CS.q.length;i++){ACT.flip();ACT.grade({g:1})}"]
 };
@@ -34,7 +35,9 @@ const fails = []; let clicks = 0;
   const b = await chromium.launch();
   const jobs = []; for (const [w, h] of SIZES) for (const mode of (w === 320 ? ['seed'] : ['first', 'seed'])) jobs.push([w, h, mode]);
   jobs.push([360, 740, 'seed', 1.3]); /* très grand texte */
-  if (process.argv[3]) jobs.length = 0; /* node test.js page.html cas,cas2 : seulement les cas */
+  /* node test.js page.html clics:J:K/N : la taille J, un écran sur N, pour lancer en parallèle */
+  const mc = /^clics:(\d+):(\d+)\/(\d+)$/.exec(process.argv[3] || ''); if (mc) { jobs.splice(0, 99, jobs[+mc[1]]); ROUTES.splice(0, 999, ...ROUTES.filter((_, i) => i % +mc[3] === +mc[2])); }
+  else if (process.argv[3]) jobs.length = 0; /* node test.js page.html cas,cas2 : seulement les cas */
   await Promise.all(jobs.map(async ([w, h, mode, K]) => {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: 'reduce' });
     const p = await ctx.newPage(); const tag = `[${w}x${h} ${mode === 'seed' ? 'après 3 semaines' : 'premier jour'}${K ? ' texte x' + K : ''}]`;
@@ -79,7 +82,7 @@ const fails = []; let clicks = 0;
       for (const x of r) fails.push(`${tag} ${where} : ${x}`);
     };
     const count = sel => p.evaluate(sel => {
-      window.__els = [...document.querySelectorAll(sel)].filter(e => { if (e.closest('[hidden]')) return false; /* déjà choisi, ou lien vers l'écran où l'on est : rien à changer */ if (e.matches('.seg button.on,.tm3 button.on,.ra3 .chip.on,[data-act=filF].on,.mbar .chip.on')||(e.dataset.act==='closeSheet'&&document.querySelector('#sheet').hidden) || e.getAttribute('href') === location.hash) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; });
+      window.__els = [...document.querySelectorAll(sel)].filter(e => { if (e.closest('[hidden]') || !e.checkVisibility()) return false; /* déjà choisi, ou lien vers l'écran où l'on est : rien à changer */ if (e.matches('.seg button.on,.tm3 button.on,.ra3 .chip.on,[data-act=filF].on,.mbar .chip.on')||(e.dataset.act==='closeSheet'&&document.querySelector('#sheet').hidden) || e.getAttribute('href') === location.hash) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; });
       return window.__els.length;
     }, sel);
     const clickNth = async (sel, i) => {
@@ -131,7 +134,7 @@ const fails = []; let clicks = 0;
     await p.evaluate(() => { window.__freeze = true; }); await check('fin de leçon');
     await ctx.close();
   }));
-  const seul = process.argv[3]; await Promise.all([[cas, 'cas'], [cas2, 'cas2'], [pos, 'pos'], [cas3, 'cas3']].map(([f, n]) => !seul || seul.split(',').includes(n) ? f(b).catch(e => fails.push('[' + n + '] arrêté : ' + e.stack.split('\n').slice(0, 6).join(' '))) : 0));
+  const seul = process.argv[3]; await Promise.all([[cas, 'cas'], [cas2, 'cas2'], [pos, 'pos'], [cas3, 'cas3'], [casB, 'casB'], [casL, 'casL'], [casD, 'casD']].map(([f, n]) => !seul || seul.split(',').includes(n) ? f(b).catch(e => fails.push('[' + n + '] arrêté : ' + e.stack.split('\n').slice(0, 6).join(' '))) : 0));
   await b.close();
   const u = [...new Set(fails)];
   console.log(clicks + ' clics. ' + (u.length ? u.length + ' défaut(s) :\n' + u.join('\n') : 'Aucun défaut.'));
@@ -341,7 +344,7 @@ async function cas(b) {
 }
 
 /* ---------- maquette 3 : recherche, liens, savant ---------- */
-async function cas3(b) {
+async function casB(b) {
   const { page, ok, at, cl, txt, hash, seed } = aides(b); let p = await page(360, 800); const E = f => p.evaluate(f), N = s => (s || '').replace(/\u00a0/g, ' ');
   const Q = async q => { await seed(p, '#explorer'); return p.evaluate(q => { const e = document.querySelector('#q'); e.value = q; e.dispatchEvent(new Event('input', { bubbles: true })); return { c: [...document.querySelectorAll('.cmp3 .chip')].map(x => x.textContent), s: [...document.querySelectorAll('.sec3')].map(x => x.firstElementChild.textContent), l: [...document.querySelectorAll('.r3 a')].map(a => a.getAttribute('href').split('-')[1]), m: document.querySelectorAll('.r3 mark').length, t: document.querySelector('#exb').textContent.replace(/\u00a0/g, ' ') }; }, q); };
   /* la phrase d'Abdullah, puis fautes, anglais, arabe : toujours les deux mêmes sujets */
@@ -371,6 +374,43 @@ async function cas3(b) {
   for (const s of ['ibnbaz', 'sfawzan', 'rabi']) for (const [w, k] of [[360, 1], [320, 1], [360, 2]]) { await p.setViewportSize({ width: w, height: 800 }); await seed(p, `#savant-${s}-vie`); await p.evaluate(k => { S.k = k; applyLook(); render(); }, k); ok(await E(() => !!document.querySelector('.fr3')) === (k < 2), 'frise ou liste');
     const z = await p.evaluate(s => { const o = [], V = PRV[s].vie, ks = new Set([...document.querySelectorAll('[data-act=moment]')].map(e => e.dataset.k)); for (const e of V.el) if (!ks.has(e.id)) o.push('absent : ' + e.t); const pw = document.querySelector('#phone').getBoundingClientRect(); for (const e of document.querySelectorAll('.fr3 .trx i,.lo,.axe span')) { const r = e.getBoundingClientRect(); if (r.left < pw.left || r.right > pw.right) o.push('hors écran ' + e.className); } const lo = [...document.querySelectorAll('.lo')].map(e => e.getBoundingClientRect().left); lo.forEach((x, i) => { if (i && x - lo[i - 1] < 30) o.push('losanges collés'); }); for (const x of ks) { ACT.moment({ s, k: x }); if (document.querySelector('#sheet').hidden || !document.querySelector('#sheet .pr3')) o.push('feuille sans source ' + x); } closeSheet(); return o; }, s); ok(!z.length, `vie ${s} ${w} ×${k} : ` + z); }
   await seed(p, '#savants'); await p.fill('#svq', 'الفوزان'); ok(await E(() => document.querySelectorAll('#svb a').length === 3), 'nom en arabe'); await p.fill('#svq', 'rabi'); ok(await E(() => document.querySelectorAll('#svb a').length === 1), 'nom en français');
+  /* A et B ensemble */
+  await seed(p, '#aujourdhui'); ok(!(await p.$('.repq')), 'aucune question : aucune carte'); await E(() => { ACT.essaiR(); }); await p.waitForTimeout(90);
+  ok(await hash(p) === '#aujourdhui' && await E(() => document.querySelectorAll('.repq').length === 1 && document.querySelector('.f3').getBoundingClientRect().bottom <= document.querySelector('.repq').getBoundingClientRect().top + 1), '« Pour demain ? » sous le fil du jour');
+  await cl(p, '[data-act=demQ]'); ok(await E(() => S.plan.v11.d === 1 && !document.querySelector('.repq')), 'Oui, demain, depuis Aujourd’hui'); await at(p, '#fil'); ok(/antidouleur/.test(await txt(p, '#view')), 'la réponse est dans Mon fil');
+  await E(() => ACT.essaiR()); await p.waitForTimeout(90); await cl(p, '[data-act=nonQ]'); await at(p, '#explorer'); await at(p, '#aujourdhui'); ok(!(await p.$('.repq')), 'Non merci : ne revient pas');
+  /* la fin d'une vidéo propose la même réponse, pas une autre vidéo */
+  await E(() => ACT.essaiR()); await p.waitForTimeout(90); { const id = await E(() => monFil().pas.find(p => p.t === 'c').id); await at(p, '#lecteur-' + id); await E(() => finish()); await p.waitForTimeout(90); ok(/Répond à ta question/.test(await txt(p, '.de3')) && await E(() => J().prop.id === 'v11'), 'fin de vidéo : même proposition'); }
+  /* badge dans les résultats : même valeur que dans une liste */
+  await Q('aumône'); ok(await E(() => { const r = [...document.querySelectorAll('.r3')].map(e => V(e.querySelector('a').getAttribute('href').split('-')[1])), n = r.filter(v => part(v) != null).length; return n > 0 && document.querySelectorAll('.r3 .bg3').length === n; }), 'badge de difficulté dans les résultats');
+  await cl(p, '.r3 .bg3'); ok(await hash(p) === '#explorer' && await E(() => !document.querySelector('#sheet').hidden), 'badge touché : explication, pas la vidéo'); await cl(p, '#sheet [data-act=closeSheet]'); await p.waitForTimeout(60);
+  /* savant → onglet → lecteur → retour : même onglet, même endroit */
+  await seed(p, '#savants'); await at(p, '#savant-sfawzan'); await E(() => { document.querySelector('#view').scrollTop = 160; }); const y0 = await E(() => document.querySelector('#view').scrollTop); await cl(p, '.scr .list a[href^="#lecteur"]'); ok(/^#lecteur/.test(await hash(p)), 'leçon ouverte depuis le savant'); await cl(p, '.pl [data-act=back]'); await p.waitForTimeout(90); ok(await hash(p) === '#savant-sfawzan' && Math.abs(await E(() => document.querySelector('#view').scrollTop) - y0) < 3, 'retour au savant, même endroit');
+  await cl(p, '[data-t=fiabilite]'); await cl(p, '.top [data-act=back]'); await p.waitForTimeout(90); ok(await hash(p) !== '#savant-sfawzan-fiabilite', 'retour depuis Fiabilité');
+  /* widget : le même pas que le fil */
+  await seed(p, '#aujourdhui'); { const h = await E(() => suivant().href); await at(p, '#widget'); ok(await p.evaluate(h => document.querySelector('.wid3 a').getAttribute('href') === h, h), 'widget = pas suivant du fil'); }
+  /* essais : cinq groupes, rien de perdu, le groupe reste ouvert */
+  await seed(p, '#reglages'); ok(await E(() => document.querySelectorAll('.ess3').length === 5 && document.querySelectorAll('.ess3 .set').length === 27 && [...document.querySelectorAll('.ess3 [data-act],.ess3 [href]')].every((e, i, l) => l.findIndex(x => x.outerHTML === e.outerHTML) === i)), 'groupes des essais : ' + await E(() => document.querySelectorAll('.ess3 .set').length)); await E(() => { document.querySelector('.ess3[data-g="4"]').open = true; }); await p.waitForTimeout(60); await cl(p, '[data-act=deux]'); ok(await E(() => document.querySelector('.ess3[data-g="4"]').open), 'groupe resté ouvert'); await cl(p, '[data-act=deux]');
+  /* Rabî' al-Madkhalî : aucun niveau, aucun « validé », chaque critique et réponse du dossier montrée */
+  for (const L of ['fr', 'en', 'ar']) for (const r of ['savants', 'savant-rabi', 'savant-rabi-vie', 'savant-rabi-fiabilite']) { await seed(p, '#x'); await p.evaluate(L => { J().lg = L; langue(); }, L); await at(p, '#' + r); if (r === 'savants') { const t = await txt(p, 'a[href="#savant-rabi"]'); ok(t && !/Niveau|Level|المرتبة|alid|pproved|اعتمد/.test(t), `rabi, ${r} ${L} : ` + t); } else { const t = await txt(p, '#view'); ok(!/Niveau|Level|المرتبة|Validé|pproved|اعتمد|confirmer|Mis de côté/.test(t), `rabi, ${r} ${L} : niveau montré`); } }
+  ok(await E(() => PRV.rabi.niv === null && PRV.rabi.c.filter(c => c.t === 'r').every(r => r.ra.length && r.ra.every(n => PRV.rabi.c.some(c => c.n === n && c.t === 'c')))), 'réponse sans sa critique');
+  await seed(p, '#savant-rabi-fiabilite'); ok(await E(() => { const v = [...document.querySelectorAll('.cit3')].map(e => e.dataset.n); return PRV.rabi.c.filter(c => c.t === 'c' || c.t === 'r').every(c => v.filter(n => n === c.n).length === 1); }), 'critique ou réponse cachée au premier regard');
+}
+const ECR = [['explorer', "S.q='une vidéo sur le jeûne quand tu es au Hajj';render()"], ['explorer', "S.q='grammaire coran parents mort';render()"], ['explorer', "S.q='ibn baz';render()"], ['explorer', "S.q='jeûne';S.mat='hadith';render()"], ['explorer', "S.q='zzzz qqqq';render()"], ['explorer', "S.quest=[{q:'piqûre jeûne'}];render()"], ['questions'], ['questions', "S.quest=[{q:'piqûre jeûne'}];render()"], ['aujourdhui', "S.quest=[{q:'piqûre jeûne'}];render()"], ['liens'], ['liens', 'ACT.lienRegl()'], ['liens', 'S.lienRegle=1;render()'], ['widget'], ['dehors'], ['fil', "S.off=true;S.liens3=[{u:'xxxxxxxxxxx',o:1}];render()"], ['reglages', "document.querySelectorAll('details').forEach(d=>d.open=true)"], ['reglages', "lienRecu('https://youtu.be/xxxxxxxxxxx')"], ['reglages', "lienRecu('https://x.fr')"], ['reglages', "S.off=true;lienRecu('https://youtu.be/xxxxxxxxxxx')"], ['lecteur-v24', "S.lien1='v24';render()"], ['savants'], ['savant-uthaymin'], ['bio-ibnbaz'],
+    ...['ibnbaz', 'sfawzan', 'rabi'].flatMap(s => [['savant-' + s], [`savant-${s}-fiabilite`, "S.pvT=1;render();document.querySelectorAll('details').forEach(d=>d.open=true)"], [`savant-${s}-fiabilite`, "S.pv={f:'tout',t:'date'};S.pvT=1;S.off=true;render()"], [`savant-${s}-vie`], [`savant-${s}-vie`, 'S.k=2;applyLook();render()'], [`savant-${s}-vie`, '@' + s]])];
+/* parties B, langue puis débordements : des lots à part, pour lancer en parallèle */
+async function casL(b) {
+  const { page, ok, at, seed } = aides(b); const p = await page(360, 800), E = f => p.evaluate(f);
+  /* langue : aucun mot français ne reste, sauf les citations, sources et notes du dossier (lang="fr") et les mots tapés */
+  const RESTE = () => { const o = [], fr = t => /[éèêàçùôâîûœ]|\b(le|la|les|des|du|une|un|tes|ses|mots|jour|jours|leçon|pas|est|dans|avec|et|sur|pour|sans|savant|début|fin|inconnue?s?|maître|vie)\b/i.test(t), w = document.createTreeWalker(document.querySelector('#phone'), 5); let n; while (n = w.nextNode()) { const e = n.nodeType === 3 ? n.parentElement : n; if (e.closest('[hidden],svg,[lang]:not(html),[data-act=langue]')) continue; if (n.nodeType === 3) { if (fr(n.nodeValue)) o.push(n.nodeValue.trim()); } else for (const a of ['aria-label', 'placeholder']) { const v = e.getAttribute(a); if (v && fr(v.replace(/(Remove: |أزل: ).*/, ''))) o.push(a + ' ' + v); } } return o; };
+  for (const L of ['en', 'ar']) { const reste = new Set(); for (const [r, e] of ECR) { await seed(p, '#x'); await p.evaluate(L => { closeSheet(); J().lg = L; langue(); }, L); await at(p, '#' + r); const ks = e && e[0] === '@' ? await E(() => [...document.querySelectorAll('[data-act=moment]')].map(x => x.dataset.k)) : [null]; for (const k of ks) { if (k) await p.evaluate(([s, k]) => ACT.moment({ s, k }), [e.slice(1), k]); else if (e) await p.evaluate(e); await p.waitForTimeout(k ? 5 : 40); (await p.evaluate(RESTE)).forEach(x => reste.add(r + ' : ' + x)); } } ok(!reste.size, `langue ${L}, reste en français : ` + [...reste].slice(0, 15).join(' | ')); }
+  ok(await E(() => un('environ 2 min', 'ar') === 'نحو دقيقتين' && un('Dans 2 jours', 'ar') === 'بعد يومين' && un('2 mots nouveaux', 'ar') === 'كلمتان جديدتان' && un('12 cartes', 'ar') === '12 بطاقة' && un('5 mots courants', 'ar') === '5 كلمات شائعة'), 'nombres en arabe : ' + await E(() => ['environ 2 min', 'Dans 2 jours', '2 mots nouveaux', '12 cartes', '5 mots courants'].map(x => un(x, 'ar')).join(' | ')));
+}
+async function casD(b) {
+  const { page, ok, at } = aides(b);
+  /* rien ne déborde ni ne se coupe, dans les trois langues ; nombres en arabe : duel et accord */
+  for (const [w, h, k] of [[360, 800, 1], [320, 640, 1], [412, 915, 1], [360, 800, 2], [1280, 900, 1]]) { const q = await page(w, h); for (const L of ['fr', 'en', 'ar']) for (const [r, e] of ECR.filter(x => !(x[1] || '').startsWith('@') && !/k=2/.test(x[1]))) { await q.evaluate(([k, L]) => { closeSheet(); window.__reset('seed'); S.k = k; J().lg = L; applyLook(); langue(); }, [k, L]); await at(q, '#x'); await at(q, '#' + r); if (e) await q.evaluate(e); await q.waitForTimeout(30);
+      const z = await q.evaluate(() => { const P = document.querySelector('#phone').getBoundingClientRect(), o = []; for (const v of [document.querySelector('#view'), document.querySelector('#sheet')]) { if (v.hidden) continue; if (v.scrollWidth > v.clientWidth + 1) o.push('déborde de ' + (v.scrollWidth - v.clientWidth)); for (const e of v.querySelectorAll('button,a[href],h1,h2,b,p,.s,small')) { if (e.closest('.chips:not(.wrap),.hs,[hidden]')) continue; const r = e.getBoundingClientRect(), c = getComputedStyle(e); if (!r.width || c.visibility === 'hidden') continue; if (r.right > P.right + 1 || r.left < P.left - 1) o.push('hors écran : ' + e.textContent.trim().slice(0, 25)); if (!e.children.length && e.scrollWidth > e.clientWidth + 2 && c.display !== 'inline') o.push('coupé : ' + e.textContent.trim().slice(0, 25)); } } return [...new Set(o)]; }); ok(!z.length, `${r} ${(e || '').slice(0, 24)} ${w}x${h} ×${k} ${L} : ` + z.slice(0, 3)); } await q.context().close(); }
 }
 
 /* ---------- T-021, corrections A à M ---------- */

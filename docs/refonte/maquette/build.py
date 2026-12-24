@@ -7,7 +7,7 @@ b64=lambda p:base64.b64encode(open(p,'rb').read()).decode()
 ff=''.join(f"@font-face{{font-family:'{n}';src:url(data:font/woff2;base64,{b64(os.path.join(fonts,f))}) format('woff2');font-weight:{w};font-display:block}}\n" for n,f,w in[('Figtree','figtree.woff2','300 900'),('Noto Naskh Arabic','naskh.woff2','400 700'),('Aref Ruqaa','ruqaa.woff2','700')])
 js=R(os.path.join(src,'app.js'))
 # morceaux de la maquette 3 : ajoutés juste avant le démarrage, s'ils existent
-EXTRA=[n for n in('jour3','langue3','savoir3-data','savoir3')]
+EXTRA=[n for n in('jour3','langue3','savoir3-data','savoir3','langue3b')]
 opt=lambda n:R(os.path.join(src,n)) if os.path.exists(os.path.join(src,n)) else ''
 _boot='applyLook();fixeNow();ouverture();\n'
 assert js.count(_boot)==1

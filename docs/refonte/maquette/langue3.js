@@ -8,8 +8,8 @@ Hier|Yesterday|أمس
 demain environ|tomorrow approx.|غدًا تقريبًا
 Explorer|Explore|استكشف
 Mots|Words|الكلمات
-Mon fil|My thread|خيطي
-Quelle langue ?|Which language?|أي لغة؟
+Mon fil|My plan|برنامجي
+Quelle langue ?|Which language?|أي لغة تريد؟
 Passer|Skip|تخطَّ
 De vrais savants.|Real scholars.|علماء حقًّا.
 Sans publicité.|No ads.|بلا إعلانات.
@@ -22,19 +22,19 @@ Bienvenue|Welcome|مرحبًا
 Navigation|Navigation|التنقل
 Réglages|Settings|الإعدادات
 Réglages, nouvelle version prête|Settings, new version ready|الإعدادات، نسخة جديدة جاهزة
-Le fil d’aujourd’hui|Today’s thread|خيط اليوم
+Le fil d’aujourd’hui|Today’s plan|برنامج اليوم
 Ta semaine|Your week|أسبوعك
 Fermer|Close|إغلاق
-Rappels|Reminders|تذكير
-Et c’est fini pour aujourd’hui.|And that’s it for today.|وبهذا ينتهي اليوم.
-Petit jour|Short day|يوم قصير
+Rappels|Reminders|مواعظ
+Et c’est fini pour aujourd’hui.|And that’s it for today.|وبهذا يكتمل برنامج اليوم.
+Petit jour|Short day|يوم خفيف
 Commencer|Start|ابدأ
-Combien de temps par jour ?|How much time per day?|كم من الوقت كل يوم؟
+Combien de temps par jour ?|How much time per day?|كم من الوقت في اليوم؟
 Une courte et 5 mots|A short one and 5 words|مقطع قصير و5 كلمات
 Une courte, un morceau de leçon, tes mots|A short one, part of a lesson, your words|مقطع قصير، وجزء من درس، وكلماتك
 Pour suivre un livre|To follow a book|لمتابعة كتاب
 1 heure|1 hour|ساعة
-Une grande leçon par jour|One long lesson a day|درس طويل كل يوم
+Une grande leçon par jour|One long lesson a day|درس طويل في اليوم
 Qu’est-ce qui t’intéresse ?|What interests you?|ما الذي يهمك؟
 Croyance|Creed|العقيدة
 Prière|Prayer|الصلاة
@@ -64,26 +64,26 @@ Dix jours de Dhoul-Hijja|Ten days of Dhul-Hijjah|عشر ذي الحجة
 Six jours de Chawwâl|Six days of Shawwal|ست من شوال
 Me le rappeler la veille|Remind me the day before|ذكّرني قبلها بيوم
 Garder pour plus tard|Keep for later|احفظه لوقت لاحق
-On fait comme si c’était le 29 janvier 2027.|Pretending it is 29 January 2027.|كأننا في 29 يناير 2027.
+On fait comme si c’était le 29 janvier 2027.|Pretending it is 29 January 2027.|نفترض أننا في 29 يناير 2027.
 Retour à la vraie date.|Back to the real date.|عدنا إلى التاريخ الحقيقي.
-Le fil d’aujourd’hui est fini.|Today’s thread is done.|اكتمل خيط اليوم.
+Le fil d’aujourd’hui est fini.|Today’s plan is done.|اكتمل برنامج اليوم.
 Terminer|Finish|إنهاء
 Encore une leçon|One more lesson|درس آخر
-Fini pour aujourd’hui|Done for today|انتهى اليوم
-À demain.|See you tomorrow.|إلى الغد.
-C’est fini.|All done.|انتهى.
+Fini pour aujourd’hui|Done for today|أتممت برنامج اليوم
+À demain.|See you tomorrow.|نلتقي غدًا.
+C’est fini.|All done.|اكتمل.
 20 min de ta leçon, si tu as le temps|20 min of your lesson, if you have time|20 دقيقة من درسك إن كان لديك وقت
-Le fil complet|The full thread|الخيط الكامل
+Le fil complet|The full plan|البرنامج الكامل
 En plus|Extra|إضافي
 Changer le jour|Change the day|غيّر اليوم
 Bon retour.|Welcome back.|مرحبًا بعودتك.
-On reprend doucement|Let’s ease back in|نعود بهدوء
+On reprend doucement|Let’s ease back in|نعود على مهل
 Une nouvelle version est prête|A new version is ready|نسخة جديدة جاهزة
 Un seul bouton.|Just one button.|زر واحد فقط.
-Tes cartes et ton fil restent.|Your cards and thread stay.|بطاقاتك وخيطك يبقيان.
-Durus se ferme un instant et se rouvre seul.|Durus closes briefly and reopens by itself.|يُغلق دروس لحظة ثم يفتح وحده.
+Tes cartes et ton fil restent.|Your cards and plan stay.|تبقى بطاقاتك وبرنامجك كما هي.
+Durus se ferme un instant et se rouvre seul.|Durus closes briefly and reopens by itself.|يُغلق «دروس» لحظة ثم يُفتح تلقائيًّا.
 Nouveau :|New:|الجديد:
-un fil par jour, facile à finir.|one thread a day, easy to finish.|خيط كل يوم، يسهل إتمامه.
+un fil par jour, facile à finir.|one short plan a day, easy to finish.|برنامج واحد في اليوم، يسهل إتمامه.
 Android demande une autorisation, une seule fois.|Android asks for permission, just once.|يطلب أندرويد إذنًا مرة واحدة فقط.
 Mettre à jour|Update|تحديث
 Plus tard|Later|لاحقًا
@@ -91,14 +91,14 @@ Essai : rien ne s’installe|Demo: nothing is installed|تجربة: لا يُث�
 Sans Internet. Ce qui est dans le téléphone marche.|No Internet. What’s on the phone works.|لا إنترنت. ما في الهاتف يعمل.
 Mode hors ligne.|Offline mode.|وضع عدم الاتصال.
 Le réseau est revenu.|You’re back online.|عاد الاتصال.
-Le fil a besoin d’Internet une fois.|The thread needs Internet once.|يحتاج الخيط إلى الإنترنت مرة.
+Le fil a besoin d’Internet une fois.|The plan needs Internet once.|يحتاج برنامج اليوم إلى الإنترنت مرة واحدة.
 Revenir en ligne|Go back online|عُد إلى الاتصال
 Mes téléchargements|My downloads|تنزيلاتي
-Combien de mots nouveaux par jour ?|How many new words a day?|كم كلمة جديدة كل يوم؟
+Combien de mots nouveaux par jour ?|How many new words a day?|كم كلمة جديدة في اليوم؟
 Un autre nombre|Another number|عدد آخر
-Continuer|Continue|تابع
-Un rappel par jour ?|One reminder a day?|تذكير واحد كل يوم؟
-Un seul, et jamais si le fil est fini.|Only one, and never if the thread is done.|واحد فقط، ولا يأتي إن اكتمل الخيط.
+Continuer|Continue|واصل
+Un rappel par jour ?|One reminder a day?|تذكير واحد في اليوم؟
+Un seul, et jamais si le fil est fini.|Only one, and never if the plan is done.|تذكير واحد فقط، ولا يأتي إن أتممت برنامجك.
 Autre|Other|وقت آخر
 Pas de rappel|No reminder|بلا تذكير
 C’est bon|All set|تم
@@ -112,7 +112,7 @@ Image de la leçon|Lesson picture|صورة الدرس
 Réécouter|Listen again|أعد السماع
 En boucle|Loop|تكرار
 Voir le sens|Show meaning|أظهر المعنى
-À revoir|Again|للمراجعة
+À revoir|Again|أراجعها
 Je sais|I know it|أعرفها
 La phrase est fausse|Sentence is wrong|الجملة خاطئة
 Voir dans la leçon|See in the lesson|شاهدها في الدرس
@@ -128,12 +128,12 @@ Normale|Normal|عادية
 Lente|Slow|بطيئة
 Essai de la maquette|Mock-up tests|تجارب النموذج
 Son prêt|Ready|جاهز
-Son en route|On its way|في الطريق
+Son en route|On its way|قيد التنزيل
 Pas de son|No sound|بلا صوت
 Écoute|Listen|استمع
 Répète|Repeat|كرِّر
 Écoute lente|Slow|استماع بطيء
-Le son arrive au prochain|Sound comes with the next|يصل الصوت عند أول
+Le son arrive au prochain|Sound comes with the next|يصل الصوت عند أول اتصال بشبكة
 Wi-Fi.|Wi-Fi.|واي فاي.
 Phrase mise de côté|Sentence set aside|وُضعت الجملة جانبًا
 Merci. Cette phrase est mise de côté.|Thank you. This sentence is set aside.|شكرًا. وُضعت هذه الجملة جانبًا.
@@ -158,18 +158,18 @@ Je le connais|I know it|أعرفها
 Noté : tu le connais.|Noted: you know it.|سُجّل: أنت تعرفها.
 Il revient dans tes cartes.|It’s back in your cards.|عادت إلى بطاقاتك.
 À venir|Coming up|القادم
-Déjà fait|Done|ما تم
+Déjà fait|Done|المنجَز
 Tout|All|الكل
 Livres suivis|Followed books|كتب أتابعها
 Téléchargés|Downloaded|المنزَّلة
 Mois précédent|Previous month|الشهر السابق
 Mois suivant|Next month|الشهر التالي
-Fil fini|Thread done|خيط مكتمل
+Fil fini|Plan done|برنامج مكتمل
 écoutées|listened|استماع
 Livres|Books|الكتب
 Ligne du temps|Timeline|الخط الزمني
 Visible par toi seul.|Only you can see this.|لا يراه غيرك.
-Gardé, changer|Kept, change|محفوظ، غيّر
+Gardé, changer|Kept, change|محفوظ، للتغيير
 Gardé|Kept|محفوظ
 Garder|Keep|احفظ
 Rien de prévu.|Nothing planned.|لا شيء مقرَّر.
@@ -183,11 +183,11 @@ Petite fenêtre|Small window|نافذة صغيرة
 Lecture ou pause|Play or pause|تشغيل أو إيقاف
 Avancer dans la leçon|Skip through the lesson|تقدّم في الدرس
 Rouvrir la leçon|Reopen the lesson|افتح الدرس
-Sous-titres|Subtitles|الترجمة المكتوبة
+Sous-titres|Subtitles|النص المصاحب
 Facile pour toi|Easy for you|سهل عليك
-Avec les sous-titres|With subtitles|مع النص المكتوب
+Avec les sous-titres|With subtitles|مع النص المصاحب
 Avec la traduction|With the translation|مع الترجمة
-Au fil|To thread|إلى الخيط
+Au fil|To my plan|إلى برنامجي
 Télécharger|Download|نزّل
 Téléchargé|Downloaded|منزَّل
 En attente|Waiting|في الانتظار
@@ -197,16 +197,16 @@ La suite|Up next|التالي
 Un autre savant|Another scholar|شيخ آخر
 Un autre savant, même sujet|Another scholar, same subject|شيخ آخر في الموضوع نفسه
 Pour compléter|To go with it|للاستزادة
-Plus loin|Further|أبعد
+Plus loin|Further|للتوسّع
 Revenir à mon plan|Back to my plan|عُد إلى خطتي
 Revenir au tirage|Back to the picks|عُد إلى المقترحات
 Mon plan|My plan|خطتي
-Vert : déjà dans tes mots. Touche un autre mot pour l’ajouter.|Green: already in your words. Tap another word to add it.|الأخضر: في كلماتك. المس كلمة أخرى لإضافتها.
+Vert : déjà dans tes mots. Touche un autre mot pour l’ajouter.|Green: already in your words. Tap another word to add it.|الأخضر: كلمة محفوظة لديك. المس كلمة أخرى لإضافتها.
 Traduction automatique|Automatic translation|ترجمة آلية
 Ajouter à mes mots|Add to my words|أضف إلى كلماتي
 Dans tes mots|In your words|في كلماتك
 Retirer|Remove|أزل
-Pas encore de sens vérifié pour ce mot.|No verified meaning for this word yet.|لا معنى موثّق لهذه الكلمة بعد.
+Pas encore de sens vérifié pour ce mot.|No verified meaning for this word yet.|لم يُوثَّق معنى هذه الكلمة بعد.
 Arabe|Arabic|العربية
 Anglais|English|الإنجليزية
 Partager cette leçon|Share this lesson|شارك هذا الدرس
@@ -216,8 +216,8 @@ Copier le lien|Copy link|انسخ الرابط
 Lien copié.|Link copied.|نُسخ الرابط.
 Quand ?|When?|متى؟
 Pas de texte pour cette leçon.|No text for this lesson.|لا نص لهذا الدرس.
-Retirer de mon fil|Remove from my thread|أزل من خيطي
-Retiré de ton fil.|Removed from your thread.|أُزيل من خيطك.
+Retirer de mon fil|Remove from my plan|أزل من برنامجي
+Retiré de ton fil.|Removed from your plan.|أُزيل من برنامجك.
 Gardé pour plus tard.|Kept for later.|حُفظ لوقت لاحق.
 Choisir un jour|Choose a day|اختر يومًا
 Prévu aujourd’hui.|Planned for today.|مقرَّر اليوم.
@@ -226,7 +226,7 @@ Prévu pour demain.|Planned for tomorrow.|مقرَّر غدًا.
 Téléchargé. Disponible sans réseau.|Downloaded. Available offline.|نُزّل. متاح بلا اتصال.
 Retiré du téléphone.|Removed from the phone.|أُزيل من الهاتف.
 Pas de réseau.|No connection.|لا اتصال.
-La leçon reprendra toute seule.|The lesson will resume by itself.|سيتابع الدرس وحده.
+La leçon reprendra toute seule.|The lesson will resume by itself.|سيُستأنف الدرس تلقائيًّا.
 Le réseau revient|Connection returns|يعود الاتصال
 Leçon terminée|Lesson finished|انتهى الدرس
 Compilation terminée|Compilation finished|انتهت المجموعة
@@ -236,7 +236,7 @@ YouTube ne répond pas pour l’instant.|YouTube isn’t responding right now.|�
 Réessayer|Try again|أعد المحاولة
 Prévoir pour demain|Plan for tomorrow|أجّله إلى الغد
 Maintenant|Now|الآن
-Finir le fil|Finish the thread|أكمل الخيط
+Finir le fil|Finish the plan|أكمل البرنامج
 Pour demain ?|For tomorrow?|للغد؟
 Les mots|The words|الكلمات
 Dans cette compilation|In this compilation|في هذه المجموعة
@@ -245,7 +245,7 @@ Version 2.1 prête|Version 2.1 ready|النسخة 2.1 جاهزة
 Version 2.1|Version 2.1|النسخة 2.1
 Installer|Install|ثبّت
 Langue|Language|اللغة
-Temps par jour|Time per day|الوقت كل يوم
+Temps par jour|Time per day|الوقت اليومي
 Apparence|Appearance|المظهر
 Auto|Auto|تلقائي
 Clair|Light|فاتح
@@ -254,13 +254,13 @@ Taille du texte|Text size|حجم النص
 Normal|Normal|عادي
 Grand|Large|كبير
 Très grand|Very large|كبير جدًّا
-Mots nouveaux par jour|New words per day|كلمات جديدة كل يوم
+Mots nouveaux par jour|New words per day|الكلمات الجديدة في اليوم
 Rappel|Reminder|التذكير
 Dans 3 jours|In 3 days|بعد 3 أيام
 Ramadan|Ramadan|رمضان
 Internet|Internet|الإنترنت
 Son des cartes|Card sounds|صوت البطاقات
-Il se range ici tout seul|It gets stored here by itself|يُحفظ هنا وحده
+Il se range ici tout seul|It gets stored here by itself|يُحفظ هنا تلقائيًّا
 Télécharger en Wi-Fi seulement|Download on Wi-Fi only|التنزيل عبر واي فاي فقط
 Mode hors ligne|Offline mode|وضع عدم الاتصال
 Seulement les leçons téléchargées|Downloaded lessons only|الدروس المنزَّلة فقط
@@ -271,7 +271,7 @@ Carte : phrase longue|Card: long sentence|بطاقة: جملة طويلة
 Carte : sans image|Card: no picture|بطاقة: بلا صورة
 Carte : mot seul|Card: word only|بطاقة: كلمة فقط
 Carte : son seul|Card: sound only|بطاقة: صوت فقط
-50 mots par jour|50 words a day|50 كلمة كل يوم
+50 mots par jour|50 words a day|50 كلمة في اليوم
 Débutant (40 mots connus)|Beginner (40 known words)|مبتدئ (40 كلمة)
 Retour après 10 jours|Back after 10 days|العودة بعد 10 أيام
 Jours blancs dans 3 jours|White days in 3 days|الأيام البيض بعد 3 أيام
@@ -282,11 +282,11 @@ Ramadan dans 10 jours|Ramadan in 10 days|رمضان بعد 10 أيام
 Texte à 200 %|Text at 200%|النص بحجم 200٪
 Une séance de cartes|A card session|جلسة بطاقات
 Voir après 3 semaines|See after 3 weeks|شاهد بعد 3 أسابيع
-Voici Durus après 3 semaines.|Here is Durus after 3 weeks.|هذا دروس بعد 3 أسابيع.
+Voici Durus après 3 semaines.|Here is Durus after 3 weeks.|هكذا يبدو «دروس» بعد 3 أسابيع.
 Voir une panne de YouTube|See a YouTube outage|شاهد تعطّل يوتيوب
 Revenir au premier jour|Back to day one|عُد إلى اليوم الأول
-Durus est à jour|Durus is up to date|دروس محدَّث
-Durus est à jour.|Durus is up to date.|دروس محدَّث.
+Durus est à jour|Durus is up to date|«دروس» محدَّث
+Durus est à jour.|Durus is up to date.|«دروس» محدَّث.
 Moins|Less|أقل
 Plus|More|أكثر
 Bientôt|Soon|قريبًا
@@ -304,7 +304,7 @@ Compris.|Got it.|فهمت.
 Pour compléter ta dernière leçon|Goes with your last lesson|تكملة لدرسك الأخير
 Au hasard|At random|عشوائي
 Un savant que tu n’as pas encore écouté|A scholar you haven’t heard yet|شيخ لم تسمعه بعد
-Tu as vu ce tirage.|You’ve seen these picks.|رأيت هذه المقترحات.
+Tu as vu ce tirage.|You’ve seen these picks.|شاهدت كل هذه المقترحات.
 Nouveau tirage|New picks|مقترحات جديدة
 Encore un tirage|More picks|مقترحات أخرى
 Rayons|Sections|الأقسام
@@ -317,9 +317,9 @@ Prêches|Sermons|الخطب
 Facile pour moi|Easy for me|سهل عليّ
 Durée|Length|المدة
 Moins de 5 min|Under 5 min|أقل من 5 دقائق
-5 à 15 min|5 to 15 min|5 إلى 15 دقيقة
-15 à 30 min|15 to 30 min|15 إلى 30 دقيقة
-30 à 60 min|30 to 60 min|30 إلى 60 دقيقة
+5 à 15 min|5 to 15 min|من 5 إلى 15 دقيقة
+15 à 30 min|15 to 30 min|من 15 إلى 30 دقيقة
+30 à 60 min|30 to 60 min|من 30 إلى 60 دقيقة
 Plus d’une heure|Over an hour|أكثر من ساعة
 Matières|Subjects|المواد
 Matière|Subject|المادة
@@ -344,7 +344,7 @@ Intermédiaire|Intermediate|متوسط
 Avancé|Advanced|متقدّم
 Niveau non précisé|Level not given|المستوى غير محدد
 Le Livre de l’Unicité|The Book of Monotheism|كتاب التوحيد
-Reprendre|Resume|تابع
+Reprendre|Resume|استأنف
 J’ai le livre|I have the book|عندي الكتاب
 Trouver le livre|Find the book|ابحث عن الكتاب
 Suivre ce livre|Follow this book|تابع هذا الكتاب
@@ -357,7 +357,7 @@ Récitations|Recitations|التلاوات
 Chercher une sourate|Search for a surah|ابحث عن سورة
 Une sourate, un récitateur|A surah, a reciter|سورة، قارئ
 Nouveau|New|جديد
-Pas encore vu|Not seen yet|لم تشاهد بعد
+Pas encore vu|Not seen yet|لم يُشاهد بعد
 Déjà vu|Already seen|شوهد
 Suivant|Next|التالي
 Suivi|Following|أتابعه
@@ -475,14 +475,14 @@ Leçon|Lesson|الدرس
 `,REGLES=`
 # min|$1 {1:min}|$1 {1:min}
 # h|$1:00|الساعة $1
-environ # min|about $1 min|نحو $1 {1:min}
-environ # min par jour|about $1 min a day|نحو $1 {1:min} كل يوم
+environ # min|about $1 min|نحو $1 {1:ming}
+environ # min par jour|about $1 min a day|نحو $1 {1:ming} في اليوم
 encore # min|$1 min left|بقي $1 {1:min}
 # pas|$1 {1:step}|$1 {1:step}
-# pas à finir|$1 {1:step} to finish|$1 {1:step} لإتمام اليوم
+# pas à finir|$1 {1:step} to finish|بقي اليوم: $1 {1:step}
 # pas faits sur #|$1 steps done out of $2|$1 من $2
 # sur # cartes|$1 of $2 cards|$1 من $2
-# sur # leçons|$1 of $2 lessons|$1 من $2 درسًا
+# sur # leçons|$1 of $2 lessons|الدروس: $1 من $2
 # sur #|$1 of $2|$1 من $2
 Question # sur #|Question $1 of $2|السؤال $1 من $2
 Pas # sur #|Step $1 of $2|الخطوة $1 من $2
@@ -499,37 +499,37 @@ Leçon # prévue aujourd’hui.|Lesson $1 planned for today.|الدرس $1 مق�
 Leçon # prévue demain.|Lesson $1 planned for tomorrow.|الدرس $1 مقرَّر غدًا.
 Explication de « @ »|Commentary on “$1”|شرح $1
 # mot(s) à voir|$1 {1:word} to review|$1 {1:word} للمراجعة
-# mot(s) courant(s)|$1 common {1:word}|$1 {1:word} شائعة
-# mot(s) nouveau(x)|$1 new {1:word}|$1 {1:word} جديدة
+# mot(s) courant(s)|$1 common {1:word}|$1 {1:wordc}
+# mot(s) nouveau(x)|$1 new {1:word}|$1 {1:wordn}
 # mot(s) de cette leçon|$1 {1:word} from this lesson|$1 {1:word} من هذا الدرس
 # carte(s)|$1 {1:card}|$1 {1:card}
-# carte(s) relue(s)|$1 {1:card} re-read|$1 {1:card} للمراجعة
-Encore # carte(s)|$1 more {1:card}|$1 {1:card} أخرى
-Aujourd’hui : # sur # cartes|Today: $1 of $2 cards|اليوم: $1 من $2 بطاقة
+# carte(s) relue(s)|$1 {1:card} re-read|راجعت $1 {1:cardg}
+Encore # carte(s)|$1 more {1:card}|$1 {1:cardm}
+Aujourd’hui : # sur # cartes|Today: $1 of $2 cards|بطاقات اليوم: $1 من $2
 Encore #|$1 more|$1 أخرى
 # leçon(s)|$1 {1:lesson}|$1 {1:lesson}
 # jour(s)|$1 {1:day}|$1 {1:day}
 # jour(s) cette semaine|$1 {1:day} this week|$1 {1:day} هذا الأسبوع
-Dans # jours|In $1 days|بعد $1 {1:day}
-dans # jours|in $1 days|بعد $1 {1:day}
-Dans environ # jours|In about $1 days|بعد نحو $1 {1:day}
-dans environ # jours|in about $1 days|بعد نحو $1 {1:day}
+Dans # jours|In $1 days|بعد $1 {1:dayg}
+dans # jours|in $1 days|بعد $1 {1:dayg}
+Dans environ # jours|In about $1 days|بعد نحو $1 {1:dayg}
+dans environ # jours|in about $1 days|بعد نحو $1 {1:dayg}
 minutes écoutées|minutes listened|دقيقة استماع
 minute écoutée|minute listened|دقيقة استماع
 « @ · demain », à # h|“$1 · tomorrow”, at $2:00|«$1 · غدًا»، الساعة $2
-# % de mots connus|$1% known words|$1٪ كلمات معروفة
+# % de mots connus|$1% known words|$1٪ من الكلمات معروفة
 # % des mots de cette leçon sont dans tes mots connus.|$1% of the words in this lesson are words you know.|$1٪ من كلمات هذا الدرس في كلماتك المعروفة.
-Compté sur # mots. # % n’ont pas été reconnus et ne comptent pas.|Counted on $1 words. $2% were not recognised and don’t count.|حُسب على $1 كلمة. $2٪ لم تُعرف ولا تُحسب.
+Compté sur # mots. # % n’ont pas été reconnus et ne comptent pas.|Counted on $1 words. $2% were not recognised and don’t count.|حُسبت النسبة على $1 كلمة، و$2٪ منها لم يُتعرَّف عليها فلم تُحسب.
 # h #|$1 h $2|$1 س $2 د
 # s|$1 s|$1 ث
-@, petit jour|$1, short day|$1، يوم قصير
-@, fil fini|$1, thread done|$1، خيط مكتمل
+@, petit jour|$1, short day|$1، يوم خفيف
+@, fil fini|$1, plan done|$1، برنامج مكتمل
 Livre commencé : @|Book started: $1|بدأت كتاب: $1
 Prévu @.|Planned $1.|مقرَّر $1.
 # dans le téléphone|$1 on the phone|$1 في الهاتف
 # en attente|$1 waiting|$1 في الانتظار
-# Mo|$1 MB|$1 م.ب
-Ton fil : # min|Your thread: $1 min|خيطك: $1 {1:min}
+# Mo|$1 MB|$1 ميغابايت
+Ton fil : # min|Your plan: $1 min|برنامجك: $1 {1:min}
 Choisir #|Choose $1|اختر $1
 # vue(s)|$1 seen|شوهد $1
 # nouvelle(s) cette semaine|$1 new this week|$1 جديد هذا الأسبوع
@@ -541,9 +541,9 @@ Tu as regardé la @|You watched $1|شاهدت $1
 Tu as regardé le @|You watched $1|شاهدت $1
 Tu suis l’@|You follow $1|تتابع $1
 Tu as regardé l’@|You watched $1|شاهدت $1
-# extraits à la suite|$1 clips back to back|$1 {1:clip} متتابعة
-# sources|$1 sources|$1 مصادر
-Voir # leçon(s)|See $1 {1:lesson}|عرض $1 {1:lesson}
+# extraits à la suite|$1 clips back to back|$1 {1:clip}
+# sources|$1 sources|$1 {1:src}
+Voir # leçon(s)|See $1 {1:lesson}|عرض $1 {1:lessong}
 `,NOMS={badr:'Abd ar-Razzaq al-Badr',mutlaq:'Abdullah al-Mutlaq',qasim:'Abd al-Muhsin al-Qasim',afawzan:'Abdullah al-Fawzan',azfawzan:'Abd al-Aziz al-Fawzan',ghunayman:'Abdullah al-Ghunayman',ruhayli:'Sulayman ar-Ruhayli',uthaymin:'Ibn Uthaymin',sfawzan:'Salih al-Fawzan',thubayti:'Abd al-Bari ath-Thubayti',dawsari:'Yasir ad-Dawsari',balila:'Bandar Balila',suqayr:'Sami as-Suqayr',shinqiti:'Muhammad al-Mukhtar ash-Shinqiti',humayd:'Salih ibn Humayd',ibnbaz:'Ibn Baz',luhaydan:'Salih al-Luhaydan',alshaykh:'Salih Al ash-Shaykh',shuwayir:'Abd as-Salam ash-Shuwayir',usaymi:'Salih al-Usaymi',khudayr:'Abd al-Karim al-Khudayr',abbad:'Abd al-Muhsin al-Abbad'},TITRES=`
 v5|The believers’ seeing Allah
 v7|The virtue of charity
@@ -644,13 +644,16 @@ L-rawd|ar-Rawd al-Murbi
 L-yatima|al-Yatimah
 `;
 /* pluriels : singulier, duel, 3 à 10, 11 et plus */
-const NBR={en:{min:['min','min'],step:['step','steps'],word:['word','words'],card:['card','cards'],lesson:['lesson','lessons'],day:['day','days'],clip:['clip','clips']},
- ar:{min:['دقيقة','دقيقتان','دقائق','دقيقة'],step:['خطوة','خطوتان','خطوات','خطوة'],word:['كلمة','كلمتان','كلمات','كلمة'],card:['بطاقة','بطاقتان','بطاقات','بطاقة'],lesson:['درس','درسان','دروس','درسًا'],day:['يوم','يومان','أيام','يومًا'],clip:['مقطع','مقطعان','مقاطع','مقطعًا']}};
+const NBR={en:{min:['min','min'],step:['step','steps'],word:['word','words'],card:['card','cards'],lesson:['lesson','lessons'],day:['day','days'],clip:['clip','clips'],src:['source','sources']},
+ ar:{min:['دقيقة','دقيقتان','دقائق','دقيقة'],step:['خطوة','خطوتان','خطوات','خطوة'],word:['كلمة','كلمتان','كلمات','كلمة'],card:['بطاقة','بطاقتان','بطاقات','بطاقة'],lesson:['درس','درسان','دروس','درسًا'],day:['يوم','يومان','أيام','يومًا'],clip:['مقطع','مقطعان متتابعان','مقاطع متتابعة','مقطعًا متتابعًا'],src:['مصدر واحد','مصدران','مصادر','مصدرًا'],
+  /* après « بعد », « نحو » ou un verbe : autre forme du duel ; et l’adjectif accordé */
+  ming:['دقيقة','دقيقتين','دقائق','دقيقة'],dayg:['يوم','يومين','أيام','يومًا'],lessong:['درس','درسين','دروس','درسًا'],cardg:['بطاقة','بطاقتين','بطاقات','بطاقة'],
+  wordc:['كلمة شائعة','كلمتان شائعتان','كلمات شائعة','كلمة شائعة'],wordn:['كلمة جديدة','كلمتان جديدتان','كلمات جديدة','كلمة جديدة'],cardm:['بطاقة أخرى','بطاقتان أخريان','بطاقات أخرى','بطاقة أخرى']}};
 const nbr=(L,k,n)=>{const f=NBR[L][k];return L==='en'?f[n===1?0:1]:f[n===1?0:n===2?1:n>=3&&n<=10?2:3]};
 
 const D3={en:{},ar:{}},MANQUE=new Set();
 const cle=s=>s.replace(/[\u00a0\u202f]/g,' ').replace(/['’]/g,'’').replace(/\s+/g,' ').trim();
-for(const l of DICO.trim().split('\n')){const [f,e,a]=l.split('|');if(!a)continue;D3.en[cle(f)]=e;if(a!=='–')D3.ar[cle(f)]=a}
+const mets=t=>{for(const l of t.trim().split('\n')){const [f,e,a]=l.split('|');if(!a)continue;D3.en[cle(f)]=e;if(a!=='–')D3.ar[cle(f)]=a}};mets(DICO);
 const TIT={};for(const l of TITRES.trim().split('\n')){const i=l.indexOf('|');TIT[l.slice(0,i)]=l.slice(i+1)}
 for(const v of[...VID,...SEG,...CMP]){D3.ar[cle(v.fr)]=v.ar;if(TIT[v.id])D3.en[cle(v.fr)]=TIT[v.id]}
 for(const s in SAV){D3.ar[cle(SAV[s].fr)]=SAV[s].ar;D3.en[cle(SAV[s].fr)]=NOMS[s]||SAV[s].fr}
@@ -662,14 +665,14 @@ app(JRS,JR,['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturda
 JR.forEach((x,i)=>{JRS.en[x.slice(0,3)+'.']=JRS.en[x].slice(0,3);JRS.ar[x.slice(0,3)+'.']=JRS.ar[x]});
 app(HIJ,HM,['Muharram','Safar','Rabi al-Awwal','Rabi al-Thani','Jumada al-Ula','Jumada al-Akhira','Rajab','Shaban','Ramadan','Shawwal','Dhul-Qadah','Dhul-Hijjah'],['محرم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة','رجب','شعبان','رمضان','شوال','ذو القعدة','ذو الحجة']);
 /* phrases avec un nombre */
-const REG=REGLES.trim().split('\n').map(l=>{const [f,e,a]=l.split('|');return[new RegExp('^'+cle(f).replace(/[.?*+()[\]]/g,'\\$&').replace(/\\\((\w)\\\)/g,'$1?').replace(/#/g,'(\\d[\\d ]*)').replace(/@/g,'(.+?)')+'$'),e,a,(f.match(/[#@]/g)||[])]});
+const regles=t=>t.trim().split('\n').map(l=>{const [f,e,a]=l.split('|');return[new RegExp('^'+cle(f).replace(/[.?*+()[\]]/g,'\\$&').replace(/\\\((\w)\\\)/g,'$1?').replace(/#/g,'(\\d[\\d ]*)').replace(/@@/g,'([^·]+?)').replace(/@/g,'(.+?)')+'$'),e,a,(f.replace(/@@/g,'@').match(/[#@]/g)||[])]}),REG=regles(REGLES);
 function un(s,L){if(!s||s.length===1||/^[\d\s.,:/×%+−-]+$/.test(s)||/[\u0600-\u06ff]/.test(s)&&!/[a-zà-ÿ]{2}/i.test(s))return s;const d=D3[L][s];if(d!=null)return d;let m;
  if(LANGS.some(l=>l[1]===s)||/^(Durus|OK)$/.test(s))return s;
  if((m=s.match(/^([\wûé]+\.?) (\d+)(?:er)? (\S+)$/i))&&JRS[L][m[1].toLowerCase()]&&MOI[L][m[3].toLowerCase()])return L==='en'?`${JRS.en[m[1].toLowerCase()]} ${m[2]} ${MOI.en[m[3].toLowerCase()]}`:`${JRS.ar[m[1].toLowerCase()]} ${m[2]} ${MOI.ar[m[3].toLowerCase()]}`;
  if(JRS[L][s.toLowerCase()])return JRS[L][s.toLowerCase()];
  if((m=s.match(/^(?:(\d+)(?:er)? )?(\S+?)(?: (\d{4}))?$/))&&MOI[L][m[2].toLowerCase()])return[m[1],MOI[L][m[2].toLowerCase()],m[3]].filter(Boolean).join(' ');
  if((m=s.match(/^(\d+)(?:er)? (.+) (\d{4})$/))&&HIJ[L][m[2].toLowerCase()])return `${m[1]} ${HIJ[L][m[2].toLowerCase()]} ${m[3]}`;
- for(const [re,e,a,k] of REG)if((m=s.match(re))){let i=0;const g=m.slice(1).map((x,n)=>k[n]==='@'?un(cle(x),L):x);return(L==='en'?e:a).replace(L==='ar'?/\$(\d) \{\1:(\w+)\}/g:/$^/g,(m,n,c)=>+g[n-1]<3&&+g[n-1]>0?nbr(L,c,+g[n-1]):m).replace(/\{(\d):(\w+)\}/g,(_,n,c)=>nbr(L,c,parseInt(g[n-1].replace(/ /g,'')))).replace(/\$(\d)/g,(_,n)=>g[n-1])}
+ for(const [re,e,a,k] of REG)if((m=s.match(re))){let i=0;const g=m.slice(1).map((x,n)=>k[n]==='@'?un(cle(x),L)??x:x);return(L==='en'?e:a).replace(L==='ar'?/\$(\d) \{\1:(\w+)\}/g:/$^/g,(m,n,c)=>+g[n-1]<3&&+g[n-1]>0?nbr(L,c,+g[n-1]):m).replace(/\{(\d):(\w+)\}/g,(_,n,c)=>nbr(L,c,parseInt(g[n-1].replace(/ /g,'')))).replace(/\$(\d)/g,(_,n)=>g[n-1])}
  MANQUE.add(s);return null}
 /* un texte : entier, puis morceau par morceau autour de « · » */
 function tx(s){const L=J().lg;if(L==='fr'||!s)return s;const k=cle(s);if(!k)return s;const av=s.match(/^\s*/)[0],ap=s.match(/\s*$/)[0],n=MANQUE.size,e=un(k,L);if(e!=null)return av+e+ap;

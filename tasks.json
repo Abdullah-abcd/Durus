@@ -646,15 +646,19 @@
   {
    "id": "T-034",
    "title": "Corriger les 7 échecs du téléphone virtuel, compilations à 14 groupes, images lentes",
-   "status": "doing",
+   "status": "done",
    "note": "",
    "agent": "",
    "createdAt": "2026-12-24T13:53:15+00:00",
-   "updatedAt": "2026-12-24T13:53:15+00:00",
+   "updatedAt": "2026-12-24T15:00:35+00:00",
    "history": [
     [
      "2026-12-24T13:53:15+00:00",
      "doing"
+    ],
+    [
+     "2026-12-24T15:00:35+00:00",
+     "done"
     ]
    ]
   }

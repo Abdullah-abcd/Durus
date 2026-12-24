@@ -48,3 +48,7 @@ Il veut le son sans Internet « meme si c'est pas permis », usage familial. Mes
 ## Point du 24/12, 14:00 UTC
 - Maquette 3 construite et réunie (docs/refonte/maquette, git local /tmp/t12/src, page /tmp/t12/maq3.html). Reste : traduction de la partie B, testeur neuf, publication (artifact be2a15f4…), fiche QG.
 - Premier essai de la nouvelle interface sur téléphone virtuel : 177 bons, 7 échecs, ouverture 1,0 s contre 2,1 s pour l'ancienne. T-034 corrige (branche locale lot-t34).
+
+## Point du 24/12, 15:05 UTC
+- T-034 fusionné (échecs du téléphone virtuel, 14 compilations), nouvel essai lancé. Maquette 3 traduite et réunie ; testeur neuf en cours, puis publication et fiche QG durus--D-030.
+- Fiabilité : format prêt, /mnt/project-files/savants/DURUS.md + schema_app.json (exemples S014, S024) : à suivre pour l'écran réel, après son avis.
