@@ -5,6 +5,7 @@ import com.durus.app.data.userdb.UserBundle
 import com.durus.app.data.userdb.UserDb
 import com.durus.app.data.userdb.UserMerger
 import com.durus.app.data.userdb.schema.*
+import com.durus.app.data.userdb.transaction
 import com.durus.core.progress.JournalType
 import com.durus.core.progress.dayOf
 import com.durus.core.util.Clock
@@ -47,19 +48,20 @@ class LegacyImporter(
     suspend fun run(): Outcome<ImportReport?> = withContext(io) {
         outcome("legacy_import") {
             if (!old.exists() || old.length() == 0L) return@outcome null
-            val since = db.user().importState(SOURCE)?.seenUntil
+            val last = db.user().importState(SOURCE)
+            val since = last?.seenUntil
             val read = LegacyFile.read(old, temp) { Reader(it, since).read() }
             // Looked at before the transaction: a slow memory card must not hold the database.
             val downloads = read.downloads.map { if (it.state == "done" && !exists(it)) it.copy(state = "missing") else it }
-            db.runInTransaction {
+            db.transaction {
                 UserMerger(db).merge(read.bundle)
                 inTransaction("merged")
                 mergeDownloads(downloads, since)
-                db.user().putImportState(ImportStateRow(SOURCE, clock.now(), read.bundle.rows + downloads.size, maxOf(since ?: 0, read.newest)))
+                db.user().putImportState(ImportStateRow(SOURCE, clock.now(), (last?.rows ?: 0) + read.fresh, maxOf(since ?: 0, read.newest)))
                 inTransaction("end")
             }
             settings.importOnce(SOURCE, read.settings)
-            ImportReport(read.bundle.rows + downloads.size, read.bundle.lists.size, read.problems)
+            ImportReport(read.fresh, read.bundle.lists.size, read.problems)
         }
     }
 
@@ -78,7 +80,7 @@ class LegacyImporter(
 
     private fun exists(d: DownloadRow): Boolean = d.legacyPath?.let(fileExists) ?: false
 
-    private class Result(val bundle: UserBundle, val downloads: List<DownloadRow>, val settings: Map<String, String>, val newest: Long, val problems: List<String>)
+    private class Result(val bundle: UserBundle, val downloads: List<DownloadRow>, val settings: Map<String, String>, val newest: Long, val fresh: Int, val problems: List<String>)
 
     private class OldList(val row: ListCtxRow, val items: List<VideoRefRow>, val index: Int, val positionMs: Long, val durationMs: Long) {
         val current get() = items.getOrNull(index)
@@ -173,6 +175,7 @@ class LegacyImporter(
                 downloads.map { it.row },
                 kv.filterKeys { !it.startsWith(DAY) && it != "signals" && it != "clips_seen" },
                 newest,
+                newProgress.size + newLists.size + newSaved.size + newPlan.size + downloads.count { isNew(it.row.addedAt) },
                 file.problems,
             )
         }

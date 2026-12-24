@@ -1,5 +1,6 @@
 package com.durus.app.data.catalogdb
 
+import com.durus.app.data.userdb.transaction
 import com.durus.core.catalog.CatalogFiles
 import com.durus.core.catalog.CatalogJson
 import com.durus.core.catalog.CatalogLimits
@@ -84,7 +85,7 @@ class CatalogStore(
         val files = Files(from)
         val done = try {
             var result: Install.Done? = null
-            db.runInTransaction {
+            db.transaction {
                 val loaded = HashSet<String>()
                 val found = validator.onPhone(files, previous, key, appVersion) { channel, videos ->
                     putChannel(channel, videos)

@@ -89,7 +89,7 @@ object LegacyDatabase {
             val place = Place(position, duration, clock)
             // The old player wrote both, the list's own date a little before.
             progress[current.id] = place.copy(updated = clock + 3)
-            val key = when (n % 4) { 0 -> "pl:https://www.youtube.com/playlist?list=PL%030d".format(n); 1 -> "ch:" + channelId(n); 2 -> "dl:groupe$n"; else -> "ch:" + channelUrl(n % 20) }
+            val key = when (n % 4) { 0 -> "pl:https://www.youtube.com/playlist?list=PL%030d".format(n); 1 -> "ch:" + channelId(n); 2 -> "dl:groupe$n"; else -> "ch:" + channelUrl(n) }
             contexts += OldContext(key, "Liste $n", items, index, place, finished)
         }
         for (i in lessons until lessons + 50) { // single videos

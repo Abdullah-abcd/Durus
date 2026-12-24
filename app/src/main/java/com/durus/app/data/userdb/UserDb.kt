@@ -2,6 +2,7 @@ package com.durus.app.data.userdb
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabaseCorruptException
+import android.database.sqlite.SQLiteException
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -67,6 +68,19 @@ internal object Guards : RoomDatabase.Callback() {
     )
 
     override fun onOpen(db: SupportSQLiteDatabase) = triggers.forEach(db::execSQL)
+}
+
+/**
+ * `runInTransaction` that keeps the real error. On a full phone SQLite undoes the transaction by itself; Android then tries to
+ * undo it again, and that second error ("no transaction is active") hides the first one.
+ */
+internal fun RoomDatabase.transaction(block: () -> Unit) {
+    var first: SQLiteException? = null
+    try {
+        runInTransaction { try { block() } catch (e: SQLiteException) { first = e; throw e } }
+    } catch (e: SQLiteException) {
+        throw first ?: e
+    }
 }
 
 /** Android's own answer to a damaged database is to delete it. Here it is only noted: [UserDbOpener] sets the file aside. */

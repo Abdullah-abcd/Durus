@@ -4,12 +4,12 @@ import com.durus.app.data.settings.SettingsStore
 import com.durus.app.data.userdb.UserBundle
 import com.durus.app.data.userdb.UserDb
 import com.durus.app.data.userdb.UserMerger
+import com.durus.app.data.userdb.transaction
 import com.durus.core.util.Outcome
 import com.durus.core.util.outcome
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
-import java.util.concurrent.Callable
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -69,7 +69,7 @@ class UserExport(
             }
             val export = checkNotNull(file) { "no $USER in this file" }
             check(export.format <= FORMAT) { "format ${export.format}: made by a newer version" }
-            db.runInTransaction(Callable { UserMerger(db).merge(export.user) })
+            db.transaction { UserMerger(db).merge(export.user) }
             settings.addMissing(export.settings.filterKeys(::ofPerson))
             export.user.rows
         }

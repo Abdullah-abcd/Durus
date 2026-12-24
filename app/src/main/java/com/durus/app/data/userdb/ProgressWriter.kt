@@ -150,7 +150,7 @@ class ProgressWriter(
         val listened = restMs + s.listenedMs.coerceAtLeast(0)
         val day = dayOf(s.at, zone()).toString()
         val dao = db.progressDao()
-        db.runInTransaction {
+        db.transaction {
             val finished = dao.apply(s.videoId, s.posMs, s.durMs, s.cause.name, s.at)
             if (listened >= 1000) {
                 dao.journalLine(day, JournalType.LISTEN.code, s.videoId, s.at)
@@ -170,7 +170,7 @@ class ProgressWriter(
         val (list, session) = job.list to job.session
         val index = session.index.coerceIn(session.queue.indices)
         val user = db.user()
-        db.runInTransaction {
+        db.transaction {
             user.snap(session.queue.map { VideoRefRow(it.videoId, it.title, channelId = it.channelId.ifEmpty { null }, durationS = it.durationSec.takeIf { d -> d > 0 }, snapAt = job.at) })
             user.putItems(list.key, session.queue.map { it.videoId })
             user.putList(ListCtxRow(list.key, list.kind, list.title, list.sourceRef, index, finished = false, updatedAt = job.at))

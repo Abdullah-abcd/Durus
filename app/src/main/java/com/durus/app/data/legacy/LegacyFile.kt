@@ -3,6 +3,7 @@ package com.durus.app.data.legacy
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteDatabaseCorruptException
+import android.database.sqlite.SQLiteDatabaseLockedException
 import android.database.sqlite.SQLiteException
 import com.durus.app.data.backup.keepFile
 import java.io.File
@@ -79,17 +80,15 @@ internal class LegacyFile private constructor(private val db: SQLiteDatabase, pr
         fun <T> read(file: File, temp: File, block: (LegacyFile) -> T): T = open(file, temp).use { old ->
             // Android turns "BEGIN" into a write transaction; a savepoint alone starts one that only reads.
             old.db.rawQuery("SAVEPOINT one_moment", null).use { it.moveToFirst() }
-            try {
-                block(old)
-            } finally {
-                old.db.rawQuery("RELEASE one_moment", null).use { it.moveToFirst() }
-            }
+            block(old) // closing ends it
         }
 
         private fun open(file: File, temp: File): LegacyFile = try {
             LegacyFile(SQLiteDatabase.openDatabase(file.path, null, FLAGS or SQLiteDatabase.OPEN_READONLY, keepFile).also { it.probe() }, null)
         } catch (e: SQLiteDatabaseCorruptException) {
             throw e
+        } catch (e: SQLiteDatabaseLockedException) {
+            throw e // someone is writing: next time. Never copy a file in use: closing it would drop SQLite's own locks.
         } catch (e: SQLiteException) {
             // A read-only connection cannot finish a write cut by a power failure: a copy can, and the original stays as it is.
             temp.deleteRecursively()
