@@ -19,12 +19,11 @@ object Notifier {
 
     fun createChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(NEW_VIDEOS,
-            context.getString(R.string.notif_channel_videos), NotificationManager.IMPORTANCE_DEFAULT))
-        nm.createNotificationChannel(NotificationChannel(DOWNLOADS,
-            context.getString(R.string.downloads), NotificationManager.IMPORTANCE_LOW))
-        nm.createNotificationChannel(NotificationChannel(UPDATES,
-            context.getString(R.string.notif_channel_updates), NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannels(listOf(
+            NotificationChannel(NEW_VIDEOS, context.getString(R.string.notif_channel_videos), NotificationManager.IMPORTANCE_DEFAULT),
+            NotificationChannel(DOWNLOADS, context.getString(R.string.downloads), NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(UPDATES, context.getString(R.string.notif_channel_updates), NotificationManager.IMPORTANCE_HIGH),
+        ))
     }
 
     fun newVideos(context: Context, videos: List<Video>) {

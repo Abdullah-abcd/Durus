@@ -26,7 +26,7 @@ abstract class CatalogDb : RoomDatabase() {
     internal abstract fun loader(): CatalogLoader
 
     companion object {
-        const val VERSION = 1
+        const val VERSION = 2
         const val NAME = "catalog.db"
 
         fun build(context: Context, name: String = NAME): CatalogDb = Room.databaseBuilder(context, CatalogDb::class.java, name)

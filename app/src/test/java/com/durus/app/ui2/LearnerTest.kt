@@ -11,6 +11,8 @@ import com.durus.app.ui2.data.ChoiceStore
 import com.durus.app.ui2.data.Learner
 import com.durus.app.ui2.data.Learning
 import com.durus.app.ui2.data.Outside
+import com.durus.app.ui2.data.sameJournal
+import com.durus.app.ui2.data.samePlaces
 import com.durus.core.hijri.HijriEvent
 import com.durus.core.plan.Planner
 import com.durus.core.rec.OpenedFrom
@@ -106,5 +108,16 @@ class LearnerTest : DataTest() {
         assertEquals("v6", io { to.user().planNow() }.single().videoId)
         io { ChoiceStore(b).choices.first() }.let { assertEquals(setOf("aqida", "priere"), it.subjects); assertEquals(1, it.level); assertTrue(it.reminder) }
         file.writeText("not a copy"); assertFalse(io { there.restore(uri) }); assertEquals(1, io { to.user().planNow() }.size)
+    }
+
+    /** Every ten seconds of listening writes the place: the screens, which count in minutes, are made again when a minute has passed. */
+    @Test fun `ten seconds more change nothing on the screens, a minute does`() {
+        val row = World.place("v6", 0.5f).copy(positionMs = 120_000)
+        fun moved(ms: Long) = listOf(row.copy(positionMs = ms, updatedAt = row.updatedAt + ms))
+        assertTrue(samePlaces(moved(120_000), moved(170_000))); assertFalse(samePlaces(moved(170_000), moved(180_000)))
+        assertFalse(samePlaces(listOf(row), listOf(row.copy(done = true)))); assertFalse(samePlaces(listOf(row), emptyList()))
+        val line = World.journal(0, "listen", "v6", 60)
+        assertTrue(sameJournal(listOf(line), listOf(line.copy(seconds = 110, at = line.at + 1)))); assertFalse(sameJournal(listOf(line), listOf(line.copy(seconds = 120))))
+        assertFalse(sameJournal(listOf(World.journal(0, "review", "v6")), listOf(World.journal(0, "review", "v6").copy(at = 5))))
     }
 }

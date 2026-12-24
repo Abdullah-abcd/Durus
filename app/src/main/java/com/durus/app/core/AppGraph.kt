@@ -89,6 +89,7 @@ object AppGraph {
         kv = KvDao(db)
         newPipe = NewPipeSource()
         scholars = com.durus.app.data.source.ScholarDirectory(context)
+        io.launch { scholars.warm() }
         sponsorBlock = SponsorBlockSource()
         settings = SettingsRepository(kv)
         downloads = com.durus.app.data.repo.DownloadRepository(
