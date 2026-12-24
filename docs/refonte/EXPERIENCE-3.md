@@ -34,9 +34,9 @@ Deux blocs : celui du haut est accroché en haut, celui du bas en bas. L'espace 
 |---|---|---|---|---|
 | A Barre | 0–48 | 0–44 | `✕` · 10 traits + « 3 sur 10 » · `↶` · réglages | pareil |
 | B **Mot** | 56–136 | 48–108 | mot arabe voyellé, 48 sp `|` 36 sp, centré | pareil |
-| C Sens (réservé) | 136–192 | 108–150 | pastille vide, surface claire, 200 × 28, coins 14 | sens 22 sp + « vient de … » 13 sp |
+| C Sens (réservé) | 136–192 | 108–150 | place gardée, vide (aucun rectangle) | sens 22 sp + « vient de … » 13 sp |
 | D **Phrase** | 204–300 | 154–218 | phrase arabe 26 `|` 20 sp, 2 lignes, mot souligné ambre | pareil |
-| E Traduction (réservé) | 300–352 | 218–258 | pastille vide 280 × 36 | traduction 15 `|` 14 sp, 2 lignes |
+| E Traduction (réservé) | 300–352 | 218–258 | place gardée, vide | traduction 15 `|` 14 sp, 2 lignes |
 | F Image + son | bas −236 à −140 | bas −196 à −124 | image 144 × 81 `|` 112 × 63 à gauche (x 16) · `Réécouter` rond 72 `|` 56 au centre du reste · `En boucle` 48 à droite | pareil |
 | H Boutons | bas −124 à −60 | bas −116 à −60 | **`Voir le sens`** pleine largeur, haut 64 `|` 56 | `À revoir` (40 % à gauche) · **`Je sais`** (60 % à droite, plein) |
 | I Liens | bas −52 à −12 | bas −52 à −12 | vide | `La phrase est fausse` · `Voir dans la leçon` |
@@ -153,9 +153,12 @@ Part = mots connus ÷ mots **reconnus**, répétitions comptées, sans noms prop
 ### 5.2 Ce qu'on voit
 | Part | Badge (pastille 24 de haut : point de couleur + chiffre) | Texte à l'appui |
 |---|---|---|
-| ≥ 95 % | vert « 96 % » | « Facile pour toi » |
-| 80 à 94 % | orange « 87 % » | « Avec les sous-titres » |
-| < 80 % | rouge doux « 62 % » | « Avec la traduction » |
+| ≥ 90 % | vert « 96 % » | « Facile pour toi » |
+| 75 à 89 % | orange « 87 % » | « Avec les sous-titres » |
+| < 75 % | rouge doux « 62 % » | « Avec la traduction » |
+
+Seuils suivis de son exemple : vert à partir de 90 % (et non 95), orange de 75 à 89, rouge doux en dessous.
+
 - Appui = feuille honnête : « 87 % des mots de cette leçon sont dans tes mots connus. Compté sur 1 240 mots. 9 % n'ont pas été reconnus et ne comptent pas. »
 - **Le chiffre se cache** (pas de badge du tout, jamais un chiffre deviné d'après le titre) : pas de texte, texte trop court, moins de 85 % reconnus.
 - **Moins de 300 mots connus** : aucun badge, tout serait rouge. À la place, le fil et les listes sont déjà triés « le plus facile pour toi », sans chiffre.

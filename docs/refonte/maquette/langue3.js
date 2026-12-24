@@ -215,7 +215,7 @@ Image prête. Choisis à qui l’envoyer.|Picture ready. Choose who to send it t
 Copier le lien|Copy link|انسخ الرابط
 Lien copié.|Link copied.|نُسخ الرابط.
 Quand ?|When?|متى؟
-Pas de texte pour cette leçon.|No text for this lesson.|لا نص لهذا الدرس.
+Le texte arrive dès qu’il est prêt.|The text will appear as soon as it is ready.|سيظهر النص فور جاهزيته.
 Retirer de mon fil|Remove from my plan|أزل من برنامجي
 Retiré de ton fil.|Removed from your plan.|أُزيل من برنامجك.
 Gardé pour plus tard.|Kept for later.|حُفظ لوقت لاحق.

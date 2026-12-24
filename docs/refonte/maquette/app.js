@@ -356,7 +356,7 @@ function tirer(m,n,large){const R=RNG(jourCle()+'|'+n+'|'+(m||'tout')),un=l=>l[M
    const sf=fin&&suite(fin),c3=sf?[...(sf.autre?[[sf.autre,'Un autre savant, même sujet']]:[]),...sf.loin.map(v=>[v,'Plus loin que ta dernière leçon']),...sf.comp.map(v=>[v,'Pour compléter ta dernière leçon'])].find(x=>pool().includes(x[0])):null;
    if(!c3||!add(...c3))hasard();
    /* une leçon dont on connaît la part de mots connus, montrée d'abord */
-   const ju=v=>part(v)>=80&&!(filJr()&&filJr().pas.some(p=>p.id===v.id));if(!L.some(x=>ju(x.v))){const v=pool(ju).sort((a,b)=>part(b)-part(a))[0];if(!add(v,'Assez facile pour toi'))hasard()}else hasard();
+   const ju=v=>part(v)>=75&&!(filJr()&&filJr().pas.some(p=>p.id===v.id));if(!L.some(x=>ju(x.v))){const v=pool(ju).sort((a,b)=>part(b)-part(a))[0];if(!add(v,'Assez facile pour toi'))hasard()}else hasard();
    hasard();
    const min=MATS.slice().sort((x,y)=>VID.filter(v=>v.m===x&&S.done[v.id]).length-VID.filter(v=>v.m===y&&S.done[v.id]).length),pris=new Set(L.map(x=>mk(x.v)));
    const j=pool(v=>mk(v)&&!conn.has(v.s)),j2=j.filter(v=>!pris.has(mk(v)));if(!add((j2.length?j2:j).sort((x,y)=>min.indexOf(x.m)-min.indexOf(y.m)||score(y)-score(x))[0],'Un savant que tu n’as pas encore écouté'))hasard()}
@@ -457,7 +457,7 @@ function encorePile(taille){const d=dueW().map(x=>x[0]).slice(0,taille),n=nouvea
  const lire=Object.entries(S.words).filter(x=>!l.includes(x[0])).sort((a,b)=>(b[1].rev?1:0)-(a[1].rev?1:0)||(a[1].rl||0)-(b[1].rl||0)).slice(0,taille-l.length).map(x=>({a:x[0],lib:1}));
  return[...l,...lire]}
 function pile(taille){const d=dueW().map(x=>x[0]);const q=d.slice(0,taille);return d.length>=10?q:[...q,...neufs(taille-q.length)]}
-const motsLecon=v=>v.st?neufs(5):[];
+const motsLecon=v=>aTexte(v)?neufs(5):[];
 const minutes=n=>Math.max(1,Math.round(n*8/60)); /* 8 s par carte (hypothèse, EXPERIENCE-3 §1.6) */
 SCR.mots=()=>{const w=Object.entries(S.words),app=w.filter(x=>x[1].st==='keep'),kn=w.filter(x=>x[1].st==='known'),q=pile(),pe=encorePile(5);
  let h=`<h1 style="margin-top:.75rem">Mots</h1>`;
@@ -511,9 +511,10 @@ SCR.fil=()=>{const tab=S.filTab,f=S.filF;
   if(f==='livres'){const bs=Object.keys(S.books).filter(b=>S.books[b].follow);h+=bs.length?`<div class="list" style="margin-top:.5rem">${bs.map(bookRow).join('')}</div>`:empty('book','Aucun livre suivi.','Choisis un livre : il avance ici, leçon par leçon.',`<a class="btn" href="#livres">Voir les livres</a>`)}
   else if(f==='dl'){const l=Object.keys(S.dl).filter(i=>S.dl[i]===100).map(V),at=Object.keys(S.dl).filter(i=>S.dl[i]!==100).map(V);h+=l.length||at.length?`${at.length?`<h2>${S.off?'En attente du réseau':'En cours'}</h2>${list(at)}${l.length?'<h2>Sur le téléphone</h2>':''}`:''}<div style="margin-top:.5rem">${list(l)}</div>`:empty('dl','Rien sur le téléphone.','Télécharge une leçon pour l’écouter sans réseau.',`<a class="btn" href="#explorer">Trouver une leçon</a>`)}
   else{const it=Object.keys(S.plan).map(V).filter(v=>!S.done[v.id]).sort((a,b)=>S.plan[a.id].t-S.plan[b.id].t);
-   if(!it.length)h+=empty('fil','Rien de prévu.','Garde une leçon : elle arrive ici.',`<a class="btn" href="#explorer">Trouver une leçon</a>`);
+   const fj=filVu(),pl0=fj?enPlus(fj):[];
+   if(!it.length&&!fj)h+=empty('fil','Rien de prévu.','Garde une leçon : elle arrive ici.',`<a class="btn" href="#explorer">Trouver une leçon</a>`);
    else{h+=`<div class="fil" style="margin-top:1rem">`;for(const d of[0,1,2,3,4,5,6,'later']){const l=it.filter(v=>S.plan[v.id].d===d);if(!l.length&&d!==0)continue;
-    h+=`<div class="day${d===0?' td':d==='later'?' lt':''}"><h3>${d==='later'?'Plus tard':dayName(d)}${d==='later'?'':`<small>${dayDate(d)}</small>`}</h3>${l.length?l.map(v=>row(v,{cal:1})).join(''):`<p class="s" style="padding:.25rem 0 .5rem">Rien de prévu aujourd’hui.</p>`}</div>`}
+    h+=`<div class="day${d===0?' td':d==='later'?' lt':''}"><h3>${d==='later'?'Plus tard':dayName(d)}${d==='later'?'':`<small>${dayDate(d)}</small>`}</h3>${d===0&&fj?filOl(fj)+(pl0.length?`<h3 class="ep3">En plus</h3>${pl0.map(v=>row(v,{cal:1})).join('')}`:''):l.length?l.map(v=>row(v,{cal:1})).join(''):`<p class="s" style="padding:.25rem 0 .5rem">Rien de prévu aujourd’hui.</p>`}</div>`}
     h+=`</div>`}}}
  else{const days=[...new Set(S.jr.map(e=>e.o))].sort((a,b)=>b-a),wk=weekOffs().filter(o=>o<=0&&dayDone(o)).length,nd=Object.keys(S.done).length,sec=Object.keys(S.done).reduce((a,i)=>a+(V(i)?V(i).d:C(i)?cdur(C(i)):0),0),mn=Math.max(1,Math.round(sec/60)),kn=Object.values(S.words).filter(x=>x.st==='known').length;
   if(!days.length)h+=empty('fil','Ta ligne commence aujourd’hui.','Chaque leçon finie s’ajoute ici.',`<a class="btn" href="#aujourdhui">Le cours d’aujourd’hui</a>`);

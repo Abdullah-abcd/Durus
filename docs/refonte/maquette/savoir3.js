@@ -109,7 +109,7 @@ exBody=function(){neuf3();const m=S.mat,q=S.q.trim();let h=puces();
   sh=sv.length?`<h2>${sv.length>1?'Savants':'Savant'}</h2><div class="list">${sv.map(savRow3).join('')}</div>`:'',ch=cs.length?`<h2>Compilations</h2><div class="list">${cs.map(compRow).join('')}</div>`:'';
  if(n<2)h+=mh+sh+ch;
  if(!tot&&!cs.length&&!sv.length&&!ms.length)return h+empty('search','Rien trouvé pour ces mots.','',n>1?`<button class="btn" data-act="unmot">Essayer avec un seul mot</button><button class="btn t" data-act="fclear">Tout effacer</button>`:`<button class="btn" data-act="fclear">Tout effacer</button>`)+garderQ(q);
- if(n>1&&!R[0].l.length&&tot)h+=`<p class="s ail">${ic('search')}Aucune vidéo ne parle ${n===2?'des deux':'de tout'}. Voici ce qui s’en approche.</p>`;
+ if(n>1&&!R[0].l.length&&tot)h+=`<p class="s ail">${ic('search')}Aucune vidéo de cet essai ne parle ${n===2?'des deux':'de tout'}. Voici ce qui s’en approche.</p>`;
  for(const x of R){if(!x.l.length)continue;const kk=x.ks.map(cle3).join('+');
   h+=`<h2 class="sec3">${n<2?`<span>${x.l.length} leçon${x.l.length>1?'s':''}${M?' · '+MAT[M].fr:''}</span><button data-act="fclear">Tout effacer</button>`:`<span>Parle ${x.tous?(n===2?'des deux':'de tout'):x.ks[0].s&&x.ks.length<2?'':'de'} : ${x.ks.map(mot3).join(' + ')}</span><span class="s">${x.l.length}</span>`}</h2>${bloc3(x.l,x.ks,kk)}`.replace('Parle  : ','Avec : ')}
  if(n>1)h+=ch+sh+mh+`<button class="btn t" data-act="fclear" style="margin-top:.5rem">Tout effacer</button>`;
@@ -133,7 +133,7 @@ ACT.demQ=d=>{ACT.setDay?ACT.setDay({id:d.id,d:'1'}):0;S.quest[+d.i].non=1;render
 {const av=SCR.aujourdhui;SCR.aujourdhui=()=>{const o=av(),i=o.html.indexOf('<div class="ba3">');if(S.first||!filJr()||i<0)return o;const r=reponseAUneQuestion();if(r)o.html=o.html.slice(0,i)+repCarte(r)+o.html.slice(i);return o}}
 const questHaut=()=>{const r=reponseAUneQuestion(),n=S.quest.length;return(r?repCarte(r):'')+(n?`<a class="set mq3" href="#questions">${ic('quest')}<span class="mid"><b class="t2">Mes questions</b></span><span class="s">${n}</span>${ic('right')}</a>`:'')};
 SCR.questions=()=>{neuf3();const r=reponseAUneQuestion();return{html:head('Mes questions')+(r?repCarte(r):'')+(S.quest.length?`<div class="list" style="margin-top:.75rem">${S.quest.map((x,i)=>`<div class="set"><button class="set mid" data-act="redemande" data-i="${i}" style="padding:0">${ic('search')}<span class="mid"><b class="t2" lang="">${esc(x.q)}</b></span></button><button class="ib" data-act="oteQ" data-i="${i}" aria-label="Enlever cette question">${ic('x')}</button></div>`).join('')}</div>`:empty('quest','Aucune question gardée.','Cherche quelque chose, puis « Garder cette question ».',`<a class="btn" href="#explorer">Chercher</a>`)),tab:'explorer',titre:'Mes questions'}};
-{const av=SCR.explorer;SCR.explorer=()=>{neuf3();const o=av();o.html=o.html.replace('placeholder="Sujet, livre, savant"','placeholder="Écris ta question ou un sujet"');return o}}
+{const av=SCR.explorer;SCR.explorer=()=>{neuf3();const o=av();o.html=o.html.replace('placeholder="Sujet, livre, savant"','placeholder="Ta question"');return o}}
 document.addEventListener('input',e=>{if(e.target.id==='q')vus3={}},true);
 
 /* ---------- la question avant la vidéo (3 s) et sous le titre ---------- */

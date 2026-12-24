@@ -1,14 +1,14 @@
 /* ===== Maquette 3, partie B : anglais et arabe pour la recherche, les liens, la page du savant, les questions, le widget et les essais.
    Même mécanisme que langue3.js. Les citations, sources et notes recopiées du dossier portent lang="fr" : elles ne sont pas touchées. ===== */
 mets(`
-Écris ta question ou un sujet|Type your question or a topic|اكتب سؤالك أو موضوعًا
+Ta question|Ask here|سؤالك
 Compris :|Looking for:|تبحث عن:
 Parle de :|About:|يتناول:
 Parle des deux :|About both:|يتناول الموضوعين:
 Parle de tout :|About all of them:|يتناولها جميعًا:
 Avec :|With:|مع:
-Aucune vidéo ne parle des deux. Voici ce qui s’en approche.|No video covers both. Here is what comes close.|لا يوجد مقطع يتناول الموضوعين معًا. إليك الأقرب.
-Aucune vidéo ne parle de tout. Voici ce qui s’en approche.|No video covers everything. Here is what comes close.|لا يوجد مقطع يتناولها جميعًا. إليك الأقرب.
+Aucune vidéo de cet essai ne parle des deux. Voici ce qui s’en approche.|No video in this trial covers both. Here is what comes close.|لا يوجد في هذه النسخة التجريبية مقطع يتناول الموضوعين معًا. إليك الأقرب.
+Aucune vidéo de cet essai ne parle de tout. Voici ce qui s’en approche.|No video in this trial covers everything. Here is what comes close.|لا يوجد في هذه النسخة التجريبية مقطع يتناولها جميعًا. إليك الأقرب.
 Rien trouvé pour ces mots.|Nothing found for these words.|لا نتائج لهذه الكلمات.
 Rien avec ces filtres.|Nothing with these filters.|لا نتائج مع هذه التصفية.
 Essayer avec un seul mot|Try with just one word|جرّب كلمة واحدة

@@ -11,8 +11,7 @@
 .k3h{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:none;padding:8px 16px 0;text-align:center;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:transform .15s var(--ease)}.k3h::-webkit-scrollbar{display:none}
 .mot3{font-size:3rem;line-height:5rem;min-height:5rem;white-space:nowrap}
 .zc,.ze{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center}.zc{min-height:3.5rem}.zd{min-height:6rem;margin-top:.75rem;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}.ze{min-height:3.25rem}
-.ret3{display:flex;flex-direction:column;align-items:center;visibility:hidden}.dos .ret3{visibility:visible;animation:fade .12s}.dos .pil{display:none}
-.pil{position:absolute;inset-inline:0;top:50%;margin:-14px auto 0;width:200px;max-width:80%;height:28px;border-radius:14px;background:var(--sf)}.ze .pil{width:280px;max-width:90%;height:36px;margin-top:-18px;border-radius:12px}
+.ret3{display:flex;flex-direction:column;align-items:center;visibility:hidden}.dos .ret3{visibility:visible;animation:fade .12s}
 .ret3 .m{font-size:1.375rem;line-height:1.75rem;font-weight:700}.ret3 .v{font-size:.8125rem;line-height:1.25rem;color:var(--tx2)}.ret3 .v .ar{font-size:.9375rem;line-height:1.25rem}.ret3 .m.ar{line-height:1.9rem}
 .phr3{font-size:1.625rem;line-height:3rem;text-wrap:balance}.nw3{background:linear-gradient(var(--am),var(--am)) 0 88%/100% 3px no-repeat;padding:0 .125rem}
 .phr3.tu{visibility:hidden}.dos .phr3.tu{visibility:visible}.eco3{position:absolute;inset:0;margin:auto;width:fit-content;height:3rem;display:flex;align-items:center;gap:.5rem;padding:0 1.25rem;border-radius:99px;background:var(--sf);font-weight:700}.dos .eco3{display:none}
@@ -35,8 +34,8 @@
  .zf{height:76px}.im3{width:112px;height:63px}.ree3{width:56px;height:56px}.ree3>.i{width:28px;height:28px}.so3.non .ree3{width:44px;height:44px}.so3.non .ree3{width:36px;height:36px}.so3.non{gap:4px}.bo3{padding-top:8px}.zh{height:56px;margin-top:8px}.ex3{margin-bottom:4px}
 }
 /* 200 % : pas d'image, le haut défile sous les boutons */
-.xxl .mot3{font-size:min(3rem,62px);line-height:90px;min-height:90px}.xxl .im3{display:none}.xxl .zf{height:80px;position:relative}.xxl .zf .bo3{position:absolute;inset-inline-end:0;top:0;padding-top:12px}.xxl .bo3 .l3{display:none}.xxl .so3{gap:2px}.xxl .so3 .l3{display:none}.xxl .so3.non{flex-direction:row;justify-content:center}.xxl .so3.non .l3{display:block;font-size:1rem}.xxl .ree3{width:64px;height:64px}
-.xxl .zh{height:72px;margin-top:8px}.xxl .zh .btn{font-size:26px;line-height:1.1}.xxl .zi{height:48px}.xxl .zi>*{font-size:18px;line-height:1.15}.xxl .ex3{height:auto;margin-bottom:4px}.xxl .ex3 span{font-size:.8125rem;line-height:1.2;padding:.0625rem .5rem}.xxl .trd3{display:flex}.xxl .phr3{font-size:1.25rem;line-height:2rem}.xxl .pil{height:36px}.xxl .k3a .s{font-size:.6875rem}.xxl .ret3 .m{font-size:1.125rem;line-height:1.4rem}.xxl .k3a .ib .i,.xxl .so3 .i,.xxl .bo3 .i{width:28px;height:28px}
+.xxl .mot3{font-size:min(3rem,62px);line-height:90px;min-height:90px}.xxl .zf{height:80px;position:relative}.xxl .zf .bo3{position:absolute;inset-inline-end:0;top:0;padding-top:12px}.xxl .bo3 .l3{display:none}.xxl .so3{gap:2px}.xxl .so3 .l3{display:none}.xxl .so3.non{flex-direction:row;justify-content:center}.xxl .so3.non .l3{display:block;font-size:1rem}.xxl .ree3{width:64px;height:64px}
+.xxl .zh{height:72px;margin-top:8px}.xxl .zh .btn{font-size:26px;line-height:1.1}.xxl .zi{height:48px}.xxl .zi>*{font-size:18px;line-height:1.15}.xxl .ex3{height:auto;margin-bottom:4px}.xxl .ex3 span{font-size:.8125rem;line-height:1.2;padding:.0625rem .5rem}.xxl .trd3{display:flex}.xxl .phr3{font-size:1.25rem;line-height:2rem}.xxl .k3a .s{font-size:.6875rem}.xxl .ret3 .m{font-size:1.125rem;line-height:1.4rem}.xxl .k3a .ib .i,.xxl .so3 .i,.xxl .bo3 .i{width:28px;height:28px}
 /* téléphone couché : le texte à gauche, le son et les boutons à droite */
 @media (orientation:landscape) and (max-height:599px){.scr.carte3{max-width:none;margin:0;display:grid;grid-template:auto 1fr/1fr 1fr}.k3a{grid-column:1/span 2}.k3b{align-self:end}}
 /* le message, pendant les cartes, se pose dans le vide entre les deux blocs : rien ne bouge */
@@ -138,3 +137,11 @@
 .xxl #mini .th{display:none}.xxl #mini{padding:4px 4px 4px 12px;gap:0}[dir=rtl] .xxl #mini,.xxl [dir=rtl] #mini{padding:4px 12px 4px 4px}.xxl #mini a{min-height:48px}.xxl #mini .clip1{display:block;font-size:18px;line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xxl #mini .ib{width:48px;height:48px;flex:none;margin:0}.xxl #mini .ib .i{width:24px;height:24px}
 .xxl .k3a .xp{display:none}.xxl .k3a .exm{display:block;font-size:16px;line-height:18px}.xxl .k3a .s{font-size:18px;line-height:20px;text-align:center}
 .xxl .lg3 i{top:0;height:100%}
+
+/* Mon fil : les pas du jour, les mêmes que sur Aujourd'hui */
+.fil .f3{margin-inline-start:-1.75rem;background:var(--bg)}.fil .day.td:has(.f3)::before{z-index:1}.fil .day h3.ep3{margin:.5rem 0 .25rem}
+/* carte à 200 % : l'image reste, en petit ; les barres du son tiennent dans le bouton ; l'aide est centrée */
+.xxl .im3{width:96px;height:54px;border-radius:10px}.xxl .zf:not(.ss) .im3{position:absolute;inset-inline-start:0;top:50%;margin-top:-27px}.xxl .zf:has(.so3.non) .im3{display:none}
+.xxl .ree3 .eq{gap:4px;height:26px}.xxl .ree3 .eq b{width:4px;border-radius:4px}.xxl .ex3{text-align:center}.xxl .k3a{height:52px}.xxl .k3a .tr{gap:2px}
+/* recherche à 200 % : l'indication tient en entier */
+.xxl .chp .field{padding:0 .375rem;gap:.25rem}.xxl .chp .field .i{width:28px;height:28px;flex:none}.xxl .chp .field input::placeholder{font-size:min(.6875rem,22px)}.chp input:placeholder-shown::-webkit-search-cancel-button{display:none}

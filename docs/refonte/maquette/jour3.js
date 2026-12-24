@@ -35,11 +35,14 @@ const PART={v5:[97,6],v7:[96,9],v6:[87,8],v9:[95,5],v8:[91,7],v10:[72,11],v13:[7
 const nbTexte=v=>Math.round(v.d*1.9/10)*10;
 function part(v){if(!v||!v.st||!PART[v.id]||nbTexte(v)<150||nbConnus()<300)return null;
  return S.done[v.id]||S.pos[v.id]||NUIT.includes(v.id)?PART[v.id][0]:null}
-const ton=p=>p>=95?'ve':p>=80?'or':'ro';
+/* vert dès 90 % (l'exemple d'Abdullah), orange de 75 à 89, rouge doux en dessous */
+const ton=p=>p>=90?'ve':p>=75?'or':'ro';
+/* demande 14 : dans l'appli, toute leçon aura son texte. Ici les sous-titres sont un exemple ; seule la vidéo de l'essai « Vidéo sans texte » n'en a pas. */
+const SANSTX='v18',aTexte=v=>!!v&&v.k!=='r'&&v.id!==SANSTX;
 const badgeEn=(v,p)=>`<span class="bg3 ${ton(p)}" data-badge="${v.id}" role="button" aria-label="${p} % de mots connus"><i></i>${p} %</span>`;
 function badge(v){const p=part(v);return p==null?'':badgeEn(v,p)}
-function facil(v){const p=part(v);return p==null?0:p>=95?8:p>=80?4:-50}
-function badgeSheet(v){const p=part(v),n=nbTexte(v);sheet(`<div class="bgs"><span class="bg3 gr ${ton(p)}"><i></i>${p} %</span><h2>${p>=95?'Facile pour toi':p>=80?'Avec les sous-titres':'Avec la traduction'}</h2><p>${p} % des mots de cette leçon sont dans tes mots connus.</p><p class="s">Compté sur ${N3(n)} mots. ${PART[v.id][1]} % n’ont pas été reconnus et ne comptent pas.</p><span class="tag ex">Exemple</span></div><button class="btn q" data-act="closeSheet">Fermer</button>`)}
+function facil(v){const p=part(v);return p==null?0:p>=90?8:p>=75?4:-50}
+function badgeSheet(v){const p=part(v),n=nbTexte(v);sheet(`<div class="bgs"><span class="bg3 gr ${ton(p)}"><i></i>${p} %</span><h2>${p>=90?'Facile pour toi':p>=75?'Avec les sous-titres':'Avec la traduction'}</h2><p>${p} % des mots de cette leçon sont dans tes mots connus.</p><p class="s">Compté sur ${N3(n)} mots. ${PART[v.id][1]} % n’ont pas été reconnus et ne comptent pas.</p><span class="tag ex">Exemple</span></div><button class="btn q" data-act="closeSheet">Fermer</button>`)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-badge]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();badgeSheet(V(b.dataset.badge))},true);
 
 /* ---------- la carte : une seule grille, devant et derrière ---------- */
@@ -62,10 +65,10 @@ const seT=t=>J().lg==='ar'?`<bdi lang="${lgSens()}" dir="ltr">${esc(sens(t))}</b
 function sensHtml(k){const {a,x,ar}=k,b=x.b&&x.b!==a;
  return `<span class="m">${seT(x.fr)}</span>${b?ar?`<span class="v">أصل الكلمة: <span class="ar">${x.b}</span></span>`:`<span class="v">vient de <span class="ar">${x.b}</span>${meme(x.fr,x.bf)?'':' · '+esc(tx(x.bf))}</span>`:''}`}
 /* C et E : le vrai texte est déjà là devant, invisible. La place est donc la même par construction. */
-const zC=k=>`<span class="ret3">${sensHtml(k)}</span><i class="pil" aria-hidden="true"></i>`;
+const zC=k=>`<span class="ret3">${sensHtml(k)}</span>`;
 const zD=k=>{if(k.seul)return '';const c=coupe(k.ex.t||k.ex.w.map(w=>w[0]),k.a),long=c.g||c.d,ecrit=k.ph||!k.son||k.cas==='rien';
  return `<p class="phr3 ar${ecrit?'':' tu'}"${long?' data-act="entiere"':''}>${c.g?'… ':''}${c.t.map((w,i)=>i===c.i?`<span class="nw3" data-z="nw">${w}</span>`:w).join(' ')}${c.d?' …':''}</p>${ecrit?'':`<p class="eco3">${ic('oreille')}Écoute</p>`}`};
-const zE=k=>k.seul?(k.faux?'<span class="ret3 s">Phrase mise de côté</span>':''):`<span class="ret3 trd3">${seT(k.ex.fr)}</span><i class="pil" aria-hidden="true"></i>`;
+const zE=k=>k.seul?(k.faux?'<span class="ret3 s">Phrase mise de côté</span>':''):`<span class="ret3 trd3">${seT(k.ex.fr)}</span>`;
 const zF=k=>{const v=V(k.vid),im=k.im?(J().cas==='sansim'||v.ni?`<span class="im3 vide" data-z="im">${ic('book')}</span>`:`<button class="im3 cimg" data-z="im" data-act="${k.son&&k.cas!=='rien'?'reecoute':'flip'}" tabindex="-1" aria-label="Image de la leçon" style="background-image:url(${IMG[v.id][0]})"></button>`):'';
  if(!k.son)return im;
  if(k.cas==='rien')return im+`<div class="so3 non" id="son" data-st=""><span class="ree3" data-z="ree">${ic('nuageoff')}</span><span class="l3">Le son arrive au prochain <span style="white-space:nowrap">Wi-Fi.</span></span></div>`;
@@ -133,7 +136,7 @@ function pasFait(p){if(p.t==='m')return cartesFaites()>=p.n||cartesFaites()>0&&!
 const pasMin=p=>p.t==='m'?minutes(Math.max(1,p.n-cartesFaites())):Math.max(1,Math.round(pasFait(p)?p.min:p.cible?(p.cible-(S.pos[p.id]||0))*V(p.id).d/60:reste(V(p.id))));
 const filFini=()=>{const f=filJr();return !!f&&f.pas.length>0&&f.pas.every(pasFait)};
 /* le long : le livre suivi, puis la leçon entamée, puis une leçon de sa matière */
-function choixLong(T){const ok=v=>v&&!vu(v)&&v.k!=='r'&&!(S.plan[v.id]&&S.plan[v.id].d>0);
+function choixLong(T){const ok=v=>aTexte(v)&&!vu(v)&&v.k!=='r'&&!(S.plan[v.id]&&S.plan[v.id].d>0);
  const e=V(S.last);if(ok(e)&&entame(e)&&reste(e)>10)return e;
  for(const b in S.books)if(S.books[b].follow){const n=nextLesson(b);if(ok(n))return n}
  const p=Object.keys(S.plan).map(V).filter(v=>ok(v)&&S.plan[v.id].d===0&&v.d>=600)[0];if(p)return p;
@@ -141,15 +144,21 @@ function choixLong(T){const ok=v=>v&&!vu(v)&&v.k!=='r'&&!(S.plan[v.id]&&S.plan[v
  return(l.length?l:VID.filter(v=>ok(v)&&!S.nope[v.id]&&!horsSaison(v)&&!(v.b&&v.n>1)&&v.d>=600)).sort((a,b)=>(aime[b.m]||0)-(aime[a.m]||0)||score(b)-score(a))[0]||null}
 /* la courte : sa matière préférée, un savant pas écouté hier, on le voit d'abord */
 function choixCourte(max,mL,non){const aime=gouts(),hier=new Set(S.jr.filter(e=>e.o===-1&&e.t==='v').map(e=>(V(e.id)||{}).s));
- const l=[...VID,...SEG].filter(v=>v.k!=='r'&&!vu(v)&&!S.nope[v.id]&&!horsSaison(v)&&v.d<=max&&v.d>=(max>200?60:30)&&!(v.b&&v.n>1)&&v.id!==non&&dispo(v)&&!(S.plan[v.id]&&S.plan[v.id].d!==0));
+ const l=[...VID,...SEG].filter(v=>aTexte(v)&&!vu(v)&&!S.nope[v.id]&&!horsSaison(v)&&v.d<=max&&v.d>=(max>200?60:30)&&!(v.b&&v.n>1)&&v.id!==non&&dispo(v)&&!(S.plan[v.id]&&S.plan[v.id].d!==0));
  const c=v=>(v.m!==mL?1e3:0)+(hier.has(v.s)?0:500)+(mk(v)?200:0)+(aime[v.m]||0)*5+(v.c==='V'?200:v.c==='T'?0:30)+(v.st&&!(premier()&&S.interet&&v.m!==S.interet)?400:0)-(/^Révision|cas$/.test(v.fr)?300:0)+facil(v)*4+(S.suiv[v.s]?10:0)-(v.x?20:0)-(v.ni?60:0)-(max>240&&v.d<120?250:0);
  return l.sort((a,b)=>c(b)-c(a)||[...VID,...SEG].indexOf(a)-[...VID,...SEG].indexOf(b))[0]||null}
+/* un pas de plus, choisi avec la matière et le temps qu'il vient de donner */
+function pasEnPlus(T,pas){const aime=gouts(),pris=pas.map(p=>p.id),lib=Math.max(10,Math.round((T-pas.reduce((a,p)=>a+(p.t==='m'?minutes(p.n):p.min),0))/5)*5);
+ const c=v=>(S.interet&&v.m===S.interet?1e4:0)+(aime[v.m]||0)*20+(T>5&&v.d>=600?1500:0)+(v.c==='V'?200:0)-(v.ni?60:0)-(v.d<60?300:0)-(v.x?500:0);
+ const v=[...VID,...SEG].filter(v=>aTexte(v)&&!vu(v)&&!S.nope[v.id]&&!horsSaison(v)&&!(v.b&&v.n>1)&&!pris.includes(v.id)&&dispo(v)&&!(S.plan[v.id]&&S.plan[v.id].d!==0)&&(T>5||v.d<=240)).sort((a,b)=>c(b)-c(a))[0];
+ if(!v)return null;const r=Math.max(1,Math.round(reste(v)));if(r<=lib)return{t:v.d<=600?'c':'l',id:v.id,min:r};
+ const de=S.pos[v.id]||0;return{t:'l',id:v.id,min:lib,de,cible:de+lib*60/v.d}}
 function compose(){const old=filJr(),petit=estPetit(),prem=premier(),T=petit?5:J().T,faits=old?old.pas.filter(p=>p.t!=='m'&&pasFait(p)):[];
  const n=cibleMots(petit);
  const mots=n>0?{t:'m',n}:null,mm=mots?minutes(n):0;let long=null,courte=null;
  const cf=faits.find(p=>p.t==='c'),lf=faits.find(p=>p.t==='l');
  /* une vidéo déjà finie aujourd'hui compte comme la courte */
- const vuJ=S.jr.filter(e=>e.o===0&&e.t==='v').map(e=>V(e.id)).find(v=>v&&v.d<=600);
+ const vuJ=S.jr.filter(e=>e.o===0&&e.t==='v').map(e=>V(e.id)).find(v=>v&&v.k!=='r'&&v.d<=600);
  const vL=T>5&&!prem?choixLong(T):null;
  if(cf)courte=cf;else if(vuJ)courte={t:'c',id:vuJ.id,min:Math.max(1,Math.round(vuJ.d/60))};
  else{const v=choixCourte(T===5?240:Math.min(600,T*20),vL&&vL.m,vL&&vL.id);if(v)courte={t:'c',id:v.id,min:Math.max(1,Math.round(v.d/60))}}
@@ -157,7 +166,11 @@ function compose(){const old=filJr(),petit=estPetit(),prem=premier(),T=petit?5:J
  if(lf)long=lf;else if(vL){const r=reste(vL),libre=T-mc-mm;if(r<=Math.max(10,libre+2))long={t:'l',id:vL.id,min:Math.max(1,Math.round(r))};
   else{let m=Math.max(10,Math.round(libre/5)*5);while(m>10&&mc+m+mm>T*1.15)m-=5;const p0=S.pos[vL.id]||0;long={t:'l',id:vL.id,min:m,de:p0,cible:p0+m*60/vL.d}}}
  const bonus=T===5&&!petit&&!prem&&jourNum()%3===0?choixLong(30):null;
- return{k:jourCle(),T,petit,retour:revient(),prem,pas:[courte,long,mots].filter(Boolean),bonus:bonus&&bonus.id}}
+ /* rien de fait n'est perdu */
+ const pas=[courte,...faits.filter(p=>p!==cf&&p!==lf),long,mots].filter(Boolean),fait=pas.every(pasFait),avant=old&&old.pas.every(pasFait);
+ /* il vient de choisir (premières questions, plus de temps, autre matière) : le nouveau fil n'est pas « fini » avant d'avoir commencé */
+ if(!petit&&(fait&&(!old?prem:T>old.T||old.int!==S.interet||!avant&&(prem||T===old.T))||old&&!prem&&T>old.T&&lf&&!pas.some(p=>p.t!=='m'&&!pasFait(p)))){const x=pasEnPlus(T,pas);if(x){if(mots&&!pasFait(mots))pas.splice(pas.indexOf(mots),0,x);else pas.push(x)}}
+ return{k:jourCle(),T,petit,retour:revient(),prem,int:S.interet,pas,bonus:bonus&&bonus.id}}
 function monFil(){return filJr()||(J().fil=compose())}
 const refaire=()=>{if(filJr())J().fil=compose()};
 const aFaire=f=>f.pas.find(p=>!pasFait(p)&&(p.t==='m'||dispo(V(p.id))))||f.pas.find(p=>!pasFait(p)); /* sans Internet : d'abord ce qui marche */
@@ -166,15 +179,19 @@ const nomPas=p=>{if(p.t==='m'&&!pasFait(p)&&cartesFaites()&&p.n>cartesFaites()){
 function pasLi(p,i,f){const ok=pasFait(p),cu=!ok&&aFaire(f)===p,v=p.t==='m'?null:V(p.id),nr=v&&!dispo(v),meta=v?[(p.cible?'':dur(v.d)),v.b&&p.cible?LIV[v.b].fr:MAT[v.m].fr].filter(Boolean).map(esc).join(' · ')+badge(v):(cartesFaites()&&!ok?`${cartesFaites()} sur ${p.n} · encore ${pasMin(p)} min`:pasMin(p)+' min');
  const im=v?`<span class="th${v.ni?' ni':''}" style="background-image:url(${IMG[v.id][0]})">${nmc(v)}${nr?`<span class="bd ho">${ic('nuageoff')}</span>`:''}</span>`:`<span class="th mo3">${ic('cards')}</span>`;
  return `<li class="${ok?'fa':cu?'cu':''}${nr?' nr':''}"><i class="pt3">${ok?ic('check'):i+1}</i><a href="${v?lk(v):'#cartes'}">${im}<span class="mid"><b class="clip3">${esc(nomPas(p))}</b><span class="s">${meta}</span></span></a></li>`}
+/* le fil du jour, ou rien s'il ne peut pas encore se préparer : lu par Aujourd'hui et par Mon fil */
+const filVu=()=>{if(S.first||!S.asked||S.off&&!filJr()&&!Object.values(S.dl).includes(100))return null;const f=monFil();return!f.pas.length||!f.pas.some(p=>p.t!=='m')&&!f.pas.some(pasFait)&&S.off?null:f};
+const enPlus=f=>Object.keys(S.plan).map(V).filter(v=>v&&S.plan[v.id].d===0&&!f.pas.some(p=>p.id===v.id)&&!(S.done[v.id]&&!S.jr.some(e=>e.o===0&&e.id===v.id)));
+const filOl=f=>{const nf=f.pas.filter(pasFait).length,fini=filFini();return `<ol class="f3${fini?' fini':''}" style="--n:${f.pas.length};--f:${nf}">${f.pas.map((p,i)=>pasLi(p,i,f)).join('')}<li class="bout${fini?' fa':''}"><i class="pt3">${ic(fini?'check':'drapeau')}</i><span>${fini?'C’est fini.':'Et c’est fini pour aujourd’hui.'}</span></li></ol>`};
 SCR.aujourdhui=()=>{
  if(!S.first&&!S.asked)return debutQ();
  const f=S.off&&!filJr()&&!Object.values(S.dl).includes(100)?null:monFil(),tete=`<div class="top jr"><button class="hj" data-act="hijri"><b>${cap(JR[NOW.getDay()])} ${dayDate(0)}</b><span>${hijTxt(hij(0))}${ic('down')}</span></button><span class="sp"></span><a class="ib" href="#reglages" aria-label="Réglages${S.upd?'':', nouvelle version prête'}">${ic('gear')}${S.upd||S.first?'':'<i class="nou"></i>'}</a></div>`;
  if(!f)return{tab:'aujourdhui',titre:'Aujourd’hui',html:tete+'<h1>Le fil d’aujourd’hui</h1>'+empty('off','Le fil a besoin d’Internet une fois.','',`<button class="btn" data-act="offline">Revenir en ligne</button><button class="btn t" data-act="goDl">Mes téléchargements</button>`)};
- const nf=f.pas.filter(pasFait).length,fini=filFini(),n=f.pas.length,sv=suivant(),tot=f.pas.filter(p=>!pasFait(p)).reduce((a,p)=>a+pasMin(p),0),plus=Object.keys(S.plan).map(V).filter(v=>v&&S.plan[v.id].d===0&&!f.pas.some(p=>p.id===v.id)&&!(S.done[v.id]&&!S.jr.some(e=>e.o===0&&e.id===v.id)));
+ const nf=f.pas.filter(pasFait).length,fini=filFini(),n=f.pas.length,sv=suivant(),tot=f.pas.filter(p=>!pasFait(p)).reduce((a,p)=>a+pasMin(p),0),plus=enPlus(f);
  if(!f.pas.some(p=>p.t!=='m')&&!nf&&S.off)return{tab:'aujourdhui',titre:'Aujourd’hui',html:tete+'<h1>Le fil d’aujourd’hui</h1>'+empty('off','Le fil a besoin d’Internet une fois.','',`<button class="btn" data-act="offline">Revenir en ligne</button><button class="btn t" data-act="goDl">Mes téléchargements</button>`)};
  let h=tete+`<div class="ti3"><h1>${fini?'Fini pour aujourd’hui':f.retour&&!nf?'Bon retour.':'Le fil d’aujourd’hui'}</h1>${fini?'':`<span class="ct3" aria-label="${nf} pas faits sur ${n}">${nf} sur ${n}</span>`}</div><p class="st3">${fini?'À demain.':f.retour&&!nf?`On reprend doucement · ${n} pas · environ ${tot} min`:`${n-nf} pas à finir · environ ${tot} min`}</p>`;
  h+=`<button class="wk3" data-act="calJour" aria-label="Ta régularité, voir le calendrier">${semaine('',1)}<span class="wc3">${ic('cal')}${ic('right')}</span></button>`+evHtml();
- h+=`<ol class="f3${fini?' fini':''}" style="--n:${n};--f:${nf}">${f.pas.map((p,i)=>pasLi(p,i,f)).join('')}<li class="bout${fini?' fa':''}"><i class="pt3">${ic(fini?'check':'drapeau')}</i><span>${fini?'C’est fini.':'Et c’est fini pour aujourd’hui.'}</span></li></ol>`;
+ h+=filOl(f);
  if(f.prem&&!J().nbC&&!fini&&filPas('m'))h+=`<button class="nb3n" data-act="versMots"><span>${filPas('m').n} mots pour commencer, à changer ici</span>${ic('gear')}</button>`;
  if(f.bonus&&!fini&&V(f.bonus))h+=`<a class="bo3n" href="${lk(V(f.bonus))}">${ic('play')}<span>20 min de ta leçon, si tu as le temps</span></a>`;
  if(!fini&&!f.prem&&J().T>5)h+=`<button class="btn t pj3" data-act="petit">${ic(f.petit?'fil':'leaf')}${f.petit?'Le fil complet':'Petit jour · 5 min'}</button>`;
@@ -257,9 +274,10 @@ ACT.hrOk=()=>{J().rap=hCh;S.rappel=true;closeSheet();render()};
 /* ---------- lecteur : mots verts, deux bascules, place fixe ---------- */
 const vert=a=>!!S.words[a]||neufs(5).includes(a);
 function subsHtml(v){
- if(!v.st)return `<div class="subs sans3"><span class="pas3t">${ic('text')}Pas de texte pour cette leçon.</span></div>`;
+ if(v.k==='r')return '';
+ if(!aTexte(v))return `<div class="subs sans3"><span class="pas3t">${ic('text')}Le texte arrive dès qu’il est prêt.</span></div>`;
  const ar=J().lg==='ar',i=Math.floor(P.pos*NSUB*2)%NSUB,l=SUB[i],A=J().sa,F=J().sf&&!ar;
- return `<div class="subs s3" id="subs" data-i="${i}"><div class="hd"><span class="tag ex">Exemple</span>${v.st===1&&F?'<span class="tag">Traduction automatique</span>':''}<span class="sp"></span><button class="cc3" data-act="ccSheet" aria-label="Sous-titres">${ic('cc')}</button></div>
+ return `<div class="subs s3" id="subs" data-i="${i}"><div class="hd"><span class="tag ex">Exemple</span>${v.st!==2&&F?'<span class="tag">Traduction automatique</span>':''}<span class="sp"></span><button class="cc3" data-act="ccSheet" aria-label="Sous-titres">${ic('cc')}</button></div>
  <div class="emp">${SUB.slice(0,NSUB).map((x,n)=>n===i?`<div class="l1 ar${A?'':' tu'}">${x.w.map((w,k)=>`<button class="ar${vert(w[0])?' ve':''}" data-act="word" data-i="${i}" data-k="${k}"${A?'':' disabled'}>${w[0]}</button>`).join('')}</div>`:`<div class="l1 ar tu" aria-hidden="true">${x.w.map(w=>`<span class="ar">${w[0]}</span>`).join('')}</div>`).join('')}</div>
  ${ar?'':`<div class="emp">${SUB.slice(0,NSUB).map((x,n)=>`<p class="l2${n===i&&F?'':' tu'}"${n===i?'':' aria-hidden="true"'}>${esc(tx(x.fr))}</p>`).join('')}</div>`}${S.hint?'':`<p class="s hi3"><i></i>Vert : déjà dans tes mots. Touche un autre mot pour l’ajouter.</p>`}</div>`}
 ACT.ccSheet=()=>{const b=(k,t)=>`<button class="set${J()[k]?' on':''}" data-act="ccT" data-k="${k}"><span class="mid"><b class="t2">${t}</b></span><span class="sw"></span></button>`;
@@ -280,7 +298,7 @@ ACT.demain=d=>{S.plan[d.id]={d:1,t:S.seq++};render()};
 const lec0=SCR.lecteur;
 SCR.lecteur=(id,mode)=>{const v=V(id),o=lec0(id,mode);if(!v||P.id!==id)return o;let h=o.html.replace(`${ic('cal')}Prévoir</button>`,`${ic('fil')}Au fil</button>`);
  const b=bande(v),i=h.indexOf('<div class="inf">');if(b){let bas=h.slice(i);if(b.includes('data-fait')&&b.includes('class="btn"'))bas=bas.replace(/class="btn( play)?"/g,'class="btn q$1"');h=h.slice(0,i)+b+bas}
- const p=part(v);if(p!=null)h=h.replace('</p>',m=>m).replace(/(<div class="inf">[\s\S]*?<a class="who"[^>]*>[\s\S]*?<\/a>)/,`$1<div class="lb3">${badgeEn(v,p)}<span class="s">${p>=95?'Facile pour toi':p>=80?'Avec les sous-titres':'Avec la traduction'}</span></div>`);
+ const p=part(v);if(p!=null)h=h.replace('</p>',m=>m).replace(/(<div class="inf">[\s\S]*?<a class="who"[^>]*>[\s\S]*?<\/a>)/,`$1<div class="lb3">${badgeEn(v,p)}<span class="s">${p>=90?'Facile pour toi':p>=75?'Avec les sous-titres':'Avec la traduction'}</span></div>`);
  o.html=h;return o};
 const bas0=bas;bas=function(v){const f=filJr(),dans=f&&f.pas.some(p=>p.id===v.id)&&f.pas.some(p=>p.t==='m'),o=S.motsNon[v.id];if(dans)S.motsNon[v.id]=1;const h=bas0(v);if(dans){if(o)S.motsNon[v.id]=o;else delete S.motsNon[v.id]}return h};
 /* une leçon du fil ne s'enchaîne pas toute seule : le fil décide de la suite */
