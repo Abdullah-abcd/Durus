@@ -30,7 +30,17 @@ data class Card(
     val reps: Int = 0,
     val lapses: Int = 0,
     val createdAt: Long,
+    /** « La phrase est fausse »: the sentence is put aside, the word stays. The sentence itself is kept, for « Annuler ». */
+    val fault: SentenceFault? = null,
 ) {
+    /** A card without any sense is never shown: nothing could be answered. */
+    val hasSense: Boolean get() = senseState != SenseState.MISSING && (!senseEn.isNullOrBlank() || !senseFr.isNullOrBlank())
+
+    val face: CardFace get() = if (fault != null || sentenceAr.isBlank()) CardFace.WORD_ONLY else CardFace.SENTENCE
+
+    fun setAside(fault: SentenceFault): Card = copy(fault = fault)
+    fun restoreSentence(): Card = copy(fault = null)
+
     /** "Je le connais": the word leaves the evening sessions. */
     fun known(): Card = copy(state = CardState.KNOWN)
 
