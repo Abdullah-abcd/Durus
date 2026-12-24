@@ -268,7 +268,7 @@ private fun CardBody(ui: CardsUi, sound: SoundUi, model: CardsModel, lang: Strin
                     val space = maxHeight
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.screen)) {
                         Column(Modifier.fillMaxWidth().heightIn(min = space), verticalArrangement = if (ui.open) Answered else Asked, horizontalAlignment = Alignment.CenterHorizontally) {
-                            Picture(ui, sound, model, minOf(180.dp, height * 0.28f), if (height < 620.dp) 64.dp else 96.dp)
+                            Picture(ui, sound, model, if (huge) 96.dp else minOf(180.dp, height * 0.28f), if (height < 620.dp) 64.dp else 96.dp)
                             Words(ui, sound, model, lang)
                             Column(Modifier.fillMaxWidth()) { soundPart(Modifier.padding(top = Space.m)); if (huge && ui.open) Links(card, onWrong, onLesson, online, sound) }
                         }
@@ -339,7 +339,7 @@ private fun Words(ui: CardsUi, sound: SoundUi, model: CardsModel, lang: String) 
                 if (card.senseState == SenseState.POSSIBLE) Tag(stringResource(R.string.ui2_words_possible))
             }
             if (!alone) card.sentenceTr?.takeIf { it.isNotBlank() }?.let {
-                Text(sameOrder(it), Modifier.padding(top = Space.xs), color = if (card.isPhrase) Durus.colors.text else Durus.colors.text2, style = if (card.isPhrase) Type.title else Type.body, textAlign = TextAlign.Center)
+                Text(sameOrder(it), Modifier.padding(top = Space.xs), color = if (card.isPhrase) Durus.colors.text else Durus.colors.text2, style = when { !card.isPhrase -> Type.body; it.length > 90 -> Type.strong; else -> Type.title }, textAlign = TextAlign.Center)
                 if (!ui.byPerson) Tag(stringResource(R.string.ui2_cards_auto_translation))
             }
         }

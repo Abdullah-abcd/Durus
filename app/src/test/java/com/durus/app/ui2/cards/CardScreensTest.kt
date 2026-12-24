@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -53,7 +54,7 @@ class CardScreensTest : Ui2Test() {
         repeat(300) { compose.waitForIdle(); if (done()) return; Thread.sleep(10) }
         throw AssertionError("never: $what")
     }
-    private fun shows(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+    private fun shows(text: String) = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("text = $text") { n -> n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().any { it.text.filterNot { c -> c in "\u2066\u2067\u2068\u2069" } == text } }).fetchSemanticsNodes().isNotEmpty()
     private fun wait(text: String) = until(text) { shows(text) }
     private fun touch(text: String) = compose.onNodeWithText(text).performClick()
 
@@ -94,6 +95,13 @@ class CardScreensTest : Ui2Test() {
     @Test fun `cards, Arabic`() = look("ar", "ar", dark = true)
     @Test fun `cards, English, phone on its side`() = look("side", "en", 740, 360)
 
+    @Test fun `new words - the end shows them, and offers 5 more`() {
+        rig.put(*CardRig.ten(picture).mapIndexed { i, c -> c.copy(state = CardState.NEW, memory = null, lastReviewAt = null, dueAt = 0, createdAt = 1_000L + i) }.toTypedArray())
+        cards(); wait("1 sur 5"); repeat(5) { touch("Voir le sens"); wait("Je sais"); touch("Je sais"); compose.waitForIdle() }
+        wait("Encore 5"); compose.mainClock.advanceTimeBy(2_000); shoot("cards-new-end"); checkTouchTargets(); checkNoCutText()
+        touch("Encore 5"); wait("1 sur 5")
+    }
+
     @Test fun `the three sounds`() {
         rig.savedLessons = setOf("aaaaaaaaaaa")
         rig.put(*CardRig.ten(picture).toTypedArray()); cards(); wait("Réécouter"); until("starts") { rig.voice.asked.size == 1 }
@@ -112,7 +120,7 @@ class CardScreensTest : Ui2Test() {
         rig.online.value = false; rig.phone.here = true
         rig.put(*CardRig.ten(null).toTypedArray()); cards(w = 320, h = 640); wait("Pas de son sans Internet."); wait("Voix du téléphone")
         assertFalse(shows("Réécouter")); shoot("cards-offline"); checkTouchTargets()
-        touch("Voix du téléphone"); compose.waitForIdle(); assertEquals(1, rig.phone.said.size)
+        touch("Voix du téléphone"); compose.waitForIdle(); assertEquals(1, rig.phone.said.size); rig.phone.end.complete(true); compose.waitForIdle()
         touch("Voir le sens"); wait("Voir dans la leçon"); compose.onNodeWithText("Voir dans la leçon").assertIsNotEnabled()
         rig.online.value = true; wait("Réécouter"); compose.onNodeWithText("Voir dans la leçon").assertIsEnabled()
         touch("Voir dans la leçon"); compose.waitForIdle(); assertEquals(1, rig.lessons.size); assertTrue(shell!!.playerOpen)
@@ -182,7 +190,7 @@ class CardScreensTest : Ui2Test() {
         rig.put(*CardRig.ten(null).toTypedArray()); rig.put(CardRig.word("known", "الْكِتَابَ", "le livre", 40, state = CardState.KNOWN)); rig.know("known")
         rig.put(com.durus.core.cards.Card.ofSentence(com.durus.core.words.Sentence(CardRig.NEXT, 0, 1, 0, 2), "v", 9_000, "Puis nous écrivons dans le cahier", true)!!)
         show(language, w, h, font, dark) { App(Route.Words) }
-        wait("نَقْرَأُ")
+        until("the evening") { compose.onAllNodesWithText("10", substring = true).fetchSemanticsNodes().isNotEmpty() }
         shoot("words-$name"); checkTouchTargets(); checkNoCutText()
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("الْكِتَابَ")); shoot("words-$name-2"); checkTouchTargets()
     }

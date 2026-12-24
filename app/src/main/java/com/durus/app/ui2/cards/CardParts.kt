@@ -144,12 +144,15 @@ fun CardPicture(videoId: String, imagePath: String?, scholarAr: String?, modifie
 @Composable
 fun SoundButtons(sound: SoundUi, main: Dp, onSlow: () -> Unit, onReplay: () -> Unit, onLoop: () -> Unit, modifier: Modifier = Modifier) {
     val on = stringResource(R.string.ui2_cards_on); val off = stringResource(R.string.ui2_cards_off)
-    Row(modifier.widthIn(max = 420.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        val slow = stringResource(R.string.ui2_cards_slow)
-        Choice(slow, sound.slow, if (sound.slow) on else off, onSlow, Modifier.weight(1f)) { color -> Text(stringResource(R.string.ui2_cards_slow_x), Modifier.clearAndSetSemantics { }, color = color, style = fixed(Type.tiny)) }
-        Replay(sound, main, onReplay, Modifier.widthIn(min = main + 36.dp))
-        Choice(stringResource(R.string.ui2_cards_loop), sound.loop, if (sound.loop) on else off, onLoop, Modifier.weight(1f)) { color -> Icon(DurusIcons.Repeat, null, Modifier.size(22.dp), tint = color) }
+    val slowly: @Composable (Modifier) -> Unit = { m ->
+        Choice(stringResource(R.string.ui2_cards_slow), sound.slow, if (sound.slow) on else off, onSlow, m) { color -> Text(stringResource(R.string.ui2_cards_slow_x), Modifier.clearAndSetSemantics { }, color = color, style = fixed(Type.tiny)) }
     }
+    val again: @Composable () -> Unit = { Replay(sound, main, onReplay, Modifier.widthIn(min = main + 36.dp)) }
+    val looped: @Composable (Modifier) -> Unit = { m -> Choice(stringResource(R.string.ui2_cards_loop), sound.loop, if (sound.loop) on else off, onLoop, m) { color -> Icon(DurusIcons.Repeat, null, Modifier.size(22.dp), tint = color) } }
+    // Very big letters: three names do not fit on one line.
+    if (Durus.textSize.isHuge) Column(modifier.widthIn(max = 420.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        again(); Row { slowly(Modifier.weight(1f)); looped(Modifier.weight(1f)) }
+    } else Row(modifier.widthIn(max = 420.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { slowly(Modifier.weight(1f)); again(); looped(Modifier.weight(1f)) }
 }
 
 /** Inside a round button the text does not grow: its name is written under it. */

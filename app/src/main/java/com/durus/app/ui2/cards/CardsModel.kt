@@ -207,6 +207,7 @@ class CardsModel(
 
     fun loop() {
         sound.loop()
+        if (!sound.state.value.loop) _state.update { it.copy(loopHelp = false) }
         if (sound.state.value.loop && !options.loopKnown) {
             options = options.copy(loopKnown = true)
             _state.update { it.copy(loopHelp = true) }

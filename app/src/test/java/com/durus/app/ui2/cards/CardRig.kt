@@ -76,8 +76,9 @@ class CardRig(context: Context) : AutoCloseable {
     class FakePhone : SpeakVoice {
         var here = false
         val said = ArrayList<String>()
+        var end = CompletableDeferred<Boolean>()
         override suspend fun exists() = here
-        override suspend fun speak(text: String, speed: Float, onSound: () -> Unit): Boolean { said += text; onSound(); return CompletableDeferred<Boolean>().await() }
+        override suspend fun speak(text: String, speed: Float, onSound: () -> Unit): Boolean { said += text; onSound(); return end.await() }
         override fun release() = Unit
     }
 
