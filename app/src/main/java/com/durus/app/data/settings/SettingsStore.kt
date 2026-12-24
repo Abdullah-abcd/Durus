@@ -74,6 +74,11 @@ class SettingsStore(private val store: DataStore<Preferences>, private val phone
         store.edit { val key = stringPreferencesKey(name); if (value == null) it.remove(key) else it[key] = value }
     }
 
+    /** Read, change, write, in one step: two changes at once are both kept. */
+    suspend fun changeText(name: String, change: (String?) -> String?) {
+        store.edit { val key = stringPreferencesKey(name); val new = change(it[key]); if (new == null) it.remove(key) else it[key] = new }
+    }
+
     suspend fun all(): Map<String, String> = store.data.first().asMap().mapNotNull { (k, v) -> (v as? String)?.let { k.name to it } }.toMap()
 
     /** Adds the values that are not here yet, once per [source] and in one write. False: it had been done. */

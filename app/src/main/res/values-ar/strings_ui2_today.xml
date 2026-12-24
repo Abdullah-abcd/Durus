@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aujourd’hui, the dates and the day of a lesson (T-025). -->
+<resources>
+    <string name="ui2_day_tomorrow">غدًا</string>
+    <string name="ui2_day_yesterday">أمس</string>
+    <string name="ui2_day_later">لاحقًا</string>
+    <string name="ui2_day_when">متى؟</string>
+    <string name="ui2_day_remove">إزالة من مساري</string>
+    <string name="ui2_day_plan">تحديد يوم</string>
+    <string name="ui2_day_planned">الموعد: %1$s</string>
+    <string name="ui2_day_kept">حُفظ لوقت لاحق.</string>
+    <string name="ui2_day_pick">اختيار يوم</string>
+    <string name="ui2_day_removed">أُزيل من مسارك.</string>
+    <string name="ui2_day_next">بعد ذلك</string>
+    <string name="ui2_day_resume_here">نواصل من هنا</string>
+    <string name="ui2_day_for_today">مقرر اليوم</string>
+    <string name="ui2_day_next_lesson">كتابك، الدرس التالي</string>
+    <string name="ui2_day_you_kept">درس حفظتَه</string>
+    <string name="ui2_day_lesson">درس اليوم</string>
+    <string name="ui2_day_to_begin">للبداية</string>
+    <string name="ui2_day_one_more">انتهى درس اليوم. درس آخر؟</string>
+    <string name="ui2_day_in_phone">موجود في هاتفك</string>
+    <string name="ui2_day_resume">متابعة · بقي %1$s د</string>
+    <string name="ui2_day_watch">مشاهدة · %1$s</string>
+    <string name="ui2_day_watch_plain">مشاهدة</string>
+    <string name="ui2_day_other">شيء آخر</string>
+    <string name="ui2_day_step_watch">المشاهدة</string>
+    <string name="ui2_day_step_words">كلمات هذا الدرس</string>
+    <string name="ui2_day_step_cards">بطاقات المراجعة</string>
+    <string name="ui2_day_step_done">تم</string>
+    <string name="ui2_day_ask">ما الذي يهمك؟</string>
+    <string name="ui2_day_all_seen">شاهدتَ كل شيء.</string>
+    <string name="ui2_day_find">البحث عن درس</string>
+    <string name="ui2_day_coming">الدروس في الطريق.</string>
+    <string name="ui2_day_coming_text">في المرة الأولى يستغرق الأمر لحظة.</string>
+    <string name="ui2_day_hijri">التاريخ الهجري</string>
+    <string name="ui2_day_minus">− يوم</string>
+    <string name="ui2_day_computed">الحساب</string>
+    <string name="ui2_day_plus">+ يوم</string>
+    <string name="ui2_day_hijri_note">قد يختلف الحساب بيوم عن الإعلان في بلدك. هذا الاختيار لهذا الشهر فقط.</string>
+    <string name="ui2_day_announced">التاريخ مرتبط بالإعلان الرسمي.</string>
+    <string name="ui2_day_event_close">إغلاق هذا الاقتراح</string>
+    <string name="ui2_hijri_first">1</string>
+    <string name="ui2_hijri_date">%1$s %2$s %3$s</string>
+    <string name="ui2_event_today">اليوم</string>
+    <string name="ui2_event_tomorrow">غدًا</string>
+    <string name="ui2_event_tomorrow_about">غدًا تقريبًا</string>
+    <string name="ui2_event_in">بعد %1$s أيام</string>
+    <string name="ui2_event_in_about">بعد %1$s أيام تقريبًا</string>
+    <string name="ui2_event_eid_fitr">عيد الفطر</string>
+    <string name="ui2_event_eid_adha">عيد الأضحى</string>
+    <string name="ui2_event_arafah">يوم عرفة</string>
+    <string name="ui2_event_ashura">عاشوراء</string>
+    <string name="ui2_event_tashriq">أيام التشريق</string>
+    <string name="ui2_event_white_days">الأيام البيض</string>
+    <string name="ui2_event_last_ten">العشر الأواخر</string>
+    <string name="ui2_event_ramadan">رمضان</string>
+    <string name="ui2_event_ten_days">عشر ذي الحجة</string>
+    <string name="ui2_event_six_shawwal">الست من شوال</string>
+    <string name="ui2_event_friday">الجمعة</string>
+    <string name="ui2_event_monday_thursday">الاثنين والخميس</string>
+    <string-array name="ui2_hijri_months">
+        <item>المحرم</item>
+        <item>صفر</item>
+        <item>ربيع الأول</item>
+        <item>ربيع الآخر</item>
+        <item>جمادى الأولى</item>
+        <item>جمادى الآخرة</item>
+        <item>رجب</item>
+        <item>شعبان</item>
+        <item>رمضان</item>
+        <item>شوال</item>
+        <item>ذو القعدة</item>
+        <item>ذو الحجة</item>
+    </string-array>
+</resources>

@@ -15,10 +15,12 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -42,18 +44,21 @@ fun InkSheet(title: String, onClosed: () -> Unit, footer: (@Composable (close: (
     val scope = rememberCoroutineScope()
     val close: () -> Unit = { scope.launch { state.hide() }.invokeOnCompletion { if (!state.isVisible) onClosed() } }
     val c = Durus.colors
+    val density = LocalDensity.current // a sheet is another window: it would forget the size chosen in « Réglages »
     ModalBottomSheet(
         onDismissRequest = onClosed, sheetState = state, shape = Radius.sheet, containerColor = c.background, contentColor = c.text,
         scrimColor = Color(0x80040A0A), tonalElevation = 0.dp,
         dragHandle = null, // Material's is a button without a name; this one is only drawn, and the whole sheet can be pulled
     ) {
-        Box(Modifier.align(Alignment.CenterHorizontally).padding(top = Space.m).size(40.dp, 4.dp).background(c.line, Radius.pill))
-        Row(Modifier.fillMaxWidth().padding(start = Space.screen, end = Space.s), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f).semantics { heading() }, style = Type.section)
-            InkIconButton(DurusIcons.Close, stringResource(R.string.ui2_close), close)
+        CompositionLocalProvider(LocalDensity provides density) {
+            Box(Modifier.align(Alignment.CenterHorizontally).padding(top = Space.m).size(40.dp, 4.dp).background(c.line, Radius.pill))
+            Row(Modifier.fillMaxWidth().padding(start = Space.screen, end = Space.s), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, Modifier.weight(1f).semantics { heading() }, style = Type.section)
+                InkIconButton(DurusIcons.Close, stringResource(R.string.ui2_close), close)
+            }
+            MessageBar() // a message sent from the sheet is seen: the bar of the screen is behind
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = Space.screen).padding(top = Space.xs, bottom = Space.l)) { content(close) }
+            if (footer != null) Box(Modifier.padding(horizontal = Space.screen).padding(top = Space.xs, bottom = Space.l)) { footer(close) }
         }
-        MessageBar() // a message sent from the sheet is seen: the bar of the screen is behind
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = Space.screen).padding(top = Space.xs, bottom = Space.l)) { content(close) }
-        if (footer != null) Box(Modifier.padding(horizontal = Space.screen).padding(top = Space.xs, bottom = Space.l)) { footer(close) }
     }
 }

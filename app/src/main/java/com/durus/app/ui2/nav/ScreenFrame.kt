@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.durus.app.R
 import com.durus.app.ui2.component.InkIconButton
@@ -55,7 +56,7 @@ fun ScreenFrame(
                     Box(Modifier.weight(1f)) { above?.invoke() }
                     Box(Modifier.offset(x = 8.dp)) { trailing() }
                 }
-                if (title != null) Text(title, Modifier.padding(top = Space.xs).semantics { heading() }, style = Type.screenTitle)
+                if (title != null) Text(title, Modifier.fillMaxWidth().padding(top = Space.xs).semantics { heading() }, style = if (title.any { it in '\u0600'..'\u06FF' }) Type.screenTitle.copy(letterSpacing = TextUnit.Unspecified) else Type.screenTitle)
                 if (!online) OfflineLine()
             }
         }

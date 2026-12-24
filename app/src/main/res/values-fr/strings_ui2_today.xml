@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aujourd’hui, the dates and the day of a lesson (T-025). -->
+<resources>
+    <string name="ui2_day_tomorrow">Demain</string>
+    <string name="ui2_day_yesterday">Hier</string>
+    <string name="ui2_day_later">Plus tard</string>
+    <string name="ui2_day_when">Quand ?</string>
+    <string name="ui2_day_remove">Retirer de mon fil</string>
+    <string name="ui2_day_plan">Prévoir</string>
+    <string name="ui2_day_planned">Prévu : %1$s</string>
+    <string name="ui2_day_kept">Gardé pour plus tard.</string>
+    <string name="ui2_day_pick">Choisir un jour</string>
+    <string name="ui2_day_removed">Retiré de ton fil.</string>
+    <string name="ui2_day_next">Ensuite</string>
+    <string name="ui2_day_resume_here">On reprend ici</string>
+    <string name="ui2_day_for_today">Prévu aujourd’hui</string>
+    <string name="ui2_day_next_lesson">Ton livre, la leçon suivante</string>
+    <string name="ui2_day_you_kept">Tu l’avais gardée</string>
+    <string name="ui2_day_lesson">Le cours d’aujourd’hui</string>
+    <string name="ui2_day_to_begin">Pour commencer</string>
+    <string name="ui2_day_one_more">Fait pour aujourd’hui. Une de plus ?</string>
+    <string name="ui2_day_in_phone">Déjà dans ton téléphone</string>
+    <string name="ui2_day_resume">Reprendre · il reste %1$s min</string>
+    <string name="ui2_day_watch">Regarder · %1$s</string>
+    <string name="ui2_day_watch_plain">Regarder</string>
+    <string name="ui2_day_other">Autre chose</string>
+    <string name="ui2_day_step_watch">Regarder</string>
+    <string name="ui2_day_step_words">Les mots de cette leçon</string>
+    <string name="ui2_day_step_cards">Les cartes à revoir</string>
+    <string name="ui2_day_step_done">C’est fait</string>
+    <string name="ui2_day_ask">Qu’est-ce qui t’intéresse ?</string>
+    <string name="ui2_day_all_seen">Tout est vu.</string>
+    <string name="ui2_day_find">Trouver une leçon</string>
+    <string name="ui2_day_coming">Les leçons arrivent.</string>
+    <string name="ui2_day_coming_text">La première fois, ça prend un moment.</string>
+    <string name="ui2_day_hijri">Date hégirienne</string>
+    <string name="ui2_day_minus">− 1 jour</string>
+    <string name="ui2_day_computed">Calcul</string>
+    <string name="ui2_day_plus">+ 1 jour</string>
+    <string name="ui2_day_hijri_note">Le calcul peut différer d’un jour de l’annonce de ton pays. Ce choix vaut pour ce mois.</string>
+    <string name="ui2_day_announced">La date dépend de l’annonce officielle.</string>
+    <string name="ui2_day_event_close">Fermer cette proposition</string>
+    <string name="ui2_hijri_first">1er</string>
+    <string name="ui2_hijri_date">%1$s %2$s %3$s</string>
+    <string name="ui2_event_today">aujourd’hui</string>
+    <string name="ui2_event_tomorrow">demain</string>
+    <string name="ui2_event_tomorrow_about">demain environ</string>
+    <string name="ui2_event_in">dans %1$s jours</string>
+    <string name="ui2_event_in_about">dans environ %1$s jours</string>
+    <string name="ui2_event_eid_fitr">Aïd al-Fitr</string>
+    <string name="ui2_event_eid_adha">Aïd al-Adha</string>
+    <string name="ui2_event_arafah">Arafat</string>
+    <string name="ui2_event_ashura">Achoura</string>
+    <string name="ui2_event_tashriq">Tachriq</string>
+    <string name="ui2_event_white_days">Jours blancs</string>
+    <string name="ui2_event_last_ten">Dix dernières nuits</string>
+    <string name="ui2_event_ramadan">Ramadan</string>
+    <string name="ui2_event_ten_days">Dix de Dhoul-Hijja</string>
+    <string name="ui2_event_six_shawwal">Six de Chawwal</string>
+    <string name="ui2_event_friday">Vendredi</string>
+    <string name="ui2_event_monday_thursday">Lundi et jeudi</string>
+    <string-array name="ui2_hijri_months">
+        <item>Mouharram</item>
+        <item>Safar</item>
+        <item>Rabî’ al-Awwal</item>
+        <item>Rabî’ ath-Thânî</item>
+        <item>Joumâdâ al-Oûlâ</item>
+        <item>Joumâdâ ath-Thâniya</item>
+        <item>Rajab</item>
+        <item>Cha’bân</item>
+        <item>Ramadan</item>
+        <item>Chawwâl</item>
+        <item>Dhoul-Qi’da</item>
+        <item>Dhoul-Hijja</item>
+    </string-array>
+</resources>

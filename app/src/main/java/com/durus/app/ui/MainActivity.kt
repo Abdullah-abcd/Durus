@@ -186,10 +186,10 @@ class MainActivity : ComponentActivity() {
     private fun watchSmallWindow() {
         lifecycleScope.launch {
             kotlinx.coroutines.flow.combine(
-                Playback.state, androidx.compose.runtime.snapshotFlow { nav.current }, AppGraph.settings.settings,
-            ) { state, screen, settings ->
+                Playback.state, kotlinx.coroutines.flow.combine(androidx.compose.runtime.snapshotFlow { nav.current }, Pip.playerOpen) { screen, open -> open || screen == Screen.Player }, AppGraph.settings.settings,
+            ) { state, playerShown, settings ->
                 val size = Playback.sessionPlayer?.videoSize
-                val shown = with(Playback) { state.showsRequested() } && screen == Screen.Player && !settings.audioOnly
+                val shown = with(Playback) { state.showsRequested() } && playerShown && !settings.audioOnly
                 Pair(shown && state.isPlaying && size != null && size.width > 0, (size?.width ?: 0) to (size?.height ?: 0))
             }.collect { (ready, size) ->
                 if (ready == pipReady && (!ready || size == picture)) return@collect
