@@ -35,6 +35,13 @@ data class Understood(
     val notFound: List<String> = emptyList(),
     /** The text was too long: only its beginning was read, and the person is told. */
     val cut: Boolean = false,
+    /**
+     * « Lequel ? »: a name that several scholars of the list bear, or that says too little to be sure of one; never more than
+     * [PhraseReader.MOST_MAYBE], never one of today for somebody of the past. Then no scholar is in [topics].
+     */
+    val maybe: List<ScholarName> = emptyList(),
+    /** The words that [maybe] is about, as they were typed. */
+    val maybeTyped: List<String> = emptyList(),
 ) {
     val understood: List<Topic> get() = topics.filter { it !is Topic.Word }
     val inTitles: List<Topic.Word> get() = topics.filterIsInstance<Topic.Word>()
