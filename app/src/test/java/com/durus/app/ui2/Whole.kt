@@ -42,7 +42,7 @@ import java.util.concurrent.CopyOnWriteArrayList
  * Everything the new screens stand on, wired as in the app: the old database, `user.db`, the settings, the published catalogue, the
  * [Learner] and the [Study]. Only the film is false: [playback].
  */
-class Whole(context: Context) : AutoCloseable {
+class Whole(context: Context, val titles: com.durus.app.ui2.data.Titles = com.durus.app.ui2.data.Titles(MutableStateFlow("fr"))) : AutoCloseable {
     val errors = CopyOnWriteArrayList<Failure>()
     val scope: CoroutineScope = BackgroundErrors.scope(Dispatchers.IO)
     val clock = Clock { World.at(World.today) }
@@ -61,11 +61,11 @@ class Whole(context: Context) : AutoCloseable {
     }
     val choices = ChoiceStore(settings)
     val learner = Learner(
-        scope, MutableStateFlow(data.db), MutableStateFlow(catalogue), { emptyList() }, choices, MutableStateFlow(emptyList()), MutableStateFlow(true), outside, clock, { World.zone }, { throw it }, library::changePlan,
+        scope, MutableStateFlow(data.db), MutableStateFlow(catalogue), { emptyList() }, choices, MutableStateFlow(emptyList()), MutableStateFlow(true), outside, clock, { World.zone }, { throw it }, library::changePlan, titles,
     )
     val marks = MarksStore(settings, clock) { errors += it }
     val study = Study(
-        scope, MutableStateFlow(PublishedLessons(catalogue, 1, { clock.now() / 1000 })), personOf(data.db, World.zone), marks, com.durus.app.ui2.data.Titles(MutableStateFlow("fr")),
+        scope, MutableStateFlow(PublishedLessons(catalogue, 1, { clock.now() / 1000 })), personOf(data.db, World.zone), marks, titles,
         hands = PersonHands({ learner }, { data.db.user() }, { library }, { null }), clock = clock, zone = { World.zone }, language = { "fr" }, onError = { errors += it },
     )
     val film = playback.map { it to PlayerView() }

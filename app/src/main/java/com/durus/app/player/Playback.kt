@@ -12,6 +12,7 @@ import com.durus.app.data.repo.LibraryRepository.Companion.SHORTS
 import com.durus.app.data.repo.SettingsRepository.ClipEnd
 import com.durus.app.player2.AppMedia
 import com.durus.app.player2.Steps
+import com.durus.app.ui2.data.AppTitles
 import com.durus.core.catalog.AuthorizedVideo
 import com.durus.core.player.BlockReason
 import com.durus.core.player.Event
@@ -505,7 +506,8 @@ object Playback {
     fun describe(videoId: String): MediaMetadata {
         val ctx = listOfNotNull(list, follow?.ctx, asked, loaded).firstOrNull { c -> c.items.any { it.videoId == videoId } }
         val item = ctx?.items?.firstOrNull { it.videoId == videoId } ?: return MediaMetadata.EMPTY
-        return MediaMetadata.Builder().setTitle(item.title).setArtist(item.channelName).setAlbumTitle(ctx.title)
+        val title = AppTitles.shown(videoId, item.title)
+        return MediaMetadata.Builder().setTitle(title).setArtist(item.channelName).setAlbumTitle(if (ctx.title == item.title) title else ctx.title)
             .setArtworkUri(Uri.parse(item.thumbnail)).build()
     }
 

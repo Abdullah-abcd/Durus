@@ -1,5 +1,6 @@
 package com.durus.app.ui2.screen
 
+import com.durus.app.ui2.data.TitleBook
 import com.durus.app.ui2.data.Learner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -196,7 +197,7 @@ class BookViewModel(study: Study, language: String, private val id: String, priv
         )
     }
 
-    override fun translated(page: BookPageUi, titles: Map<String, String>): BookPageUi {
+    override fun translated(page: BookPageUi, titles: TitleBook): BookPageUi {
         fun BookLessonUi.t() = copy(video = video?.translated(titles))
         return page.copy(lessons = page.lessons.map { it.t() }, next = page.next?.t())
     }

@@ -183,6 +183,17 @@ class Media3Adapter(
     private fun item(id: PlayId, videoId: String) =
         MediaItem.Builder().setMediaId("$id:$videoId").setMediaMetadata(describe(videoId)).build()
 
+    /** A title is known better (translation, other language): the notification and the lock screen follow, the lesson plays on. */
+    fun renamed() {
+        val player = exo ?: return
+        for (i in 0 until player.mediaItemCount) {
+            val old = player.getMediaItemAt(i)
+            val new = describe(old.mediaId.substringAfter(':'))
+            // Same address: Media3 changes the words of the source it already plays.
+            if (new.title != null && new.title != old.mediaMetadata.title) player.replaceMediaItem(i, old.buildUpon().setMediaMetadata(new).build())
+        }
+    }
+
     /** Picture or not, and up to which quality. Exact sizes when they are known, so that an upright video is not cut down. */
     private fun applyLimits() {
         val player = exo ?: return

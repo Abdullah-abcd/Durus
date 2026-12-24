@@ -13,6 +13,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.durus.app.core.AppGraph
 import com.durus.app.data.model.Download
+import com.durus.app.data.model.QueueItem
+import com.durus.app.ui2.data.RawTitle
 import com.durus.app.player.Playback
 import com.durus.app.ui2.component.VideoUi
 import com.durus.app.ui2.data.Learner
@@ -97,12 +99,15 @@ fun below(l: Learning, id: String, event: HijriEvent?): UnderVideo? {
     return underVideo(current, l.library, l.taste, l.shelf.near, l.clock, l.zone, today = l.queue, event = eventLessons(l, id, event), track = current.series?.let(l::track))
 }
 
+/** A lesson that neither the day nor Explorer knows: a link opened from outside, a list of the old interface. */
+private fun stranger(item: QueueItem, l: Learning?) = VideoUi(item.videoId, item.title, item.channelName, item.durationSec, names = RawTitle(item.title)).let { if (l == null) it else it.translated(l.titles) }
+
 fun playerUi(l: Learning?, p: Playback.UiState, view: PlayerView, official: Boolean, under: UnderVideo?, speed: Float, subtitles: Boolean, event: HijriEvent? = null, cards: Map<String, VideoUi> = emptyMap()): PlayerUi {
     val ctx = p.context
     val item = ctx?.current ?: return PlayerUi()
     val id = item.videoId
     val known = l?.ui(id)
-    val video = known ?: (cards[id] ?: VideoUi(id, item.title, item.channelName, item.durationSec)).let { l?.now(it) ?: it }
+    val video = known ?: (cards[id] ?: stranger(item, l)).let { l?.now(it) ?: it }
     val saved = l?.isSaved(id) == true
     val stage = stageOf(p, official, l?.online ?: true, saved)
     val download = l?.download(id)
@@ -126,7 +131,7 @@ fun playerUi(l: Learning?, p: Playback.UiState, view: PlayerView, official: Bool
             download.status == Download.Status.DONE -> Saved.NO // its file is gone
             else -> Saved.RUNNING
         },
-        countdown = p.upNext?.let { up -> up.ctx.current?.let { n -> CountdownUi(l.ui(n.videoId) ?: VideoUi(n.videoId, n.title, n.channelName, n.durationSec), up.secondsLeft) } },
+        countdown = p.upNext?.let { up -> up.ctx.current?.let { n -> CountdownUi(l.ui(n.videoId) ?: stranger(n, l), up.secondsLeft) } },
         cards = if (!ended || l.choices.wordsLater == l.today.toEpochDay()) 0 else if (lessonCards > 0) lessonCards else l.waitingCards, lessonCards = lessonCards > 0,
         below = if (under == null) BelowUi() else BelowUi(
             event, under.event.mapNotNull { line(it.id) }, under.next?.let { line(it.video.id) }, under.further.mapNotNull { line(it.id) }, under.complement.mapNotNull { line(it.id) },
@@ -155,7 +160,7 @@ fun belowFlow(learner: Learner, study: Study, id: String, patience: Long = 4_000
             val me = w.library.find(id) ?: w.lessons.byId(listOf(id)).firstOrNull()
             Below(id, event, under, study.cards(w, listOfNotNull(me) + under.all, l.online, l.language).associateBy { it.id })
         } else if (load != Load.Waiting || late) below(l, id, event)?.let { Below(id, event, it) } else null
-    }.filterNotNull().take(1).flatMapLatest { b -> study.titles.translations.map { t -> Below(b.id, b.event, b.under, b.cards.mapValues { it.value.translated(t) }) } }
+    }.filterNotNull().take(1).flatMapLatest { b -> study.titles.book.map { t -> Below(b.id, b.event, b.under, b.cards.mapValues { it.value.translated(t) }) } }
 }
 
 class PlayerControls(val speed: Float = 1f, val subtitles: Boolean = false, val official: Boolean = false)

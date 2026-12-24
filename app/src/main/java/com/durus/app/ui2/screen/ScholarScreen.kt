@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.durus.app.R
+import com.durus.app.ui2.data.TitleBook
 import com.durus.app.ui2.component.EmptyState
 import com.durus.app.ui2.component.InkChip
 import com.durus.app.ui2.component.NameBlock
@@ -80,7 +81,7 @@ class ScholarViewModel(study: Study, language: String, private val id: String) :
         )
     }
 
-    override fun translated(page: ScholarPageUi, titles: Map<String, String>) = page.copy(lessons = page.lessons.translated(titles), start = page.start?.translated(titles))
+    override fun translated(page: ScholarPageUi, titles: TitleBook) = page.copy(lessons = page.lessons.translated(titles), start = page.start?.translated(titles))
 }
 
 @Composable

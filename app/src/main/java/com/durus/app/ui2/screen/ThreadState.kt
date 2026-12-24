@@ -7,6 +7,8 @@ import com.durus.app.data.model.Download
 import com.durus.app.ui2.component.VideoUi
 import com.durus.app.ui2.data.Learner
 import com.durus.app.ui2.data.Learning
+import com.durus.app.ui2.data.RawTitle
+import com.durus.app.ui2.data.translated
 import com.durus.core.plan.Planner
 import com.durus.core.progress.JournalType
 import java.time.LocalDate
@@ -70,7 +72,7 @@ private fun booksOf(l: Learning): List<ThreadBook> = l.followed.mapNotNull { tra
 }
 
 private fun savedLine(l: Learning, d: Download): SavedLine {
-    val video = l.ui(d.videoId) ?: VideoUi(d.videoId, d.title, d.channelName, d.durationSec)
+    val video = l.ui(d.videoId) ?: VideoUi(d.videoId, d.title, d.channelName, d.durationSec, names = RawTitle(d.title)).translated(l.titles)
     val state = when {
         l.isSaved(d.videoId) -> Saved.YES
         // Its file is gone, or it stopped: both start again the same way.

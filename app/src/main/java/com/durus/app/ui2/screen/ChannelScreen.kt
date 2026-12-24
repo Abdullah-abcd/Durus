@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.durus.app.R
+import com.durus.app.ui2.data.TitleBook
 import com.durus.app.ui2.component.ArabicText
 import com.durus.app.ui2.component.EmptyState
 import com.durus.app.ui2.component.SectionTitle
@@ -48,7 +49,7 @@ class ChannelViewModel(study: Study, language: String, private val id: String) :
         )
     }
 
-    override fun translated(page: ChannelPageUi, titles: Map<String, String>) = page.copy(lessons = page.lessons.translated(titles))
+    override fun translated(page: ChannelPageUi, titles: TitleBook) = page.copy(lessons = page.lessons.translated(titles))
 }
 
 @Composable

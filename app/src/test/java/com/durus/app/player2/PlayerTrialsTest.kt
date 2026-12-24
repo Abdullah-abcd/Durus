@@ -179,6 +179,30 @@ class PlayerTrialsTest {
         }
     }
 
+    // ---- the title of the notification ----
+
+    @Test fun `a title translated later changes the notification, the lessons play on`() = with(rig) {
+        startService(); play(A, B, kind = QueueKind.Book)
+        untilPlaying(A); controller.visibility(Visibility.Background)
+        until("B is in the player before the end of A") { exo!!.mediaItemCount == 2 }
+        assertEquals(A, exo!!.mediaMetadata.title.toString())
+        val asked = youtube.asked.size; val at = position
+        name = { "titre $it" }; controller.media3.renamed()
+        assertEquals("not even a stop", Player.STATE_READY, exo!!.playbackState)
+        pass(500); assertEquals("titre $A", exo!!.mediaMetadata.title.toString())
+        assertTrue("$at $position", position in at..at + 2_000 && exo!!.isPlaying); assertEquals(asked, youtube.asked.size)
+        untilPlaying(B, 70_000)
+        assertEquals("titre $B", exo!!.mediaMetadata.title.toString()); assertEquals(60_000L, saved[A]!!.posMs)
+        assertNull(errors.firstOrNull())
+    }
+
+    @Test fun `a file of the phone gets its new title without a stop`() = with(another(mapOf(A to onPhone(A)))) {
+        startService(); play(A); untilPlaying(A, 3_000); pass(5_000)
+        name = { "titre" }; controller.media3.renamed()
+        assertEquals(Player.STATE_READY, exo!!.playbackState); pass(1_000)
+        assertEquals("titre", exo!!.mediaMetadata.title.toString()); assertTrue("$position", position > 5_000)
+    }
+
     // ---- G1: how many times YouTube is asked ----
 
     @Test fun `G1 two requests for a lesson, none to play it again`() = with(rig) {

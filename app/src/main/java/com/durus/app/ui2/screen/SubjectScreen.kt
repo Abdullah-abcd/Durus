@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.durus.app.R
+import com.durus.app.ui2.data.TitleBook
 import com.durus.app.ui2.component.AmberDot
 import com.durus.app.ui2.component.EmptyState
 import com.durus.app.ui2.component.SectionTitle
@@ -69,7 +70,7 @@ class SubjectViewModel(study: Study, language: String, private val id: String) :
         )
     }
 
-    override fun translated(page: SubjectPageUi, titles: Map<String, String>) = page.copy(new = page.new.translated(titles), unseen = page.unseen.translated(titles), seen = page.seen.translated(titles))
+    override fun translated(page: SubjectPageUi, titles: TitleBook) = page.copy(new = page.new.translated(titles), unseen = page.unseen.translated(titles), seen = page.seen.translated(titles))
     private companion object { const val BOOKS = 5 }
 }
 

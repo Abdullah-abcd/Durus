@@ -39,7 +39,9 @@ import com.durus.app.ui2.data.AppStudy
 import com.durus.app.ui2.data.Learner
 import com.durus.app.ui2.data.LocalLearner
 import com.durus.app.ui2.data.LocalStudy
+import com.durus.app.ui2.data.RawTitle
 import com.durus.app.ui2.data.TextChoice
+import com.durus.app.ui2.data.translated
 import com.durus.app.ui2.data.Ui2Graph
 import com.durus.app.ui2.nav.MiniActions
 import com.durus.app.ui2.nav.Route
@@ -111,7 +113,7 @@ private fun Ready(links: Navigator, learner: Learner, choices: Choices?) {
     // The cross: paused, and out of the way until something plays again.
     var closed by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(playback.isPlaying) { if (playback.isPlaying) closed = null }
-    val video = remember(item, now) { item?.let { now?.ui(it.videoId)?.copy(needsNetwork = false) ?: VideoUi(it.videoId, it.title, it.channelName, it.durationSec) } }
+    val video = remember(item, now) { item?.let { now?.ui(it.videoId)?.copy(needsNetwork = false) ?: VideoUi(it.videoId, it.title, it.channelName, it.durationSec, names = RawTitle(it.title)).let { v -> now?.let { l -> v.translated(l.titles) } ?: v } } }
     val mini = video?.takeIf { it.id != closed }?.let { MiniUi(it, playback.isPlaying) }
     // A link or the notification asked the old navigator for the player: it opens here.
     LaunchedEffect(links.current) { if (links.current == Screen.Player) { links.back(); shell.openPlayer() } }

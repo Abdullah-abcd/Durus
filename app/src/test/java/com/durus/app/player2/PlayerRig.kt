@@ -58,6 +58,8 @@ class PlayerRig(private val context: Context, private val local: Map<String, Loc
     val saved = LinkedHashMap<String, Sample>()
     val samples = ArrayList<Sample>()
     var askedForService = 0
+    /** What the notification calls a lesson. */
+    var name: (String) -> String = { it }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val bytes = ReceivedBytes()
@@ -76,7 +78,7 @@ class PlayerRig(private val context: Context, private val local: Map<String, Loc
         }
         controller = PlayerController(
             scope, clock, seen(LocalFirstEngine({ local[it] }, engine)), gate, progress,
-            MediaSources(context, cache, bytes)::create, { MediaMetadata.Builder().setTitle(it).build() }, bytes::count,
+            MediaSources(context, cache, bytes)::create, { MediaMetadata.Builder().setTitle(name(it)).build() }, bytes::count,
             object : Media3Adapter.Hooks { override fun playerNeeded() { askedForService++ } },
             { app += it }, { errors += it },
         )
