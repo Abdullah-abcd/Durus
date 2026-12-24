@@ -60,3 +60,8 @@ Il veut le son sans Internet « meme si c'est pas permis », usage familial. Mes
 ## Point du 24/12, 17:15 UTC
 - Maquette 3 en ligne (artifact be2a15f4…, version 1798132050-5a36). Attend son avis : durus--D-030. Il a déjà demandé le son téléchargé : ne pas redemander.
 - En cours : T-036, moteurs sans écran (branche locale lot-m1). Après son oui : refaire les écrans selon EXPERIENCE-3 et docs/refonte/maquette ; Fiabilité selon /mnt/project-files/savants/DURUS.md.
+
+## Point du 24/12, 18:10 UTC
+- T-036 assemblé : 4 moteurs sans écran (petits sons `AppSounds`, mots connus `Ui2Graph.shares`, fil du jour `Ui2Graph.days`, recherche `study.answer`). Core 364, appli 572 essais verts.
+- Le 3e essai sur téléphone virtuel n'avait pas démarré : le faux téléphone ne connaissait pas la réponse qui reste. Corrigé (19 essais verts), relancé avec ce commit.
+- Limites : aucune liste de mots dans le catalogue, donc les pourcentages restent cachés ; recherche 22/25 sur des phrases neuves ; mots liés en arabe à relire.
