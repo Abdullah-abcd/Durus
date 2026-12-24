@@ -64,6 +64,8 @@ android {
         buildConfig = true
     }
 
+    testOptions { unitTests.isIncludeAndroidResources = true }
+
     lint {
         checkReleaseBuilds = false
         abortOnError = false
@@ -95,6 +97,10 @@ room { schemaDirectory("$projectDir/schemas") }
 dependencies {
     implementation(project(":core"))
     testImplementation(project(":testing"))
+    // Real Android databases in the JVM tests (step B6).
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test:core:1.6.1")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
 
     // Ready for the next steps of the rebuild (docs/refonte/ARCHITECTURE.md §10), not used yet.
     implementation("androidx.room:room-runtime:2.8.5")

@@ -35,6 +35,20 @@ class ArchitectureTest {
         assertTrue("Use BackgroundErrors.scope(dispatcher):\n" + elsewhere.joinToString("\n"), elsewhere.isEmpty())
     }
 
+    /** Invariants I3 and I8 (step B6). */
+    @Test fun `one writer for the progress, and no database on the main thread`() {
+        val writers = setOf("ProgressDao", "ProgressWriter", "UserMerger", "UserDb").map { "app/src/main/java/com/durus/app/data/userdb/$it.kt" }.toSet()
+        val outside = sources.filter { (path, code) -> path !in writers && Regex("""\bprogressDao\(|\buserdb\.ProgressDao\b""").containsMatchIn(code) }.keys
+        assertTrue("Progress is written by ProgressWriter alone:\n" + outside.joinToString("\n"), outside.isEmpty())
+        val sql = Regex("""(INSERT\b.*INTO|UPDATE|DELETE\s+FROM)\s+[`"]?(progress|journal)\b""")
+        val direct = sources.filter { (path, code) -> "/data/userdb/" in path && !path.endsWith("/ProgressDao.kt") && sql.containsMatchIn(code) }.keys
+        assertTrue("SQL on progress or journal outside ProgressDao:\n" + direct.joinToString("\n"), direct.isEmpty())
+        val mainThread = sources.filter { "allowMainThreadQueries" in it.value }.keys
+        assertTrue("allowMainThreadQueries: $mainThread", mainThread.isEmpty())
+        val replaced = sources.filter { (path, code) -> "/data/userdb/" in path && "OnConflictStrategy.REPLACE" in code }.keys
+        assertTrue("REPLACE deletes the old line without a word to the triggers: $replaced", replaced.isEmpty())
+    }
+
     @Test fun `the rule sees what it must see`() {
         assertEquals(1, swallowed("suspend fun a() { runCatching { b() } }"))
         assertEquals(1, swallowed("import kotlinx.coroutines.launch\ntry { b() } catch (e: Exception) { }"))

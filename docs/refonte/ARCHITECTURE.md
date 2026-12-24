@@ -174,6 +174,11 @@ INSERT INTO journal(day,'listen',video_id,seconds) ... ON CONFLICT DO UPDATE SET
 ```
 `listenedMs = clamp(pos − posPrécédente, 0, tempsRéel × vitesse × 1,1)` (un saut ne compte pas comme écoute). Écritures : toutes les 10 s, à la pause, à la transition, à la fin. Le temps affiché à l'écran vient du flux en mémoire, pas de la base.
 
+**Précisions du lot B6 (le code fait foi : `data/userdb/schema/Tables.kt`).**
+- L'`UPSERT` est fait en deux ordres dans la même transaction (`INSERT OR IGNORE` puis l'unique `UPDATE` ci-dessus) : `ON CONFLICT DO UPDATE` demande SQLite 3.24, Android 8 à 10 ont une version plus ancienne. De même, les copies se font par `ATTACH` et non `VACUUM INTO` (SQLite 3.27).
+- Un seul `todo` par vidéo : déclencheur SQL, car Room refuse un index partiel lors de la vérification d'une migration.
+- Colonnes ajoutées : `video_ref.published_at` ; `saved.title, subtitle, image, url, count` ; `download.legacy_thumb, legacy_subs, collection_title, collection_pos` ; `import_state.seen_until`.
+
 ### 4.4 `catalog.db` (jetable)
 `channel(id PK, name, name_tr, avatar, official, scholar_id, category, langs, n, file_hash, loaded_hash)` · `video(id PK, channel_id, title, title_fr, title_en, duration_s, published_at, kind, visual, book_id, lesson_no, level, dup_group, tr, human_subs, rules_ver, extra)` avec index (`channel_id, published_at`), (`published_at`), (`book_id, channel_id, lesson_no`), (`dup_group`) · `video_subject(video_id, subject_id)` index (`subject_id`) · `video_fts` (FTS4 : titres normalisés) · `subject` · `scholar`, `scholar_proof`, `scholar_teacher`, `channel_scholar` · `book`, `series`, `series_item` · `compilation`, `compilation_segment` · `lemma(lemma PK, rank, root, cls, sense_en, sense_fr, sense_state, pack)`, `lemma_form(form PK, lemma)` · `meta(key, value)`.
 
