@@ -462,6 +462,31 @@ def _():
     verifie("la lecon de secours est proposee", True if voir("ui2_play_official", s=3) else INCONNU, "le bouton n'apparait que si la lecon le permet")
     appuyer("ui2_retry"); verifie("« Reessayer » redonne un message, pas un ecran vide", attendre(lambda: lecteur()[0] or cherche("ui2_play_refused"), 150)); verifie("lecture d'une vraie lecon de YouTube", INCONNU, "YouTube refuse ce serveur : a voir sur un vrai telephone")
 
+def reponses():
+    """(les reponses donnees, l'etat de chaque carte), l'app restant ouverte."""
+    if not tirer("databases/user.db", f := f"{OUT}/sans-regarder.db"): return None
+    db = sqlite3.connect(f)
+    try: return db.execute("SELECT id, rating, origin FROM review_log ORDER BY id").fetchall(), db.execute("SELECT guid, state, stability, difficulty, due_at, last_review_at, reps, lapses FROM card ORDER BY guid").fetchall()
+    except sqlite3.DatabaseError: return None  # copiee pendant une ecriture : on relit
+    finally: db.close()
+@etape("12b Sans regarder")
+def _():
+    """Avant les cartes : tout y est annule, les cartes de l'etape 13 sont donc intactes."""
+    aller("ui2_words"); appuyer("ui2_words_review"); il_faut("une carte", voir("ui2_cards_see")); avant = attendre(reponses, 20); il_faut("la base se lit", avant)
+    capture("sans-regarder-lien"); appuyer("ui2_eyes_link"); milieu = voir("ui2_eyes_got", "ui2_eyes_novoice", "ui2_eyes_nosound", s=60); capture("sans-regarder"); il_faut("le mode s'ouvre, ou dit ce qui manque", milieu)
+    if not motif("ui2_eyes_got").fullmatch(milieu.texte):
+        verifie("la feuille dit ce qui manque", True, milieu.texte); verifie("cliquer, reculer, sortir", INCONNU, f"ce telephone virtuel n'a pas la voix ou le son qu'il faut (« {milieu.texte} ») : a essayer sur un vrai telephone")
+        retour(); verifie("la feuille se ferme, la carte est la", voir("ui2_cards_see")); retour(); return
+    bas = voir("ui2_eyes_back"); il_faut("la zone du bas", bas)
+    def deux_clics():
+        # Un clic pour la reponse, un clic pour « Reussi ». Pendant la petite lecon de la premiere fois, ils ne notent rien : on recommence.
+        toucher(milieu); toucher(milieu); r = reponses(); return r and any(o == "tap" for _, _, o in r[0]) and r
+    r = attendre(deux_clics, 120); il_faut("deux clics : « Reussi », avec son origine, dans la base", r, reponses())
+    def reculer(): toucher(bas); r = reponses(); return r and r[0] == avant[0] and r
+    # Une carte a pu passer en silence pendant qu'on lisait la base : un clic par carte.
+    r = attendre(reculer, 60); capture("sans-regarder-recule"); verifie("reculer : la reponse et l'etat de la carte sont annules", r and r[1] == avant[1], reponses())
+    appuyer("ui2_eyes_close"); verifie("sortir : la carte, cote devant", voir("ui2_cards_see")); souffler(2); r = attendre(reponses, 20); verifie("rien d'autre n'est note", r == avant, r); retour()
+
 @etape("13 Mots et cartes")
 def _():
     aller("ui2_words"); montre("les mots gardes", "ui2_words_learn", 30, "mots"); verifie("un mot et son sens", cherche(exact("prière")) and cherche(exact("صلاة")), [b.texte for b in ecran()][:20])

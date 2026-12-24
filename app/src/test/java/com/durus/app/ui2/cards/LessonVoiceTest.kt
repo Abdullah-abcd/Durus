@@ -72,6 +72,14 @@ class LessonVoiceTest {
         assertEquals("nothing asked again", requests, rig.youtube.asked.size); assertEquals(2, silenced); assertTrue("no place kept in the lesson", rig.samples.isEmpty()); assertEquals("nothing kept on the disk", 0L, cacheOfClips.value.cacheSpace)
     }
 
+    @Test fun `ready - it waits until the sound can start at once, without a sound`() {
+        val clip = Clip(PlayerRig.A, 20_000, 24_000)
+        val there = scope.async { voice.ready(clip) }; until("ready") { there.isCompleted }; assertTrue(there.getCompleted()); assertEquals(0, sounds)
+        val first = hear(clip); val wait = until("sound") { sounds == 1 }; assertTrue("at once: $wait ms", wait <= 300); until("the end") { first.isCompleted }; assertTrue(first.getCompleted())
+        val again = scope.async { voice.ready(clip) }; until("again") { again.isCompleted }; assertTrue(again.getCompleted())
+        val gone = scope.async { voice.ready(clip.copy(file = LocalFile("file:///nowhere.webm", 60_000))) }; until("an answer in any case") { gone.isCompleted }
+    }
+
     @Test fun `stopped, it is silent at once and starts again from its beginning`() {
         val clip = Clip(PlayerRig.A, 20_000, 24_000)
         val first = hear(clip); until("sound") { sounds == 1 }; pass(2_000); first.cancel(); pass(200)
