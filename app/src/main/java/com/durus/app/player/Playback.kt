@@ -3,48 +3,48 @@
 package com.durus.app.player
 
 import android.net.Uri
-import android.os.SystemClock
-import androidx.media3.common.C
-import androidx.media3.common.ForwardingPlayer
-import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
 import com.durus.app.core.AppGraph
-import com.durus.app.core.BackgroundErrors
-import com.durus.app.core.NetworkState
-import com.durus.app.core.Telemetry
 import com.durus.app.data.model.QueueContext
-import com.durus.app.player.core.Failure
-import com.durus.app.player.core.Failures
-import com.durus.app.player.core.PlaybackIds
-import com.durus.app.player.core.PositionGuard
-import com.durus.app.player.core.Recovery
-import com.durus.app.player.core.ResumePoint
-import com.durus.app.player.core.StallWatch
-import com.durus.app.player.engine.FallbackEngine
-import com.durus.app.player.engine.NewPipeEngine
-import com.durus.app.player.engine.ReceivedBytes
-import com.durus.app.player.engine.StreamEngine
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
+import com.durus.app.data.model.QueueItem
+import com.durus.app.data.repo.LibraryRepository.Companion.SHORTS
+import com.durus.app.data.repo.SettingsRepository.ClipEnd
+import com.durus.app.player2.AppMedia
+import com.durus.app.player2.Steps
+import com.durus.core.catalog.AuthorizedVideo
+import com.durus.core.player.BlockReason
+import com.durus.core.player.Event
+import com.durus.core.player.FailureClass
+import com.durus.core.player.ErrorSignal
+import com.durus.core.player.Phase
+import com.durus.core.player.PlayerState
+import com.durus.core.player.PlayerView
+import com.durus.core.player.QueueKind
+import com.durus.core.player.Sample
+import com.durus.core.player.SaveCause
+import com.durus.core.player.Visibility
+import com.durus.core.player.classify
+import com.durus.core.player.view
+import com.durus.core.util.Outcome
+import com.durus.core.util.orNull
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
- * The play queue. Keeps you inside the list you started from (playlist, channel, single video),
- * remembers the exact second in every video and every list, skips marked segments,
- * and plays in the background.
+ * What today's screens know of the player: lists of lessons, and what follows them. It plays nothing itself: every order goes
+ * to the one [com.durus.app.player2.PlayerController], and what it shows comes from there. Main thread only.
  */
 object Playback {
     data class UiState(
@@ -65,104 +65,225 @@ object Playback {
         val upNext: UpNext? = null,
         /** At the end, without autoplay or after "cancel": what comes next, and the best recommendation. */
         val endChoices: List<UpNext>? = null,
-        /** A failed video will be tried again by itself in a moment. */
-        val repairing: Boolean = false,
-        /** Stopped by a cut: goes on by itself when the network is back. */
-        val waitingNetwork: Boolean = false,
-    ) {
-        /** Between two videos, or repairing: no sound for a moment, but the work goes on. */
-        val busy: Boolean get() = loading || repairing || findingNext || upNext != null
-    }
+    )
 
     enum class UpNextKind { SERIES, RECOMMENDED, WATCH_LATER }
     data class UpNext(
-        val ctx: QueueContext, val kind: UpNextKind, val secondsLeft: Int, val finished: com.durus.app.data.model.QueueItem?,
+        val ctx: QueueContext, val kind: UpNextKind, val secondsLeft: Int, val finished: QueueItem?,
         /** The best recommendation outside this list, offered next to it when the countdown is cancelled. */
-        val alt: com.durus.app.data.model.QueueItem? = null,
+        val alt: QueueItem? = null,
     )
 
-    /** Set by the player page: the recommended lessons, best first. */
-    @Volatile var recommendedList: List<com.durus.app.data.model.QueueItem> = emptyList()
+    /** [UiState.error] when YouTube asks "are you a bot?" on this network. */
+    const val NETWORK_REFUSED = "network refused"
+    /** "Watch later" played as a list: one after the other. */
+    const val WATCH_LATER = "wl"
+    /** What follows is prepared a little before the player needs it (90 s before the end). */
+    private const val DECIDE_BEFORE_END_MS = 100_000L
 
-    private fun bestRecommendation(except: Collection<String>) = recommendedList.firstOrNull { it.videoId !in except }
-
-    private fun choicesFor(next: UpNext?, finished: com.durus.app.data.model.QueueItem): List<UpNext> {
-        val except = (next?.ctx?.items?.map { it.videoId }.orEmpty()) + finished.videoId
-        val rec = next?.alt ?: bestRecommendation(except)
-        return listOfNotNull(next?.copy(secondsLeft = 0),
-            rec?.let { UpNext(QueueContext("v:${it.videoId}", it.title, listOf(it)), UpNextKind.RECOMMENDED, 0, finished) })
-    }
-
-    fun chooseEnd(choice: UpNext) = play(choice.ctx, choice.ctx.index, null)
-    private var upNextJob: kotlinx.coroutines.Job? = null
-
-    /** Counts down, then plays [ctx]; meanwhile its stream is prepared so it starts at once. */
-    private fun startUpNext(ctx: QueueContext, kind: UpNextKind, seconds: Int, finished: com.durus.app.data.model.QueueItem?) {
-        upNextJob?.cancel()
-        val alt = bestRecommendation(ctx.items.map { it.videoId } + listOfNotNull(finished?.videoId))
-        ctx.current?.let { item -> scope.launch(Dispatchers.IO) { runCatching { engine.prefetch(item.videoId) } } }
-        upNextJob = scope.launch {
-            for (s in seconds downTo 1) {
-                _state.update { it.copy(upNext = UpNext(ctx, kind, s, finished, alt)) }
-                kotlinx.coroutines.delay(1_000)
-            }
-            playUpNextNow()
-        }
-    }
-
-    fun playUpNextNow() {
-        val next = _state.value.upNext ?: return
-        upNextJob?.cancel()
-        _state.update { it.copy(upNext = null) }
-        play(next.ctx, next.ctx.index, null)
-    }
-
-    fun cancelUpNext() {
-        upNextJob?.cancel()
-        val next = _state.value.upNext
-        _state.update { it.copy(upNext = null, endChoices = next?.finished?.let { f -> choicesFor(next, f) }) }
-    }
-
-    /**
-     * Play, and repair if needed: a player that lost its stream (black picture, play does nothing) is
-     * reloaded at the same second — the user only pressed play.
-     */
-    fun playOrRecover() {
-        val p = player
-        if (p == null || p.playerError != null || p.playbackState == Player.STATE_IDLE) reload()
-        // Slow is not broken: if no data comes, the watch in the ticker loads it again by itself.
-        else p.play()
-    }
-
-    private val ids = PlaybackIds()
-    private val recovery = Recovery()
-    private val stall = StallWatch()
-    private val guard = PositionGuard()
-    /** The start asked for by the user for the video being loaded (null = where he stopped). */
-    private var askedStart: Long? = null
-    private var freshLinks = false
-    /** The video in the player comes from a file saved on the phone. */
-    private var playingFile = false
-    private var retryJob: Job? = null
-    private var networkJob: Job? = null
-
-    /** Stopped until the network is back ([other]: until the phone is on another network). */
-    private class Waiting(val id: Long, val other: Boolean, val changesSeen: Int, val at: Long)
-    private var waiting: Waiting? = null
-    /** Since when there has been no sound because of failures (0 = all is well). */
-    private var troubleSince = 0L
+    private val parts get() = AppGraph.playerParts
+    private val controller get() = AppGraph.player
+    private val settings get() = AppGraph.settings
+    private val scope get() = parts.scope
+    private val after = AfterLesson()
 
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state.asStateFlow()
 
-    var player: ExoPlayer? = null
-        private set
-    /** Given to the notification and on-screen controls: next/previous follow our list. */
-    var sessionPlayer: Player? = null
-        private set
+    /** The player for the picture and the bar. Its orders go through the machine as well. */
+    val player: Player? get() = controller.player.value
+    val sessionPlayer: Player? get() = controller.player.value
+
+    /** Asked for, not in the machine yet, or refused ([refused]). */
+    private var asked: QueueContext? = null
+    private var refused: String? = null
+    /** What the machine plays, and what the device player really holds. */
+    private var list: QueueContext? = null
+    private var loaded: QueueContext? = null
+    /** What starts by itself after the last lesson of [list]. */
+    private var follow: UpNext? = null
+    /** Playbacks up to this one were there before the last order. */
+    private var ignoredUpTo = 0L
+    private var startJob: Job? = null
+    private var queueJob: Job? = null
+    private var countdownJob: Job? = null
+    /** Ends and near ends already dealt with. */
+    private var endSeen: Pair<Long, String?>? = null
+    private var decidedFor = 0L
+    private var last: PlayerState? = null
+
+    /** Called once, when the first screen opens. */
+    fun start() {
+        if (started) return
+        started = true
+        controller.steps = object : Steps {
+            override fun hasNext() = list?.let { it.index < it.items.lastIndex } ?: false
+            override fun next() = Playback.next()
+            override fun previous() = Playback.previous()
+        }
+        controller.setSpeed(speed.value)
+        scope.launch {
+            // The place moves all the time: only the rest matters here (I10).
+            controller.playerState.map { Seen(it.view(), it) }.distinctUntilChanged().collect { last = it.state; onSeen(it.view, it.state) }
+        }
+        scope.launch { controller.position.collect { if (it != null && it.durMs > 0 && it.durMs - it.posMs < DECIDE_BEFORE_END_MS) decideEarly(it.playId.value) } }
+        scope.launch {
+            settings.settings.map { it.clipEnd to it.autoplay }.distinctUntilChanged().drop(1).collect { (_, autoplay) ->
+                if (!autoplay) follow = null
+                fillQueue()
+            }
+        }
+        scope.launch { controller.player.collect { render() } }
+    }
+    private var started = false
+
+    /** Equal when nothing changes for the screens. */
+    private class Seen(val view: PlayerView, val state: PlayerState) {
+        private val phase = state.phase
+        private val key = listOf(view, (phase as? Phase.Resolving)?.outgoing?.id, (phase as? Phase.WaitingNetwork)?.n)
+        override fun equals(other: Any?) = other is Seen && other.key == key
+        override fun hashCode() = key.hashCode()
+    }
+
+    // ---- What the person asks ---------------------------------------------------------------------------------------
+
+    /** Start (or resume) a list at [index]. [startMs] only counts for clips: a lesson starts where it was left. */
+    fun play(ctx: QueueContext, index: Int = ctx.index, startMs: Long? = null) {
+        val new = ctx.copy(index = index.coerceIn(0, (ctx.items.size - 1).coerceAtLeast(0)), finished = false, updatedAt = now())
+        val item = new.current ?: return
+        if (_state.value.upNext != null) controller.cancelCountdown()
+        startJob?.cancel(); queueJob?.cancel()
+        asked = new; refused = null; follow = null
+        _state.update { it.copy(endChoices = null, findingNext = false) }
+        render()
+        startJob = scope.launch {
+            while (isActive) {
+                when (val answer = parts.permissions.authorize(item, tapped = true)) {
+                    is Outcome.Ok -> return@launch begin(answer.value, startMs)
+                    is Outcome.Fail -> {
+                        val cls = classify(ErrorSignal(answer.cause.error, answer.cause.message)).cls
+                        refused = if (cls == FailureClass.Refused) NETWORK_REFUSED else answer.cause.message
+                        render()
+                        if (PlayerParts.isRefusal(answer.cause) || cls != FailureClass.Network) return@launch
+                        com.durus.app.core.NetworkState.returns.drop(1).first() // goes on by itself
+                    }
+                }
+                refused = null
+                render()
+            }
+        }
+    }
+
+    private fun begin(video: AuthorizedVideo, startMs: Long?) {
+        val new = asked ?: return
+        handed(new)
+        asked = null
+        controller.setSpeed(speedFor(new))
+        controller.play(video, listOf(video), startMs.takeIf { new.key == SHORTS }, kindOf(new))
+        render()
+        fillQueue()
+    }
+
+    /** The machine is about to receive [new]: what it still says about the old video is not about this one. */
+    private fun handed(new: QueueContext) {
+        ignoredUpTo = controller.state.value.playId?.value ?: 0
+        list = new
+    }
+
+    private fun kindOf(ctx: QueueContext) = if (ctx.key == WATCH_LATER || follow != null) QueueKind.Book else QueueKind.Plain
+    private fun speedFor(ctx: QueueContext?) = if (ctx?.key == SHORTS) 1f else speed.value
+
+    /** Gives the machine the rest of the list, without the videos that may not be played. */
+    private fun fillQueue() {
+        queueJob?.cancel()
+        val ctx = list ?: return
+        val next = follow
+        queueJob = scope.launch {
+            val items = if (ctx.key == SHORTS && settings.current.clipEnd != ClipEnd.NEXT) listOfNotNull(ctx.current) else ctx.items
+            val queue = (items + listOfNotNull(next?.ctx?.current)).distinctBy { it.videoId }
+                .mapNotNull { parts.permissions.authorize(it, tapped = false).orNull() }
+            controller.setQueue(queue, kindOf(ctx))
+            // A swipe shows the next clip at once.
+            if (ctx.key == SHORTS) ctx.items.getOrNull(ctx.index + 1)?.let { clip ->
+                controller.state.first { it.status == PlayerView.Status.Playing && it.video?.videoId == ctx.current?.videoId }
+                parts.permissions.authorize(clip, tapped = false).orNull()?.let(controller::prepare)
+            }
+        }
+    }
+
+    fun next() {
+        val ctx = asked ?: list ?: return
+        // The next one that may be played: the machine knows it, and may have prepared it.
+        val up = if (asked == null) controller.playerState.value.upNext?.videoId else null
+        val i = if (up == null) -1 else ctx.items.indexOfFirst { it.videoId == up }
+        if (i > ctx.index) goOn(ctx, i, tapped = true) else jumpTo(ctx.index + 1)
+    }
+
+    private fun goOn(ctx: QueueContext, index: Int, tapped: Boolean) {
+        handed(ctx.copy(index = index, positionMs = 0, finished = false))
+        _state.update { it.copy(endChoices = null) }
+        controller.next(tapped)
+        render()
+    }
+
+    fun previous() {
+        val ctx = asked ?: list ?: return
+        if (ctx.index == 0 || (controller.position.value?.posMs ?: 0) > 5_000) player?.seekTo(0) else jumpTo(ctx.index - 1)
+    }
+
+    fun jumpTo(index: Int) {
+        val ctx = asked ?: list ?: return
+        if (index in ctx.items.indices) play(ctx.copy(positionMs = 0), index, null)
+    }
+
+    fun togglePlay() { if (_state.value.isPlaying) player?.pause() else playOrRecover() }
+
+    /** Play, and repair if needed: the user only pressed play. */
+    fun playOrRecover() {
+        val wanted = asked
+        when {
+            wanted != null && refused != null -> play(wanted)
+            controller.state.value.status == PlayerView.Status.Idle -> _state.value.context?.let { play(it) }
+            else -> controller.send(Event.Want(true))
+        }
+    }
+
+    /** Loads the same video again at the same moment, with new links: the present ones may be the problem. */
+    fun reload() {
+        val ctx = asked ?: list ?: return
+        ctx.current?.let { parts.engine.forget(it.videoId) }
+        play(ctx, ctx.index, controller.position.value?.posMs)
+    }
+
+    // ---- Settings ---------------------------------------------------------------------------------------------------
+
+    /** Chosen speed (the 2× of a long press is temporary and not stored here). */
+    val speed by lazy { MutableStateFlow(AppGraph.kv.get("speed")?.toFloatOrNull() ?: 1f) }
+    fun setSpeed(value: Float) {
+        speed.value = value
+        controller.setSpeed(speedFor(list))
+        AppGraph.io.launch { AppGraph.kv.put("speed", value.toString()) } // remembered after closing the app
+    }
+
+    fun setAudioOnly(on: Boolean) = settings.setAudioOnly(on)
+    fun setSubtitles(on: Boolean) = settings.setSubtitles(on)
+    fun setQuality(height: Int) = settings.setMaxQuality(height)
+
+    /** Audio language picked for this session (null = the original language of the lesson). */
+    val audioLanguage: String? get() = controller.playerState.value.audioLang
+    fun setAudioLanguage(lang: String?) = controller.setAudioLanguage(lang)
+
+    /** One voice of the gear menu; [language] null: the original. */
+    data class AudioChoice(val language: String?, val label: String, val original: Boolean)
+
+    fun audioChoices(): List<AudioChoice> = (controller.playerState.value.phase.play?.media as? AppMedia)?.voices.orEmpty()
+        .filter { it.language != null || it.voice != null }
+        .map { AudioChoice(it.language.takeIf { _ -> !it.original }, it.name ?: it.language?.let(java.util.Locale::forLanguageTag)?.displayLanguage ?: "?", it.original) }
+        .distinctBy { it.language }
+    fun qualityChoices(): List<Int> = controller.state.value.heights
 
     /** Video fills the screen, sideways. */
-    val fullscreen = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val fullscreen = MutableStateFlow(false)
     fun setFullscreen(context: android.content.Context, on: Boolean) {
         fullscreen.value = on
         (context as? android.app.Activity)?.requestedOrientation =
@@ -171,447 +292,174 @@ object Playback {
             else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
     }
 
-    /** Chosen speed (the 2× of a long press is temporary and not stored here). */
-    val speed = kotlinx.coroutines.flow.MutableStateFlow(
-        runCatching { AppGraph.kv.get("speed")?.toFloatOrNull() }.getOrNull() ?: 1f
-    )
-    fun setSpeed(value: Float) {
-        speed.value = value
-        if (_state.value.playing?.key != com.durus.app.data.repo.LibraryRepository.SHORTS) player?.setPlaybackSpeed(value)
-        AppGraph.io.launch { AppGraph.kv.put("speed", value.toString()) } // remembered after closing the app
+    fun visibility(visibility: Visibility) = controller.visibility(visibility)
+
+    // ---- What the machine says --------------------------------------------------------------------------------------
+
+    private fun onSeen(view: PlayerView, state: PlayerState) {
+        val id = view.playId?.value ?: 0
+        if (id > ignoredUpTo && asked == null) follow(view)
+        if (view.status == PlayerView.Status.Ended && id > ignoredUpTo) {
+            val end = id to view.upNext?.videoId
+            if (endSeen != end) { endSeen = end; onEnded(view) }
+        } else if (view.status != PlayerView.Status.Ended) endSeen = null
+        render(view, state)
     }
 
-    private val newPipeEngine = NewPipeEngine()
-    private val engine: StreamEngine = FallbackEngine(listOf(newPipeEngine))
-    private val skipper by lazy { SegmentSkipper(AppGraph.sponsorBlock) }
-    private val library get() = AppGraph.library
-    private val settings get() = AppGraph.settings
-
-    private val scope = BackgroundErrors.scope(Dispatchers.Main.immediate)
-    private var pending: (() -> Unit)? = null
-    private var loadJob: Job? = null
-    private var tickJob: Job? = null
-    private var foreground = true
-
-    fun attach(exo: ExoPlayer): Player {
-        player = exo
-        exo.setPlaybackSpeed(speed.value) // the speed chosen last time
-        exo.addListener(listener)
-        val fwd = QueueForwardingPlayer(exo)
-        sessionPlayer = fwd
-        ids.playerEmptied()
-        startTicker()
-        watchNetwork()
-        pending?.let { pending = null; it() }
-        return fwd
-    }
-
-    fun detach() {
-        save()
-        player?.removeListener(listener)
-        player = null
-        sessionPlayer = null
-        tickJob?.cancel()
-        loadJob?.cancel()
-        retryJob?.cancel()
-        networkJob?.cancel()
-        upNextJob?.cancel()
-        waiting = null
-        ids.playerEmptied()
-        _state.update { it.copy(isPlaying = false, loading = false, buffering = false, upNext = null,
-            findingNext = false, repairing = false, waitingNetwork = false) }
-    }
-
-    // ---------------------------------------------------------------- queue control
-
-    /** Start (or resume) a list at [index]. [startMs] null = resume where you stopped. */
-    fun play(ctx: QueueContext, index: Int = ctx.index, startMs: Long? = null) {
-        if (_state.value.upNext != null || _state.value.endChoices != null) {
-            upNextJob?.cancel(); _state.update { it.copy(upNext = null, endChoices = null) }
+    /** The machine moves on by itself (countdown, screen off, headset): the list on screen follows. */
+    private fun follow(view: PlayerView) {
+        val video = view.video?.videoId ?: return
+        val ctx = list ?: return
+        if (ctx.current?.videoId != video) {
+            val next = follow
+            list = if (next != null && next.ctx.current?.videoId == video) next.ctx.copy(positionMs = 0, updatedAt = now())
+                else ctx.items.withIndex().filter { it.value.videoId == video }.minByOrNull { kotlin.math.abs(it.index - ctx.index - 1) }
+                    ?.let { ctx.copy(index = it.index, positionMs = 0, finished = false, updatedAt = now()) } ?: return
+            follow = null
+            _state.update { it.copy(endChoices = null) }
+            if (list?.key != ctx.key) fillQueue()
         }
-        if (player == null) {
-            pending = { play(ctx, index, startMs) }
+        if (view.status !in IN_PLAYER || loaded?.current?.videoId == video && loaded?.key == list?.key) return
+        loaded = list
+        parts.loadSkips(video)
+        list?.let { parts.session.save(it, view.playId?.value ?: 0) }
+        if (list?.key == SHORTS) fillQueue() // the next clip is prepared
+    }
+
+    private val IN_PLAYER = setOf(
+        PlayerView.Status.Buffering, PlayerView.Status.Playing, PlayerView.Status.Paused, PlayerView.Status.Embed, PlayerView.Status.Ended,
+    )
+
+    private fun onEnded(view: PlayerView) {
+        val ctx = list ?: return
+        val item = ctx.current ?: return
+        val isLast = ctx.index >= ctx.items.lastIndex
+        if (ctx.key == SHORTS && settings.current.clipEnd != ClipEnd.NEXT) {
+            if (settings.current.clipEnd == ClipEnd.REPEAT) controller.toggle() // else: replay button on screen
             return
         }
-        save()
-        val safeIndex = index.coerceIn(0, (ctx.items.size - 1).coerceAtLeast(0))
-        _state.update {
-            it.copy(context = ctx.copy(index = safeIndex, finished = false, updatedAt = now()), error = null)
+        if (view.countdownEndsAt != null) return
+        if (!isLast) {
+            val i = ctx.items.indexOfFirst { it.videoId == view.upNext?.videoId }
+            if (view.wantPlay && i > ctx.index) goOn(ctx, i, tapped = false)
+            return
         }
-        loadCurrent(startMs, recovering = false)
-    }
-
-    fun next() = moveTo { ctx -> if (ctx.index < ctx.items.lastIndex) ctx.index + 1 else null }
-
-    fun previous() {
-        val p = player ?: return
-        val ctx = _state.value.context ?: return
-        if (p.currentPosition > 5_000 || ctx.index == 0) p.seekTo(0)
-        else moveTo { it.index - 1 }
-    }
-
-    fun jumpTo(index: Int) = moveTo { ctx -> index.takeIf { it in ctx.items.indices } }
-
-    private fun moveTo(target: (QueueContext) -> Int?) {
-        val ctx = _state.value.context ?: return
-        val index = target(ctx) ?: return
-        save()
-        _state.update { it.copy(context = ctx.copy(index = index, positionMs = 0)) }
-        loadCurrent(null, recovering = false)
-    }
-
-    fun togglePlay() {
-        if (player?.isPlaying == true) player?.pause() else playOrRecover()
-    }
-
-    /** Instant switch: the image track is simply turned off (no reload, no data used for video). */
-    fun setAudioOnly(on: Boolean) {
-        settings.setAudioOnly(on)
-        applyVideoPolicy()
-    }
-
-    // ------------------------------------------------ gear menu: quality, audio language
-
-    /** Audio language picked for this session (null = the original language of the lesson). */
-    var audioLanguage: String? = null
-        private set
-
-    fun audioChoices(): List<NewPipeEngine.AudioChoice> =
-        _state.value.playing?.current?.videoId?.let { newPipeEngine.audioChoices(it) }.orEmpty()
-
-    fun qualityChoices(): List<Int> =
-        _state.value.playing?.current?.videoId?.let { newPipeEngine.heights(it) }.orEmpty()
-
-    fun setAudioLanguage(lang: String?) {
-        audioLanguage = lang
-        newPipeEngine.audioLanguage = lang
-        reload(newLinks = false)
-    }
-
-    fun setQuality(height: Int) {
-        settings.setMaxQuality(height)
-        reload(newLinks = false)
-    }
-
-    /**
-     * Loads the same video again at the same moment (after changing quality or audio, or when it lost its
-     * stream). The only way to "start again where we were": the place comes from the player if it really
-     * holds this video, else from what was saved — never from an empty player, which says 0.
-     * [newLinks]: ask YouTube again, the present links may be the problem.
-     */
-    fun reload(newLinks: Boolean = true) {
-        // A new video on its way (or that failed) is the one to load, not the previous one still heard.
-        val s = _state.value
-        val ctx = (if (s.showsRequested()) s.playing else s.context) ?: return
-        freshLinks = newLinks
-        play(ctx, ctx.index, ResumePoint.of(positionInPlayer(ctx), if (ctx.finished) 0 else ctx.positionMs))
-    }
-
-    /** Null unless the player really holds the current video of this list. */
-    private fun positionInPlayer(ctx: QueueContext): Long? {
-        val p = player ?: return null
-        val id = ctx.current?.videoId ?: return null
-        return if (ids.held != 0L && p.currentMediaItem?.mediaId == id && p.playbackState != Player.STATE_ENDED) p.currentPosition else null
-    }
-
-    fun setSubtitles(on: Boolean) {
-        settings.setSubtitles(on)
-        applyVideoPolicy()
-    }
-
-    /** When the app is in the background, stop downloading the image: sound only, less data. */
-    fun setForeground(isForeground: Boolean) {
-        foreground = isForeground
-        applyVideoPolicy()
-        if (!isForeground) save()
-    }
-
-    private fun applyVideoPolicy() {
-        val p = player ?: return
-        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
-            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !foreground || settings.current.audioOnly)
-            // Subtitles are drawn by Captions (over the video), never by the engine.
-            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-            .build()
-    }
-
-    /** [UiState.error] when YouTube asks "are you a bot?" on this network. */
-    const val NETWORK_REFUSED = "network refused"
-
-    // ---------------------------------------------------------------- loading
-
-    /** [recovering]: the app itself tries the same video again; else the user asked for it. */
-    private fun loadCurrent(startMs: Long?, recovering: Boolean) {
-        val p = player ?: return
-        val ctx = _state.value.context ?: return
-        val item = ctx.current ?: return
-        // The chosen speed is for lessons; clips always play at normal speed (hold = 2×).
-        p.setPlaybackSpeed(if (ctx.key == com.durus.app.data.repo.LibraryRepository.SHORTS) 1f else speed.value)
-        save()
-        loadJob?.cancel()
-        retryJob?.cancel()
-        waiting = null
-        stall.restart()
-        // Repairing the video on screen never starts it if the user paused it meanwhile.
-        val keepPaused = recovering && ids.held != 0L && p.currentMediaItem?.mediaId == item.videoId && !p.playWhenReady
-        if (!recovering) {
-            recovery.reset()
-            troubleSince = 0
-            askedStart = startMs
-            if (freshLinks) recovery.wantFreshLinks()
-            freshLinks = false
-        }
-        val id = ids.request()
-        // The previous video keeps playing (mini player) until the new one is ready:
-        // the video starts as fast as possible and a failure never cuts what you were listening to.
-        _state.update { it.copy(loading = true, error = null, repairing = false, waitingNetwork = false) }
-        val mediaItem = MediaItem.Builder()
-            .setMediaId(item.videoId)
-            .setMediaMetadata(
-                MediaMetadata.Builder()
-                    .setTitle(item.title)
-                    .setArtist(item.channelName)
-                    .setAlbumTitle(ctx.title)
-                    .setArtworkUri(Uri.parse(item.thumbnail))
-                    .build()
-            )
-            .build()
-        loadJob = scope.launch {
+        if (ctx.key == SHORTS || follow != null) return
+        scope.launch {
+            val alone = ctx.items.size == 1
+            controller.busy.value = true
+            _state.update { it.copy(findingNext = alone) }
             try {
-                val start = startMs ?: library.savedProgress(item.videoId)
-                    ?.let { (pos, dur) -> ResumePoint.fromSaved(pos, dur) } ?: 0L
-                val tryNumber = recovery.engineAttempt
-                val local = if (recovery.skipFile) null else withContext(Dispatchers.IO) { AppGraph.downloads.local(item.videoId) }
-                val resolved = if (local != null) localSource(local, mediaItem)
-                    else withContext(Dispatchers.IO) { engine.resolve(item.videoId, mediaItem, tryNumber) }
-                if (!ids.isCurrent(id)) return@launch
-                save() // the previous video, to the last second
-                ids.hold(id)
-                playingFile = local != null
-                guard.opened(start)
-                p.setMediaSource(resolved.source, start)
-                p.prepare()
-                applyVideoPolicy()
-                p.playWhenReady = !keepPaused
-                _state.update { it.copy(loading = false, playing = it.context) }
-                ctx.items.getOrNull(ctx.index + 1)?.let { next -> launch(Dispatchers.IO) { engine.prefetch(next.videoId) } }
-                launch(Dispatchers.IO) { skipper.load(item.videoId, settings.current.sponsorBlock) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                onFailure(id, Failures.ofRequest(e), e.javaClass.simpleName + ": " + e.message?.take(80))
+                val next = after.next(ctx)
+                // Only if the user did not start something else meanwhile.
+                if (asked != null || controller.state.value.let { it.playId != view.playId || it.status != PlayerView.Status.Ended }) return@launch
+                if (settings.current.autoplay && next != null && view.wantPlay) { follow = next; fillQueue(); queueJob?.join() }
+                else _state.update { it.copy(endChoices = after.choices(next, item).ifEmpty { null }) }
+            } finally {
+                controller.busy.value = false
+                _state.update { it.copy(findingNext = false) }
             }
         }
     }
 
-    // ---------------------------------------------------------------- when it fails
-
-    /** Playback [id] failed: try again now, later, when the network is back, or say so. */
-    private fun onFailure(id: Long, failure: Failure, label: String) {
-        if (!ids.isCurrent(id)) return // an older video: the user is already elsewhere
-        if (troubleSince == 0L) troubleSince = SystemClock.elapsedRealtime()
-        val message = if (failure == Failure.REFUSED) NETWORK_REFUSED else label
-        when (val step = recovery.next(failure, NetworkState.online.value)) {
-            is Recovery.Step.Retry -> {
-                _state.update { it.copy(loading = step.quiet, error = message.takeIf { !step.quiet }, repairing = true) }
-                retryJob = scope.launch {
-                    delay(step.delayMs)
-                    retryNow(id)
-                }
-            }
-            is Recovery.Step.WaitNetwork -> {
-                waiting = Waiting(id, step.other, NetworkState.changes.value, troubleSince)
-                _state.update { it.copy(loading = false, error = message, waitingNetwork = true) }
-            }
-            Recovery.Step.GiveUp -> _state.update { it.copy(loading = false, error = message) }
-        }
-        if (failure != Failure.NETWORK && _state.value.error != null) {
-            val video = _state.value.context?.current?.videoId
-            AppGraph.io.launch { Telemetry.daily("play", "playback failed $video ($failure)\n$label") }
+    /** Near the end of the last lesson of a list: what follows is chosen now, so that it starts even with the screen off. */
+    private fun decideEarly(playId: Long) {
+        val ctx = list ?: return
+        if (playId <= ignoredUpTo || decidedFor == playId || asked != null || follow != null) return
+        if (ctx.key == SHORTS || ctx.index < ctx.items.lastIndex || !settings.current.autoplay) return
+        if (controller.state.value.status != PlayerView.Status.Playing) return
+        decidedFor = playId
+        scope.launch {
+            val next = after.next(ctx) ?: return@launch
+            if (asked != null || follow != null || list?.key != ctx.key || list?.index != ctx.index || !settings.current.autoplay) return@launch
+            if (list?.items?.size != ctx.items.size) { decidedFor = 0; return@launch } // a lesson was added after this one
+            follow = next
+            fillQueue()
         }
     }
 
-    private fun retryNow(id: Long) {
-        if (!ids.isCurrent(id)) return
-        val ctx = _state.value.context ?: return
-        // Not in the player yet: the start the user asked for (null = saved place).
-        loadCurrent(positionInPlayer(ctx) ?: askedStart ?: ctx.positionMs.takeIf { it > 0 }, recovering = true)
+    private fun render(view: PlayerView = controller.state.value, state: PlayerState = last ?: controller.playerState.value) {
+        val phase = state.phase
+        val old = (view.playId?.value ?: 0) <= ignoredUpTo // still the video before the last order
+        val starting = list != null && old && asked == null && view.status != PlayerView.Status.Idle || asked != null && refused == null
+        val waits = (phase as? Phase.WaitingNetwork)?.n ?: 0
+        val now = if (old) PlayerView.Status.Idle else view.status
+        _state.update {
+            it.copy(
+                context = asked ?: list, playing = loaded,
+                isPlaying = view.status == PlayerView.Status.Playing || view.status == PlayerView.Status.Embed && view.wantPlay ||
+                    view.wantPlay && (phase as? Phase.Resolving)?.outgoing != null,
+                loading = starting || asked == null && (now == PlayerView.Status.Resolving || now == PlayerView.Status.WaitingNetwork && waits < QUIET_TRIES),
+                error = when {
+                    asked != null -> refused
+                    now == PlayerView.Status.Blocked -> if (view.reason == BlockReason.BotCheck) NETWORK_REFUSED else view.reason?.name
+                    now == PlayerView.Status.WaitingNetwork && waits >= QUIET_TRIES -> "network"
+                    else -> null
+                },
+                ended = asked == null && now == PlayerView.Status.Ended,
+                buffering = now == PlayerView.Status.Buffering,
+                upNext = if (asked == null) it.upNext else null,
+            )
+        }
+        countDown(view.takeIf { asked == null && !old })
     }
 
-    /**
-     * The network is back (the same or another one): what stopped because of it starts again, at the
-     * same second, also with the screen off or on another page.
-     */
-    private fun watchNetwork() {
-        networkJob?.cancel()
-        networkJob = scope.launch {
-            NetworkState.returns.drop(1).collectLatest {
-                delay(1_500) // let the network settle
-                val w = waiting ?: return@collectLatest
-                if (!ids.isCurrent(w.id) || SystemClock.elapsedRealtime() - w.at > MAX_WAIT_MS) return@collectLatest
-                if (w.other && NetworkState.changes.value == w.changesSeen) return@collectLatest
-                recovery.onNetworkBack()
-                retryNow(w.id)
-            }
-        }
-    }
+    /** Short cuts of the network are not told: the lesson comes back by itself. */
+    private const val QUIET_TRIES = 2
 
-    /** After that long without network, nothing starts by itself any more: the user moved on. */
-    const val MAX_WAIT_MS = 30 * 60_000L
-
-    private val listener = object : Player.Listener {
-        override fun onIsPlayingChanged(isPlaying: Boolean) {
-            _state.update { it.copy(isPlaying = isPlaying) }
-            // A network that comes and goes all night never makes us try all night: see MAX_WAIT_MS.
-            if (isPlaying && ids.playerErrorCounts) troubleSince = 0
-            if (!isPlaying) save()
-        }
-
-        override fun onPlaybackStateChanged(playbackState: Int) {
-            _state.update {
-                it.copy(ended = playbackState == Player.STATE_ENDED, buffering = playbackState == Player.STATE_BUFFERING)
-            }
-            if (playbackState == Player.STATE_ENDED) onEnded()
-        }
-
-        override fun onPlayerError(error: PlaybackException) {
-            // The previous video failed while the new one is being prepared: not the new one's fault.
-            if (!ids.playerErrorCounts) return
-            // Paused: nobody is waiting. "Play" loads it again at the same second.
-            if (player?.playWhenReady != true) return
-            val status = generateSequence<Throwable>(error) { it.cause }.take(8)
-                .filterIsInstance<androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException>().firstOrNull()?.responseCode
-            onFailure(ids.held, Failures.ofPlayer(error.errorCode, status, playingFile), error.errorCodeName)
-        }
-
-        override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {
-            if (reason != Player.DISCONTINUITY_REASON_SEEK) return
-            guard.moved()
-            // A finished lesson counts as "being watched" again only if the user goes back into it.
-            val ctx = _state.value.playing ?: return
-            val dur = player?.duration ?: return
-            if (ctx.finished && dur > 0 && new.positionMs < dur * 0.9)
-                _state.update { it.copy(playing = it.playing?.copy(finished = false)) }
-        }
-    }
-
-    private fun onEnded() {
-        // The previous video ended while the one just asked for is being prepared: that one comes next.
-        if (!ids.playerErrorCounts) { save(); return }
-        val ctx = _state.value.playing ?: return
-        if (ctx.key == com.durus.app.data.repo.LibraryRepository.SHORTS) {
-            when (settings.current.clipEnd) {
-                com.durus.app.data.repo.SettingsRepository.ClipEnd.STOP -> return // replay button on screen
-                com.durus.app.data.repo.SettingsRepository.ClipEnd.REPEAT -> { player?.seekTo(0); player?.play(); return }
-                com.durus.app.data.repo.SettingsRepository.ClipEnd.NEXT -> Unit
-            }
-        }
-        val item = ctx.current ?: return
-        val dur = player?.duration?.takeIf { it > 0 } ?: (item.durationSec * 1000)
-        if (ctx.key == WATCH_LATER && ctx.index < ctx.items.lastIndex) {
-            // Watch later: 4 seconds to take the lesson just watched off the list, then the next one.
-            library.save(item.videoId, dur, dur, null)
-            startUpNext(ctx.copy(index = ctx.index + 1, positionMs = 0), UpNextKind.WATCH_LATER, 8, item)
-        } else if (ctx.index < ctx.items.lastIndex) {
-            library.save(item.videoId, dur, dur, null)
-            next()
-        } else {
-            val done = ctx.copy(finished = true, positionMs = dur, durationMs = dur, updatedAt = now())
-            _state.update { it.copy(playing = done, context = if (it.context?.key == done.key) done else it.context) }
-            library.save(item.videoId, dur, dur, done)
-            if (ctx.key == WATCH_LATER) finishedFromWatchLater.tryEmit(item)
-            if (ctx.items.size == 1 && ctx.key != com.durus.app.data.repo.LibraryRepository.SHORTS) continueInSeries(item)
-            else if (ctx.key != com.durus.app.data.repo.LibraryRepository.SHORTS) {
-                // End of a playlist: the best recommendation outside it, counted down (autoplay) or offered.
-                val except = ctx.items.map { it.videoId }
-                val rec = bestRecommendation(except)
-                if (rec != null && settings.current.autoplay)
-                    startUpNext(QueueContext("v:${rec.videoId}", rec.title, listOf(rec)), UpNextKind.RECOMMENDED, 8, item)
-                else _state.update { it.copy(endChoices = choicesFor(null, item).ifEmpty { null }) }
+    private fun countDown(view: PlayerView?) {
+        val until = view?.countdownEndsAt
+        countdownJob?.cancel()
+        if (until == null) { if (_state.value.upNext != null) _state.update { it.copy(upNext = null) }; return }
+        val ctx = list ?: return
+        val next = follow ?: UpNext(ctx.copy(index = ctx.index + 1, positionMs = 0), UpNextKind.WATCH_LATER, 0, ctx.current)
+            .let { it.copy(alt = after.alternative(it.ctx, ctx.current)) }
+        countdownJob = scope.launch {
+            while (isActive) {
+                val left = ((until - now() + 999) / 1000).toInt().coerceAtLeast(1)
+                _state.update { it.copy(upNext = next.copy(secondsLeft = left, finished = ctx.current)) }
+                delay(250)
             }
         }
     }
 
-    /**
-     * A single lesson ended: if it belongs to one of its channel's playlists, step into that series and
-     * play the next episode, as if the user had opened the playlist. Long series are what we want people
-     * to finish; this makes the next step happen by itself.
-     */
-    /** The series a single video belongs to, looked up while it plays (so the next one is known early). */
-    private val seriesCache = com.durus.app.core.BoundedMap<String, Pair<QueueContext?, Unit>>(100)
+    // ---- The end of a list ------------------------------------------------------------------------------------------
 
-    private suspend fun findSeries(item: com.durus.app.data.model.QueueItem): QueueContext? {
-        seriesCache[item.videoId]?.let { return it.first }
-        val found = try {
-            val channel = AppGraph.catalog.resolveChannel(item) ?: return null
-            val ref = AppGraph.catalog.findPlaylistOf(item, channel)
-            val data = ref?.let { AppGraph.newPipe.playlist(it.url) }
-            val i = data?.items?.indexOfFirst { it.videoId == item.videoId } ?: -1
-            if (ref == null || data == null || i < 0 || i >= data.items.lastIndex) null
-            else QueueContext("pl:${ref.url}", data.name.ifEmpty { ref.name }, data.items, i + 1)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            return null // could not look (network): "no series" is not remembered, we look again next time
-        }
-        seriesCache[item.videoId] = found to Unit
-        return found
-    }
+    /** Set by the player page: the recommended lessons, best first. */
+    var recommendedList: List<QueueItem> by after::recommended
+    val plannedTick: StateFlow<Int> get() = after.found
 
     /** Called when a single video starts: finds now what will follow it. */
-    fun prepareNext(item: com.durus.app.data.model.QueueItem) {
-        if (seriesCache.containsKey(item.videoId)) return
-        scope.launch(Dispatchers.IO) { findSeries(item); _state.update { it.copy() } ; plannedTick.value++ }
-    }
-    val plannedTick = MutableStateFlow(0)
+    fun prepareNext(item: QueueItem) { if (!after.looked(item)) scope.launch { after.series(item) } }
 
     /** What plays after this video (first) and the other choice at the end (second), by video id. */
-    fun planned(): Pair<String?, String?> {
-        val ctx = _state.value.context ?: return null to null
-        val cur = ctx.current ?: return null to null
-        val inList = ctx.items.map { it.videoId } + cur.videoId
-        val nextInList = if (ctx.index < ctx.items.lastIndex) ctx.items[ctx.index + 1].videoId
-            else if (ctx.items.size == 1) seriesCache[cur.videoId]?.first?.current?.videoId else null
-        val except = inList + listOfNotNull(nextInList) + seriesCache[cur.videoId]?.first?.items?.map { it.videoId }.orEmpty()
-        val best = recommendedList.firstOrNull { it.videoId !in except }?.videoId
-        return if (nextInList != null) nextInList to best
-            else best to recommendedList.firstOrNull { it.videoId !in except && it.videoId != best }?.videoId
+    fun planned(): Pair<String?, String?> = _state.value.context?.let(after::planned) ?: (null to null)
+
+    fun chooseEnd(choice: UpNext) = play(choice.ctx, choice.ctx.index, null)
+    fun playUpNextNow() { if (_state.value.upNext != null) controller.next() }
+    fun cancelUpNext() {
+        val next = _state.value.upNext ?: return
+        controller.cancelCountdown()
+        _state.update { it.copy(upNext = null, endChoices = next.finished?.let { f -> after.choices(next, f) }) }
     }
 
-    private fun continueInSeries(item: com.durus.app.data.model.QueueItem) {
-        _state.update { it.copy(findingNext = true) }
-        scope.launch {
-          try {
-            val series = withContext(Dispatchers.IO) { findSeries(item) }
-            // Only if the user did not start something else meanwhile.
-            if (_state.value.playing?.current?.videoId != item.videoId) return@launch
-            val next = series?.let { UpNext(it, UpNextKind.SERIES, 0, item) }
-                ?: bestRecommendation(listOf(item.videoId))?.let { rec ->
-                    UpNext(QueueContext("v:${rec.videoId}", rec.title, listOf(rec)), UpNextKind.RECOMMENDED, 0, item)
-                }
-            if (next == null) return@launch
-            // Autoplay: 8 seconds to choose; otherwise both choices at once.
-            if (settings.current.autoplay) startUpNext(next.ctx, next.kind, 8, item)
-            else _state.update { it.copy(endChoices = choicesFor(next, item)) }
-          } finally {
-            _state.update { it.copy(findingNext = false) }
-          }
-        }
-    }
-
-    /** "Watch later" played as a list: one after the other. */
-    const val WATCH_LATER = "wl"
     /** A "watch later" lesson was watched to the end: the player offers to remove it from the list. */
-    val finishedFromWatchLater = kotlinx.coroutines.flow.MutableSharedFlow<com.durus.app.data.model.QueueItem>(extraBufferCapacity = 1)
+    val finishedFromWatchLater = MutableSharedFlow<QueueItem>(extraBufferCapacity = 1)
+
+    // ---- Lists that change while they play --------------------------------------------------------------------------
 
     /** The clips list was reordered: the player follows it, without restarting the clip on screen. */
-    fun swapQueue(items: List<com.durus.app.data.model.QueueItem>) {
-        fun fix(c: QueueContext?): QueueContext? {
-            if (c == null || c.key != com.durus.app.data.repo.LibraryRepository.SHORTS) return c
-            val i = items.indexOfFirst { it.videoId == c.current?.videoId }
-            return if (i < 0) c else c.copy(items = items, index = i)
-        }
-        _state.update { it.copy(context = fix(it.context), playing = fix(it.playing)) }
+    fun swapQueue(items: List<QueueItem>) = change(SHORTS) { c ->
+        val i = items.indexOfFirst { it.videoId == c.current?.videoId }
+        if (i < 0) c else c.copy(items = items, index = i)
+    }
+
+    private fun change(key: String, edit: (QueueContext) -> QueueContext) {
+        fun fix(c: QueueContext?) = if (c?.key == key) edit(c) else c
+        val before = list
+        asked = fix(asked); list = fix(list); loaded = fix(loaded)
+        render()
+        if (list != before) fillQueue()
     }
 
     /** The series the user just joined from the player: its list opens unfolded. */
@@ -620,118 +468,68 @@ object Playback {
     /** Step into a series without stopping the current video (it becomes episode n of the series). */
     fun enterSeries(series: QueueContext) {
         openedSeries = series.key
-        val current = _state.value.playing?.current ?: return
+        val current = loaded?.current ?: return
         val i = series.items.indexOfFirst { it.videoId == current.videoId }
-        if (i < 0) return
-        val ctx = series.copy(index = i, positionMs = player?.currentPosition ?: 0)
-        _state.update { it.copy(context = ctx, playing = ctx) }
-        save()
+        if (i < 0 || asked != null || list?.current?.videoId != current.videoId) return
+        val place = controller.position.value
+        val ctx = series.copy(index = i, positionMs = place?.posMs ?: 0, durationMs = place?.durMs ?: 0, updatedAt = now())
+        follow = null
+        list = ctx; loaded = ctx
+        if (place != null) AppGraph.library.save(current.videoId, place.posMs, place.durMs, ctx)
+        parts.session.save(ctx, controller.state.value.playId?.value ?: 0)
+        render()
+        fillQueue()
     }
 
-    /**
-     * "Watch after this one": puts a lesson right after the current one (a small queue). Several in a
-     * row keep their order.
-     */
-    fun playNext(item: com.durus.app.data.model.QueueItem) {
-        val ctx = _state.value.context ?: return
+    /** "Watch after this one": puts a lesson right after the current one. Several in a row keep their order. */
+    fun playNext(item: QueueItem) {
+        val ctx = asked ?: list ?: return
         if (ctx.items.any { it.videoId == item.videoId }) return
-        val insertAt = ctx.index + 1 + queued.count { q -> ctx.items.drop(ctx.index + 1).any { it.videoId == q } }
-        val items = ctx.items.toMutableList().apply { add(insertAt.coerceAtMost(size), item) }
-        queued += item.videoId
-        queuedIds.value = queued.toSet()
-        val updated = ctx.copy(items = items)
-        _state.update { it.copy(context = updated, playing = if (it.playing?.key == ctx.key) updated else it.playing) }
+        val insertAt = ctx.index + 1 + ctx.items.drop(ctx.index + 1).count { it.videoId in queuedIds.value }
+        queuedIds.value += item.videoId
+        follow = null
+        change(ctx.key) { it.copy(items = it.items.toMutableList().apply { add(insertAt.coerceAtMost(size), item) }) }
     }
-    private val queued = mutableListOf<String>()
     /** Lessons the user put in the queue ("watch after this one"), shown with a label in the list. */
     val queuedIds = MutableStateFlow<Set<String>>(emptySet())
 
-    // ---------------------------------------------------------------- saving & ticking
+    // ---- For the player itself --------------------------------------------------------------------------------------
 
-    fun save() {
-        val p = player ?: return
-        val ctx = _state.value.playing ?: return
-        val item = ctx.current ?: return
-        if (ids.held == 0L || p.currentMediaItem?.mediaId != item.videoId) return
-        val dur = p.duration.takeIf { it > 0 } ?: (item.durationSec * 1000)
-        val pos = if (p.playbackState == Player.STATE_ENDED && dur > 0) dur else p.currentPosition
-        if (!guard.accept(pos)) return
-        val updated = ctx.copy(positionMs = pos, durationMs = dur, updatedAt = now())
-        _state.update {
-            val same = it.context?.key == updated.key && it.context.index == updated.index
-            it.copy(playing = updated, context = if (same) updated else it.context)
-        }
-        library.save(item.videoId, pos, dur, updated)
+    /** The title and picture for the notification, the lock screen and the car. */
+    fun describe(videoId: String): MediaMetadata {
+        val ctx = listOfNotNull(list, follow?.ctx, asked, loaded).firstOrNull { c -> c.items.any { it.videoId == videoId } }
+        val item = ctx?.items?.firstOrNull { it.videoId == videoId } ?: return MediaMetadata.EMPTY
+        return MediaMetadata.Builder().setTitle(item.title).setArtist(item.channelName).setAlbumTitle(ctx.title)
+            .setArtworkUri(Uri.parse(item.thumbnail)).build()
     }
 
-    /** Twice a second: skip marked segments. Every 5 s: save the position. */
-    private fun startTicker() {
-        tickJob?.cancel()
-        tickJob = scope.launch {
-            var ticks = 0
-            while (isActive) {
-                delay(500)
-                val p = player ?: continue
-                // Should play but nothing comes any more: load it again at the same second. Not while another
-                // video is on its way (its own tries are already running).
-                val dry = p.playWhenReady && p.playbackState == Player.STATE_BUFFERING && ids.playerErrorCounts && !_state.value.busy
-                if (stall.tick(SystemClock.elapsedRealtime(), dry, ReceivedBytes.count, NetworkState.online.value)) {
-                    recovery.wantFreshLinks()
-                    retryNow(ids.held)
-                    continue
-                }
-                if (!p.isPlaying) continue
-                recovery.onPlayed(500)
-                val id = p.currentMediaItem?.mediaId
-                if (id != null) skipper.skipTarget(id, p.currentPosition)?.let { p.seekTo(it) }
-                if (++ticks % 10 == 0) {
-                    save()
-                    com.durus.app.data.activity.Activity.addFive()
-                }
-            }
-        }
+    /** The list a saved place belongs to, for "Continue watching"; null: the list goes on with its next lesson. */
+    fun placeInList(sample: Sample): QueueContext? {
+        val ctx = listOfNotNull(list, loaded).firstOrNull { it.current?.videoId == sample.videoId } ?: return null
+        val done = sample.cause == SaveCause.Done
+        if (done && ctx.index < ctx.items.lastIndex) return null
+        if (done && ctx.key == WATCH_LATER) ctx.current?.let(finishedFromWatchLater::tryEmit)
+        val placed = ctx.copy(positionMs = sample.posMs, durationMs = sample.durMs, updatedAt = now(), finished = done)
+        fun at(c: QueueContext?) = if (c?.key == placed.key && c.index == placed.index) placed.copy(items = c.items) else c
+        list = at(list); loaded = at(loaded)
+        parts.session.save(placed, controller.state.value.playId?.value ?: 0)
+        _state.update { it.copy(context = asked ?: list, playing = loaded) }
+        return placed
     }
 
-    private fun now() = System.currentTimeMillis()
-
-    /** A downloaded lesson: its saved sound file (+ saved subtitles). */
-    private fun localSource(d: com.durus.app.data.model.Download, mediaItem: MediaItem): StreamEngine.Resolved {
-        val factory = androidx.media3.datasource.DefaultDataSource.Factory(AppGraph.app)
-        val item = mediaItem.buildUpon().setUri(d.audioUri).build()
-        val audio = androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(factory).createMediaSource(item)
-        return StreamEngine.Resolved(audio, d.durationSec)
+    /** Android closed the app and the person comes back: the same list, paused at the same place (P3). */
+    suspend fun restore() {
+        if (_state.value.context != null) return
+        val kept = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { parts.session.load() } ?: return
+        val video = parts.permissions.authorize(kept.list.current ?: return, tapped = false).orNull() ?: return
+        if (_state.value.context != null) return // the person was faster
+        list = kept.list
+        controller.restore(listOf(video), 0, kindOf(kept.list), kept.lastPlayId, speedFor(kept.list))
+        fillQueue()
     }
 
     /** True when the player really holds the video shown in the player screen. */
-    fun UiState.showsRequested(): Boolean =
-        playing != null && playing.key == context?.key && playing.index == context.index
+    fun UiState.showsRequested(): Boolean = playing != null && playing.key == context?.key && playing.index == context.index
 
-    /** Notification / lock screen "next" and "previous" follow our list. */
-    private class QueueForwardingPlayer(exo: ExoPlayer) : ForwardingPlayer(exo) {
-        private val extra = intArrayOf(
-            Player.COMMAND_SEEK_TO_NEXT, Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
-            Player.COMMAND_SEEK_TO_PREVIOUS, Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
-        )
-
-        override fun getAvailableCommands(): Player.Commands =
-            super.getAvailableCommands().buildUpon().addAll(*extra).build()
-
-        override fun isCommandAvailable(command: Int): Boolean = command in extra || super.isCommandAvailable(command)
-
-        override fun hasNextMediaItem(): Boolean {
-            val ctx = _state.value.context ?: return false
-            return ctx.index < ctx.items.lastIndex
-        }
-
-        override fun hasPreviousMediaItem(): Boolean = true
-
-        /** "Play" from the notification, a headset or a car after a failure: the same repair as in the app. */
-        override fun prepare() {
-            if (playbackState == Player.STATE_IDLE && _state.value.playing != null) reload() else super.prepare()
-        }
-        override fun seekToNext() = next()
-        override fun seekToNextMediaItem() = next()
-        override fun seekToPrevious() = previous()
-        override fun seekToPreviousMediaItem() = previous()
-    }
+    private fun now() = System.currentTimeMillis()
 }

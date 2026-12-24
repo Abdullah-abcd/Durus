@@ -103,7 +103,7 @@ private class Reduction(var s: PlayerState, private val now: Long) {
                 if (!event.play) interrupt(PauseBy.User)
                 else if (!s.wantPlay || s.phase is Phase.Blocked || s.phase is Phase.Ended) onToggle()
             is Event.SeekTo -> onSeek(event.posMs)
-            is Event.Next -> s.upNext?.let { begin(it, s.index + 1, tapped = true) }
+            is Event.Next -> s.upNext?.let { begin(it, s.index + 1, tapped = event.tapped) }
             is Event.Prev -> s.queue.getOrNull(s.index - 1)?.let { begin(it, s.index - 1, tapped = true) }
             is Event.Stop -> stop()
             is Event.ExitChosen -> onExit(event.exit)
@@ -157,9 +157,12 @@ private class Reduction(var s: PlayerState, private val now: Long) {
         if (s.next?.video?.videoId == up?.videoId) s = s.copy(next = s.next?.copy(index = index + 1)) else dropNext()
         s = s.copy(queue = queue, index = index, kind = e.kind)
         (s.phase as? Phase.Ended)?.let { p ->
-            val same = p.upNext?.videoId == up?.videoId
-            if (!same && p.countdownEndsAt != null) emit(Effect.CancelTimers)
-            s = s.copy(phase = p.copy(upNext = up, countdownEndsAt = p.countdownEndsAt.takeIf { same }))
+            if (p.upNext?.videoId == up?.videoId && (up == null || e.kind == QueueKind.Book || p.countdownEndsAt == null)) {
+                s = s.copy(phase = p.copy(upNext = up))
+            } else {
+                if (p.countdownEndsAt != null) emit(Effect.CancelTimers)
+                followOn(p.play)
+            }
         }
     }
 
@@ -767,12 +770,17 @@ private class Reduction(var s: PlayerState, private val now: Long) {
 
     private fun finish(play: Playback) {
         val done = save(play, SaveCause.Done)
+        emit(Effect.CancelTimers)
+        followOn(done)
+    }
+
+    /** What comes after the end, or after a new next lesson arrives there. */
+    private fun followOn(done: Playback) {
         val up = s.upNext
         val countdown = up != null && s.wantPlay && s.kind == QueueKind.Book && s.visibility == Visibility.Foreground
-        emit(Effect.CancelTimers)
         s = s.copy(phase = Phase.Ended(done, up, if (countdown) now + PlayerMachine.COUNTDOWN_MS else null))
         when {
-            countdown -> emit(Effect.Schedule(play.id, TimerKind.Countdown, PlayerMachine.COUNTDOWN_MS))
+            countdown -> emit(Effect.Schedule(done.id, TimerKind.Countdown, PlayerMachine.COUNTDOWN_MS))
             up != null && s.wantPlay && s.visibility != Visibility.Foreground -> startNext()
         }
     }

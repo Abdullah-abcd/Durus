@@ -43,6 +43,10 @@ object AppGraph {
     val gate by lazy { YoutubeGate(Clock.System, GateFile(java.io.File(app.filesDir, "youtube_gate.json"), io)) }
     val http by lazy { HttpClients(gate) }
 
+    /** The player: one for the whole process. First used on the main thread. */
+    val playerParts by lazy { com.durus.app.player.PlayerParts(app, gate).also { it.start() } }
+    val player get() = playerParts.controller
+
     lateinit var app: Context private set
 
     fun init(context: Context) {

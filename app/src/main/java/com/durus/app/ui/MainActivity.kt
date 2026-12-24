@@ -32,7 +32,9 @@ import androidx.media3.session.SessionToken
 import com.durus.app.core.AppGraph
 import com.durus.app.core.LinkGate
 import com.durus.app.player.Playback
-import com.durus.app.player.PlaybackService
+import com.durus.app.player2.Pip
+import com.durus.app.player2.PlaybackService
+import com.durus.core.player.Visibility
 import com.durus.app.ui.channel.ChannelScreen
 import com.durus.app.ui.components.MiniPlayer
 import com.durus.app.ui.home.HomeScreen
@@ -90,6 +92,10 @@ class MainActivity : ComponentActivity() {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         play = PlayActions(nav)
+        Playback.start()
+        // Android had closed the app: the lesson is there again, paused at its place.
+        if (savedInstanceState != null) lifecycleScope.launch { Playback.restore() }
+        watchSmallWindow()
         setContent {
             val settings by AppGraph.settings.settings.collectAsStateWithLifecycle()
             DurusTheme(settings.theme) {
@@ -152,7 +158,7 @@ class MainActivity : ComponentActivity() {
         controller = MediaController.Builder(
             this, SessionToken(this, ComponentName(this, PlaybackService::class.java))
         ).buildAsync()
-        Playback.setForeground(true)
+        Playback.visibility(if (isInPictureInPictureMode) Visibility.Pip else Visibility.Foreground)
         com.durus.app.core.AppVisibility.foreground = true
         // Back in the app while Android's install screen was left without an answer (Home button).
         lifecycleScope.launch {
@@ -162,11 +168,50 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        Playback.setForeground(false)
+        Playback.visibility(Visibility.Background) // the small window with the screen off too
         com.durus.app.core.AppVisibility.foreground = false
         controller?.let { MediaController.releaseFuture(it) }
         controller = null
         super.onStop()
+    }
+
+    // ---- The small window over the other apps ----
+
+    private var picture = 16 to 9
+    private var pipReady = false
+
+    /** Leaving the app while a lesson plays with its picture on screen: the picture stays, in a small window. */
+    private fun watchSmallWindow() {
+        lifecycleScope.launch {
+            kotlinx.coroutines.flow.combine(
+                Playback.state, androidx.compose.runtime.snapshotFlow { nav.current }, AppGraph.settings.settings,
+            ) { state, screen, settings ->
+                val size = Playback.sessionPlayer?.videoSize
+                val shown = with(Playback) { state.showsRequested() } && screen == Screen.Player && !settings.audioOnly
+                Pair(shown && state.isPlaying && size != null && size.width > 0, (size?.width ?: 0) to (size?.height ?: 0))
+            }.collect { (ready, size) ->
+                if (ready == pipReady && (!ready || size == picture)) return@collect
+                pipReady = ready
+                if (ready) picture = size
+                Pip.update(this@MainActivity, picture, ready)
+            }
+        }
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (pipReady) Pip.enter(this, picture)
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        Pip.showing.value = isInPictureInPictureMode
+        when {
+            isInPictureInPictureMode -> Playback.visibility(Visibility.Pip)
+            lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) -> Playback.visibility(Visibility.Foreground)
+            // The person closed the window: they do not want the sound without it.
+            else -> Playback.player?.pause()
+        }
     }
 }
 

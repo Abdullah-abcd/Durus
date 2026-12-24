@@ -141,7 +141,9 @@ fun PlayerScreen(nav: Navigator) {
     val fullscreenAsked by Playback.fullscreen.collectAsStateWithLifecycle()
     val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
         android.content.res.Configuration.ORIENTATION_LANDSCAPE
-    val fullscreen = fullscreenAsked || landscape
+    // In the small window over the other apps: the picture alone.
+    val small by com.durus.app.player2.Pip.showing.collectAsStateWithLifecycle()
+    val fullscreen = fullscreenAsked || landscape || small
     var swipedDown by remember { mutableStateOf(0) }
     val exitScope = androidx.compose.runtime.rememberCoroutineScope()
     val leave: () -> Unit = {
@@ -267,6 +269,8 @@ fun PlayerScreen(nav: Navigator) {
                 modifier = Modifier.fillMaxSize()
             )
             val ready = with(Playback) { state.showsRequested() } && !state.loading && state.error == null
+            com.durus.app.ui.player.OfficialPlayerBox(Modifier.fillMaxSize())
+            if (small) return@Box
             // Controls hide by themselves after 3 s while the video plays; they stay while paused.
             val held by ControlsHold.open.collectAsStateWithLifecycle()
             LaunchedEffect(controlsVisible, controlsTouched, state.isPlaying, held) {
@@ -278,8 +282,9 @@ fun PlayerScreen(nav: Navigator) {
                 if (playingId != null && settings.subtitles) com.durus.app.player.Captions.load(playingId)
             }
             if (settings.subtitles && ready && !state.ended) CaptionOverlay(controlsVisible, Modifier.align(Alignment.BottomCenter))
+            val official by AppGraph.player.official.shown.collectAsStateWithLifecycle() // has its own buttons
             PlayerControls(
-                visible = controlsVisible && ready && !state.ended, // the end screen replaces them
+                visible = controlsVisible && ready && !state.ended && official == null, // the end screen replaces them
                 fullscreen = fullscreen,
                 subtitlesOn = settings.subtitles,
                 onFullscreen = { Playback.setFullscreen(context, !fullscreen) },

@@ -573,9 +573,22 @@ class PlayerTransitionsTest {
         send(Event.SetQueue(listOf(a, b, V("c")), QueueKind.Book))
         assertTrue("same next one: the countdown goes on", at<Phase.Ended>().countdownEndsAt != null)
         send(Event.SetQueue(listOf(a, V("c")), QueueKind.Book))
-        assertNull(at<Phase.Ended>().countdownEndsAt); one<Effect.CancelTimers>()
+        one<Effect.CancelTimers>(); assertTrue("a new next one: a new countdown", at<Phase.Ended>().countdownEndsAt != null)
         assertEquals("c", at<Phase.Ended>().upNext?.videoId)
+        send(Event.CancelCountdown()); send(Event.SetQueue(listOf(a, b), QueueKind.Book))
+        assertNull("the person said no", at<Phase.Ended>().countdownEndsAt)
         val idle = Hand(); idle.send(Event.SetQueue(listOf(a), QueueKind.Plain)); assertTrue(idle.s.queue.isEmpty())
+    }
+
+    @Test fun theNextOneIsFoundAfterTheEnd() = hand {
+        playing(listOf(a), QueueKind.Plain); send(Event.PlayerEnded(id, p.epoch)); assertNull(at<Phase.Ended>().upNext)
+        send(Event.SetQueue(listOf(a, b), QueueKind.Plain)); assertNull("a plain list on screen waits", at<Phase.Ended>().countdownEndsAt)
+        send(Event.SetQueue(listOf(a, V("c")), QueueKind.Book)); assertTrue(at<Phase.Ended>().countdownEndsAt != null)
+        send(Event.CancelCountdown()); send(Event.Next(tapped = false)); assertTrue(!at<Phase.Resolving>().play.tapped)
+
+        val hidden = Hand(); hidden.playing(listOf(a), QueueKind.Plain); hidden.send(Event.VisibilityChanged(Visibility.Background))
+        hidden.send(Event.PlayerEnded(hidden.id, hidden.p.epoch)); hidden.send(Event.SetQueue(listOf(a, b), QueueKind.Book))
+        assertEquals("screen off: it starts at once", "b", hidden.at<Phase.Resolving>().play.video.videoId)
     }
 
     @Test fun playAndPauseSaidTwice() = hand {

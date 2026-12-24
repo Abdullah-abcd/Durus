@@ -58,6 +58,9 @@ class NewPipeEngine(private val clock: Clock = Clock.System) : StreamEngine {
         About(found.channelId, found.title, found.durationSec)
     }
 
+    /** "Reload": the links we know may be the problem. */
+    fun forget(videoId: String) { cache.remove(videoId) }
+
     private fun fresh(videoId: String): Found? = cache[videoId]?.takeIf {
         clock.now() < (it.expiresAtMs?.minus(PlayerMachine.LINK_MARGIN_MS) ?: (it.at + UNKNOWN_LIFE_MS))
     }

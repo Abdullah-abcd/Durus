@@ -16,6 +16,7 @@ import com.durus.core.player.Effect
 import com.durus.core.player.Event
 import com.durus.core.player.FailureClass
 import com.durus.core.player.PlayId
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,7 +36,11 @@ class OfficialPlayer(private val send: (Event) -> Unit) {
     private var startAtMs = 0L
     private var run: ((String) -> Unit)? = null
 
+    /** The page said something since the last [open]. */
+    private var alive = false
+
     fun open(e: Effect.ShowEmbed) {
+        alive = false
         epoch = e.epoch; wantPlay = e.play; startAtMs = e.startAtMs
         _shown.value = e
         if (run != null) load()
@@ -51,6 +56,14 @@ class OfficialPlayer(private val send: (Event) -> Unit) {
             is Effect.PlayerStop -> close()
             else -> Unit
         }
+    }
+
+    /** Nobody watches the page: without a screen to show it, the lesson is paused; a page that stays silent has failed. */
+    suspend fun watch(id: PlayId) {
+        delay(NO_SCREEN_MS)
+        if (run == null) { wantPlay = false; send(Event.Want(false, id)); return }
+        delay(SILENT_MS)
+        if (!alive && wantPlay && run != null) failed(FailureClass.Unknown)
     }
 
     /** The page is there. [script] runs JavaScript in it. */
@@ -73,6 +86,7 @@ class OfficialPlayer(private val send: (Event) -> Unit) {
     /** [number]: the epoch of the last order the page carried out. */
     fun onMessage(kind: String, number: Int, value: Double) {
         val id: PlayId = _shown.value?.playId ?: return
+        alive = true
         when (kind) {
             "time" -> { startAtMs = (value * 1000).toLong(); send(Event.PositionTick(id, number, startAtMs)) }
             "duration" -> send(Event.PlayerReady(id, number, (value * 1000).toLong()))
@@ -91,6 +105,9 @@ class OfficialPlayer(private val send: (Event) -> Unit) {
     }
 
     companion object {
+        private const val NO_SCREEN_MS = 3_000L
+        private const val SILENT_MS = 12_000L
+
         /** YouTube asks which site shows its player: the same address as the app's name. Not confirmed on a real phone. */
         const val SITE = "https://com.durus.app"
         private val VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")

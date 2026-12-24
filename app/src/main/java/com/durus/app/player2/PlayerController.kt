@@ -33,6 +33,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -74,6 +75,9 @@ class PlayerController(
     /** For the surface of the picture and for the media session. Null while the service is not there. */
     val player: StateFlow<Player?> = _player.asStateFlow()
 
+    /** The app is looking for what comes after the end: the service stays meanwhile. */
+    val busy = MutableStateFlow(false)
+
     /** Set by the lists on screen; by default, the queue of the machine. */
     var steps: Steps = object : Steps {
         override fun hasNext() = playerState.value.upNext != null
@@ -88,6 +92,7 @@ class PlayerController(
             state.map { it.playId.takeIf { _ -> it.status == PlayerView.Status.Embed } }.distinctUntilChanged()
                 .collect { if (official.shown.value?.playId != it) official.close() }
         }
+        scope.launch { official.shown.collectLatest { if (it != null) official.watch(it.playId) } }
     }
 
     // ---- Wishes of the screens ----
@@ -100,7 +105,7 @@ class PlayerController(
     fun setQueue(queue: List<AuthorizedVideo>, kind: QueueKind) = send(Event.SetQueue(queue, kind))
     fun toggle() = send(Event.Toggle(state.value.playId))
     fun seekTo(posMs: Long) = send(Event.SeekTo(posMs, state.value.playId))
-    fun next() = send(Event.Next(state.value.playId))
+    fun next(tapped: Boolean = true) = send(Event.Next(state.value.playId, tapped))
     fun previous() = send(Event.Prev(state.value.playId))
     fun stop() = send(Event.Stop())
     fun choose(exit: Exit) = send(Event.ExitChosen(exit, state.value.playId))

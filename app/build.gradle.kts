@@ -46,6 +46,7 @@ android {
         debug { buildConfigField("boolean", "STRICT", "true") }
         release {
             isMinifyEnabled = false
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro") // ready for lot B14
             signingConfig = if (keyPassword != null && keyFile.exists())
                 signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
