@@ -1,0 +1,41 @@
+# Nouvelle interface (`com.durus.app.ui2`) — lot B9a, 24/12/2026
+
+Dessin : `maquette/app.css`, `EXPERIENCE.md` §9, `EXPERIENCE-2.md` §0. L'ancienne interface (`ui`) reste celle de tout le monde.
+**L'ouvrir** : Réglages → 7 appuis sur la version (canal d'essai) → « Nouvelle interface (essai) ». Revenir : Réglages → « Revenir à l'ancienne interface ». Hors du canal d'essai, `Ui2Switch.isOn` répond toujours non.
+
+## Où sont les choses
+| Dossier | Contenu |
+|---|---|
+| `design/` | `InkTheme`, `Durus.colors / textSize / reducedMotion`, `Type`, `Space`, `Radius`, `Motion`, `DurusIcons` (icônes de la maquette) |
+| `component/` | les pièces ci-dessous |
+| `nav/` | `Tab`, `Route`, `ShellState` (une pile par onglet, gardée), `Shell` (contenu, mini-lecteur, message, onglets, lecteur), `ScreenFrame` + `part`, `OnTabAgain`, `LocalShell`, `LocalOnline` |
+| `screen/` | un fichier par écran ; `Screens.kt` relie `Route` → écran |
+| `Ui2Root.kt` | interrupteur, branchement au vrai lecteur et au réseau |
+
+## Pièces
+- **Boutons** : `PrimaryButton` (plein, un seul par écran, tiers bas), `SecondaryButton` (pâle), `QuietButton` (discret), `InkIconButton` (`label` obligatoire), `InkChip`, `ActionRow(List<ActionUi>)`, `AmberDot`.
+- **Vidéo** : `VideoUi` (tout est prêt à dessiner), `VideoCard` (grande), `VideoRow` (liste), `VideoThumb`, `ScholarLine`, `durationText`.
+- **Arabe** : `ArabicText` (toujours à droite), `NameBlock` (nom calligraphié), `sameOrder(texte)` pour un titre français dans l'interface arabe.
+- **Le jour** : `WeekLine(List<DayUi>)`, `DayPath(List<StepUi>)` (3 pas, ou 2).
+- **Matières** : `SubjectBar`, à donner à `ScreenFrame(fixed = …)` ; `subjectIcon(id)`.
+- **États** : `EmptyState`, `OfflineState`, `OfflineLine` (posée seule par `ScreenFrame`), `ErrorState`, `LoadingState`, `SectionTitle`.
+- **Feuille** : `InkSheet(title, onClosed, footer) { close -> … }`, composée seulement quand elle est ouverte. **Message** : `LocalMessages.current.show("Gardé.", "Annuler") { … }`.
+- **Mini-lecteur** : `MiniPlayer`, déjà posé par `Shell`.
+
+## Ajouter ou remplir un écran
+1. L'écran existe déjà vide dans `screen/XScreen.kt` : remplace `stillEmpty()`. Nouveau : une ligne `@Serializable` dans `Route` (identifiants seulement) + une ligne dans `Screens.kt`.
+2. `ScreenFrame(titre) { part("clé") { … } }`. Liste : `items(liste, key = { it.id }, contentType = { "video" })`. Premier écran d'un onglet : `tab = Tab.X` (2e appui = retour en haut, déjà fait ; Explorer y ajoute `OnTabAgain` pour vider les filtres).
+3. Un `ViewModel` par écran (`viewModel { … }` : il vit tant que la page est dans la pile) → un seul `StateFlow<XUiState>` immuable (I10), lu par `collectAsStateWithLifecycle`. Aucune lecture de base ou de réseau dans un composable (I8).
+4. Sépare `XScreen()` (branche le ViewModel) de `XContent(state, actions)` (dessine) : l'essai donne un faux état.
+5. Aller ailleurs : `LocalShell.current.open(Route.Scholar(id))`, `.openPlayer()`, `.back()`. Le lecteur n'est pas une `Route`.
+
+## Règles
+- Couleurs, tailles, espaces : seulement ceux de `design/`. `amber` = aujourd'hui ou choisi, jamais du texte (`amberText`). `start`/`end`, jamais gauche/droite.
+- Texte visible : `strings_ui2.xml` en 3 langues. Pour éviter les conflits entre agents : `strings_ui2_<écran>.xml`.
+- Cible ≥ 48 dp avec un nom ; à 200 % les rangées passent en colonne (`Durus.textSize.isHuge`) ; rien n'est coupé sans « … ».
+- Hors ligne, rien ne se vide : `needsNetwork = true` sur la vidéo, bouton éteint (`enabled = false`).
+- `res/font` : polices OFL (licences dans `assets/licences`), graisses fixes tirées des fichiers variables de Google Fonts.
+
+## Essais
+Hérite de `Ui2Test` : `show(langue, largeur, hauteur, fontScale, dark, reduced) { … }`, `checkTouchTargets()`, `checkNoCutText()`, `back()`, `killAndReturn()`. Captures : `captureScreenRoboImage`, dans `app/build/outputs/roborazzi` (écrites à chaque passage, sans comparaison automatique) ; compare-les à la maquette.
+`gradle :app:testReleaseUnitTest --tests 'com.durus.app.ui2.*' -PghRepo=…`

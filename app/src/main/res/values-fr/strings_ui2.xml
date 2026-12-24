@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The new interface (step B9). -->
+<resources>
+    <string name="ui2_today">Aujourd’hui</string>
+    <string name="ui2_explore">Explorer</string>
+    <string name="ui2_words">Mots</string>
+    <string name="ui2_thread">Mon fil</string>
+    <string name="ui2_settings">Réglages</string>
+    <string name="ui2_back">Retour</string>
+    <string name="ui2_close">Fermer</string>
+    <string name="ui2_retry">Réessayer</string>
+    <string name="ui2_play">Lecture</string>
+    <string name="ui2_pause">Pause</string>
+    <string name="ui2_open_player">rouvrir la leçon</string>
+    <string name="ui2_close_player">Arrêter la leçon</string>
+    <string name="ui2_player_small">Réduire la leçon</string>
+    <string name="ui2_all_subjects">Toutes les matières</string>
+    <string name="ui2_everything">Tout</string>
+    <string name="ui2_new">Du nouveau</string>
+    <string name="ui2_scholar_seen">On voit le savant</string>
+    <string name="ui2_seen">Déjà vu</string>
+    <string name="ui2_needs_network">Demande Internet</string>
+    <string name="ui2_seconds">%1$s s</string>
+    <string name="ui2_minutes">%1$s min</string>
+    <string name="ui2_hours">%1$s h %2$s</string>
+    <string name="ui2_week">Cette semaine, une leçon : %1$s</string>
+    <string name="ui2_week_empty">Ta semaine</string>
+    <string name="ui2_step_done">fait</string>
+    <string name="ui2_step_now">maintenant</string>
+    <string name="ui2_step_later">ensuite</string>
+    <string name="ui2_error">Ça n’a pas marché.</string>
+    <string name="ui2_offline_title">Pas d’Internet.</string>
+    <string name="ui2_offline_text">Ça revient tout seul avec le réseau.</string>
+    <string name="ui2_offline_line">Sans Internet. Ce qui est dans le téléphone marche.</string>
+    <string name="ui2_loading">Chargement</string>
+    <string name="ui2_soon">Cet écran arrive.</string>
+    <string name="ui2_leave">Revenir à l’ancienne interface</string>
+    <string name="ui2_try_title">Nouvelle interface (essai)</string>
+    <string name="ui2_try_text">Encore en travaux. Pour revenir : Réglages, « Revenir à l’ancienne interface ».</string>
+</resources>
