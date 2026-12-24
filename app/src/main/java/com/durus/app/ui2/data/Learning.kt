@@ -102,7 +102,7 @@ class Learning(
     private val places = person.progress.associateBy { it.videoId }
     private val saved = downloads.filter { it.audioUri != null }.associateBy { it.videoId }
 
-    private fun subjectsOf(id: String): List<String> =
+    fun subjectsOf(id: String): List<String> =
         shelf.rows[id]?.let { strings(it.subjects) } ?: refs[id]?.subjects?.split(',')?.filter { it.isNotBlank() }.orEmpty()
     val taste = Taste(
         followedScholars = person.saved.filter { it.kind == "scholar" }.mapTo(HashSet()) { it.ref } +

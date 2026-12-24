@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.durus.app.R
@@ -179,7 +180,7 @@ fun ScholarLine(name: String, onClick: (() -> Unit)?, modifier: Modifier = Modif
 
 /** A line of a list. [trailing]: one [InkIconButton] at most. With a very large text the picture goes above. */
 @Composable
-fun VideoRow(video: VideoUi, onClick: () -> Unit, modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}) {
+fun VideoRow(video: VideoUi, onClick: () -> Unit, modifier: Modifier = Modifier, thumb: Dp = 108.dp, trailing: @Composable () -> Unit = {}) {
     val words: @Composable (Modifier) -> Unit = { m ->
         val huge = Durus.textSize.isHuge
         Column(m) {
@@ -199,7 +200,7 @@ fun VideoRow(video: VideoUi, onClick: () -> Unit, modifier: Modifier = Modifier,
             Modifier.weight(1f).clip(Radius.button).clickable(role = Role.Button, onClick = onClick).heightIn(min = 64.dp).padding(vertical = Space.s),
             horizontalArrangement = Arrangement.spacedBy(Space.m), verticalAlignment = Alignment.CenterVertically,
         ) {
-            VideoThumb(video, Modifier.width(108.dp))
+            VideoThumb(video, Modifier.width(thumb))
             words(Modifier.weight(1f))
         }
         trailing()

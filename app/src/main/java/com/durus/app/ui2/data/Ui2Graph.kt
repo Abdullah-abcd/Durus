@@ -19,6 +19,7 @@ object Ui2Graph {
             object : Outside {
                 override fun play(list: QueueContext) { AppGraph.playerParts.scope.launch(Dispatchers.Main.immediate) { Playback.play(list) } }
                 override fun download(item: QueueItem) = AppGraph.downloads.enqueue(listOf(item), { null })
+                override fun erase(id: String) = AppGraph.downloads.delete(id)
                 override suspend fun fetchCatalogue() { AppGraph.updateCatalogue() }
             },
         )

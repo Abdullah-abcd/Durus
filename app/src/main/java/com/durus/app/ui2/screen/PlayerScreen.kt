@@ -120,7 +120,7 @@ fun PlayerScreen(playing: MiniUi?) {
                 full = { if (full && !asked) shell.closePlayer() else Playback.setFullscreen(context, !asked) },
                 retry = model::retry, official = model::official, again = model::again,
                 tomorrow = { video?.let { learner.schedule(it.id, state.today.plusDays(1)); Playback.player?.pause(); shell.closePlayer(); messages.show(tomorrow) } },
-                downloads = { shell.open(Route.Thread) }, nextNow = Playback::playUpNextNow, stopNext = Playback::cancelUpNext,
+                downloads = { learner.showDownloads.value = true; shell.open(Route.Thread) }, nextNow = Playback::playUpNextNow, stopNext = Playback::cancelUpNext,
             ),
             open = { learner.play(it, OpenedFrom.RECOMMENDED, state.below.event) }, openPlan = { learner.play(it, OpenedFrom.PLAN) }, toPlan = { shell.open(Route.Today) },
             keep = { v -> if (v.kept) { learner.remove(v.id); messages.show(gone) } else { learner.keep(v.id); messages.show(kept) } },

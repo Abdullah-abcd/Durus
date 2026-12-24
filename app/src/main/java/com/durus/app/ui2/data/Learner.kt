@@ -51,6 +51,8 @@ import kotlinx.coroutines.launch
 interface Outside {
     fun play(list: QueueContext)
     fun download(item: QueueItem)
+    /** Stops a download, or takes its files out of the phone. */
+    fun erase(id: String) = Unit
     /** Looks for the catalogue now: the phone has none yet. */
     suspend fun fetchCatalogue()
 }
@@ -74,6 +76,8 @@ class Learner(
     private val onError: (Throwable) -> Unit = { BackgroundErrors.note("ui2_read", it) },
 ) {
     val language = MutableStateFlow("fr")
+    /** « Mes téléchargements » was touched in the player: Mon fil opens on them, once. */
+    val showDownloads = MutableStateFlow(false)
     /** First opening of the day, until the card of the event is answered. */
     private val _firstOpening = MutableStateFlow(false)
     val firstOpening: StateFlow<Boolean> = _firstOpening
@@ -210,6 +214,7 @@ class Learner(
 
     fun fetchCatalogue() { scope.launch { outcome("catalogue") { outside.fetchCatalogue() }.orReport() } }
     fun download(id: String) { now.value?.item(id)?.let(outside::download) }
+    fun erase(id: String) = outside.erase(id)
 
     companion object {
         /** Start of the key of a list that is a book: the only one with a countdown. */
