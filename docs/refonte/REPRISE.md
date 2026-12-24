@@ -74,3 +74,7 @@ Il veut le son sans Internet « meme si c'est pas permis », usage familial. Mes
 ## Point du 24/12, 19:50 UTC
 - T-036 : 2e tour, 11 problèmes corrigés et assemblés. L'écran « Lequel ? » (`Understood.maybe`) reste à faire avec les écrans de la maquette 3.
 - T-037, sa demande de 19:07 : « Clic au milieu » pour de vrai dans Durus, dessin 🟣 Fable dans SANS-REGARDER.md (nom : « Sans regarder »), construction en cours. Ses choix : /mnt/project-files/qg-maquette-idees/sauvegardes-ses-idees/2026-12-24_19h08/mission-clic-au-milieu.md. Son idée « Cartes de Durus » (cartes faites seules depuis la vidéo, 5 par jour, stock) : même dossier, idees.jsonl, pas encore validée au-delà du but.
+
+## Point du 24/12, 20:15 UTC
+- T-037 « Sans regarder » construit et assemblé (core 415, appli 624, faux téléphone 21 essais verts ; user.db v3). Reste : testeur neuf, téléphone virtuel (étape 12b), vrai téléphone (20 cartes).
+- Connu : une carte nouvelle ratée revient en fin de séance puis le lendemain ; le retour après 30 minutes qu'il veut n'existe pas encore.
