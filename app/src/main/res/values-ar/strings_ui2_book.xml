@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The new interface: a book. -->
+<resources>
+    <string name="ui2_book">كتاب</string>
+    <string name="ui2_book_author">تأليف %1$s</string>
+    <string name="ui2_book_progress">%1$s من %2$s درسًا</string>
+    <string name="ui2_book_other">شروح أخرى</string>
+    <string name="ui2_book_start">ابدأ · الدرس %1$s</string>
+    <string name="ui2_book_resume">تابع · الدرس %1$s</string>
+    <string name="ui2_book_next">الدرس التالي · %1$s</string>
+    <string name="ui2_book_done">أنهيت الدروس المتاحة.</string>
+    <string name="ui2_book_follow">متابعة هذا الكتاب</string>
+    <string name="ui2_book_follow_text">الدرس القادم بانتظارك.</string>
+    <string name="ui2_book_have">عندي الكتاب</string>
+    <string name="ui2_book_find">الحصول على الكتاب</string>
+    <string name="ui2_book_missing">الدرس %1$s غير موجود</string>
+    <string name="ui2_level_1">مبتدئ</string>
+    <string name="ui2_level_2">متوسط</string>
+    <string name="ui2_level_3">متقدم</string>
+</resources>

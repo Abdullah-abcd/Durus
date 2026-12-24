@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The new interface: Explorer, a subject, the shelves. -->
+<resources>
+    <string name="ui2_search_hint">Subject, book, scholar</string>
+    <string name="ui2_search_clear">Clear the search</string>
+    <string name="ui2_filters">Filter</string>
+    <string name="ui2_length">Length</string>
+    <string name="ui2_length_5">Under 5 min</string>
+    <string name="ui2_length_15">5 to 15 min</string>
+    <string name="ui2_length_30">15 to 30 min</string>
+    <string name="ui2_length_60">30 to 60 min</string>
+    <string name="ui2_length_long">Over an hour</string>
+    <string name="ui2_scholar">Scholar</string>
+    <string name="ui2_scholars">Scholars</string>
+    <string name="ui2_subject">Subject</string>
+    <string name="ui2_subjects">Subjects</string>
+    <string name="ui2_books">Books</string>
+    <string name="ui2_shorts">Shorts</string>
+    <string name="ui2_quran">Qur’an</string>
+    <string name="ui2_compilations">Compilations</string>
+    <string name="ui2_shelves">Shelves</string>
+    <string name="ui2_see_all">See all</string>
+    <string name="ui2_see_everything">See all subjects</string>
+    <string name="ui2_more">Show more</string>
+    <string name="ui2_no_lesson">No lesson</string>
+    <string name="ui2_clear_all">Clear all</string>
+    <string name="ui2_nothing_filters">Nothing with these filters.</string>
+    <string name="ui2_nothing_for">Nothing for “%1$s”.</string>
+    <string name="ui2_subject_chosen">Chosen subject: %1$s.</string>
+    <string name="ui2_elsewhere">Nothing in “%1$s”. Here is the rest.</string>
+    <string name="ui2_lessons_coming">The lessons are coming.</string>
+    <string name="ui2_discover">To discover</string>
+    <string name="ui2_draw_seen">You have seen this selection.</string>
+    <string name="ui2_draw_new">New selection</string>
+    <string name="ui2_draw_again">One more selection</string>
+    <string name="ui2_draw_offline">This selection needs the internet.</string>
+    <string name="ui2_draw_all_seen">You have seen everything here for now.</string>
+    <string name="ui2_back_to_plan">Back to my plan</string>
+    <string name="ui2_why_liked">You watch: %1$s</string>
+    <string name="ui2_why_near">Close to what you watch</string>
+    <string name="ui2_why_after">To go on from your last lesson</string>
+    <string name="ui2_why_random">At random</string>
+    <string name="ui2_why_scholar">A scholar you have not listened to yet</string>
+    <string name="ui2_why_phone">On the phone</string>
+    <string name="ui2_after_title">From this lesson</string>
+    <string name="ui2_after_next">What comes next</string>
+    <string name="ui2_after_further">Further</string>
+    <string name="ui2_after_complement">To complete</string>
+    <string name="ui2_keep">Keep</string>
+    <string name="ui2_keep_remove">Do not keep</string>
+    <string name="ui2_kept">Kept.</string>
+    <string name="ui2_unkept">Removed.</string>
+    <string name="ui2_not_for_me">Not for me</string>
+    <string name="ui2_dismissed">Understood.</string>
+    <string name="ui2_undo">Undo</string>
+    <string name="ui2_section_new">New</string>
+    <string name="ui2_section_unseen">Not seen yet</string>
+    <string name="ui2_subject_empty">No lesson here for now.</string>
+    <string name="ui2_missing">This page is not in the catalogue.</string>
+    <string name="ui2_shelf_empty">Nothing here for now.</string>
+    <plurals name="ui2_lessons">
+        <item quantity="one">%1$s lesson</item>
+        <item quantity="other">%1$s lessons</item>
+    </plurals>
+    <plurals name="ui2_see_lessons">
+        <item quantity="one">See %1$s lesson</item>
+        <item quantity="other">See %1$s lessons</item>
+    </plurals>
+    <plurals name="ui2_new_week">
+        <item quantity="one">%1$s new this week</item>
+        <item quantity="other">%1$s new this week</item>
+    </plurals>
+    <plurals name="ui2_seen_count">
+        <item quantity="one">%1$s seen</item>
+        <item quantity="other">%1$s seen</item>
+    </plurals>
+    <plurals name="ui2_extracts">
+        <item quantity="one">%1$s extract</item>
+        <item quantity="other">%1$s extracts</item>
+    </plurals>
+</resources>

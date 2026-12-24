@@ -14,6 +14,8 @@ enum class Tab(val label: Int, val icon: ImageVector, val root: Route) {
     THREAD(R.string.ui2_thread, DurusIcons.Thread, Route.Thread),
 }
 
+enum class ShelfKind { BOOKS, SCHOLARS, COMPILATIONS }
+
 /**
  * Every screen. Kept with the state of the app when Android closes it: only small data (identifiers), and a new field always
  * with a default value. The player is not here: it is a layer over everything ([ShellState.openPlayer]).
@@ -34,8 +36,12 @@ sealed interface Route : NavKey {
     /** His biography, text alone. */
     @Serializable data class Biography(val scholarId: String) : Route
     /** « Toutes les sources ». */
-    @Serializable data class Sources(val scholarId: String) : Route
-    @Serializable data class Book(val id: String) : Route
+    /** [point]: only the proofs of that point of his page. */
+    @Serializable data class Sources(val scholarId: String, val point: Int? = null) : Route
+    /** [channel]: the explanation of that channel; null, the one followed or the best. */
+    @Serializable data class Book(val id: String, val channel: String? = null) : Route
+    /** All the books, scholars or compilations. */
+    @Serializable data class Shelf(val kind: ShelfKind) : Route
     @Serializable data class Channel(val id: String) : Route
     @Serializable data class Compilation(val id: String) : Route
     @Serializable data class Shorts(val startId: String? = null) : Route { override val fullScreen get() = true }

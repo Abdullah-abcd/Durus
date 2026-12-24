@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.Flow
 )
 abstract class CatalogDb : RoomDatabase() {
     abstract fun catalog(): CatalogDao
+    abstract fun shelf(): ShelfDao
     internal abstract fun loader(): CatalogLoader
 
     companion object {

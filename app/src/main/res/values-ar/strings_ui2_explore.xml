@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The new interface: Explorer, a subject, the shelves. -->
+<resources>
+    <string name="ui2_search_hint">موضوع، كتاب، عالم</string>
+    <string name="ui2_search_clear">مسح البحث</string>
+    <string name="ui2_filters">تصفية</string>
+    <string name="ui2_length">المدة</string>
+    <string name="ui2_length_5">أقل من 5 دقائق</string>
+    <string name="ui2_length_15">من 5 إلى 15 دقيقة</string>
+    <string name="ui2_length_30">من 15 إلى 30 دقيقة</string>
+    <string name="ui2_length_60">من 30 إلى 60 دقيقة</string>
+    <string name="ui2_length_long">أكثر من ساعة</string>
+    <string name="ui2_scholar">العالم</string>
+    <string name="ui2_scholars">العلماء</string>
+    <string name="ui2_subject">المادة</string>
+    <string name="ui2_subjects">المواد</string>
+    <string name="ui2_books">الكتب</string>
+    <string name="ui2_shorts">مقاطع قصيرة</string>
+    <string name="ui2_quran">القرآن</string>
+    <string name="ui2_compilations">مجموعات</string>
+    <string name="ui2_shelves">الأقسام</string>
+    <string name="ui2_see_all">عرض الكل</string>
+    <string name="ui2_see_everything">عرض كل المواد</string>
+    <string name="ui2_more">عرض المزيد</string>
+    <string name="ui2_no_lesson">لا يوجد درس</string>
+    <string name="ui2_clear_all">مسح الكل</string>
+    <string name="ui2_nothing_filters">لا شيء بهذه التصفية.</string>
+    <string name="ui2_nothing_for">لا شيء عن «%1$s».</string>
+    <string name="ui2_subject_chosen">المادة المختارة: %1$s.</string>
+    <string name="ui2_elsewhere">لا شيء في «%1$s». إليك الباقي.</string>
+    <string name="ui2_lessons_coming">الدروس في الطريق.</string>
+    <string name="ui2_discover">للاكتشاف</string>
+    <string name="ui2_draw_seen">رأيت هذه المجموعة.</string>
+    <string name="ui2_draw_new">مجموعة جديدة</string>
+    <string name="ui2_draw_again">مجموعة أخرى</string>
+    <string name="ui2_draw_offline">هذه المجموعة تحتاج إلى الإنترنت.</string>
+    <string name="ui2_draw_all_seen">رأيت كل ما هنا حتى الآن.</string>
+    <string name="ui2_back_to_plan">العودة إلى خطتي</string>
+    <string name="ui2_why_liked">تشاهد: %1$s</string>
+    <string name="ui2_why_near">قريب مما تشاهده</string>
+    <string name="ui2_why_after">لمتابعة درسك الأخير</string>
+    <string name="ui2_why_random">اختيار عشوائي</string>
+    <string name="ui2_why_scholar">عالم لم تستمع إليه بعد</string>
+    <string name="ui2_why_phone">في الهاتف</string>
+    <string name="ui2_after_title">انطلاقًا من هذا الدرس</string>
+    <string name="ui2_after_next">التالي</string>
+    <string name="ui2_after_further">للتوسع</string>
+    <string name="ui2_after_complement">للإكمال</string>
+    <string name="ui2_keep">حفظ</string>
+    <string name="ui2_keep_remove">إلغاء الحفظ</string>
+    <string name="ui2_kept">حُفظ.</string>
+    <string name="ui2_unkept">أُزيل.</string>
+    <string name="ui2_not_for_me">لا يناسبني</string>
+    <string name="ui2_dismissed">حسنًا.</string>
+    <string name="ui2_undo">تراجع</string>
+    <string name="ui2_section_new">جديد</string>
+    <string name="ui2_section_unseen">لم يُشاهد بعد</string>
+    <string name="ui2_subject_empty">لا يوجد درس هنا حاليًا.</string>
+    <string name="ui2_missing">هذه الصفحة غير موجودة في الفهرس.</string>
+    <string name="ui2_shelf_empty">لا شيء هنا حاليًا.</string>
+    <plurals name="ui2_lessons">
+        <item quantity="zero">%1$s درس</item>
+        <item quantity="one">درس واحد</item>
+        <item quantity="two">درسان</item>
+        <item quantity="few">%1$s دروس</item>
+        <item quantity="many">%1$s درسًا</item>
+        <item quantity="other">%1$s درس</item>
+    </plurals>
+    <plurals name="ui2_see_lessons">
+        <item quantity="zero">عرض %1$s درس</item>
+        <item quantity="one">عرض درس واحد</item>
+        <item quantity="two">عرض درسين</item>
+        <item quantity="few">عرض %1$s دروس</item>
+        <item quantity="many">عرض %1$s درسًا</item>
+        <item quantity="other">عرض %1$s درس</item>
+    </plurals>
+    <plurals name="ui2_new_week">
+        <item quantity="zero">%1$s درس جديد هذا الأسبوع</item>
+        <item quantity="one">درس جديد هذا الأسبوع</item>
+        <item quantity="two">درسان جديدان هذا الأسبوع</item>
+        <item quantity="few">%1$s دروس جديدة هذا الأسبوع</item>
+        <item quantity="many">%1$s درسًا جديدًا هذا الأسبوع</item>
+        <item quantity="other">%1$s درس جديد هذا الأسبوع</item>
+    </plurals>
+    <plurals name="ui2_seen_count">
+        <item quantity="zero">شوهد %1$s درس</item>
+        <item quantity="one">شوهد درس واحد</item>
+        <item quantity="two">شوهد درسان</item>
+        <item quantity="few">شوهدت %1$s دروس</item>
+        <item quantity="many">شوهد %1$s درسًا</item>
+        <item quantity="other">شوهد %1$s درس</item>
+    </plurals>
+    <plurals name="ui2_extracts">
+        <item quantity="zero">%1$s مقطع</item>
+        <item quantity="one">مقطع واحد</item>
+        <item quantity="two">مقطعان</item>
+        <item quantity="few">%1$s مقاطع</item>
+        <item quantity="many">%1$s مقطعًا</item>
+        <item quantity="other">%1$s مقطع</item>
+    </plurals>
+</resources>

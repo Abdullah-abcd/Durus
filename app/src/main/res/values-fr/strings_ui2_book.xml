@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The new interface: a book. -->
+<resources>
+    <string name="ui2_book">Livre</string>
+    <string name="ui2_book_author">Écrit par %1$s</string>
+    <string name="ui2_book_progress">%1$s sur %2$s leçons</string>
+    <string name="ui2_book_other">Autres explications</string>
+    <string name="ui2_book_start">Commencer · leçon %1$s</string>
+    <string name="ui2_book_resume">Reprendre · leçon %1$s</string>
+    <string name="ui2_book_next">Leçon suivante · %1$s</string>
+    <string name="ui2_book_done">Tu es à jour.</string>
+    <string name="ui2_book_follow">Suivre ce livre</string>
+    <string name="ui2_book_follow_text">La prochaine leçon t’attend.</string>
+    <string name="ui2_book_have">J’ai le livre</string>
+    <string name="ui2_book_find">Trouver le livre</string>
+    <string name="ui2_book_missing">Leçon %1$s introuvable</string>
+    <string name="ui2_level_1">Débutant</string>
+    <string name="ui2_level_2">Intermédiaire</string>
+    <string name="ui2_level_3">Avancé</string>
+</resources>

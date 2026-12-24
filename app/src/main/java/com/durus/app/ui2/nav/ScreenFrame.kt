@@ -42,7 +42,9 @@ val LocalOnline = staticCompositionLocalOf { true }
 @Composable
 fun ScreenFrame(
     title: String?, modifier: Modifier = Modifier, tab: Tab? = null, list: LazyListState = rememberLazyListState(),
-    above: (@Composable () -> Unit)? = null, trailing: @Composable () -> Unit = {}, fixed: (@Composable () -> Unit)? = null, content: LazyListScope.() -> Unit,
+    above: (@Composable () -> Unit)? = null, trailing: @Composable () -> Unit = {}, fixed: (@Composable () -> Unit)? = null,
+    /** Under the title, and it goes away with it: a search field. */
+    head: (@Composable () -> Unit)? = null, content: LazyListScope.() -> Unit,
 ) {
     val shell = LocalShell.current
     val online = LocalOnline.current
@@ -57,6 +59,7 @@ fun ScreenFrame(
                 }
                 if (title != null) Text(title, Modifier.padding(top = Space.xs).semantics { heading() }, style = Type.screenTitle)
                 if (!online) OfflineLine()
+                head?.invoke()
             }
         }
         if (fixed != null) stickyHeader("frame-fixed", "fixed") { fixed() }

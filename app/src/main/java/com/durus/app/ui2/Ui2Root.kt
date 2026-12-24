@@ -77,7 +77,7 @@ fun Ui2Root(theme: ThemeMode, links: Navigator) {
         val mini = item?.takeIf { it.videoId != closed }?.let { MiniUi(remember(it) { VideoUi(it.videoId, it.title, it.channelName, it.durationSec) }, playback.isPlaying) }
         // A link or the notification asked the old navigator for the player: it opens here.
         LaunchedEffect(links.current) { if (links.current == Screen.Player) { links.back(); shell.openPlayer() } }
-        CompositionLocalProvider(LocalLeaveUi2 provides { Ui2Switch.set(false) }) {
+        CompositionLocalProvider(LocalLeaveUi2 provides { Ui2Switch.set(false) }, com.durus.app.ui2.data.LocalStudy provides com.durus.app.ui2.data.AppStudy.study) {
             Box(Modifier.fillMaxSize().background(Durus.colors.background)) {
                 Shell(shell, online, mini, MiniActions(onPlayPause = { Playback.togglePlay() }, onClose = { Playback.player?.pause(); closed = item?.videoId }), player = { PlayerScreen(mini) }) { ScreenOf(it) }
             }

@@ -48,11 +48,13 @@ data class SubjectUi(
     val isNew: Boolean = false,
 )
 
-/** The icon of each subject of the catalogue (same names as in the mockup). */
+/** The icon of each subject: the names of the catalogue (catalog/durus_catalog/subjects.json), and those of the mockup. */
 fun subjectIcon(id: String): ImageVector = with(DurusIcons) {
     when (id) {
         "aqida" -> Star; "priere" -> Prayer; "fiqh" -> Scale; "hadith" -> Book; "tafsir" -> OpenBook; "comportement" -> Heart
         "arabe" -> Arabic; "sira" -> Path; "famille" -> Home; "audela" -> Horizon; "jahiliyya" -> Leave
+        "prayer" -> Prayer; "manhaj" -> Up; "reminders" -> Leaf; "arabic" -> Arabic; "tajwid" -> Wave; "hifz" -> Repeat; "biographies" -> Pen
+        "history" -> Clock; "fasting" -> Crescent; "family" -> Home; "money" -> Layers; "hajj" -> Retry; "hereafter" -> Horizon; "women" -> Heart; "youth" -> Sun
         "rappels" -> Leaf; "preches" -> Mic; "coran" -> Wave
         else -> Layers
     }
