@@ -1,0 +1,73 @@
+package com.durus.core.cards
+
+import com.durus.core.words.Sentence
+import com.durus.core.words.SenseState
+import com.durus.core.words.WordLookup
+import java.util.UUID
+
+enum class CardState { NEW, REVIEW, KNOWN, SUSPENDED }
+
+/** One kept word. Same content as the `card` table of docs/refonte/ARCHITECTURE.md §4.2. */
+data class Card(
+    val guid: String,
+    val lemma: String,
+    /** The word as it was written in the subtitle. */
+    val surface: String,
+    val senseEn: String? = null,
+    val senseFr: String? = null,
+    val senseState: SenseState = SenseState.MISSING,
+    val sentenceAr: String,
+    val sentenceTr: String? = null,
+    val videoId: String,
+    val startMs: Long,
+    val endMs: Long,
+    val imagePath: String? = null,
+    val audioPath: String? = null,
+    val state: CardState = CardState.NEW,
+    val memory: Memory? = null,
+    val dueAt: Long,
+    val lastReviewAt: Long? = null,
+    val reps: Int = 0,
+    val lapses: Int = 0,
+    val createdAt: Long,
+) {
+    /** "Je le connais": the word leaves the evening sessions. */
+    fun known(): Card = copy(state = CardState.KNOWN)
+
+    companion object {
+        /** Same word, same identifier, on every phone and after every import. */
+        fun guidOf(lemma: String): String = UUID.nameUUIDFromBytes("durus:$lemma".toByteArray()).toString()
+
+        /**
+         * The card made when a word is touched and kept. It exists at once: image and sound come later.
+         * With several possible words, the most frequent one names the card,
+         * its state is POSSIBLE and all the senses are kept.
+         */
+        fun of(word: WordLookup, sentence: Sentence, videoId: String, now: Long, sentenceTr: String? = null) = Card(
+            guid = guidOf(word.key),
+            lemma = word.key,
+            surface = word.surface,
+            senseEn = word.sensesEn.joinToString(" / ").ifEmpty { null },
+            senseFr = word.sensesFr.joinToString(" / ").ifEmpty { null },
+            senseState = word.senseState,
+            sentenceAr = sentence.text,
+            sentenceTr = sentenceTr,
+            videoId = videoId,
+            startMs = sentence.soundStartMs,
+            endMs = sentence.soundEndMs,
+            dueAt = now,
+            createdAt = now,
+        )
+    }
+}
+
+/** One line per press, kept for ever: another algorithm can start again from it. */
+data class ReviewLog(
+    val guid: String,
+    val at: Long,
+    val rating: Rating,
+    val elapsedDays: Int,
+    val scheduledDays: Int,
+    /** Null for the first review of a word. */
+    val before: Memory?,
+)
