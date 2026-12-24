@@ -8,3 +8,10 @@ captures/
 
 .claude/.tasks.lock
 __pycache__/
+
+# catalogue: work folders
+/_work/
+/_state/
+/_staging/
+/_published/
+/collect.txt

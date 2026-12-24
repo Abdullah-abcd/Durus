@@ -81,6 +81,14 @@ def book(title):
     return None
 
 
+_EXTRACTS = re.compile(r"(?:^| )(?:ال)?(?:فتاوي|فتوي|فوايد|فايده|اسيله|سوالات|اجوبه|مقاطع|مقتطفات|درر|قواعد وفوايد|fatwas?|fatawa|questions|benefits|clips|shorts)(?: |$)")
+
+
+def is_course(playlist_title):
+    """False for a playlist of questions or extracts about a book: they are not its lessons, one after the other."""
+    return not _EXTRACTS.search(_ANY_BOOK_RE.sub(" ", " " + norm(playlist_title) + " "))
+
+
 # ---- lesson number ----
 _UNITS = {"اول": 1, "اولي": 1, "حادي": 1, "حاديه": 1, "ثاني": 2, "ثانيه": 2, "ثالث": 3, "ثالثه": 3, "رابع": 4, "رابعه": 4,
           "خامس": 5, "خامسه": 5, "سادس": 6, "سادسه": 6, "سابع": 7, "سابعه": 7, "ثامن": 8, "ثامنه": 8, "تاسع": 9, "تاسعه": 9,

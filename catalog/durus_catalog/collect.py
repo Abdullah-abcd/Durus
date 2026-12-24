@@ -301,7 +301,7 @@ class Collector:
             try:
                 found, old = [], {p["id"]: p for p in record.get("playlists", [])}
                 for p in self.lister.playlists(channel):
-                    if classify.book(p["t"]):
+                    if classify.book(p["t"]) and classify.is_course(p["t"]):
                         same = "n" in p and old.get(p["id"], {}).get("n") == p["n"]        # nothing added: not read again
                         found.append({**p, "items": old[p["id"]]["items"] if same else self.lister.playlist_items(p["id"])})
                 record["playlists"], record["playlists_at"] = found, now

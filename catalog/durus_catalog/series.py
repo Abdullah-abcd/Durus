@@ -2,9 +2,9 @@
 import collections
 import re
 
-from .classify import BOOK_BY_ID, lesson_no
+from .classify import BOOK_BY_ID, is_course, lesson_no
 from .dups import rank, signature
-from .norm import norm
+from .norm import fold, norm
 
 MIN_LESSONS = 5
 MIN_FILLED = 0.6        # share of lesson numbers found
@@ -41,10 +41,26 @@ def _from_playlist(playlist, mine):
         items = _numbered([{**v, "n": n} for v, n in zip(videos, numbers)])
         if items and sum(i is not None for i in items) >= 0.8 * len(videos):
             return items
-    falls = sum(b < a for a, b in zip(known, known[1:]))
-    if len(known) >= MIN_LESSONS and falls > 0.8 * (len(known) - 1):
-        videos.reverse()                                          # list stored newest first
-    return [v["id"] for v in videos]
+    return [v["id"] for v in _in_order(videos, numbers)]
+
+
+def _in_order(videos, numbers):
+    """Order of the playlist, unless numbers of the titles (all different, in nearly all of them) say that it is reversed or shuffled."""
+    in_titles = [[int(x) for x in re.findall(r"\d+", fold(v["t"]))] for v in videos]
+    columns = [numbers] + [[t[i] if i < len(t) else None for t in in_titles] for i in range(3)]
+    best = None
+    for column in columns:
+        known = [n for n in column if n is not None]
+        if len(known) < 0.9 * len(videos) or len(set(known)) < len(known):
+            continue
+        rises = sum(b > a for a, b in zip(known, known[1:])) / max(1, len(known) - 1)
+        if best is None or abs(rises - 0.5) > abs(best[0] - 0.5):
+            best = (rises, column)
+    if not best or 0.3 < best[0] < 0.7:
+        return videos
+    if any(n is None for n in best[1]):
+        return videos if best[0] >= 0.7 else videos[::-1]
+    return [v for _, _, v in sorted(zip(best[1], range(len(videos)), videos), key=lambda x: x[:2])]
 
 
 def tag_from_playlists(videos, playlists):
@@ -67,7 +83,7 @@ def find(channel, scholar, videos, playlists):
     """All series of one channel, in the shape of section 5.2."""
     mine, by_book, found = {v["id"]: v for v in videos}, collections.defaultdict(list), collections.defaultdict(list)
     for v in videos:
-        if v.get("b"):
+        if v.get("b") and is_course(v["t"]):
             by_book[v["b"]].append(v)
     for p in playlists or []:
         b = p.get("b")

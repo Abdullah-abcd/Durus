@@ -9,6 +9,7 @@ from . import MIN_APP, SCHEMA, adapters, classify, dups, series
 from .state import dump, pack, write
 
 RECENT_DAYS = 30
+COMMON_TARGET = 1800 * 1024      # the validator refuses 2 MB
 PICKS = 12
 KEEP_REMOVED_DAYS = 30
 PAUSE_DAYS = 30
@@ -159,7 +160,8 @@ def build(state, channels, people, details, ids, compilations, staging, clock, r
     for c in channels:
         videos = [_video(raw, c, langs_of[c["channel_id"]], next(said), rules_version) for raw in raws[c["channel_id"]]]
         for p in playlists.get(c["channel_id"], []):
-            p["b"] = next(said).get("b")
+            b = next(said).get("b")
+            p["b"] = b if classify.is_course(p["t"]) else None
         if not videos:
             notes.append(f"channel without video, left out: {c['channel_id']}")
             continue
@@ -171,7 +173,7 @@ def build(state, channels, people, details, ids, compilations, staging, clock, r
     flat = [v for videos in everything.values() for v in videos]
     by_id = {v["id"]: v for v in flat}
     scholar_of = _scholar_finder(present, ids, people)
-    groups = dups.assign(flat, scholar_of, lambda v: v["c"] in official)
+    groups = dups.assign(flat, scholar_of, lambda v: v["c"] in official, [p["name_ar"] for p in people if p.get("name_ar")])
 
     all_series = []
     for c in present:
@@ -183,8 +185,10 @@ def build(state, channels, people, details, ids, compilations, staging, clock, r
     picks = _picks(flat, official)
     welcome = _welcome(rules.get("welcome"), all_series, by_id)
     wanted = {i for found in picks.values() for i in found} | {s["items"][0] for s in all_series if s["items"][0]} | {welcome}
-    recent = [v for v in flat if v.get("p", 0) >= now - RECENT_DAYS * 86400 or v["id"] in wanted]
-    recent.sort(key=lambda v: (-v.get("p", 0), v["id"]))
+
+    def recent(days):
+        found = [v for v in flat if v.get("p", 0) >= now - days * 86400 or v["id"] in wanted]
+        return [ordered(v) for v in sorted(found, key=lambda v: (-v.get("p", 0), v["id"]))]
 
     def ordered(v, without=()):
         return {k: v[k] for k in FIELDS if k in v and k not in without}
@@ -200,7 +204,7 @@ def build(state, channels, people, details, ids, compilations, staging, clock, r
 
     common = {"schema": SCHEMA,
               "subjects": [{k: s[k] for k in ("id", "fr", "en", "ar", "near")} for s in classify.SUBJECTS],
-              "channels": [], "series": all_series, "picks": picks, "videos": [ordered(v) for v in recent]}
+              "channels": [], "series": all_series, "picks": picks, "videos": []}
     if welcome:
         common["welcome"] = welcome
     known_people = {p["id"] for p in people}
@@ -210,6 +214,12 @@ def build(state, channels, people, details, ids, compilations, staging, clock, r
         one = {"id": c["channel_id"], "name": c["name"], "avatar": c.get("avatar"), "official": bool(c.get("official")), "scholar": main,
                "scholars": mine, "category": c.get("category"), "langs": langs_of[c["channel_id"]], "n": len(everything[c["channel_id"]])}
         common["channels"].append({k: v for k, v in one.items() if v is not None})
+    for days in (RECENT_DAYS, 14, 7, 0):          # too heavy for a phone: fewer days, the channels' own files have the rest
+        common["videos"] = recent(days)
+        if len(pack(common)) <= COMMON_TARGET:
+            break
+    if days != RECENT_DAYS:
+        notes.append(f"common holds only {days} days of news")
     files["common"] = put("common", common)
     here = set(everything)
     people = [{**p, "channels": [x for x in p.get("channels", []) if x in here]} for p in people]
