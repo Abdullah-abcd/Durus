@@ -463,6 +463,63 @@
      "doing"
     ]
    ]
+  },
+  {
+   "id": "T-025",
+   "title": "Refonte B9b : Aujourd'hui, lecteur, bienvenue, Mon fil, réglages",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-24T06:24:12+00:00",
+   "updatedAt": "2026-12-24T06:25:12+00:00",
+   "history": [
+    [
+     "2026-12-24T06:24:12+00:00",
+     "todo"
+    ],
+    [
+     "2026-12-24T06:25:12+00:00",
+     "doing"
+    ]
+   ]
+  },
+  {
+   "id": "T-026",
+   "title": "Refonte B10 : Explorer, matières, livre, savant, preuves",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-24T06:24:12+00:00",
+   "updatedAt": "2026-12-24T06:25:12+00:00",
+   "history": [
+    [
+     "2026-12-24T06:24:12+00:00",
+     "todo"
+    ],
+    [
+     "2026-12-24T06:25:12+00:00",
+     "doing"
+    ]
+   ]
+  },
+  {
+   "id": "T-027",
+   "title": "Refonte B12 : Mots, cartes, phrase, son et image dans le téléphone",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-24T06:24:12+00:00",
+   "updatedAt": "2026-12-24T06:25:12+00:00",
+   "history": [
+    [
+     "2026-12-24T06:24:12+00:00",
+     "todo"
+    ],
+    [
+     "2026-12-24T06:25:12+00:00",
+     "doing"
+    ]
+   ]
   }
  ]
 }

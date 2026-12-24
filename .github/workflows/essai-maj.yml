@@ -42,8 +42,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.14.3" }
       - name: Compiler (cle de test, jamais publiee)
+        env:
+          ANDROID_USER_HOME: /home/runner/.android  # else the test key goes to ~/.config/.android on these machines
         run: |
-          mkdir -p /tmp/apk
+          mkdir -p /tmp/apk "$ANDROID_USER_HOME"
           git worktree add -q /tmp/avant "$AVANT"
           prepare() {  # adresses de test : la version la plus recente et les diagnostics vont au faux serveur
             python3 tests/phone/essai_maj.py preparer "$1"
