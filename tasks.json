@@ -140,60 +140,76 @@
   {
    "id": "T-008",
    "title": "Refonte 1 : audit de la fiabilité, de la vidéo et de la vitesse (chaque défaut avec sa preuve dans le code)",
-   "status": "doing",
+   "status": "done",
    "note": "",
    "agent": "",
    "createdAt": "2026-12-24T01:04:05+00:00",
-   "updatedAt": "2026-12-24T01:04:05+00:00",
+   "updatedAt": "2026-12-24T01:26:35+00:00",
    "history": [
     [
      "2026-12-24T01:04:05+00:00",
      "doing"
+    ],
+    [
+     "2026-12-24T01:26:35+00:00",
+     "done"
     ]
    ]
   },
   {
    "id": "T-009",
    "title": "Refonte 2 : contenu : quelles données par vidéo (visage du savant, sous-titres, niveau, sujet) et comment les obtenir",
-   "status": "doing",
+   "status": "done",
    "note": "",
    "agent": "",
    "createdAt": "2026-12-24T01:04:05+00:00",
-   "updatedAt": "2026-12-24T01:04:05+00:00",
+   "updatedAt": "2026-12-24T01:26:35+00:00",
    "history": [
     [
      "2026-12-24T01:04:05+00:00",
      "doing"
+    ],
+    [
+     "2026-12-24T01:26:35+00:00",
+     "done"
     ]
    ]
   },
   {
    "id": "T-010",
    "title": "Refonte 3 : étude des meilleures applications (apprendre, vidéo, flashcards, liens de livres)",
-   "status": "doing",
+   "status": "done",
    "note": "",
    "agent": "",
    "createdAt": "2026-12-24T01:04:05+00:00",
-   "updatedAt": "2026-12-24T01:04:05+00:00",
+   "updatedAt": "2026-12-24T01:26:35+00:00",
    "history": [
     [
      "2026-12-24T01:04:05+00:00",
      "doing"
+    ],
+    [
+     "2026-12-24T01:26:35+00:00",
+     "done"
     ]
    ]
   },
   {
    "id": "T-011",
    "title": "Refonte 4 : Fable : architecture et expérience complètes",
-   "status": "todo",
+   "status": "doing",
    "note": "",
    "agent": "",
    "createdAt": "2026-12-24T01:04:05+00:00",
-   "updatedAt": "2026-12-24T01:04:05+00:00",
+   "updatedAt": "2026-12-24T01:26:35+00:00",
    "history": [
     [
      "2026-12-24T01:04:05+00:00",
      "todo"
+    ],
+    [
+     "2026-12-24T01:26:35+00:00",
+     "doing"
     ]
    ]
   },
@@ -224,6 +240,21 @@
     [
      "2026-12-24T01:04:05+00:00",
      "todo"
+    ]
+   ]
+  },
+  {
+   "id": "T-014",
+   "title": "Refonte 7 : réparer les défauts graves du lecteur, de la reprise et des données (FAITS-fiabilite.md)",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-24T01:26:35+00:00",
+   "updatedAt": "2026-12-24T01:26:35+00:00",
+   "history": [
+    [
+     "2026-12-24T01:26:35+00:00",
+     "doing"
     ]
    ]
   }
