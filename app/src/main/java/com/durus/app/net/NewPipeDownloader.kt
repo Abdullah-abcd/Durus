@@ -94,7 +94,12 @@ class NewPipeDownloader(private val clients: () -> HttpClients) : Downloader() {
         try {
             call.execute().use { resp ->
                 if (resp.code == 429) throw ReCaptchaException("reCaptcha challenge requested", request.url())
-                return Response(resp.code, resp.message, resp.headers.toMultimap(), resp.body?.string(), resp.request.url.toString())
+                val body = resp.body?.string()
+                // A Wi-Fi login page, a tired server, an answer cut to nothing: the network's fault, not NewPipe's.
+                if ("/youtubei/" in request.url() && (resp.code >= 500 || body.orEmpty().length < SHORTEST)) {
+                    throw IOException("no usable answer (${resp.code})")
+                }
+                return Response(resp.code, resp.message, resp.headers.toMultimap(), body, resp.request.url.toString())
             }
         } finally {
             label?.done(call)
@@ -104,6 +109,8 @@ class NewPipeDownloader(private val clients: () -> HttpClients) : Downloader() {
     private companion object {
         /** The version is only written in requests that never leave; the real one is asked for again later. */
         val WEB_VERSION_ANSWER = "[[null,null,[[[${"null,".repeat(16)}\"2.20260805.01.00\"]]]]]"
+        /** NewPipe reads anything shorter as its own breakdown. */
+        const val SHORTEST = 50
         /** NewPipe takes less than 50 characters for an error. */
         const val EMPTY_ANSWER = """{"responseContext":{"note":"answered on the phone, not needed to play"}}"""
     }

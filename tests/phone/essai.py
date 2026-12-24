@@ -100,6 +100,64 @@ def coran_hors_ligne():
     r["reussi"] = all(r[k] for k in ("ouvert", "onglet", "message", "apres_reessayer", "chargement_auto", "enregistre")) and not r["plantage"]
     print(r["scene"], "OK" if r["reussi"] else "ECHEC", r, flush=True); return r
 
+def lecteur():
+    """Lecteur (lot B7, essais P1 a P5) : ecran eteint, avion, app tuee, petite fenetre, theme change.
+    YouTube refuse souvent les serveurs de GitHub : si rien ne joue, la scene dit « non verifie » et ne juge que les plantages."""
+    LECON = "https://youtu.be/mo7TSY0ySdM"
+    def etat():
+        """(joue ?, pause ?, place en ms, titre) de Durus, vu par Android."""
+        b = sh("dumpsys media_session").split("package=" + PKG)
+        b = b[1][:3000] if len(b) > 1 else ""
+        s, p = re.search(r"state=(?:[A-Z_]+\()?(\d+)", b), re.search(r"position=(-?\d+)", b)
+        t = re.search(r"description=([^\n]*)", b)
+        return s is not None and s[1] == "3", s is not None and s[1] == "2", int(p[1]) if p else 0, t[1].strip() if t else ""
+    def attendre(oui, s):
+        fin = time.time() + s
+        while time.time() < fin:
+            if oui(etat()): return True
+            time.sleep(2)
+        return False
+    def reseau(oui): [sh(f"svc {x} {'enable' if oui else 'disable'}") for x in ("wifi", "data")]
+    def touche(k): sh(f"cmd media_session dispatch {k}"); time.sleep(3)
+    joue = lambda e: e[0]
+    sh(f"pm clear {PKG}"); sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
+    adb("logcat", "-b", "all", "-c"); sh(loc("fr")); start()
+    if "mInputShown=true" in sh("dumpsys input_method | grep mInputShown"): sh("input keyevent 111"); time.sleep(1)
+    n = [n for n in nodes() if n[0].strip().startswith("Passer")]
+    if n: sh(f"input tap {n[0][1]} {n[0][2]}"); time.sleep(3)
+    r = {"scene": "lecteur", "ouvert": front()}
+    sh(f"am start -a android.intent.action.VIEW -d {LECON} -p {PKG}")
+    r["youtube"] = attendre(joue, 90); shot("lecteur-00"); juge = ["ouvert"]
+    if r["youtube"]:
+        # Theme change en pause : le lien ne doit pas etre rejoue.
+        touche("pause"); sh("cmd uimode night yes"); time.sleep(6)
+        r["theme_reste_en_pause"] = etat()[1]; sh("cmd uimode night no"); time.sleep(4); touche("play")
+        r["reprend"] = attendre(joue, 20)
+        # P4 : bouton Accueil pendant la video.
+        sh("input keyevent 3"); time.sleep(4); shot("lecteur-petite-fenetre")
+        r["petite_fenetre"] = "pinned" in sh(f"dumpsys activity activities | grep -B3 -A3 {PKG}"); r["petite_fenetre_joue"] = etat()[0]
+        sh(f"am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p {PKG}"); time.sleep(4)
+        # P2 : avion pendant 40 s, puis reseau, sans rien toucher.
+        reseau(False); time.sleep(40); shot("lecteur-avion"); reseau(True)
+        r["avion_repart_seul"] = attendre(joue, 60)
+        # P1 : ecran eteint, fin de la lecon, la suivante part seule.
+        sh("input keyevent 223"); time.sleep(3); avant = etat()[3]
+        r["ecran_eteint_joue"] = etat()[0]
+        for _ in range(60):
+            sh("for i in 1 2 3 4 5 6; do cmd media_session dispatch fast-forward; done"); time.sleep(1)
+            if etat()[3] != avant: break
+        r["suivante_ecran_eteint"] = attendre(lambda e: e[0] and e[3] != avant, 60)
+        sh("input keyevent 224"); sh("wm dismiss-keyguard"); time.sleep(2); shot("lecteur-suivante")
+        # P3 : en pause et derriere, Android ferme l'app ; a la reouverture rien ne part seul, puis Lecture reprend.
+        touche("pause"); sh("input keyevent 3"); time.sleep(4)
+        pid = sh(f"pidof {PKG}").strip(); sh(f"am kill {PKG}"); time.sleep(3)
+        r["app_tuee"] = sh(f"pidof {PKG}").strip() != pid  # Non juge : Android peut garder un service.
+        start(); r["rien_ne_part_seul"] = not etat()[0]; shot("lecteur-apres-fermeture")
+        juge += ["theme_reste_en_pause", "reprend", "petite_fenetre", "petite_fenetre_joue", "avion_repart_seul", "ecran_eteint_joue", "suivante_ecran_eteint", "rien_ne_part_seul"]
+    reseau(True); sh("cmd uimode night no")
+    r["plantage"] = crash(); r["reussi"] = all(r[k] for k in juge) and not r["plantage"]
+    print("lecteur", ("OK" if r["youtube"] else "NON VERIFIE (YouTube refuse ce serveur)") if r["reussi"] else "ECHEC", r, flush=True); return r
+
 print(adb("install", "-r", "-g", APK, t=180).strip()[-200:])
 sh("settings put system accelerometer_rotation 0")
 loc = lambda l: f"cmd locale set-app-locales {PKG} --locales {l}"
@@ -108,6 +166,7 @@ R = [scene("francais", [loc("fr")]),
      scene("grand-texte", [loc("en"), "settings put system font_scale 1.5"], ["settings put system font_scale 1.0"]),
      scene("sans-internet", [loc("fr"), "svc wifi disable", "svc data disable"], ["svc wifi enable", "svc data enable"]),
      scene("petit-ecran", [loc("fr"), "wm size 720x1280", "wm density 320"], ["wm size reset", "wm density reset"]),
-     coran_hors_ligne()]
+     coran_hors_ligne(),
+     lecteur()]
 json.dump({"reussi": all(r["reussi"] for r in R), "scenes": R}, open(f"{OUT}/rapport.json", "w"), ensure_ascii=False, indent=1)
 sys.exit(0 if all(r["reussi"] for r in R) else 1)

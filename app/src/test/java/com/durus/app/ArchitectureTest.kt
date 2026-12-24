@@ -35,6 +35,12 @@ class ArchitectureTest {
         assertTrue("Use BackgroundErrors.scope(dispatcher):\n" + elsewhere.joinToString("\n"), elsewhere.isEmpty())
     }
 
+    @Test fun `web clients are made in one place, behind the gate`() {
+        val client = Regex("""\bOkHttpClient\(\)|\bOkHttpClient\.Builder\(""")
+        val elsewhere = sources.filter { (path, code) -> !path.endsWith("/net/HttpClients.kt") && client.containsMatchIn(code) }.keys
+        assertTrue("Use HttpClients:\n" + elsewhere.joinToString("\n"), elsewhere.isEmpty())
+    }
+
     @Test fun `the rule sees what it must see`() {
         assertEquals(1, swallowed("suspend fun a() { runCatching { b() } }"))
         assertEquals(1, swallowed("import kotlinx.coroutines.launch\ntry { b() } catch (e: Exception) { }"))

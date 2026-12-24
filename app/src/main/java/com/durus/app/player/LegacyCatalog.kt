@@ -20,7 +20,7 @@ class LegacyCatalog(
     private val whiteList: suspend () -> Map<String, String>,
     /** Channel of a video seen in a list before. */
     private val known: suspend (videoId: String) -> String?,
-    /** Channel of a lesson saved on this phone: it was allowed when it was saved. Empty: saved by an old version. */
+    /** Not null: this lesson is saved on the phone, so it was allowed when it was saved. */
     private val saved: suspend (videoId: String) -> String?,
     /** Last resort, only for the video the person tapped: asks YouTube. */
     private val ask: suspend (videoId: String) -> Outcome<NewPipeEngine.About>,
@@ -35,7 +35,7 @@ class LegacyCatalog(
         var duration = item.durationSec
         val channel = videos[item.videoId]?.channel
             ?: item.channelId.takeIf { it in list }
-            ?: saved(item.videoId)?.let { id -> id.ifEmpty { SAVED }.also { savedChannels[it] = Channel(it, item.channelName) } }
+            ?: saved(item.videoId)?.let { (SAVED + item.videoId).also { savedChannels[it] = Channel(it, item.channelName) } }
             ?: item.channelId.ifEmpty { null }
             ?: known(item.videoId)
             // Lists of YouTube give only the name of the channel, and all our lists come from our channels.
@@ -57,5 +57,6 @@ class LegacyCatalog(
     override suspend fun compilation(id: String): Compilation? = null
     override suspend fun extraVideo(id: String): Video? = null
 
-    private companion object { const val SAVED = "saved" }
+    /** A made-up channel for each saved lesson: it allows this lesson, never the rest of a channel that left the white list. */
+    private companion object { const val SAVED = "saved:" }
 }

@@ -36,11 +36,11 @@ fun classify(signal: ErrorSignal): Classified {
     val status = signal.httpStatus
 
     val cls = when {
-        named("SignInConfirmNotBotException", "ReCaptchaException") || says("not a bot", "recaptcha") || status == 429 ->
+        named("SignInConfirmNotBotException", "ReCaptchaException") || says("not a bot", "recaptcha", "rate-limited", "isn't available, try again later") || status == 429 ->
             FailureClass.Refused
         named("PrivateContentException", "PaidContentException", "GeographicRestrictionException", "AccountTerminatedException",
             "UnsupportedContentInCountryException", "YoutubeMusicPremiumContentException") ||
-            says("video is private", "private video", "video unavailable", "has been removed", "account has been terminated") ->
+            says("video is private", "private video", "video unavailable", "video is unavailable", "no longer available", "has been removed", "account has been terminated") ->
             FailureClass.Gone
         named("AgeRestrictedContentException") || says("confirm your age", "no playable stream") ->
             FailureClass.NoStream

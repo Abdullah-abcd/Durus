@@ -44,6 +44,8 @@ class ClassifyTest {
         assertEquals(FailureClass.Gone, cls(PrivateContentException()))
         assertEquals("sign in, but not a robot", FailureClass.Gone, cls(message = "LOGIN_REQUIRED: This is a private video. Please sign in"))
         assertEquals(FailureClass.Gone, cls(message = "Video unavailable"))
+        assertEquals(FailureClass.Gone, cls(message = "Got error ERROR: \"This video is unavailable\""))
+        assertEquals(FailureClass.Refused, cls(message = "Got error UNPLAYABLE: \"This content isn’t available, try again later.\""))
         assertEquals(FailureClass.NoStream, cls(AgeRestrictedContentException()))
         assertEquals(FailureClass.NoStream, cls(message = "LOGIN_REQUIRED: Sign in to confirm your age"))
         assertEquals(FailureClass.NoStream, cls(IllegalStateException("No playable stream for abc")))
