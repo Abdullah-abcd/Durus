@@ -48,9 +48,12 @@ class CardSound(
     private var looking: Job? = null
     private var playing: Job? = null
     private var text = ""
+    /** The internet changed during a sound: looked at again when it ends. */
+    private var later: (() -> Unit)? = null
 
     /** Another card, or the same one after a change of network. [start]: the sound starts by itself. */
     fun show(card: Card?, next: Card?, online: Boolean, start: Boolean) {
+        later = null
         stop()
         looking?.cancel()
         text = card?.let { if (it.fault != null || it.sentenceAr.isBlank()) it.surface else it.sentenceAr }.orEmpty()
@@ -72,9 +75,10 @@ class CardSound(
 
     /** The internet came back or left. What is being heard goes on. */
     fun network(card: Card, online: Boolean) {
+        later = null
         val now = _state.value
         if (now.clip?.inPhone == true || (now.clip != null) == online && now.step != SoundStep.FAILED) return
-        if (now.step == SoundStep.PLAYING || now.step == SoundStep.SILENCE) return
+        if (now.step == SoundStep.PLAYING || now.step == SoundStep.SILENCE) { later = { network(card, online) }; return }
         looking?.cancel()
         looking = scope.launch {
             val clip = find(card, online)
@@ -117,6 +121,7 @@ class CardSound(
     fun stop() {
         playing?.cancel()
         _state.update { if (it.step == SoundStep.FAILED) it.copy(loop = false, round = 0) else it.copy(step = SoundStep.IDLE, loop = false, round = 0, phone = false) }
+        later?.invoke()
     }
 
     private val speed get() = if (_state.value.slow) SLOW else 1f
@@ -131,6 +136,7 @@ class CardSound(
             before?.join() // it silences the player as it goes: never the new sound
             work()
             _state.update { it.copy(step = if (it.step == SoundStep.FAILED) it.step else SoundStep.IDLE, loop = false, round = 0, phone = it.phone && it.step == SoundStep.FAILED) }
+            later?.invoke()
         }
     }
 

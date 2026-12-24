@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -68,6 +69,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -255,35 +257,56 @@ private fun CardBody(ui: CardsUi, sound: SoundUi, model: CardsModel, lang: Strin
         val soundPart: @Composable (Modifier) -> Unit = { m -> SoundPart(ui, sound, model, online, m) }
         Box(Modifier.fillMaxSize().nestedScroll(pull).then(swipe).graphicsLayer { translationX = slide.value; rotationZ = slide.value / size.width.coerceAtLeast(1f) * 4 }) {
             if (wide) Row(Modifier.fillMaxSize().padding(horizontal = Space.screen), horizontalArrangement = Arrangement.spacedBy(Space.xl)) {
-                Column(Modifier.weight(1.2f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) { Words(ui, sound, model, lang, height * 0.42f) }
+                Column(Modifier.weight(1.2f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) { Picture(ui, sound, model, height * 0.42f, minOf(height * 0.42f, 80.dp)); Words(ui, sound, model, lang) }
                 Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = Space.m).navigationBarsPadding(), verticalArrangement = Arrangement.Center) {
-                    soundPart(Modifier); Bottom(ui, card, model, answer, onWrong, onLesson, online, sound)
+                    soundPart(Modifier); Bottom(ui, model, answer); if (ui.open) Links(card, onWrong, onLesson, online, sound)
                 }
             } else Column(Modifier.fillMaxSize()) {
+                // Very big letters: the two small links scroll with the card, the answers stay.
+                val huge = Durus.textSize.isHuge
                 BoxWithConstraints(Modifier.weight(1f)) {
                     val space = maxHeight
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.screen)) {
-                        Column(Modifier.fillMaxWidth().heightIn(min = space), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.CenterHorizontally) {
-                            Words(ui, sound, model, lang, minOf(180.dp, height * 0.28f))
-                            soundPart(Modifier.padding(top = Space.m))
+                        Column(Modifier.fillMaxWidth().heightIn(min = space), verticalArrangement = if (ui.open) Answered else Asked, horizontalAlignment = Alignment.CenterHorizontally) {
+                            Picture(ui, sound, model, minOf(180.dp, height * 0.28f), if (height < 620.dp) 64.dp else 96.dp)
+                            Words(ui, sound, model, lang)
+                            Column(Modifier.fillMaxWidth()) { soundPart(Modifier.padding(top = Space.m)); if (huge && ui.open) Links(card, onWrong, onLesson, online, sound) }
                         }
                     }
                 }
-                Column(Modifier.fillMaxWidth().padding(horizontal = Space.screen).padding(top = Space.xs, bottom = Space.m).navigationBarsPadding()) { Bottom(ui, card, model, answer, onWrong, onLesson, online, sound) }
+                Column(Modifier.fillMaxWidth().padding(horizontal = Space.screen).padding(top = Space.xs, bottom = Space.m).navigationBarsPadding()) { Bottom(ui, model, answer); if (!huge && ui.open) Links(card, onWrong, onLesson, online, sound) }
             }
         }
     }
 }
 
-/** From the top: picture, sentence; then the answer. */
+/** In front: the picture at the top, the sound at the bottom, the sentence in the middle of what is left. */
+private object Asked : Arrangement.Vertical {
+    override fun Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
+        if (sizes.size != 3) return with(Arrangement.SpaceBetween) { arrange(totalSize, sizes, outPositions) }
+        outPositions[0] = 0; outPositions[2] = totalSize - sizes[2]
+        outPositions[1] = sizes[0] + (outPositions[2] - sizes[0] - sizes[1]) / 2
+    }
+}
+
+/** Behind: everything from the top, the sound at the bottom. */
+private object Answered : Arrangement.Vertical {
+    override fun Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
+        var y = 0
+        for (i in sizes.indices) { outPositions[i] = if (i == sizes.lastIndex) totalSize - sizes[i] else y; y += sizes[i] }
+    }
+}
+
+private fun hearable(ui: CardsUi, sound: SoundUi) = ui.show.sound && (sound.clip != null || !sound.looked) && ui.card?.face != CardFace.WORD_ONLY
+
+/** Big in front, [behind] high with the answer. */
 @Composable
-private fun Words(ui: CardsUi, sound: SoundUi, model: CardsModel, lang: String, picture: Dp) {
+private fun Picture(ui: CardsUi, sound: SoundUi, model: CardsModel, picture: Dp, behind: Dp) {
     val card = ui.card ?: return
-    val alone = card.face == CardFace.WORD_ONLY
-    val hearable = ui.show.sound && (sound.clip != null || !sound.looked) && !alone
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    val hearable = hearable(ui, sound)
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         if (ui.show.image) {
-            val high by animateDpAsState(if (ui.open) minOf(96.dp, picture) else picture, tween(if (Durus.reducedMotion) 0 else Motion.LEAVE), label = "picture")
+            val high by animateDpAsState(if (ui.open) minOf(behind, picture) else picture, tween(if (Durus.reducedMotion) 0 else Motion.LEAVE), label = "picture")
             val label = stringResource(R.string.ui2_cards_replay)
             CardPicture(
                 card.videoId, card.imagePath, ui.scholarAr,
@@ -292,10 +315,20 @@ private fun Words(ui: CardsUi, sound: SoundUi, model: CardsModel, lang: String, 
                 small = ui.open || picture < 110.dp,
             )
         }
+    }
+}
+
+/** The sentence; then the answer. */
+@Composable
+private fun Words(ui: CardsUi, sound: SoundUi, model: CardsModel, lang: String) {
+    val card = ui.card ?: return
+    val alone = card.face == CardFace.WORD_ONLY
+    val hearable = hearable(ui, sound)
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         when {
             alone -> BigArabic(card.surface, 40, Modifier.padding(top = Space.l))
             // Pure listening: the sentence comes with the answer.
-            ui.open || ui.show.sentence || !hearable -> SentenceText(card.sentenceAr, card.surface.takeIf { !card.isPhrase }, if (ui.open) 22 else 28, Modifier.padding(top = if (ui.open) Space.s else Space.xl), onWord = model::open.takeIf { !ui.open })
+            ui.open || ui.show.sentence || !hearable -> SentenceText(card.sentenceAr, card.surface.takeIf { !card.isPhrase }, if (ui.open) 22 else 28, Modifier.padding(top = if (ui.open) Space.s else Space.m), onWord = model::open.takeIf { !ui.open })
             else -> Spacer(Modifier.height(Space.xl))
         }
         if (ui.open) Column(Modifier.fillMaxWidth().padding(top = Space.xs).semantics { liveRegion = LiveRegionMode.Polite }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
@@ -329,19 +362,31 @@ private fun SoundPart(ui: CardsUi, sound: SoundUi, model: CardsModel, online: Bo
 }
 
 @Composable
-private fun Bottom(ui: CardsUi, card: Card, model: CardsModel, answer: (Answer) -> Unit, onWrong: () -> Unit, onLesson: () -> Unit, online: Boolean, sound: SoundUi) {
+private fun Bottom(ui: CardsUi, model: CardsModel, answer: (Answer) -> Unit) {
     if (!ui.open) { PrimaryButton(stringResource(R.string.ui2_cards_see), model::open); return }
-    val huge = Durus.textSize.isHuge
-    // Nothing of the sentence is left: nothing to report, and no place to go to.
-    val links = card.face == CardFace.SENTENCE
-    val again: @Composable (Modifier) -> Unit = { SecondaryButton(stringResource(R.string.ui2_cards_review_again), { answer(Answer.REVIEW_AGAIN) }, it) }
-    val know: @Composable (Modifier) -> Unit = { PrimaryButton(stringResource(R.string.ui2_cards_know), { answer(Answer.KNOW) }, it) }
-    val wrong: @Composable (Modifier) -> Unit = { QuietButton(stringResource(R.string.ui2_cards_wrong), onWrong, it) }
-    val lesson: @Composable (Modifier) -> Unit = { QuietButton(stringResource(R.string.ui2_cards_in_lesson), onLesson, it, enabled = online || sound.clip?.inPhone == true) }
-    Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) { again(Modifier.weight(1f)); know(Modifier.weight(1f)) }
-    if (!links) return
-    if (huge) Column { wrong(Modifier); lesson(Modifier) } else Row { wrong(Modifier.weight(1f)); lesson(Modifier.weight(1f)) }
+    // The same height, also when one text takes two lines.
+    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+        SecondaryButton(stringResource(R.string.ui2_cards_review_again), { answer(Answer.REVIEW_AGAIN) }, Modifier.weight(1f).fillMaxHeight())
+        PrimaryButton(stringResource(R.string.ui2_cards_know), { answer(Answer.KNOW) }, Modifier.weight(1f).fillMaxHeight())
+    }
 }
+
+/** « La phrase est fausse » · « Voir dans la leçon ». */
+@Composable
+private fun Links(card: Card, onWrong: () -> Unit, onLesson: () -> Unit, online: Boolean, sound: SoundUi) {
+    // Nothing of the sentence is left: nothing to report, and no place to go to.
+    if (card.face != CardFace.SENTENCE) return
+    val wrong: @Composable (Modifier) -> Unit = { Link(stringResource(R.string.ui2_cards_wrong), true, onWrong, it) }
+    val lesson: @Composable (Modifier) -> Unit = { Link(stringResource(R.string.ui2_cards_in_lesson), online || sound.clip?.inPhone == true, onLesson, it) }
+    if (Durus.textSize.isHuge) Column { wrong(Modifier.fillMaxWidth()); lesson(Modifier.fillMaxWidth()) }
+    else Row(Modifier.padding(top = Space.xs), horizontalArrangement = Arrangement.spacedBy(Space.s)) { wrong(Modifier.weight(1f)); lesson(Modifier.weight(1f)) }
+}
+
+/** A small text to touch: two fit side by side on a small phone. */
+@Composable
+private fun Link(text: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier) = Box(
+    modifier.clip(Radius.button).clickable(enabled = enabled, role = Role.Button, onClick = onClick).heightIn(min = Space.touch).padding(horizontal = 2.dp, vertical = Space.xs), contentAlignment = Alignment.Center,
+) { Text(text, color = Durus.colors.text2.copy(alpha = if (enabled) 1f else 0.55f), style = Type.tiny, textAlign = TextAlign.Center) }
 
 @Composable
 private fun Toggle(text: String, on: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) = Row(

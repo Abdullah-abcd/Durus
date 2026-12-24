@@ -147,7 +147,7 @@ fun SoundButtons(sound: SoundUi, main: Dp, onSlow: () -> Unit, onReplay: () -> U
     Row(modifier.widthIn(max = 420.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         val slow = stringResource(R.string.ui2_cards_slow)
         Choice(slow, sound.slow, if (sound.slow) on else off, onSlow, Modifier.weight(1f)) { color -> Text(stringResource(R.string.ui2_cards_slow_x), Modifier.clearAndSetSemantics { }, color = color, style = fixed(Type.tiny)) }
-        Replay(sound, main, onReplay, Modifier.weight(1.1f))
+        Replay(sound, main, onReplay, Modifier.widthIn(min = main + 36.dp))
         Choice(stringResource(R.string.ui2_cards_loop), sound.loop, if (sound.loop) on else off, onLoop, Modifier.weight(1f)) { color -> Icon(DurusIcons.Repeat, null, Modifier.size(22.dp), tint = color) }
     }
 }
