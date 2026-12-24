@@ -11,7 +11,6 @@ import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
-import org.schabi.newpipe.extractor.MediaFormat
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.services.youtube.dashmanifestcreators.YoutubeOtfDashManifestCreator
 import org.schabi.newpipe.extractor.services.youtube.dashmanifestcreators.YoutubeProgressiveDashManifestCreator
@@ -31,11 +30,11 @@ import java.io.ByteArrayInputStream
 class NewPipeEngine : StreamEngine {
     override val name = "NewPipe"
 
-    private val dashFactory get() = YoutubeHttpDataSource.Factory()
+    private val dashFactory get() = YoutubeHttpDataSource.Factory().counted()
         .setRangeParameterEnabled(true).setRnParameterEnabled(true)
-    private val progressiveFactory get() = YoutubeHttpDataSource.Factory()
+    private val progressiveFactory get() = YoutubeHttpDataSource.Factory().counted()
         .setRangeParameterEnabled(false).setRnParameterEnabled(true)
-    private val hlsFactory get() = YoutubeHttpDataSource.Factory()
+    private val hlsFactory get() = YoutubeHttpDataSource.Factory().counted()
         .setRangeParameterEnabled(false).setRnParameterEnabled(false)
 
     override fun resolve(videoId: String, mediaItem: MediaItem, attempt: Int): StreamEngine.Resolved {
@@ -46,7 +45,7 @@ class NewPipeEngine : StreamEngine {
         val live = info.streamType == StreamType.LIVE_STREAM || info.streamType == StreamType.AUDIO_LIVE_STREAM
         if (live && !info.hlsUrl.isNullOrEmpty()) {
             val item = mediaItem.buildUpon().setUri(info.hlsUrl).build()
-            return StreamEngine.Resolved(HlsMediaSource.Factory(hlsFactory).createMediaSource(item), 0)
+            return StreamEngine.Resolved(HlsMediaSource.Factory(hlsFactory).setLoadErrorHandlingPolicy(PatientLoading(live = true)).createMediaSource(item), 0)
         }
 
         val sources = ArrayList<MediaSource>()
@@ -67,18 +66,18 @@ class NewPipeEngine : StreamEngine {
                 .maxByOrNull { it.height }
             if (muxed != null) {
                 val item = mediaItem.buildUpon().setUri(muxed.content).build()
-                return StreamEngine.Resolved(ProgressiveMediaSource.Factory(progressiveFactory).createMediaSource(item), info.duration)
+                return StreamEngine.Resolved(ProgressiveMediaSource.Factory(progressiveFactory).setLoadErrorHandlingPolicy(PatientLoading()).createMediaSource(item), info.duration)
             }
         }
         if (sources.isEmpty()) {
             // Recent live recordings sometimes only offer a DASH or HLS manifest.
             info.dashMpdUrl?.takeIf { it.isNotEmpty() }?.let { url ->
                 val item = mediaItem.buildUpon().setUri(url).build()
-                return StreamEngine.Resolved(DashMediaSource.Factory(dashFactory).createMediaSource(item), info.duration)
+                return StreamEngine.Resolved(DashMediaSource.Factory(dashFactory).setLoadErrorHandlingPolicy(PatientLoading()).createMediaSource(item), info.duration)
             }
             info.hlsUrl?.takeIf { it.isNotEmpty() }?.let { url ->
                 val item = mediaItem.buildUpon().setUri(url).build()
-                return StreamEngine.Resolved(HlsMediaSource.Factory(hlsFactory).createMediaSource(item), info.duration)
+                return StreamEngine.Resolved(HlsMediaSource.Factory(hlsFactory).setLoadErrorHandlingPolicy(PatientLoading(live = true)).createMediaSource(item), info.duration)
             }
             throw IllegalStateException("No playable stream for $videoId")
         }
@@ -104,8 +103,11 @@ class NewPipeEngine : StreamEngine {
         val factory = dashFactory
         val item = mediaItem.buildUpon().setUri(stream.content).build()
         return DashMediaSource.Factory(DefaultDashChunkSource.Factory(factory), factory)
+            .setLoadErrorHandlingPolicy(PatientLoading())
             .createMediaSource(parsed, item)
     }
+
+    private fun YoutubeHttpDataSource.Factory.counted() = setTransferListener(ReceivedBytes)
 
     private companion object {
         const val MAX_HEIGHT = 720
@@ -138,7 +140,7 @@ class NewPipeEngine : StreamEngine {
             .maxByOrNull { it.height } ?: return null
         return { item ->
             StreamEngine.Resolved(
-                ProgressiveMediaSource.Factory(progressiveFactory).createMediaSource(item.buildUpon().setUri(s.content).build()),
+                ProgressiveMediaSource.Factory(progressiveFactory).setLoadErrorHandlingPolicy(PatientLoading()).createMediaSource(item.buildUpon().setUri(s.content).build()),
                 info.duration
             )
         }
@@ -187,28 +189,7 @@ class NewPipeEngine : StreamEngine {
 
     private fun maxHeight(): Int = com.durus.app.core.AppGraph.settings.current.maxQuality.takeIf { it > 0 } ?: MAX_HEIGHT
 
-    /**
-     * The original-language track (or the language picked in the gear menu), best quality, AAC preferred.
-     * YouTube's automatic dubbing (e.g. English) is never chosen unless asked: the lesson is in its
-     * scholar's own voice.
-     */
-    private fun pickAudio(streams: List<AudioStream>, language: String? = null): AudioStream? =
-        streams.asSequence()
-            .filter { it.itagItem != null }
-            .filter { it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP || it.deliveryMethod == DeliveryMethod.DASH }
-            .sortedWith(
-                compareBy<AudioStream> {
-                    if (language != null) {
-                        if (it.audioLocale?.language == language && it.audioTrackType != AudioTrackType.ORIGINAL) 0 else 1
-                    } else when {
-                        it.audioTrackType == AudioTrackType.ORIGINAL -> 0
-                        it.audioTrackName?.contains("original", true) == true -> 0
-                        it.audioTrackType == null && it.audioLocale == null -> 1
-                        it.audioTrackType == null -> 2
-                        else -> 3
-                    }
-                }.thenByDescending { it.averageBitrate }
-                    .thenBy { if (it.format == MediaFormat.M4A) 0 else 1 }
-            )
-            .firstOrNull()
+    private fun pickAudio(streams: List<AudioStream>, language: String? = null): AudioStream? = AudioPick.forListening(
+        streams.filter { it.itagItem != null }
+            .filter { it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP || it.deliveryMethod == DeliveryMethod.DASH }, language)
 }

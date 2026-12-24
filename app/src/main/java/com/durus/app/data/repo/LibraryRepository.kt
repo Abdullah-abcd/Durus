@@ -1,5 +1,7 @@
 package com.durus.app.data.repo
 
+import com.durus.app.core.BackgroundErrors
+import com.durus.app.core.SerialWriter
 import com.durus.app.data.db.ContextDao
 import com.durus.app.data.db.FavoriteDao
 import com.durus.app.data.db.ProgressDao
@@ -9,7 +11,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 
 /** What the user did: progress in each video, lists to continue, favorites. Updates its flows after each write. */
 class LibraryRepository(
@@ -27,8 +28,11 @@ class LibraryRepository(
     private val _favorites = MutableStateFlow<List<Favorite>>(emptyList())
     val favorites: StateFlow<List<Favorite>> = _favorites.asStateFlow()
 
+    /** Every change goes through here, one after the other, in the order it was asked. */
+    private val writer = SerialWriter(io) { BackgroundErrors.note("library", it) }
+
     init {
-        io.launch { reloadAll() }
+        writer.submit { reloadAll() }
     }
 
     private fun reloadAll() {
@@ -38,12 +42,13 @@ class LibraryRepository(
     }
 
     // ---- progress & lists (called from the player, off the main thread) ----
-    fun progressOf(videoId: String): Pair<Long, Long>? = progressDao.get(videoId)
+    /** Position and duration (ms), once everything already asked to be saved is saved. */
+    suspend fun savedProgress(videoId: String): Pair<Long, Long>? = writer.read { progressDao.get(videoId) }
 
     fun context(key: String): QueueContext? = contextDao.get(key)
 
     fun save(videoId: String, positionMs: Long, durationMs: Long, ctx: QueueContext?) {
-        io.launch {
+        writer.submit {
             progressDao.put(videoId, positionMs, durationMs)
             ctx?.let { contextDao.put(it) }
             if (durationMs > 0) {
@@ -54,7 +59,7 @@ class LibraryRepository(
     }
 
     fun removeFromContinue(key: String) {
-        io.launch {
+        writer.submit {
             contextDao.delete(key)
             _continueWatching.value = contextDao.unfinished(20).filter { it.key != SHORTS }
         }
@@ -63,7 +68,7 @@ class LibraryRepository(
     /** Videos watched recently (current item of each list), for recommendations. */
     /** Removes a single video from the history (series keep their progress). */
     fun removeFromHistory(videoId: String) {
-        io.launch {
+        writer.submit {
             contextDao.recent(300).filter { it.items.size == 1 && it.current?.videoId == videoId }.forEach { contextDao.delete(it.key) }
             com.durus.app.data.hub.Signals.forget(videoId)
             _continueWatching.value = contextDao.unfinished(20).filter { it.key != SHORTS }
@@ -87,7 +92,7 @@ class LibraryRepository(
     fun isFavorite(key: String): Boolean = _favorites.value.any { it.key == key }
 
     fun toggleFavorite(f: Favorite) {
-        io.launch {
+        writer.submit {
             if (_favorites.value.any { it.key == f.key }) favoriteDao.delete(f.key) else favoriteDao.put(f)
             _favorites.value = favoriteDao.all()
         }

@@ -3,6 +3,7 @@
 package com.durus.app.player
 
 import android.net.Uri
+import android.os.SystemClock
 import androidx.media3.common.C
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
@@ -11,9 +12,20 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.durus.app.core.AppGraph
+import com.durus.app.core.BackgroundErrors
+import com.durus.app.core.NetworkState
+import com.durus.app.core.Telemetry
 import com.durus.app.data.model.QueueContext
+import com.durus.app.player.core.Failure
+import com.durus.app.player.core.Failures
+import com.durus.app.player.core.PlaybackIds
+import com.durus.app.player.core.PositionGuard
+import com.durus.app.player.core.Recovery
+import com.durus.app.player.core.ResumePoint
+import com.durus.app.player.core.StallWatch
 import com.durus.app.player.engine.FallbackEngine
 import com.durus.app.player.engine.NewPipeEngine
+import com.durus.app.player.engine.ReceivedBytes
 import com.durus.app.player.engine.StreamEngine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -24,6 +36,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -53,7 +67,14 @@ object Playback {
         val upNext: UpNext? = null,
         /** At the end, without autoplay or after "cancel": what comes next, and the best recommendation. */
         val endChoices: List<UpNext>? = null,
-    )
+        /** A failed video will be tried again by itself in a moment. */
+        val repairing: Boolean = false,
+        /** Stopped by a cut: goes on by itself when the network is back. */
+        val waitingNetwork: Boolean = false,
+    ) {
+        /** Between two videos, or repairing: no sound for a moment, but the work goes on. */
+        val busy: Boolean get() = loading || repairing || findingNext || upNext != null
+    }
 
     enum class UpNextKind { SERIES, RECOMMENDED, WATCH_LATER }
     data class UpNext(
@@ -109,16 +130,29 @@ object Playback {
      * reloaded at the same second — the user only pressed play.
      */
     fun playOrRecover() {
-        val p = player ?: return
-        if (p.playerError != null || p.playbackState == Player.STATE_IDLE) { reload(); return }
-        p.play()
-        scope.launch {
-            kotlinx.coroutines.delay(3_000)
-            if (p.playWhenReady && !p.isPlaying && p.playbackState != Player.STATE_ENDED) reload()
-        }
+        val p = player
+        if (p == null || p.playerError != null || p.playbackState == Player.STATE_IDLE) reload()
+        // Slow is not broken: if no data comes, the watch in the ticker loads it again by itself.
+        else p.play()
     }
-    private var bufferingSince = 0L
-    private var lastRepair = 0L
+
+    private val ids = PlaybackIds()
+    private val recovery = Recovery()
+    private val stall = StallWatch()
+    private val guard = PositionGuard()
+    /** The start asked for by the user for the video being loaded (null = where he stopped). */
+    private var askedStart: Long? = null
+    private var freshLinks = false
+    /** The video in the player comes from a file saved on the phone. */
+    private var playingFile = false
+    private var retryJob: Job? = null
+    private var networkJob: Job? = null
+
+    /** Stopped until the network is back ([other]: until the phone is on another network). */
+    private class Waiting(val id: Long, val other: Boolean, val changesSeen: Int, val at: Long)
+    private var waiting: Waiting? = null
+    /** Since when there has been no sound because of failures (0 = all is well). */
+    private var troubleSince = 0L
 
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state.asStateFlow()
@@ -155,13 +189,10 @@ object Playback {
     private val library get() = AppGraph.library
     private val settings get() = AppGraph.settings
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + BackgroundErrors.handler)
     private var pending: (() -> Unit)? = null
     private var loadJob: Job? = null
     private var tickJob: Job? = null
-    /** 0 = normal, 1 = without subtitles, 2 = safe mode. Goes up after each failure of the same video. */
-    private var attempt = 0
-
     private var foreground = true
 
     fun attach(exo: ExoPlayer): Player {
@@ -170,7 +201,9 @@ object Playback {
         exo.addListener(listener)
         val fwd = QueueForwardingPlayer(exo)
         sessionPlayer = fwd
+        ids.playerEmptied()
         startTicker()
+        watchNetwork()
         pending?.let { pending = null; it() }
         return fwd
     }
@@ -182,7 +215,13 @@ object Playback {
         sessionPlayer = null
         tickJob?.cancel()
         loadJob?.cancel()
-        _state.update { it.copy(isPlaying = false, loading = false) }
+        retryJob?.cancel()
+        networkJob?.cancel()
+        upNextJob?.cancel()
+        waiting = null
+        ids.playerEmptied()
+        _state.update { it.copy(isPlaying = false, loading = false, buffering = false, upNext = null,
+            findingNext = false, repairing = false, waitingNetwork = false) }
     }
 
     // ---------------------------------------------------------------- queue control
@@ -201,7 +240,7 @@ object Playback {
         _state.update {
             it.copy(context = ctx.copy(index = safeIndex, finished = false, updatedAt = now()), error = null)
         }
-        loadCurrent(startMs, isRetry = false)
+        loadCurrent(startMs, recovering = false)
     }
 
     fun next() = moveTo { ctx -> if (ctx.index < ctx.items.lastIndex) ctx.index + 1 else null }
@@ -220,16 +259,11 @@ object Playback {
         val index = target(ctx) ?: return
         save()
         _state.update { it.copy(context = ctx.copy(index = index, positionMs = 0)) }
-        loadCurrent(null, isRetry = false)
+        loadCurrent(null, recovering = false)
     }
 
     fun togglePlay() {
-        val p = player ?: return
-        when {
-            p.isPlaying -> p.pause()
-            p.playbackState == Player.STATE_IDLE -> loadCurrent(_state.value.context?.positionMs?.takeIf { it > 0 }, false)
-            else -> p.play()
-        }
+        if (player?.isPlaying == true) player?.pause() else playOrRecover()
     }
 
     /** Instant switch: the image track is simply turned off (no reload, no data used for video). */
@@ -253,18 +287,33 @@ object Playback {
     fun setAudioLanguage(lang: String?) {
         audioLanguage = lang
         newPipeEngine.audioLanguage = lang
-        reload()
+        reload(newLinks = false)
     }
 
     fun setQuality(height: Int) {
         settings.setMaxQuality(height)
-        reload()
+        reload(newLinks = false)
     }
 
-    /** Loads the same video again at the same moment (after changing quality or audio). */
-    fun reload() {
-        val ctx = _state.value.playing ?: return
-        play(ctx, ctx.index, player?.currentPosition)
+    /**
+     * Loads the same video again at the same moment (after changing quality or audio, or when it lost its
+     * stream). The only way to "start again where we were": the place comes from the player if it really
+     * holds this video, else from what was saved — never from an empty player, which says 0.
+     * [newLinks]: ask YouTube again, the present links may be the problem.
+     */
+    fun reload(newLinks: Boolean = true) {
+        // A new video on its way (or that failed) is the one to load, not the previous one still heard.
+        val s = _state.value
+        val ctx = (if (s.showsRequested()) s.playing else s.context) ?: return
+        freshLinks = newLinks
+        play(ctx, ctx.index, ResumePoint.of(positionInPlayer(ctx), if (ctx.finished) 0 else ctx.positionMs))
+    }
+
+    /** Null unless the player really holds the current video of this list. */
+    private fun positionInPlayer(ctx: QueueContext): Long? {
+        val p = player ?: return null
+        val id = ctx.current?.videoId ?: return null
+        return if (ids.held != 0L && p.currentMediaItem?.mediaId == id && p.playbackState != Player.STATE_ENDED) p.currentPosition else null
     }
 
     fun setSubtitles(on: Boolean) {
@@ -293,18 +342,31 @@ object Playback {
 
     // ---------------------------------------------------------------- loading
 
-    private fun loadCurrent(startMs: Long?, isRetry: Boolean) {
+    /** [recovering]: the app itself tries the same video again; else the user asked for it. */
+    private fun loadCurrent(startMs: Long?, recovering: Boolean) {
         val p = player ?: return
         val ctx = _state.value.context ?: return
         val item = ctx.current ?: return
         // The chosen speed is for lessons; clips always play at normal speed (hold = 2×).
         p.setPlaybackSpeed(if (ctx.key == com.durus.app.data.repo.LibraryRepository.SHORTS) 1f else speed.value)
-        if (!isRetry) attempt = 0
-        loadJob?.cancel()
         save()
+        loadJob?.cancel()
+        retryJob?.cancel()
+        waiting = null
+        stall.restart()
+        // Repairing the video on screen never starts it if the user paused it meanwhile.
+        val keepPaused = recovering && ids.held != 0L && p.currentMediaItem?.mediaId == item.videoId && !p.playWhenReady
+        if (!recovering) {
+            recovery.reset()
+            troubleSince = 0
+            askedStart = startMs
+            if (freshLinks) recovery.wantFreshLinks()
+            freshLinks = false
+        }
+        val id = ids.request()
         // The previous video keeps playing (mini player) until the new one is ready:
         // the video starts as fast as possible and a failure never cuts what you were listening to.
-        _state.update { it.copy(loading = true, error = null) }
+        _state.update { it.copy(loading = true, error = null, repairing = false, waitingNetwork = false) }
         val mediaItem = MediaItem.Builder()
             .setMediaId(item.videoId)
             .setMediaMetadata(
@@ -318,41 +380,92 @@ object Playback {
             .build()
         loadJob = scope.launch {
             try {
-                val start = startMs ?: withContext(Dispatchers.IO) {
-                    library.progressOf(item.videoId)?.let { (pos, dur) ->
-                        if (dur > 0 && pos < dur * 0.95) pos else 0L
-                    } ?: 0L
-                }
-                val tryNumber = attempt
-                val local = withContext(Dispatchers.IO) { AppGraph.downloads.local(item.videoId) }
+                val start = startMs ?: library.savedProgress(item.videoId)
+                    ?.let { (pos, dur) -> ResumePoint.fromSaved(pos, dur) } ?: 0L
+                val tryNumber = recovery.engineAttempt
+                val local = if (recovery.skipFile) null else withContext(Dispatchers.IO) { AppGraph.downloads.local(item.videoId) }
                 val resolved = if (local != null) localSource(local, mediaItem)
                     else withContext(Dispatchers.IO) { engine.resolve(item.videoId, mediaItem, tryNumber) }
+                if (!ids.isCurrent(id)) return@launch
+                save() // the previous video, to the last second
+                ids.hold(id)
+                playingFile = local != null
+                guard.opened(start)
                 p.setMediaSource(resolved.source, start)
                 p.prepare()
                 applyVideoPolicy()
-                p.playWhenReady = true
+                p.playWhenReady = !keepPaused
                 _state.update { it.copy(loading = false, playing = it.context) }
                 ctx.items.getOrNull(ctx.index + 1)?.let { next -> launch(Dispatchers.IO) { engine.prefetch(next.videoId) } }
                 launch(Dispatchers.IO) { skipper.load(item.videoId, settings.current.sponsorBlock) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (e is org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException) {
-                    // YouTube refuses this network: asking again at once would only make it worse.
-                    _state.update { it.copy(loading = false, error = NETWORK_REFUSED) }
-                } else if (attempt < 2) {
-                    attempt++
-                    loadCurrent(startMs, isRetry = true)
-                } else {
-                    _state.update { it.copy(loading = false, error = e.javaClass.simpleName + ": " + e.message?.take(80)) }
-                }
+                onFailure(id, Failures.ofRequest(e), e.javaClass.simpleName + ": " + e.message?.take(80))
             }
         }
     }
 
+    // ---------------------------------------------------------------- when it fails
+
+    /** Playback [id] failed: try again now, later, when the network is back, or say so. */
+    private fun onFailure(id: Long, failure: Failure, label: String) {
+        if (!ids.isCurrent(id)) return // an older video: the user is already elsewhere
+        if (troubleSince == 0L) troubleSince = SystemClock.elapsedRealtime()
+        val message = if (failure == Failure.REFUSED) NETWORK_REFUSED else label
+        when (val step = recovery.next(failure, NetworkState.online.value)) {
+            is Recovery.Step.Retry -> {
+                _state.update { it.copy(loading = step.quiet, error = message.takeIf { !step.quiet }, repairing = true) }
+                retryJob = scope.launch {
+                    delay(step.delayMs)
+                    retryNow(id)
+                }
+            }
+            is Recovery.Step.WaitNetwork -> {
+                waiting = Waiting(id, step.other, NetworkState.changes.value, troubleSince)
+                _state.update { it.copy(loading = false, error = message, waitingNetwork = true) }
+            }
+            Recovery.Step.GiveUp -> _state.update { it.copy(loading = false, error = message) }
+        }
+        if (failure != Failure.NETWORK && _state.value.error != null) {
+            val video = _state.value.context?.current?.videoId
+            AppGraph.io.launch { Telemetry.daily("play", "playback failed $video ($failure)\n$label") }
+        }
+    }
+
+    private fun retryNow(id: Long) {
+        if (!ids.isCurrent(id)) return
+        val ctx = _state.value.context ?: return
+        // Not in the player yet: the start the user asked for (null = saved place).
+        loadCurrent(positionInPlayer(ctx) ?: askedStart ?: ctx.positionMs.takeIf { it > 0 }, recovering = true)
+    }
+
+    /**
+     * The network is back (the same or another one): what stopped because of it starts again, at the
+     * same second, also with the screen off or on another page.
+     */
+    private fun watchNetwork() {
+        networkJob?.cancel()
+        networkJob = scope.launch {
+            NetworkState.returns.drop(1).collectLatest {
+                delay(1_500) // let the network settle
+                val w = waiting ?: return@collectLatest
+                if (!ids.isCurrent(w.id) || SystemClock.elapsedRealtime() - w.at > MAX_WAIT_MS) return@collectLatest
+                if (w.other && NetworkState.changes.value == w.changesSeen) return@collectLatest
+                recovery.onNetworkBack()
+                retryNow(w.id)
+            }
+        }
+    }
+
+    /** After that long without network, nothing starts by itself any more: the user moved on. */
+    const val MAX_WAIT_MS = 30 * 60_000L
+
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             _state.update { it.copy(isPlaying = isPlaying) }
+            // A network that comes and goes all night never makes us try all night: see MAX_WAIT_MS.
+            if (isPlaying && ids.playerErrorCounts) troubleSince = 0
             if (!isPlaying) save()
         }
 
@@ -364,18 +477,29 @@ object Playback {
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            // Stream links expire after a few hours: fetch fresh ones once, from the same second.
-            // Links expire, some formats fail: try again automatically (without subtitles, then safe mode).
-            if (attempt < 2) {
-                attempt++
-                loadCurrent(currentPosition(), isRetry = true)
-            } else {
-                _state.update { it.copy(loading = false, error = error.errorCodeName) }
-            }
+            // The previous video failed while the new one is being prepared: not the new one's fault.
+            if (!ids.playerErrorCounts) return
+            // Paused: nobody is waiting. "Play" loads it again at the same second.
+            if (player?.playWhenReady != true) return
+            val status = generateSequence<Throwable>(error) { it.cause }.take(8)
+                .filterIsInstance<androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException>().firstOrNull()?.responseCode
+            onFailure(ids.held, Failures.ofPlayer(error.errorCode, status, playingFile), error.errorCodeName)
+        }
+
+        override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {
+            if (reason != Player.DISCONTINUITY_REASON_SEEK) return
+            guard.moved()
+            // A finished lesson counts as "being watched" again only if the user goes back into it.
+            val ctx = _state.value.playing ?: return
+            val dur = player?.duration ?: return
+            if (ctx.finished && dur > 0 && new.positionMs < dur * 0.9)
+                _state.update { it.copy(playing = it.playing?.copy(finished = false)) }
         }
     }
 
     private fun onEnded() {
+        // The previous video ended while the one just asked for is being prepared: that one comes next.
+        if (!ids.playerErrorCounts) { save(); return }
         val ctx = _state.value.playing ?: return
         if (ctx.key == com.durus.app.data.repo.LibraryRepository.SHORTS) {
             when (settings.current.clipEnd) {
@@ -416,18 +540,22 @@ object Playback {
      * to finish; this makes the next step happen by itself.
      */
     /** The series a single video belongs to, looked up while it plays (so the next one is known early). */
-    private val seriesCache = java.util.concurrent.ConcurrentHashMap<String, Pair<QueueContext?, Unit>>()
+    private val seriesCache = com.durus.app.core.BoundedMap<String, Pair<QueueContext?, Unit>>(100)
 
     private suspend fun findSeries(item: com.durus.app.data.model.QueueItem): QueueContext? {
         seriesCache[item.videoId]?.let { return it.first }
-        val found = runCatching {
-            val channel = AppGraph.catalog.resolveChannel(item) ?: return@runCatching null
-            val ref = AppGraph.catalog.playlistOf(item, channel) ?: return@runCatching null
-            val data = AppGraph.newPipe.playlist(ref.url)
-            val i = data.items.indexOfFirst { it.videoId == item.videoId }
-            if (i < 0 || i >= data.items.lastIndex) null
+        val found = try {
+            val channel = AppGraph.catalog.resolveChannel(item) ?: return null
+            val ref = AppGraph.catalog.findPlaylistOf(item, channel)
+            val data = ref?.let { AppGraph.newPipe.playlist(it.url) }
+            val i = data?.items?.indexOfFirst { it.videoId == item.videoId } ?: -1
+            if (ref == null || data == null || i < 0 || i >= data.items.lastIndex) null
             else QueueContext("pl:${ref.url}", data.name.ifEmpty { ref.name }, data.items, i + 1)
-        }.getOrNull()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return null // could not look (network): "no series" is not remembered, we look again next time
+        }
         seriesCache[item.videoId] = found to Unit
         return found
     }
@@ -522,21 +650,14 @@ object Playback {
 
     // ---------------------------------------------------------------- saving & ticking
 
-    /** Position of the current item, only if the player really holds that item. */
-    private fun currentPosition(): Long? {
-        val p = player ?: return null
-        val ctx = _state.value.context ?: return null
-        val item = ctx.current ?: return null
-        return if (p.currentMediaItem?.mediaId == item.videoId) p.currentPosition else ctx.positionMs
-    }
-
     fun save() {
         val p = player ?: return
         val ctx = _state.value.playing ?: return
         val item = ctx.current ?: return
-        if (p.currentMediaItem?.mediaId != item.videoId) return
-        val pos = p.currentPosition
+        if (ids.held == 0L || p.currentMediaItem?.mediaId != item.videoId) return
         val dur = p.duration.takeIf { it > 0 } ?: (item.durationSec * 1000)
+        val pos = if (p.playbackState == Player.STATE_ENDED && dur > 0) dur else p.currentPosition
+        if (!guard.accept(pos)) return
         val updated = ctx.copy(positionMs = pos, durationMs = dur, updatedAt = now())
         _state.update {
             val same = it.context?.key == updated.key && it.context.index == updated.index
@@ -553,17 +674,18 @@ object Playback {
             while (isActive) {
                 delay(500)
                 val p = player ?: continue
+                // Should play but nothing comes any more: load it again at the same second. Not while another
+                // video is on its way (its own tries are already running).
+                val dry = p.playWhenReady && p.playbackState == Player.STATE_BUFFERING && ids.playerErrorCounts && !_state.value.busy
+                if (stall.tick(SystemClock.elapsedRealtime(), dry, ReceivedBytes.count, NetworkState.online.value)) {
+                    recovery.wantFreshLinks()
+                    retryNow(ids.held)
+                    continue
+                }
                 if (!p.isPlaying) continue
+                recovery.onPlayed(500)
                 val id = p.currentMediaItem?.mediaId
                 if (id != null) skipper.skipTarget(id, p.currentPosition)?.let { p.seekTo(it) }
-                // Stuck loading for 10 s while it should play: reload at the same second (at most every 30 s).
-                p.let { pl ->
-                    val now = System.currentTimeMillis()
-                    if (pl.playWhenReady && pl.playbackState == Player.STATE_BUFFERING) {
-                        if (bufferingSince == 0L) bufferingSince = now
-                        else if (now - bufferingSince > 10_000 && now - lastRepair > 30_000) { lastRepair = now; bufferingSince = 0L; reload() }
-                    } else bufferingSince = 0L
-                }
                 if (++ticks % 10 == 0) {
                     save()
                     com.durus.app.data.activity.Activity.addFive()
@@ -604,6 +726,11 @@ object Playback {
         }
 
         override fun hasPreviousMediaItem(): Boolean = true
+
+        /** "Play" from the notification, a headset or a car after a failure: the same repair as in the app. */
+        override fun prepare() {
+            if (playbackState == Player.STATE_IDLE && _state.value.playing != null) reload() else super.prepare()
+        }
         override fun seekToNext() = next()
         override fun seekToNextMediaItem() = next()
         override fun seekToPrevious() = previous()
