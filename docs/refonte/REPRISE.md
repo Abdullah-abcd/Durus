@@ -52,3 +52,7 @@ Il veut le son sans Internet « meme si c'est pas permis », usage familial. Mes
 ## Point du 24/12, 15:05 UTC
 - T-034 fusionné (échecs du téléphone virtuel, 14 compilations), nouvel essai lancé. Maquette 3 traduite et réunie ; testeur neuf en cours, puis publication et fiche QG durus--D-030.
 - Fiabilité : format prêt, /mnt/project-files/savants/DURUS.md + schema_app.json (exemples S014, S024) : à suivre pour l'écran réel, après son avis.
+
+## Point du 24/12, 16:45 UTC
+- T-035 fusionné (lecteur en pause, lien reçu, plan écrit dans l'ordre), 3e essai téléphone lancé.
+- Maquette 3 : 2e testeur, 8 points en correction (Opus), puis publication sur l'artifact be2a15f4… et fiche QG durus--D-030.
