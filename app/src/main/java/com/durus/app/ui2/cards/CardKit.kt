@@ -56,7 +56,8 @@ class CardKit(
             fun catalogue() = AppGraph.published.value?.db
             CardKit(
                 desk = AppGraph.userData.map { data ->
-                    data?.let { CardDesk(it.db.user(), rankOf = { lemma -> outcome("card_rank") { catalogue()?.catalog()?.lemma(lemma)?.rank }.orReport() }) }
+                    // The person's cards are open: from now on each one has its sound.
+                    data?.also { AppSounds.follow() }?.let { CardDesk(it.db.user(), rankOf = { lemma -> outcome("card_rank") { catalogue()?.catalog()?.lemma(lemma)?.rank }.orReport() }) }
                 },
                 options = CardOptions({ AppGraph.settingsStore.text(it) }, { name, value -> AppGraph.settingsStore.putText(name, value) }),
                 text = SubtitledLesson(YoutubeText, read = { id, cues -> if (cues == null) Ui2Graph.shares.without(id) else Ui2Graph.shares.learn(id, cues.map { it.text }) }),
@@ -80,7 +81,7 @@ class CardKit(
                     }.orReport()
                 },
                 openLesson = ::openInPlayer,
-            ).also { AppSounds.follow() }
+            )
         }
 
         private suspend fun savedFile(videoId: String): LocalFile? = withContext(Dispatchers.IO) {
