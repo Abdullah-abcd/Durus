@@ -4,10 +4,6 @@ import com.durus.core.rank.RankedVideo
 import com.durus.core.text.TextNorm
 import java.io.File
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -19,10 +15,7 @@ class PhraseSearchTest {
     private val lessons: List<Candidate> = File(root, "docs/refonte/echantillon.csv").readLines().drop(1).map(::cells).map { c ->
         Candidate(RankedVideo(c[0], c[2], durationSec = c[5].toIntOrNull()), listOf(c[4]))
     }
-    private val scholars = Json.parseToJsonElement(File(root, "data/scholars.json").readText()).jsonArray.map { s ->
-        ScholarName(s.jsonObject["name"]!!.jsonPrimitive.content, s.jsonObject["names"]!!.jsonArray.map { it.jsonPrimitive.content })
-    }
-    private val reader = PhraseReader(LinkedWords.table, scholars)
+    private val reader = PhraseReader(LinkedWords.table, PhoneNames.scholars)
 
     private fun cells(line: String): List<String> {
         val out = ArrayList<String>(); val now = StringBuilder(); var quoted = false
@@ -169,7 +162,7 @@ class PhraseSearchTest {
 
     @Test fun `scholars`() {
         fun scholar(text: String) = read(text).topics.filterIsInstance<Topic.Scholar>().map { it.scholar.id }
-        val uthaymin = scholars.single { s -> s.id.contains("Outhaymîn") }.id
+        val uthaymin = PhoneNames.scholars.single { s -> s.id.contains("Outhaymîn") }.id
         for (t in listOf("ibn uthaymeen", "ibn outhaymine jeûne", "ابن عثيمين", "العثيمين التوحيد")) assertEquals(t, listOf(uthaymin), scholar(t))
         assertTrue(scholar("ibn baz").single().contains("Bâz"))
         assertTrue(scholar("صالح الفوزان").single().contains("Fawz"))

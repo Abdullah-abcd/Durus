@@ -17,7 +17,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** [sections] empty: « Rien trouvé pour ces mots », with [alone] for « Essayer avec un seul mot ». */
+/** [sections] empty: « Rien trouvé pour ces mots », with [alone] for « Essayer avec un seul mot ». [asked].maybe: « Lequel ? », also without any section. */
 class Answered(val asked: Understood, val sections: List<Section>, val alone: Topic?)
 
 /**
@@ -29,7 +29,8 @@ class PhraseFinder(
     table: LinkedWords = LinkedWords.table,
 ) {
     private val reader = PhraseReader(
-        table, shelf.scholars.values.map { s -> ScholarName(s.id, listOfNotNull(s.fr, s.en, s.ar)) },
+        // « Lequel ? » proposes the first five: those who have most channels.
+        table, shelf.scholars.values.sortedByDescending { it.channels.size }.map { s -> ScholarName(s.id, listOfNotNull(s.fr, s.en, s.ar)) },
         shelf.books.values.flatMap { listOfNotNull(it.fr, it.en, it.ar) } + shelf.subjects.flatMap { listOf(it.fr, it.en, it.ar) },
     )
 

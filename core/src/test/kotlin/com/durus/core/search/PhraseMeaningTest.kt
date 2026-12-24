@@ -4,7 +4,6 @@ import java.io.File
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -21,11 +20,7 @@ class PhraseMeaningTest {
     private val file = Json.parseToJsonElement(File(root, "data/scholars.json").readText()).jsonArray.map { it.jsonObject }
     private fun names(s: JsonObject) = s["names"]!!.jsonArray.map { it.jsonPrimitive.content }
     private val scholars = file.map { s -> ScholarName(s["name"]!!.jsonPrimitive.content, names(s)) }
-    /** As the catalogue of the phone gives them: one name for each language. */
-    private val onPhone = file.map { s ->
-        val fr = s["name"]!!.jsonPrimitive.content
-        ScholarName(fr, listOfNotNull(fr, names(s).firstOrNull { n -> n != fr && n.any { it in 'A'..'Z' } }, s["name_ar"]?.jsonPrimitive?.contentOrNull ?: names(s).last()))
-    }
+    private val onPhone = PhoneNames.scholars
 
     private fun wrong(line: String, reader: PhraseReader): String? {
         val (text, themes, who) = line.split('|').map { it.trim() }
@@ -62,7 +57,7 @@ class PhraseMeaningTest {
     @Test fun `nobody of the past is a scholar of today`() {
         val names = PAST.split('|', '\n').map { it.trim() }.filter { it.isNotEmpty() }
         val around = listOf("%s", "l'histoire de %s", "imam %s", "قصة %s رضي الله عنه", "%s jeûne", "قال %s في الصلاة")
-        val bad = listOf(scholars, onPhone).flatMap { l -> val r = PhraseReader(LinkedWords.table, l); names.flatMap { n -> around.map { it.format(n) } }.mapNotNull { t -> runBlocking { r.read(t) { false } }.topics.filterIsInstance<Topic.Scholar>().firstOrNull()?.let { "$t -> ${it.scholar.id}" } } }
+        val bad = listOf(scholars, onPhone).flatMap { l -> val r = PhraseReader(LinkedWords.table, l); names.flatMap { n -> around.map { it.format(n) } }.mapNotNull { t -> runBlocking { r.read(t) { false } }.let { u -> u.topics.filterIsInstance<Topic.Scholar>().map { it.scholar } + u.maybe }.firstOrNull()?.let { "$t -> ${it.id}" } } }
         println("past: ${names.size} names, wrong ${bad.size}"); assertTrue(bad.joinToString("\n"), bad.isEmpty())
     }
 
@@ -70,7 +65,7 @@ class PhraseMeaningTest {
     @Test fun `every scholar by his name`() {
         for ((from, list) in listOf("data" to scholars, "phone" to onPhone)) {
             val r = ScholarNames(list)
-            fun find(t: String) = r.find(com.durus.core.text.TextNorm.tokens(t))?.first?.id
+            fun find(t: String) = r.find(com.durus.core.text.TextNorm.tokens(t))?.scholar?.id
             val other = list.flatMap { s -> s.names.mapNotNull { n -> find(n)?.takeIf { it != s.id }?.let { "$n -> $it" } } }
             assertTrue("$other", other.isEmpty())
             val mute = onPhone.filter { s -> s.names.none { find(it) == s.id } }.map { it.id }

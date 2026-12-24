@@ -189,7 +189,7 @@ animaux | animals | الحيوانات | | animal, animaux, animals, chien, chie
 jeux de hasard | gambling | القمار | | jeux de hasard, jeux d'argent, loterie, loto, gambling, lottery, قمار, يانصيب
 meurtre | murder | القتل | | meurtre, meurtrier, assassinat, murder, killing, قتل, قاتل
 vol | theft | السرقة | | voleur, voleurs, theft, thief, thieves, stealing, سرقة, سارق
-naissance et ‘aqiqa | birth and aqiqah | العقيقة | | aqiqa, aqiqah, akika, naissance, nouveau-né, newborn, birth, عقيقة, مولود, تسمية المولود
+naissance et ‘aqiqa | birth and aqiqah | العقيقة | | aqiqa, aqiqah, akika, naissance, newborn, birth, عقيقة, مولود, تسمية المولود
 circoncision | circumcision | الختان | | circoncision, circumcision, ختان
 veuvage | widowhood | عدة الوفاة | | veuve, veuves, widow, widows, أرملة, أرامل
 hijra | hijrah | الهجرة | | hijra, hijrah, hidjra, émigrer, emigrating, هجرة
@@ -297,11 +297,18 @@ internal object Homographs {
                 // « الطب الحديث » is modern medicine; « أهل الحديث », « هذا الحديث » speak of hadiths.
                 "الحديث" -> t.takeIf { before == null || !before.startsWith("ال") || before.length < 4 || before in NOT_AN_ARTICLE }
                 "حديثا" -> null
+                // « nouveau cours » is not « nouveau-né », whose second word is an empty one.
+                "nouveau", "nouveaux" -> if (next == "ne" || next == "nes") "newborn" else null
+                // « الصديق », the friend, is written like « الصدّيق », the name of Abou Bakr.
+                "الصديق" -> t.takeIf { before !in TRUTHFUL && '\u0651' !in raw }
                 "جمعه" -> t.takeIf { raw.trimEnd { !it.isLetter() }.endsWith('ة') }
-                else -> t
+                // « ordonner le bien », not « ordonner » alone.
+                else -> t.takeIf { !t.startsWith("ordonn") || tokens.drop(i + 1).take(4).any { it == "bien" || it == "convenable" } }
             }
         }
     }
+    /** Abou Bakr and Yousouf, « الصديق ». */
+    val TRUTHFUL = setOf("بكر", "يوسف")
     private val NOT_AN_ARTICLE = setOf("الذي", "التي", "الذين", "الله")
 }
 
