@@ -1,5 +1,7 @@
-package com.durus.app.core
+package com.durus.app.net
 
+import com.durus.app.core.AppGraph
+import com.durus.app.core.Route
 import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -82,7 +84,7 @@ class Ipv4Connection(url: URL, private val client: OkHttpClient) : HttpURLConnec
         /** The connection to use for a video link. */
         @JvmStatic
         fun open(url: URL): HttpURLConnection =
-            if (Route.ipv4Used && IPV4_LINK.containsMatchIn(url.toString())) Ipv4Connection(url, Http.ipv4Client)
+            if (Route.ipv4Used && IPV4_LINK.containsMatchIn(url.toString())) Ipv4Connection(url, AppGraph.http.ipv4)
             else url.openConnection() as HttpURLConnection
     }
 }

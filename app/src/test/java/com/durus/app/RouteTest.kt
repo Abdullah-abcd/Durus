@@ -1,6 +1,6 @@
 package com.durus.app
 
-import com.durus.app.core.Ipv4Connection
+import com.durus.app.net.Ipv4Connection
 import com.durus.app.core.Route
 import org.junit.Assert.*
 import org.junit.Test

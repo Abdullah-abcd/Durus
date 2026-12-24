@@ -77,7 +77,7 @@ object PlayerMachine {
                     else -> event.epoch >= target.preparedEpoch
                 }
             }
-            is Event.Play, is Event.Restored, is Event.SetSpeed, is Event.SetMaxHeight, is Event.SetAudioLang,
+            is Event.Play, is Event.SetQueue, is Event.Restored, is Event.SetSpeed, is Event.SetMaxHeight, is Event.SetAudioLang,
             is Event.DownloadsChanged, is Event.GateClosed, is Event.NetChanged, is Event.VisibilityChanged,
             is Event.FocusChanged, Event.Noisy -> true
         }
@@ -96,8 +96,12 @@ private class Reduction(var s: PlayerState, private val now: Long) {
     fun on(event: Event) {
         when (event) {
             is Event.Play -> onPlay(event)
+            is Event.SetQueue -> onQueue(event)
             is Event.Restored -> onRestored(event.session)
             is Event.Toggle -> onToggle()
+            is Event.Want ->
+                if (!event.play) interrupt(PauseBy.User)
+                else if (!s.wantPlay || s.phase is Phase.Blocked || s.phase is Phase.Ended) onToggle()
             is Event.SeekTo -> onSeek(event.posMs)
             is Event.Next -> s.upNext?.let { begin(it, s.index + 1, tapped = true) }
             is Event.Prev -> s.queue.getOrNull(s.index - 1)?.let { begin(it, s.index - 1, tapped = true) }
@@ -141,6 +145,22 @@ private class Reduction(var s: PlayerState, private val now: Long) {
         dropNext() // it belonged to the old queue
         s = s.copy(queue = queue, kind = e.kind)
         begin(e.video, max(at, 0), tapped = true, startAt = e.startAtMs?.coerceAtLeast(0))
+    }
+
+    private fun onQueue(e: Event.SetQueue) {
+        val current = s.phase.play?.video ?: return
+        val at = e.queue.indexOfFirst { it.videoId == current.videoId }
+        val queue = if (at >= 0) e.queue else listOf(current) + e.queue
+        val index = max(at, 0)
+        val up = queue.getOrNull(index + 1)
+        // What was prepared stays good when the same lesson still follows.
+        if (s.next?.video?.videoId == up?.videoId) s = s.copy(next = s.next?.copy(index = index + 1)) else dropNext()
+        s = s.copy(queue = queue, index = index, kind = e.kind)
+        (s.phase as? Phase.Ended)?.let { p ->
+            val same = p.upNext?.videoId == up?.videoId
+            if (!same && p.countdownEndsAt != null) emit(Effect.CancelTimers)
+            s = s.copy(phase = p.copy(upNext = up, countdownEndsAt = p.countdownEndsAt.takeIf { same }))
+        }
     }
 
     private fun begin(video: PlayableVideo, index: Int, tapped: Boolean, startAt: Long? = null) {

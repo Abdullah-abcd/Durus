@@ -72,7 +72,7 @@ object NetworkState {
         val wait = if (_online.value) 3_000L else 15_000L
         check = scope.launch {
             delay(wait)
-            val answers = state.link == LinkState.Link.UNVERIFIED && Http.internetAnswers()
+            val answers = state.link == LinkState.Link.UNVERIFIED && com.durus.app.net.Http.internetAnswers()
             synchronized(this@NetworkState) {
                 if (state.afterGrace(answers)) _returns.update { it + 1 }
                 _online.value = state.online

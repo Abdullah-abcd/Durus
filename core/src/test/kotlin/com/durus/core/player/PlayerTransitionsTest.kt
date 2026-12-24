@@ -551,6 +551,43 @@ class PlayerTransitionsTest {
         assertTrue(dropped(Event.Transitioned(next)))
     }
 
+    @Test fun theListChangesAroundWhatPlays() = hand {
+        val c = V("c")
+        playing(listOf(a, b)); appendB()
+        val next = s.next!!.id
+        send(Event.SetQueue(listOf(c, a, b), QueueKind.Book))
+        none<Effect.RemoveAppended>()
+        assertEquals("the same one follows: what was prepared stays", next, s.next?.id)
+        assertEquals(1, s.index); assertEquals(2, s.next?.index)
+        send(Event.SetQueue(listOf(a, c, b), QueueKind.Plain))
+        assertEquals(next, one<Effect.RemoveAppended>().playId)
+        assertNull(s.next); assertEquals(c, s.upNext)
+        at<Phase.Playing>()
+        send(Event.SetQueue(listOf(c), QueueKind.Plain))
+        assertEquals("what plays is never lost", listOf("a", "c"), s.queue.map { it.videoId })
+    }
+
+    @Test fun theListChangesAtTheEnd() = hand {
+        playing(listOf(a, b), QueueKind.Book); send(Event.PlayerEnded(id, p.epoch))
+        assertTrue(at<Phase.Ended>().countdownEndsAt != null)
+        send(Event.SetQueue(listOf(a, b, V("c")), QueueKind.Book))
+        assertTrue("same next one: the countdown goes on", at<Phase.Ended>().countdownEndsAt != null)
+        send(Event.SetQueue(listOf(a, V("c")), QueueKind.Book))
+        assertNull(at<Phase.Ended>().countdownEndsAt); one<Effect.CancelTimers>()
+        assertEquals("c", at<Phase.Ended>().upNext?.videoId)
+        val idle = Hand(); idle.send(Event.SetQueue(listOf(a), QueueKind.Plain)); assertTrue(idle.s.queue.isEmpty())
+    }
+
+    @Test fun playAndPauseSaidTwice() = hand {
+        playing()
+        send(Event.Want(true)); at<Phase.Playing>(); assertTrue(out.isEmpty())
+        send(Event.Want(false)); at<Phase.Paused>()
+        send(Event.Want(false)); at<Phase.Paused>(); assertTrue(out.isEmpty())
+        send(Event.Want(true)); at<Phase.Buffering>(); one<Effect.PlayerPlay>(); ready()
+        // Pause during a call: the end of the call starts nothing.
+        send(Event.FocusChanged(false)); send(Event.Want(false)); send(Event.FocusChanged(true)); at<Phase.Paused>()
+    }
+
     @Test fun session() = hand {
         playing(kind = QueueKind.Book); send(Event.SetSpeed(1.5f))
         val kept = s.session()!!

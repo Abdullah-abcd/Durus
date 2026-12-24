@@ -2,7 +2,7 @@ package com.durus.app.data.translate
 
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
-import com.durus.app.core.Http
+import com.durus.app.net.Http
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay

@@ -37,7 +37,7 @@ class PlayerFuzzTest {
         val media = M(if (r.nextInt(3) == 0) w.now + r.nextLong(2_000_000) else null, if (r.nextInt(5) == 0) 0 else 100_000L * r.nextInt(1, 5))
         val intentId = if (r.nextBoolean()) null else id
         val pos = about?.let { it.posMs + if (r.nextInt(6) == 0) r.nextLong(-50_000, 50_000) else r.nextLong(0, 12_000) } ?: r.nextLong(400_000)
-        return when (r.nextInt(38)) {
+        return when (r.nextInt(40)) {
             0 -> Event.Play(videos.random(r), videos.shuffled(r).take(r.nextInt(1, 6)), if (r.nextInt(4) == 0) r.nextLong(-5, 300_000) else null, QueueKind.entries.random(r))
             1, 2 -> Event.Toggle(intentId)
             3 -> Event.SeekTo(r.nextLong(-1_000, 500_000), intentId)
@@ -66,6 +66,8 @@ class PlayerFuzzTest {
             31 -> Event.PlayerEnded(id, epoch)
             32 -> Event.PlayerLost(id, epoch)
             33 -> Event.Transitioned(nextId)
+            34 -> Event.SetQueue(videos.shuffled(r).take(r.nextInt(0, 6)), QueueKind.entries.random(r))
+            35 -> Event.Want(r.nextBoolean(), intentId)
             else -> Event.PositionTick(id, epoch, pos, pos, r.nextLong(3))
         }
     }
@@ -94,7 +96,7 @@ class PlayerFuzzTest {
         }
 
         // The place never moves back alone.
-        val asked = e is Event.SeekTo || (e is Event.Toggle && before.phase is Phase.Ended)
+        val asked = e is Event.SeekTo || ((e is Event.Toggle || e is Event.Want) && before.phase is Phase.Ended)
         val was = before.phase.play
         val isNow = after.phase.play
         if (!asked && was != null && isNow != null && was.id == isNow.id && was.posKnown) {

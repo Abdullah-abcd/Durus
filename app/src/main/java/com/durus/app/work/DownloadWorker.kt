@@ -13,10 +13,10 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.durus.app.core.AppGraph
-import com.durus.app.core.Http
+import com.durus.app.net.Http
 import com.durus.app.data.download.DownloadStorage
 import com.durus.app.data.model.Download
-import com.durus.app.player.engine.YoutubeHttpDataSource
+import com.durus.app.net.YoutubeHttpDataSource
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -93,7 +93,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 }
                 target.uri.toString()
             }.getOrNull()
-            val subsText = runCatching { AppGraph.subtitles.originalVtt(d.videoId) }.getOrNull()
+            val subsText = runCatching { com.durus.app.net.YoutubeCalls.oldCatalogue { AppGraph.subtitles.originalVtt(d.videoId) } }.getOrNull()
             val subs = subsText?.let { text ->
                 runCatching {
                     val target = storage.create(folder, folders, "$base.vtt", "text/vtt")

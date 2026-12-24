@@ -2,7 +2,7 @@ package com.durus.app
 
 import android.app.Application
 import com.durus.app.core.AppGraph
-import com.durus.app.core.Http
+import com.durus.app.net.Http
 import kotlinx.coroutines.launch
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.localization.ContentCountry
