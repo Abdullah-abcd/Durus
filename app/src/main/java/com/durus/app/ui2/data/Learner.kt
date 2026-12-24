@@ -1,5 +1,9 @@
 package com.durus.app.ui2.data
 
+import java.util.concurrent.ConcurrentHashMap
+import com.durus.core.util.Outcome
+import com.durus.app.data.userdb.schema.VideoRefRow
+import com.durus.app.data.repo.LibraryRepository
 import com.durus.app.core.BackgroundErrors
 import com.durus.app.core.orReport
 import com.durus.app.data.PublishedCatalogue
@@ -74,6 +78,8 @@ class Learner(
     private val clock: Clock = Clock.System,
     private val zone: () -> ZoneId = { ZoneId.systemDefault() },
     private val onError: (Throwable) -> Unit = { BackgroundErrors.note("ui2_read", it) },
+    /** [LibraryRepository.changePlan] in the app; null: straight in `user.db`. */
+    private val plan: (suspend (at: Long, picture: VideoRefRow?, how: (List<PlanItem>) -> List<PlanItem>) -> Outcome<Unit>)? = null,
 ) {
     val language = MutableStateFlow("fr")
     /** « Mes téléchargements » was touched in the player: Mon fil opens on them, once. */
@@ -105,7 +111,7 @@ class Learner(
     private val shelf: Flow<Shelf> = combine(person, store.choices, days) { p, c, day ->
         val touched = p.refs.mapTo(HashSet()) { it.videoId } + p.plan.map { it.videoId } + p.progress.map { it.videoId }
         Needs(
-            c.subjects, p.refs.mapNotNullTo(HashSet()) { it.bookId } + p.saved.filter { it.kind == "book" }.map { it.ref }, touched,
+            c.subjects, p.refs.mapNotNullTo(HashSet()) { it.bookId } + p.saved.mapNotNull { it.followedBook()?.second }, touched,
             HijriEvents(HijriCalendar(c.hijri)).notice(day)?.event,
         )
     }.distinctUntilChanged().let { needs ->
@@ -137,8 +143,8 @@ class Learner(
     fun retry() { _broken.value = false; tries.value++ }
 
     private val live: Flow<Learning> = combine(
-        combine(person, shelf, ::Pair), store.choices, downloads, combine(online, language, ::Pair), days,
-    ) { (p, s), c, d, (net, lang), day -> Learning(p, s, c, d, net, lang, day, clock, zone()).also { it.queue; it.path } }
+        combine(person, shelf, ::Pair), combine(store.choices, store.newPerDay, ::Pair), downloads, combine(online, language, ::Pair), days,
+    ) { (p, s), (c, words), d, (net, lang), day -> Learning(p, s, c, d, net, lang, day, clock, zone(), words).also { it.queue; it.path } }
 
     /** Null while the phone reads. */
     val now: StateFlow<Learning?> = tries
@@ -154,7 +160,7 @@ class Learner(
         store.change { c -> first = c.visit != day.toEpochDay(); if (first) c.copy(visit = day.toEpochDay()) else c }
         if (!first) return
         _firstOpening.value = true
-        changePlan { Planner.rollOver(it, day) }
+        changePlan(null) { Planner.rollOver(it, day) }
     }
 
     fun answerEvent(event: HijriEvent, watched: Boolean) {
@@ -162,6 +168,7 @@ class Learner(
         _firstOpening.value = false
     }
 
+    fun act(where: String, work: suspend () -> Unit) { scope.launch { outcome(where) { work() }.orReport() } }
     fun change(how: (Choices) -> Choices) { scope.launch { outcome("choices") { store.change(how) }.orReport() } }
 
     // ---- the plan ----
@@ -171,37 +178,62 @@ class Learner(
     fun later(id: String) = edit(id) { Planner.later(Planner.keep(it, id, clock.now()), id) }
     fun remove(id: String) = edit(null) { Planner.remove(it, id) }
 
-    private fun edit(id: String?, how: (List<PlanItem>) -> List<PlanItem>) {
-        scope.launch(Dispatchers.IO) { changePlan(id, how) }
+    private val taken = ConcurrentHashMap<String, LocalDate>()
+
+    /**
+     * « Garder » of Explorer and its pages: the same line as [keep] and [remove], for a lesson that this shelf may not hold yet.
+     * Put back at once (« Annuler »), it finds its day again.
+     */
+    suspend fun keep(video: QueueItem, on: Boolean) {
+        val id = video.videoId
+        if (!on) changePlan(null) { p -> p.firstOrNull { it.todo && it.videoId == id }?.day.let { d -> if (d == null) taken.remove(id) else taken[id] = d }; Planner.remove(p, id) }
+        else {
+            val day = taken.remove(id)?.takeIf { it >= today() }
+            changePlan(id, video) { p -> if (day == null) Planner.keep(p, id, clock.now()) else Planner.schedule(p, id, day, today(), clock.now()) }
+        }
     }
 
-    private suspend fun changePlan(id: String? = null, how: (List<PlanItem>) -> List<PlanItem>) {
+    private fun edit(id: String?, how: (List<PlanItem>) -> List<PlanItem>) { scope.launch(Dispatchers.IO) { changePlan(id, null, how) } }
+
+    private suspend fun changePlan(id: String?, video: QueueItem? = null, how: (List<PlanItem>) -> List<PlanItem>) {
+        val at = clock.now()
+        val picture = id?.let { knows(it)?.ref(it, at) } ?: video?.let { VideoRefRow(it.videoId, it.title, channelId = it.channelId.ifBlank { null }, channelName = it.channelName.ifBlank { null }, durationS = it.durationSec.toInt().takeIf { s -> s > 0 }, snapAt = at) }
+        if (plan != null) { plan.invoke(at, picture, how).orReport(); return }
         val db = userData.first() ?: return
         outcome("plan") {
-            id?.let { now.value?.ref(it, clock.now()) }?.let { db.user().snap(listOf(it)) }
-            db.user().changePlanItems(clock.now(), how)
+            picture?.let { db.user().snap(listOf(it)) }
+            db.user().changePlanItems(at, how)
         }.orReport()
+    }
+
+    /** What is known of this lesson: from what these screens hold, else from the whole catalogue (a lesson found in Explorer). */
+    private suspend fun knows(id: String): Learning? {
+        now.value?.let { l -> if (l.item(id) != null) return l }
+        val around = outcome("lesson") {
+            catalogue.first()?.catalog()?.let { dao ->
+                dao.videos(listOf(id)).firstOrNull()?.let { v ->
+                    val rows = (listOf(v) + v.bookId?.let { dao.lessonsOf(it) }.orEmpty()).distinctBy { it.id }
+                    Learning(Person(), Shelf(true, rows, dao.channels().first(), dao.scholars().first(), emptyList(), dao.books().first()), Choices(), emptyList(), true, language.value, today(), clock, zone())
+                }
+            }
+        }
+        return when (around) { is Outcome.Ok -> around.value; is Outcome.Fail -> { BackgroundErrors.note(around.cause); null } }
     }
 
     // ---- the lesson ----
 
-    /** A lesson of a book brings its book: what follows is the next lesson. Alone otherwise, and nothing follows by itself. */
-    fun play(id: String, from: OpenedFrom, event: HijriEvent? = null) {
-        val l = now.value ?: return
-        val item = l.item(id) ?: return
-        openedFrom = from
-        openedEvent = event
-        outside.play(bookList(l, id) ?: QueueContext("v:$id", item.title, listOf(item)))
+    /** [otherwise]: when the catalogue does not know this lesson. */
+    fun play(id: String, from: OpenedFrom, event: HijriEvent? = null, draw: DrawPlace? = null, otherwise: QueueContext? = null) {
+        now.value?.list(id)?.let { open(it, from, event, draw); return }
+        scope.launch(Dispatchers.IO) { (knows(id)?.list(id) ?: otherwise)?.let { open(it, from, event, draw) } }
     }
 
-    private fun bookList(l: Learning, id: String): QueueContext? {
-        val video = l.library.find(id) ?: return null
-        val track = video.series?.let(l::track) ?: return null
-        val items = track.videos.mapNotNull { l.item(it.id) }
-        val at = items.indexOfFirst { it.videoId == id }
-        if (at < 0 || items.size < 2) return null
-        val book = l.bookOf(id)
-        return QueueContext("$BOOK${track.key.channel}:${track.key.book}", book?.let(l::bookTitle)?.ifBlank { null } ?: items[at].title, items, at)
+    /** Every lesson of this interface starts here. [draw]: touched in the draw; a recommendation keeps the one of the lesson before. */
+    fun open(list: QueueContext, from: OpenedFrom, event: HijriEvent? = null, draw: DrawPlace? = null) {
+        openedFrom = from
+        openedEvent = event
+        if (draw != null || from != OpenedFrom.RECOMMENDED && from != OpenedFrom.BOOK_NEXT) change { if (it.draw == draw) it else it.copy(draw = draw) }
+        outside.play(list)
     }
 
     /** The lesson of the player was heard to its end. */
@@ -219,13 +251,14 @@ class Learner(
     companion object {
         /** Start of the key of a list that is a book: the only one with a countdown. */
         const val BOOK = "book:"
+        fun bookKey(channel: String, book: String) = "$BOOK$channel:$book"
         private const val LATEST = 1_500
         private const val PER_SUBJECT = 300
         private const val KEEP_MS = 5_000L
         private const val DAY_CHECK_MS = 60_000L
 
-        fun real(scope: CoroutineScope, user: Flow<UserData?>, published: Flow<PublishedCatalogue?>, store: ChoiceStore, downloads: Flow<List<Download>>, online: Flow<Boolean>, outside: Outside) = Learner(
-            scope, user.map { it?.db }, published.map { it?.db }, { published.first()?.store?.search(it).orEmpty() }, store, downloads, online, outside,
+        fun real(scope: CoroutineScope, user: Flow<UserData?>, published: Flow<PublishedCatalogue?>, store: ChoiceStore, downloads: Flow<List<Download>>, online: Flow<Boolean>, outside: Outside, library: LibraryRepository) = Learner(
+            scope, user.map { it?.db }, published.map { it?.db }, { published.first()?.store?.search(it).orEmpty() }, store, downloads, online, outside, plan = library::changePlan,
         )
     }
 }

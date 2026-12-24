@@ -1,5 +1,7 @@
 package com.durus.app.ui2.screen
 
+import com.durus.core.rec.OpenedFrom
+import com.durus.app.ui2.data.DrawPlace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -98,20 +100,37 @@ fun ExploreScreen() {
     var ask by rememberSaveable(stateSaver = AskSaver) { mutableStateOf(Ask()) }
     LaunchedEffect(vm, ask, online) { vm.ask(ask, online) }
     LifecycleResumeEffect(vm) {
-        if (vm.isLate()) ask = Ask()
+        if (vm.isLate() && study.backToDraw.value == null) ask = Ask()
         onPauseOrDispose { vm.leave() }
     }
-    ExploreContent(state, ask, { ask = it }, rememberHands(), study::retry, vm::newDraw, vm::more)
+    // « Revenir au tirage », in the player: the draw of that lesson, without search or filter.
+    val back by study.backToDraw.collectAsStateWithLifecycle()
+    LaunchedEffect(back) { back?.let { ask = Ask(subject = it.subject) } }
+    ExploreContent(state, ask, { ask = it }, rememberHands(), study::retry, vm::newDraw, vm::more, back) { study.backToDraw.value = null }
+}
+
+/** Where the card of [video] is in the list: the head, the bar, the chosen subject, the title, then each card and what follows it. */
+private fun placeOf(video: String, state: ExploreUiState, draw: DrawUi): Int {
+    val title = 2 + (if (state.chosen != null) 1 else 0)
+    val at = draw.cards.indexOfFirst { it.video.id == video }
+    return if (at < 0) title else title + 1 + at + draw.cards.take(at).count { it.after != null }
 }
 
 @Composable
-fun ExploreContent(state: ExploreUiState, ask: Ask, onAsk: (Ask) -> Unit, hands: LessonHands, onRetry: () -> Unit, onNewDraw: () -> Unit, onMore: () -> Unit) {
+fun ExploreContent(state: ExploreUiState, ask: Ask, onAsk: (Ask) -> Unit, hands: LessonHands, onRetry: () -> Unit, onNewDraw: () -> Unit, onMore: () -> Unit, back: DrawPlace? = null, onBack: () -> Unit = {}) {
     var sheet by rememberSaveable { mutableStateOf<String?>(null) }
     val list = rememberLazyListState(); val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
     val online = LocalOnline.current
     // Another subject, another list: from its beginning, under the bar that does not move.
     val ask2: (Ask) -> Unit = { now -> onAsk(now); if (list.firstVisibleItemIndex > 1) scope.launch { list.scrollToItem(1) } }
+    LaunchedEffect(back, state.draw, ask) {
+        val draw = state.draw?.takeIf { back != null && ask == Ask(subject = back.subject) && it.subject == back.subject } ?: return@LaunchedEffect
+        // Under the bar that does not move.
+        val bar = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "frame-fixed" }?.size ?: 0
+        list.scrollToItem(placeOf(back!!.video, state, draw), -bar)
+        onBack()
+    }
     OnTabAgain(Tab.EXPLORE) { focus.clearFocus(); onAsk(Ask()) }
     ScreenFrame(
         stringResource(R.string.ui2_explore), tab = Tab.EXPLORE, list = list,
@@ -128,7 +147,7 @@ fun ExploreContent(state: ExploreUiState, ask: Ask, onAsk: (Ask) -> Unit, hands:
             results != null -> results(results, state, ask2, hands, onMore)
             state.draw != null -> {
                 state.chosen?.let { c -> part("chosen") { ChosenSubject(c) { hands.go(Route.Subject(c.id)) } } }
-                draw(state.draw, ask.subject != null, hands, { scope.launch { list.scrollToItem(0) }; onNewDraw() }) { ask2(Ask()) }
+                draw(state.draw, ask.subject, hands, { scope.launch { list.scrollToItem(0) }; onNewDraw() }) { ask2(Ask()) }
                 shelves(state, hands)
             }
         }
@@ -220,11 +239,11 @@ internal fun Coming(onRetry: () -> Unit) {
 
 // ---- the draw ----
 
-private fun LazyListScope.draw(draw: DrawUi, inSubject: Boolean, hands: LessonHands, onNew: () -> Unit, onEverything: () -> Unit) {
+private fun LazyListScope.draw(draw: DrawUi, subject: String?, hands: LessonHands, onNew: () -> Unit, onEverything: () -> Unit) {
     if (draw.cards.isEmpty()) {
         part("draw-empty") {
             if (draw.offline) EmptyState(DurusIcons.CloudOff, stringResource(R.string.ui2_draw_offline))
-            else EmptyState(DurusIcons.Verified, stringResource(R.string.ui2_draw_all_seen), action = if (inSubject) stringResource(R.string.ui2_see_everything) else null, onAction = onEverything)
+            else EmptyState(DurusIcons.Verified, stringResource(R.string.ui2_draw_all_seen), action = if (subject != null) stringResource(R.string.ui2_see_everything) else null, onAction = onEverything)
         }
         return
     }
@@ -235,19 +254,19 @@ private fun LazyListScope.draw(draw: DrawUi, inSubject: Boolean, hands: LessonHa
         }
     }
     for (card in draw.cards) {
-        part("draw-${card.video.id}", "drawn") { DrawnCard(card, hands) }
-        card.after?.let { a -> part("after-${card.video.id}", "after") { AfterLesson(a, hands) } }
+        part("draw-${card.video.id}", "drawn") { DrawnCard(card, hands, DrawPlace(card.video.id, subject)) }
+        card.after?.let { a -> part("after-${card.video.id}", "after") { AfterLesson(a, hands, DrawPlace(card.video.id, subject)) } }
     }
     part("draw-end", "draw-end") { DrawEnd(draw, onNew) { hands.go(Route.Today) } }
 }
 
 @Composable
-private fun DrawnCard(card: DrawnUi, hands: LessonHands) {
+private fun DrawnCard(card: DrawnUi, hands: LessonHands, place: DrawPlace) {
     val c = Durus.colors; val v = card.video
     Column(Modifier.fillMaxWidth().padding(bottom = Space.xl)) {
-        VideoThumb(v, Modifier.align(Alignment.CenterHorizontally).bigPicture().clip(Radius.card).clickable(role = Role.Button, onClickLabel = v.title) { hands.open(v) }, big = true)
+        VideoThumb(v, Modifier.align(Alignment.CenterHorizontally).bigPicture().clip(Radius.card).clickable(role = Role.Button, onClickLabel = v.title) { hands.open(v, draw = place) }, big = true)
         val words: @Composable (Modifier) -> Unit = { m ->
-            Column(m.clickable(role = Role.Button) { hands.open(v) }.heightIn(min = Space.touch).padding(top = 10.dp)) {
+            Column(m.clickable(role = Role.Button) { hands.open(v, draw = place) }.heightIn(min = Space.touch).padding(top = 10.dp)) {
                 Text(sameOrder(v.title), style = Type.strong)
                 Text(sameOrder(v.scholar), color = c.text2, style = Type.small)
                 // The length is on the picture: said again only when there is no subject to say.
@@ -282,12 +301,12 @@ private fun whyText(card: DrawnUi): Pair<ImageVector, String> = when {
 
 /** « À partir de cette leçon »: five lines at most. Also for the page of the lesson. */
 @Composable
-fun AfterLesson(after: AfterUi, hands: LessonHands, modifier: Modifier = Modifier) = Column(modifier.fillMaxWidth().padding(bottom = Space.xl).background(Durus.colors.surface, Radius.card).padding(Space.l)) {
+fun AfterLesson(after: AfterUi, hands: LessonHands, place: DrawPlace? = null, modifier: Modifier = Modifier) = Column(modifier.fillMaxWidth().padding(bottom = Space.xl).background(Durus.colors.surface, Radius.card).padding(Space.l)) {
     Text(stringResource(R.string.ui2_after_title), Modifier.semantics { heading() }, style = Type.section)
     for ((name, rows) in listOf(R.string.ui2_after_next to listOfNotNull(after.next), R.string.ui2_after_further to after.further, R.string.ui2_after_complement to after.complement)) {
         if (rows.isEmpty()) continue
         Text(stringResource(name), Modifier.padding(top = Space.m), color = Durus.colors.amberText, style = Type.kicker)
-        for (v in rows) VideoRow(v, { hands.open(v) }) { KeepButton(v, hands) }
+        for (v in rows) VideoRow(v, { hands.open(v, from = OpenedFrom.RECOMMENDED, draw = place) }) { KeepButton(v, hands) }
     }
 }
 

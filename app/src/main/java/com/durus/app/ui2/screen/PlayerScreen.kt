@@ -1,5 +1,7 @@
 package com.durus.app.ui2.screen
 
+import androidx.compose.runtime.rememberUpdatedState
+import com.durus.app.ui2.data.LocalStudy
 import android.app.Activity
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
@@ -81,7 +83,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** What a finger can do under the picture. */
 class PlayerActions(
-    val picture: PictureActions = PictureActions(), val open: (String) -> Unit = {}, val openPlan: (String) -> Unit = {}, val toPlan: () -> Unit = {},
+    val picture: PictureActions = PictureActions(), val open: (String) -> Unit = {}, val openPlan: (String) -> Unit = {}, val toPlan: () -> Unit = {}, val toDraw: () -> Unit = {},
     val keep: (VideoUi) -> Unit = {}, val plan: PlanActions = PlanActions(), val download: () -> Unit = {}, val share: () -> Unit = {},
     val cards: () -> Unit = {}, val cardsLater: () -> Unit = {}, val setSpeed: (Float) -> Unit = {},
 )
@@ -94,7 +96,8 @@ fun PlayerScreen(playing: MiniUi?) {
     val shell = LocalShell.current
     val messages = LocalMessages.current
     val context = LocalContext.current
-    val model = viewModel { PlayerModel(learner) }
+    val study = LocalStudy.current
+    val model = viewModel { PlayerModel(learner, study) }
     val state by model.state.collectAsStateWithLifecycle()
     val asked by Playback.fullscreen.collectAsStateWithLifecycle()
     val bare by Pip.showing.collectAsStateWithLifecycle()
@@ -122,14 +125,16 @@ fun PlayerScreen(playing: MiniUi?) {
                 tomorrow = { video?.let { learner.schedule(it.id, state.today.plusDays(1)); Playback.player?.pause(); shell.closePlayer(); messages.show(tomorrow) } },
                 downloads = { learner.showDownloads.value = true; shell.open(Route.Thread) }, nextNow = Playback::playUpNextNow, stopNext = Playback::cancelUpNext,
             ),
-            open = { learner.play(it, OpenedFrom.RECOMMENDED, state.below.event) }, openPlan = { learner.play(it, OpenedFrom.PLAN) }, toPlan = { shell.open(Route.Today) },
+            open = { learner.play(it, OpenedFrom.RECOMMENDED, state.below.event) }, openPlan = { learner.play(it, OpenedFrom.PLAN) }, toPlan = { model.toPlan(); shell.open(Route.Today) },
+            toDraw = { model.toDraw(); shell.open(Route.Explore) },
             keep = { v -> if (v.kept) { learner.remove(v.id); messages.show(gone) } else { learner.keep(v.id); messages.show(kept) } },
             plan = PlanActions(learner::schedule, learner::later, learner::remove, learner::keep),
             download = { video?.let { learner.download(it.id); messages.show(downloading) } },
             share = { video?.let { shareVideo(context, it.id, it.title) } },
             cards = { shell.open(Route.Cards(video?.id?.takeIf { state.lessonCards })) }, cardsLater = model::wordsLater, setSpeed = Playback::setSpeed,
         ),
-        picture = { RealPicture(state, it) },
+        picture = { RealPicture(state, it) }, subtitles = { m, onWord -> if (state.subtitles) Subtitles(m, onWord) },
+        passage = { at, word, onClosed -> video?.let { AddCardSheet(it.id, at, onClosed, word) } },
     )
 }
 
@@ -137,15 +142,26 @@ fun PlayerScreen(playing: MiniUi?) {
 fun PlayerContent(
     state: PlayerUi, place: StateFlow<Place>, actions: PlayerActions = PlayerActions(), full: Boolean = false, bare: Boolean = false,
     picture: @Composable (Modifier) -> Unit = { m -> state.video?.let { VideoThumb(it, m, badges = false, shape = RectangleShape) } },
+    /** The words over the film; a touch on one gives it (null: on none of them). */
+    subtitles: @Composable (Modifier, onWord: (String?) -> Unit) -> Unit = { _, _ -> },
+    /** « Garder ce passage », at that moment of the lesson. */
+    passage: @Composable (positionMs: Long, word: String?, onClosed: () -> Unit) -> Unit = { _, _, _ -> },
 ) {
     var speeds by rememberSaveable { mutableStateOf(false) }
     var planning by rememberSaveable { mutableStateOf(false) }
+    var passageAt by rememberSaveable { mutableStateOf<Long?>(null) }
+    var word by rememberSaveable { mutableStateOf<String?>(null) }
+    var goesOn by rememberSaveable { mutableStateOf(false) }
+    // The lesson waits while the sheet is open, and goes on after it only if it was playing.
+    val playing by rememberUpdatedState(state.stage == Stage.PLAYING)
+    val stopped by rememberUpdatedState(state.stage == Stage.PAUSED)
+    val keepPassage: (String?) -> Unit = { w -> goesOn = playing; if (playing) actions.picture.toggle(); word = w; passageAt = place.value.at }
     val on = remember(actions) { actions.picture.withSpeed { speeds = true } }
     val list = rememberLazyListState()
     LaunchedEffect(state.video?.id) { list.scrollToItem(0) }
     // Very large words over the picture: it scrolls with the page, or it would take the whole screen.
     val scrolls = !full && Durus.textSize.isHuge && state.stage in setOf(Stage.BLOCKED, Stage.ENDED, Stage.NO_NETWORK)
-    val film: @Composable () -> Unit = { PlayerPicture(state, place, full, bare, on, if (full) Modifier.fillMaxSize() else Modifier.fillMaxWidth(), picture) }
+    val film: @Composable () -> Unit = { PlayerPicture(state, place, full, bare, on, if (full) Modifier.fillMaxSize() else Modifier.fillMaxWidth(), { subtitles(it, keepPassage) }, picture) }
     val video = state.video
     if (video == null) Column(Modifier.fillMaxSize().statusBarsPadding()) {
         InkIconButton(DurusIcons.Down, stringResource(R.string.ui2_player_small), on.small, Modifier.padding(Space.s))
@@ -156,12 +172,17 @@ fun PlayerContent(
         if (!scrolls) film()
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), list, contentPadding = PaddingValues(bottom = Space.xl)) {
             if (scrolls) item("film") { film() }
+            if (state.stage == Stage.ENDED && state.fromDraw) part("back") { BackPair(actions) }
+            if (state.stage == Stage.PLAYING || state.stage == Stage.PAUSED) part("passage") {
+                InkChip(stringResource(R.string.ui2_cards_add), false, { keepPassage(null) }, Modifier.padding(top = Space.m), icon = DurusIcons.Words, maxLines = 2)
+            }
             part("titles") { Titles(video, state) }
             part("actions") { Actions(state, video, actions) { planning = true } }
             if (state.stage == Stage.ENDED && state.cards > 0) part("cards") { Cards(state, actions) }
-            belowLesson(state.below, actions)
+            belowLesson(state, actions)
         }
     }
+    passageAt?.let { at -> if (video != null) passage(at, word) { passageAt = null; if (goesOn && stopped) actions.picture.toggle(); goesOn = false } }
     if (planning && video != null) PlanSheet(video.id, state.today, video.kept, state.day, actions.plan) { planning = false }
     if (speeds) SpeedSheet(state.speed, actions.setSpeed) { speeds = false }
 }
@@ -212,8 +233,18 @@ private fun Cards(state: PlayerUi, actions: PlayerActions) = Column(
     QuietButton(stringResource(R.string.ui2_day_later), actions.cardsLater)
 }
 
+/** The two ways back, side by side; one under the other when the words are large. */
+@Composable
+private fun BackPair(actions: PlayerActions) {
+    val draw: @Composable (Modifier) -> Unit = { QuietButton(stringResource(R.string.ui2_play_to_draw), actions.toDraw, it, DurusIcons.Shuffle) }
+    val plan: @Composable (Modifier) -> Unit = { QuietButton(stringResource(R.string.ui2_play_to_plan), actions.toPlan, it, DurusIcons.Today) }
+    if (Durus.textSize.isLarge) Column(Modifier.padding(top = Space.m)) { draw(Modifier); plan(Modifier) }
+    else Row(Modifier.padding(top = Space.m), horizontalArrangement = Arrangement.spacedBy(Space.xs)) { draw(Modifier.weight(1f)); plan(Modifier.weight(1f)) }
+}
+
 /** The event first, then the plan when three lessons followed one another, then what goes with this one. Never anything seen. */
-private fun LazyListScope.belowLesson(b: BelowUi, actions: PlayerActions) {
+private fun LazyListScope.belowLesson(state: PlayerUi, actions: PlayerActions) {
+    val b = state.below
     if (b.eventLessons.isNotEmpty() && b.event != null) {
         part("event") { SectionTitle(stringResource(eventName(b.event))) }
         b.eventLessons.forEach { line(it, actions) }
@@ -228,7 +259,8 @@ private fun LazyListScope.belowLesson(b: BelowUi, actions: PlayerActions) {
     b.next?.let { v -> part("l1", "label") { Label(R.string.ui2_play_what_follows) }; line(v, actions) }
     if (b.further.isNotEmpty()) { part("l2", "label") { Label(R.string.ui2_play_further) }; b.further.forEach { line(it, actions) } }
     if (b.complement.isNotEmpty()) { part("l3", "label") { Label(R.string.ui2_play_complement) }; b.complement.forEach { line(it, actions) } }
-    part("to-plan") { QuietButton(stringResource(R.string.ui2_play_to_plan), actions.toPlan, Modifier.padding(top = Space.m), DurusIcons.Today) }
+    if (state.fromDraw) { if (state.stage != Stage.ENDED) part("back") { BackPair(actions) } }
+    else part("to-plan") { QuietButton(stringResource(R.string.ui2_play_to_plan), actions.toPlan, Modifier.padding(top = Space.m), DurusIcons.Today) }
 }
 
 @Composable
@@ -249,6 +281,6 @@ private val speeds = listOf(0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
 @Composable
 private fun SpeedSheet(speed: Float, onSpeed: (Float) -> Unit, onClosed: () -> Unit) = InkSheet(stringResource(R.string.ui2_play_speed), onClosed) { close ->
     FlowRow(Modifier.fillMaxWidth(), maxItemsInEachRow = 3, horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-        speeds.forEach { s -> Box(Modifier.weight(1f)) { InkChip(speedText(s), s == speed, { onSpeed(s); close() }, fill = true) } }
+        speeds.forEach { s -> Box(Modifier.weight(1f)) { InkChip(speedText(s, uiLanguage()), s == speed, { onSpeed(s); close() }, fill = true) } }
     }
 }

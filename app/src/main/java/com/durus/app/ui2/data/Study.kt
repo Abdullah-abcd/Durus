@@ -1,5 +1,7 @@
 package com.durus.app.ui2.data
 
+import com.durus.core.rec.OpenedFrom
+import com.durus.core.rec.TodayQueue
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.durus.app.data.model.QueueContext
 import com.durus.app.data.model.QueueItem
@@ -60,8 +62,8 @@ interface Hands {
     /** « ✕ », for the other screens. */
     suspend fun hide(videoId: String, on: Boolean)
     suspend fun follow(row: SavedRow, on: Boolean)
-    /** A lesson alone, where it was left; or a list. */
-    suspend fun play(list: QueueContext, index: Int)
+    /** A lesson, where it was left, with its book when it has one; or a list. [draw]: touched in the draw, or in what follows one of its lessons. */
+    suspend fun play(list: QueueContext, index: Int, from: OpenedFrom, draw: DrawPlace? = null)
     /** Asks for what is missing. [asked]: by a touch, so at once; else only when it is old. */
     suspend fun refresh(asked: Boolean) {}
 
@@ -69,7 +71,7 @@ interface Hands {
         override suspend fun keep(video: QueueItem, on: Boolean) = Unit
         override suspend fun hide(videoId: String, on: Boolean) = Unit
         override suspend fun follow(row: SavedRow, on: Boolean) = Unit
-        override suspend fun play(list: QueueContext, index: Int) = Unit
+        override suspend fun play(list: QueueContext, index: Int, from: OpenedFrom, draw: DrawPlace?) = Unit
     }
 }
 
@@ -144,9 +146,13 @@ class Study(
     }
 
     /** « À partir de cette leçon »: the next, two further, two that complete. Null: the catalogue does not know this lesson. */
-    suspend fun after(w: Crossed, videoId: String): UnderVideo? = withContext(work) {
-        val v = w.library.find(videoId) ?: w.lessons.byId(listOf(videoId)).firstOrNull() ?: return@withContext null
-        underVideo(v, w.library, w.taste, w.shelf.near, clock, zone())
+    suspend fun after(w: Crossed, videoId: String, today: TodayQueue = TodayQueue(emptyList()), event: List<RankedVideo> = emptyList()): UnderVideo? = withContext(work) {
+        val found = w.library.find(videoId)?.takeIf { it.channel.isNotEmpty() } ?: w.lessons.byId(listOf(videoId)).firstOrNull() ?: return@withContext null
+        // The pool only has some lessons of a book: its next lesson is looked for in the whole book.
+        val lessons = found.book?.let { w.lessons.lessonsOf(it) }.orEmpty()
+        val v = lessons.firstOrNull { it.id == videoId } ?: found
+        val track = v.series?.let { key -> w.marks.library(lessons, w.person).track(key) ?: w.library.track(key) }
+        underVideo(v, w.library, w.taste, w.shelf.near, clock, zone(), today = today, event = event, track = track)
     }
 
     val marksNow: Flow<Marks> get() = marks?.marks ?: emptyFlow()
@@ -178,13 +184,16 @@ class Study(
         }
     }
 
-    fun play(id: String) = act("play") { item(id)?.let { hands.play(QueueContext.single(it), 0) } }
+    fun play(id: String, from: OpenedFrom = OpenedFrom.ELSEWHERE, draw: DrawPlace? = null) = act("play") { item(id)?.let { hands.play(QueueContext.single(it), 0, from, draw) } }
+
+    /** « Revenir au tirage » was touched: Explorer goes to that card, once. */
+    val backToDraw = MutableStateFlow<DrawPlace?>(null)
 
     /** A book, or a channel, from [id]. */
     fun playList(key: String, title: String, ids: List<String>, id: String) = act("play") {
         val items = items(ids)
         val at = items.indexOfFirst { it.videoId == id }
-        if (at >= 0) hands.play(QueueContext(key, title, items), at)
+        if (at >= 0) hands.play(QueueContext(key, title, items), at, if (key.startsWith(Learner.BOOK)) OpenedFrom.PLAN else OpenedFrom.ELSEWHERE)
     }
 
     // ---- from a lesson to its card ----

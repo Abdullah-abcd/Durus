@@ -1,5 +1,15 @@
 package com.durus.app.ui2.screen
 
+import com.durus.app.ui2.data.updateNow
+import com.durus.app.ui2.data.LocalUpdates
+import androidx.compose.foundation.layout.Arrangement
+import com.durus.app.ui2.component.PrimaryButton
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.material3.LinearProgressIndicator
+import com.durus.app.ui2.data.UpdateUi
+import com.durus.core.cards.SessionRules
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -96,6 +106,8 @@ data class SettingsUi(
     /** Asked, but Android shows nothing from Durus. */
     val blocked: Boolean = false,
     val hijri: HijriDate? = null, val shift: Int = 0, val working: Boolean = false,
+    /** « Mots nouveaux par jour ». */
+    val newPerDay: Int = SessionRules().newPerDay, val update: UpdateUi? = null,
 )
 
 fun settingsUi(c: Choices, theme: ThemeMode, today: LocalDate, working: Boolean) =
@@ -103,20 +115,21 @@ fun settingsUi(c: Choices, theme: ThemeMode, today: LocalDate, working: Boolean)
 
 class SettingsActions(
     val language: (String) -> Unit = {}, val theme: (ThemeMode) -> Unit = {}, val text: (TextChoice) -> Unit = {}, val reminder: (Boolean) -> Unit = {}, val moment: (Moment) -> Unit = {},
-    val unblock: () -> Unit = {}, val shift: (Int) -> Unit = {}, val save: () -> Unit = {}, val restore: () -> Unit = {}, val subjects: () -> Unit = {}, val leave: () -> Unit = {},
+    val unblock: () -> Unit = {}, val shift: (Int) -> Unit = {}, val save: () -> Unit = {}, val restore: () -> Unit = {}, val subjects: () -> Unit = {}, val newPerDay: (Int) -> Unit = {}, val install: () -> Unit = {}, val leave: () -> Unit = {},
 )
 
 class SettingsModel(private val learner: Learner, private val copies: Copies, theme: Flow<ThemeMode>) : ViewModel() {
     private val working = MutableStateFlow(false)
     val result = MutableStateFlow<CopyResult?>(null)
     /** Null for the moment of reading: the screen never shows a choice that is not the person's. */
-    val state: StateFlow<SettingsUi?> = combine(learner.store.choices, theme, working) { c, t, w -> settingsUi(c, t, learner.today(), w) }
+    val state: StateFlow<SettingsUi?> = combine(learner.store.choices, theme, working, learner.store.newPerDay) { c, t, w, n -> settingsUi(c, t, learner.today(), w).copy(newPerDay = n) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** [com.durus.app.ui2.Ui2Root] sets the clock from what is written here. */
     fun reminder(on: Boolean) = learner.change { it.copy(reminder = on) }
     fun moment(m: Moment) = learner.change { it.copy(moment = m) }
     fun shift(offset: Int) { val shift = HijriCalendar.shift(learner.today(), offset); learner.change { it.copy(hijri = shift) } }
+    fun newPerDay(count: Int) = learner.act("new_per_day") { learner.store.setNewPerDay(count) }
     fun save(to: Uri) = copy(CopyResult.SAVED) { copies.save(to, System.currentTimeMillis()) }
     fun restore(from: Uri) = copy(CopyResult.RESTORED) { copies.restore(from) }
 
@@ -137,6 +150,7 @@ fun SettingsScreen() {
     val shell = LocalShell.current
     val model = viewModel { SettingsModel(learner, Copies(AppGraph.app, Ui2Graph.userDb, AppGraph.settingsStore), AppGraph.settings.settings.map { it.theme }) }
     val state by model.state.collectAsStateWithLifecycle()
+    val updates = LocalUpdates.current; val update = updateNow()
     val result by model.result.collectAsStateWithLifecycle()
     var allowed by remember { mutableStateOf(true) }
     LifecycleResumeEffect(Unit) { allowed = NotificationManagerCompat.from(context).areNotificationsEnabled(); onPauseOrDispose { } }
@@ -152,7 +166,7 @@ fun SettingsScreen() {
     fun files(open: () -> Unit) = try { open() } catch (_: ActivityNotFoundException) { messages.show(failed) }
     val language = appLocale().language
     SettingsContent(
-        state?.copy(language = language, blocked = !allowed), SettingsActions(
+        state?.copy(language = language, blocked = !allowed, update = update), SettingsActions(
             language = { if (it != language) changeLanguage(activity, it) },
             theme = { t -> AppGraph.io.launch { AppGraph.settings.setTheme(t) } },
             text = { t -> learner.change { it.copy(text = t) } },
@@ -162,7 +176,7 @@ fun SettingsScreen() {
             },
             moment = model::moment, unblock = { openNotifications(context) }, shift = model::shift,
             save = { files { save.launch("durus-${learner.today()}.zip") } }, restore = { files { restore.launch(arrayOf("application/zip", "application/octet-stream", "application/x-zip-compressed")) } },
-            subjects = { shell.open(Route.Welcome) }, leave = leave,
+            subjects = { shell.open(Route.Welcome) }, newPerDay = model::newPerDay, install = { updates?.install() }, leave = leave,
         ),
     )
 }
@@ -175,6 +189,7 @@ private fun openNotifications(context: Context) {
 @Composable
 fun SettingsContent(state: SettingsUi?, actions: SettingsActions = SettingsActions()) = ScreenFrame(stringResource(R.string.ui2_settings)) {
     if (state == null) return@ScreenFrame
+    state.update?.let { u -> part("update") { Update(u, actions.install) } }
     part("language") { SectionTitle(stringResource(R.string.ui2_set_language)); Segments(appLanguages, state.language, actions.language) }
     part("theme") {
         SectionTitle(stringResource(R.string.ui2_set_theme))
@@ -196,6 +211,10 @@ fun SettingsContent(state: SettingsUi?, actions: SettingsActions = SettingsActio
             }
         }
     }
+    part("words") {
+        SectionTitle(stringResource(R.string.ui2_set_new_words))
+        Segments(SessionRules.NEW_PER_DAY_CHOICES.map { it to it.toString() }, state.newPerDay, actions.newPerDay)
+    }
     part("hijri") {
         SectionTitle(stringResource(R.string.ui2_day_hijri))
         state.hijri?.let { Text(sameOrder(hijriText(it)), Modifier.padding(bottom = Space.s), color = Durus.colors.text2, style = Type.small) }
@@ -213,8 +232,24 @@ fun SettingsContent(state: SettingsUi?, actions: SettingsActions = SettingsActio
     part("app") {
         SectionTitle(stringResource(R.string.ui2_set_app))
         Card { SettingLine(DurusIcons.Lock, stringResource(R.string.ui2_set_private), text = stringResource(R.string.ui2_set_version, BuildConfig.VERSION_NAME)) }
-        // Keep this one: updates still arrive in the old interface.
         SecondaryButton(stringResource(R.string.ui2_leave), actions.leave, Modifier.padding(top = Space.l), DurusIcons.Leave)
+    }
+}
+
+/** The first thing of the page when there is one. The words of the old interface: they were already translated. */
+@Composable
+private fun Update(u: UpdateUi, onInstall: () -> Unit) = Column(
+    Modifier.padding(top = Space.l).fillMaxWidth().background(Durus.colors.surface, Radius.card).padding(Space.l).semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(Space.m),
+) {
+    Text(stringResource(R.string.update_available, u.version), style = Type.strong)
+    val p = u.progress
+    if (p == null) {
+        u.problem?.let { Text(stringResource(if (it == UpdateUi.Problem.NOT_ALLOWED) R.string.allow_install else R.string.update_failed), color = Durus.colors.text2, style = Type.small) }
+        PrimaryButton(stringResource(R.string.update_install), onInstall, icon = DurusIcons.Download)
+    } else {
+        if (p < 0f) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Durus.colors.text, trackColor = Durus.colors.line)
+        else LinearProgressIndicator({ p.coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), color = Durus.colors.text, trackColor = Durus.colors.line)
+        Text(stringResource(if (p >= 1f) R.string.update_restart_notice else R.string.update_downloading), color = Durus.colors.text2, style = Type.small)
     }
 }
 

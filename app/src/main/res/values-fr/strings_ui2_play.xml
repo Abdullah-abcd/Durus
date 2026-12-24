@@ -41,4 +41,5 @@
     <string name="ui2_play_your_plan">Ton plan</string>
     <string name="ui2_play_plan_go">Reprendre mon plan</string>
     <string name="ui2_play_to_plan">Revenir à mon plan</string>
+    <string name="ui2_play_to_draw">Revenir au tirage</string>
 </resources>

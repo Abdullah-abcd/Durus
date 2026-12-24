@@ -25,13 +25,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
 /** The real cards, on a real database in memory; only the sound, the subtitles and the network are false. */
-class CardRig(context: Context) : AutoCloseable {
+class CardRig(context: Context, given: UserDb? = null) : AutoCloseable {
     val zone: ZoneId = ZoneId.of("Europe/Paris")
     var now = at("2026-12-24T21:30")
     val clock = Clock { now }
     fun at(s: String) = LocalDateTime.parse(s).atZone(zone).toInstant().toEpochMilli()
 
-    val db = Room.inMemoryDatabaseBuilder(context, UserDb::class.java).allowMainThreadQueries().build()
+    val db = given ?: Room.inMemoryDatabaseBuilder(context, UserDb::class.java).allowMainThreadQueries().build()
     val desk = CardDesk(db.user(), { null }, clock, { zone })
     val settings = java.util.concurrent.ConcurrentHashMap<String, String>()
     val online = MutableStateFlow(true)

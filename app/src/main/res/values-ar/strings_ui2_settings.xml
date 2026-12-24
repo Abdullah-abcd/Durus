@@ -32,4 +32,6 @@
     <string name="ui2_set_app">التطبيق</string>
     <string name="ui2_set_private">بلا حساب وبلا إعلانات.</string>
     <string name="ui2_set_version">الإصدار %1$s</string>
+    <string name="ui2_set_new_words">كلمات جديدة كل يوم</string>
+    <string name="ui2_set_with_update">الإعدادات، يتوفر تحديث</string>
 </resources>

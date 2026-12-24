@@ -1,5 +1,6 @@
 package com.durus.app.ui2.screen
 
+import androidx.compose.ui.text.TextLayoutResult
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.view.accessibility.AccessibilityManager
@@ -100,15 +101,16 @@ class PictureActions(
  * [picture]: the real video; a still in the tests. [place] is read by the bar alone: the rest is not drawn again every second.
  */
 @Composable
-fun PlayerPicture(state: PlayerUi, place: StateFlow<Place>, full: Boolean, bare: Boolean, actions: PictureActions, modifier: Modifier = Modifier, picture: @Composable (Modifier) -> Unit) {
+fun PlayerPicture(state: PlayerUi, place: StateFlow<Place>, full: Boolean, bare: Boolean, actions: PictureActions, modifier: Modifier = Modifier, subtitles: @Composable (Modifier) -> Unit = {}, picture: @Composable (Modifier) -> Unit) {
     CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides OnPicture.text) {
         BoxWithConstraints(modifier.background(Color.Black).testTag("picture")) {
             val shape = if (full) Modifier.fillMaxSize() else Modifier.fillMaxWidth().heightIn(min = maxWidth * 9 / 16)
             Box(shape, contentAlignment = Alignment.Center) {
                 picture(Modifier.matchParentSize())
+                if (bare && state.stage == Stage.PLAYING) subtitles(Modifier.align(Alignment.BottomCenter))
                 if (bare || state.stage == Stage.OFFICIAL && full) return@Box
                 when (state.stage) {
-                    Stage.PLAYING, Stage.PAUSED -> Controls(state, place, full, actions)
+                    Stage.PLAYING, Stage.PAUSED -> Controls(state, place, full, actions, subtitles)
                     Stage.LOADING -> Veil(state) { Turning() }
                     Stage.NO_NETWORK -> Veil(state) { Say(DurusIcons.CloudOff, stringResource(R.string.ui2_play_no_network)); QuietOnPicture(stringResource(R.string.ui2_play_downloads), actions.downloads) }
                     Stage.BLOCKED -> Veil(state) {
@@ -183,7 +185,7 @@ private fun Turning() {
 
 /** They go away after 3 seconds of film; a touch brings them back. With TalkBack they stay. */
 @Composable
-private fun BoxScope.Controls(state: PlayerUi, place: StateFlow<Place>, full: Boolean, actions: PictureActions) {
+private fun BoxScope.Controls(state: PlayerUi, place: StateFlow<Place>, full: Boolean, actions: PictureActions, subtitles: @Composable (Modifier) -> Unit) {
     val context = LocalContext.current
     val talkBack = remember { context.getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true }
     var shown by remember { mutableStateOf(true) }
@@ -221,11 +223,12 @@ private fun BoxScope.Controls(state: PlayerUi, place: StateFlow<Place>, full: Bo
             Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(Space.xs), verticalAlignment = Alignment.CenterVertically) {
                 CornerButton(actions, full)
                 Spacer(Modifier.weight(1f))
+                val speed = speedText(state.speed, uiLanguage())
                 val speedLabel = stringResource(R.string.ui2_play_speed)
                 Box(
-                    Modifier.clip(Radius.pill).clickable(role = Role.Button, onClick = actions.speed).size(width = 56.dp, height = Space.touch).semantics { contentDescription = speedLabel; stateDescription = speedText(state.speed) },
+                    Modifier.clip(Radius.pill).clickable(role = Role.Button, onClick = actions.speed).size(width = 56.dp, height = Space.touch).semantics { contentDescription = speedLabel; stateDescription = speed },
                     contentAlignment = Alignment.Center,
-                ) { Text(speedText(state.speed), color = if (state.speed != 1f) Amber else OnPicture.text, style = Type.kicker, maxLines = 1, softWrap = false) }
+                ) { Text(speed, color = if (state.speed != 1f) Amber else OnPicture.text, style = Type.kicker, maxLines = 1, softWrap = false) }
                 InkIconButton(
                     if (state.subtitles) Icons.Filled.ClosedCaption else Icons.Outlined.ClosedCaption, stringResource(if (state.subtitles) R.string.ui2_play_subs_off else R.string.ui2_play_subs_on), actions.subtitles,
                     tint = if (state.subtitles) Amber else OnPicture.text,
@@ -248,6 +251,8 @@ private fun BoxScope.Controls(state: PlayerUi, place: StateFlow<Place>, full: Bo
                 }
             }
         } else if (state.buffering) Box(Modifier.align(Alignment.Center)) { Turning() }
+        // Over the layer that takes the gestures: a word can be touched. Above the bar when it is shown.
+        subtitles(Modifier.align(Alignment.BottomCenter).padding(bottom = if (shown) Space.touch else 0.dp))
         hint?.let { Text(it, Modifier.align(Alignment.TopCenter).padding(top = Space.m).background(OnPicture.veil, Radius.pill).padding(horizontal = Space.l, vertical = Space.xs), style = Type.chip) }
     }
 }
@@ -286,8 +291,9 @@ fun clockText(ms: Long): String {
     return if (s >= 3600) String.format(Locale.ROOT, "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) else String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60)
 }
 
-/** « 1,5× » */
-fun speedText(speed: Float): String = (if (speed % 1f == 0f) speed.toInt().toString() else speed.toString().trimEnd('0')) + "×"
+/** « 1,5× » in French, "1.5×" elsewhere. */
+fun speedText(speed: Float, language: String): String =
+    (if (speed % 1f == 0f) speed.toInt().toString() else speed.toString().trimEnd('0').let { if (language == "fr") it.replace('.', ',') else it }) + "×"
 
 private const val STEP = 10
 private const val FAST = "2×"
@@ -307,22 +313,44 @@ fun RealPicture(state: PlayerUi, modifier: Modifier) = Box(modifier) {
         onRelease = { it.player = null; it.keepScreenOn = false }, modifier = Modifier.matchParentSize(),
     )
     val id = playback.playing?.current?.videoId
-    val films = mine && (state.stage == Stage.PLAYING || state.stage == Stage.PAUSED)
     LaunchedEffect(id, state.subtitles) { if (id != null && state.subtitles) Captions.load(id) }
-    if (state.subtitles && films) Subtitles(Modifier.align(Alignment.BottomCenter))
     OfficialPlayerBox(Modifier.matchParentSize())
 }
 
+/** Only while the film of this page is the one that plays: the lines of another lesson never come here. */
 @Composable
-private fun Subtitles(modifier: Modifier) {
+fun Subtitles(modifier: Modifier, onWord: (String?) -> Unit) {
+    val playback by Playback.state.collectAsStateWithLifecycle()
+    if (!with(Playback) { playback.showsRequested() }) return
     val captions by Captions.state.collectAsStateWithLifecycle()
     var line by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(captions.cues) {
         while (true) { line = Playback.sessionPlayer?.let { Captions.at(captions.cues, it.currentPosition) }; delay(150) }
     }
-    line?.takeIf { it.isNotBlank() }?.let {
-        Text(it, modifier.padding(start = Space.l, end = Space.l, bottom = Space.m).background(OnPicture.veil, Radius.badge).padding(horizontal = 10.dp, vertical = Space.xs), color = OnPicture.text, style = Type.strong, textAlign = TextAlign.Center)
-    }
+    line?.takeIf { it.isNotBlank() }?.let { SubtitleLine(it, modifier, onWord) }
+}
+
+/** A touch on an Arabic word gives it; anywhere else on the line, null: the whole sentence. */
+@Composable
+fun SubtitleLine(line: String, modifier: Modifier = Modifier, onWord: (String?) -> Unit) {
+    var drawn by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val touch by rememberUpdatedState(onWord)
+    val keep = stringResource(R.string.ui2_cards_add)
+    Text(
+        line, modifier.padding(start = Space.l, end = Space.l, bottom = Space.m).background(OnPicture.veil, Radius.badge).padding(horizontal = 10.dp, vertical = Space.xs)
+            .pointerInput(line) { detectTapGestures { at -> touch(drawn?.let { wordAt(line, it.getOffsetForPosition(at)) }) } }
+            .semantics { onClick(keep) { touch(null); true } },
+        color = OnPicture.text, style = Type.strong, textAlign = TextAlign.Center, onTextLayout = { drawn = it },
+    )
+}
+
+/** The Arabic word of [line] around the letter [at], as it is written. */
+internal fun wordAt(line: String, at: Int): String? {
+    fun inWord(i: Int) = i in line.indices && (line[i].isLetter() || Character.getType(line[i]) == Character.NON_SPACING_MARK.toInt())
+    val here = if (inWord(at)) at else if (inWord(at - 1)) at - 1 else return null
+    var from = here; while (inWord(from - 1)) from--
+    var to = here; while (inWord(to + 1)) to++
+    return line.substring(from, to + 1).takeIf { w -> w.any { it in '\u0600'..'\u06FF' } }
 }
 
 /** The bars of the phone go away while the film fills the screen, and always come back. */

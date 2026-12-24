@@ -1,5 +1,6 @@
 package com.durus.app.ui.home
 
+import com.durus.app.update.UpdateSearch
 import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
@@ -30,7 +31,8 @@ class HomeViewModel(private val app: Application) : AndroidViewModel(app) {
 
     init {
         refresh(auto = true)
-        viewModelScope.launch { update.value = Updater.check() }
+        // Again after a network that was not ready.
+        viewModelScope.launch { UpdateSearch.find()?.let { update.value = it } }
         // Tapping the update notification: check and install right away.
         viewModelScope.launch {
             Updater.installRequested.collect { requested ->
@@ -48,7 +50,7 @@ class HomeViewModel(private val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             refreshing.value = true
             // Check the app update first: no need to wait for all channels.
-            launch { update.value = Updater.check() }
+            launch { Updater.check()?.let { update.value = it } }
             try {
                 val added = catalog.refresh(auto)
                 if (added > 0) message.value = app.getString(R.string.new_videos, added)

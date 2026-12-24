@@ -1,5 +1,7 @@
 package com.durus.app.update
 
+import com.durus.core.util.outcome
+import com.durus.core.util.Outcome
 import kotlinx.coroutines.launch
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -70,13 +72,15 @@ object Updater {
         if (progressAtConfirm != null && pendingConfirm.value == null && sessionInfo(context) != null && !isInstalling(context)) installEnded.value++
     }
 
-    suspend fun check(): Update? = withContext(Dispatchers.IO) {
-        try {
+    /** Null: nothing new, or no answer. [UpdateSearch] tries again when there is no answer. */
+    suspend fun check(): Update? = (look() as? Outcome.Ok)?.value
+
+    /** Ok(null): the server answered, there is nothing new. Fail: it did not answer. */
+    suspend fun look(): Outcome<Update?> = outcome("update_check") {
+        withContext(Dispatchers.IO) {
             val family = "https://api.github.com/repos/${BuildConfig.GITHUB_REPO}/releases/latest"
             val url = if (com.durus.app.core.AppGraph.settings.current.trialVersions) family.replace("/latest", "?per_page=20") else family
             Releases.newest(Http.get(url, mapOf("Accept" to "application/vnd.github+json")), BuildConfig.VERSION_CODE)
-        } catch (e: Exception) {
-            null
         }
     }
 

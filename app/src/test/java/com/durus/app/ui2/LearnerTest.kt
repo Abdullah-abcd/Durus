@@ -44,22 +44,7 @@ class LearnerTest : DataTest() {
     )
     private fun Learner.wait(ok: (Learning) -> Boolean): Learning = io { withTimeout(10_000) { now.first { it != null && ok(it) }!! } }
 
-    private fun publish() = io {
-        val db = CatalogDb.build(context)
-        val w = db.openHelper.writableDatabase
-        fun put(table: String, vararg v: Pair<String, Any?>) = w.insert(table, android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE, android.content.ContentValues().apply {
-            v.forEach { (k, x) -> when (x) { null -> putNull(k); is Int -> put(k, x); is Long -> put(k, x); is Boolean -> put(k, x); else -> put(k, x.toString()) } }
-        })
-        World.channels.forEach { put("channel", "id" to it.id, "name" to it.name, "name_tr" to it.nameTr, "official" to true, "scholar_id" to it.scholarId, "langs" to it.langs) }
-        World.videos.forEach {
-            put("video", "id" to it.id, "channel_id" to it.channelId, "title" to it.title, "title_fr" to it.titleFr, "duration_s" to it.durationS, "published_at" to it.publishedAt, "visual" to it.visual,
-                "book_id" to it.bookId, "lesson_no" to it.lessonNo, "level" to it.level, "subjects" to it.subjects, "tr" to "", "extra" to false, "norm" to it.title)
-        }
-        World.books.forEach { put("book", "id" to it.id, "ord" to 1, "title_fr" to it.titleFr, "links" to "[]") }
-        put("meta", "key" to com.durus.app.data.catalogdb.CatalogStore.VERSION, "value" to "1")
-        put("meta", "key" to com.durus.app.data.catalogdb.CatalogStore.WELCOME, "value" to "v9")
-        catalogue.value = db
-    }
+    private fun publish() = io { catalogue.value = World.publish(context) }
 
     @Test fun `a new phone waits for the catalogue, then has a lesson`() {
         val l = learner(openUser())

@@ -1,5 +1,13 @@
 package com.durus.app.ui2.screen
 
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.delay
+import com.durus.app.ui2.data.translated
+import com.durus.app.ui2.data.Study
+import com.durus.app.ui2.data.Load
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -65,7 +73,9 @@ data class PlayerUi(
     val countdown: CountdownUi? = null,
     /** At the end: cards made from this lesson, or cards that wait. */
     val cards: Int = 0, val lessonCards: Boolean = false,
-    val below: BelowUi = BelowUi(), val today: LocalDate = LocalDate.now(),
+    val below: BelowUi = BelowUi(),
+    /** « Revenir au tirage ». */
+    val fromDraw: Boolean = false, val today: LocalDate = LocalDate.now(),
 )
 
 fun stageOf(p: Playback.UiState, official: Boolean, online: Boolean, saved: Boolean): Stage = when {
@@ -79,19 +89,20 @@ fun stageOf(p: Playback.UiState, official: Boolean, online: Boolean, saved: Bool
     else -> Stage.PAUSED
 }
 
-/** What is below, worked out once per lesson: the lines never move under the finger. */
+private fun eventLessons(l: Learning, id: String, event: HijriEvent?) = if (event != null && event == l.notice?.event) l.eventLessons(2, setOf(id)) else emptyList()
+
+/** What is below, with only what the screen of the day knows: the whole catalogue of Explorer is not there (first start), or does not know this lesson. */
 fun below(l: Learning, id: String, event: HijriEvent?): UnderVideo? {
     val current = l.library.find(id) ?: return null
-    val lessons = if (event != null && event == l.notice?.event) l.eventLessons(2, setOf(id)) else emptyList()
-    return underVideo(current, l.library, l.taste, l.shelf.near, l.clock, l.zone, today = l.queue, event = lessons, track = current.series?.let(l::track))
+    return underVideo(current, l.library, l.taste, l.shelf.near, l.clock, l.zone, today = l.queue, event = eventLessons(l, id, event), track = current.series?.let(l::track))
 }
 
-fun playerUi(l: Learning?, p: Playback.UiState, view: PlayerView, official: Boolean, under: UnderVideo?, speed: Float, subtitles: Boolean, event: HijriEvent? = null): PlayerUi {
+fun playerUi(l: Learning?, p: Playback.UiState, view: PlayerView, official: Boolean, under: UnderVideo?, speed: Float, subtitles: Boolean, event: HijriEvent? = null, cards: Map<String, VideoUi> = emptyMap()): PlayerUi {
     val ctx = p.context
     val item = ctx?.current ?: return PlayerUi()
     val id = item.videoId
     val known = l?.ui(id)
-    val video = known ?: VideoUi(id, item.title, item.channelName, item.durationSec)
+    val video = known ?: (cards[id] ?: VideoUi(id, item.title, item.channelName, item.durationSec)).let { l?.now(it) ?: it }
     val saved = l?.isSaved(id) == true
     val stage = stageOf(p, official, l?.online ?: true, saved)
     val download = l?.download(id)
@@ -104,6 +115,7 @@ fun playerUi(l: Learning?, p: Playback.UiState, view: PlayerView, official: Bool
     val ended = stage == Stage.ENDED
     val lessonCards = if (ended) l.person.cards.count { it.videoId == id } else 0
     val chained = l.choices.chained.planFirst
+    fun line(id: String) = cards[id]?.let(l::now) ?: l.ui(id)
     return base.copy(
         scholarId = l.scholarId(id), book = l.bookOf(id)?.let { b -> l.bookTitle(b).ifBlank { null }?.let { BookUi(b.id, it, l.library.find(id)?.lesson) } },
         day = l.plannedDay(id)?.day, online = l.online, percent = ((download?.progress ?: 0f) * 100).toInt(),
@@ -117,30 +129,55 @@ fun playerUi(l: Learning?, p: Playback.UiState, view: PlayerView, official: Bool
         countdown = p.upNext?.let { up -> up.ctx.current?.let { n -> CountdownUi(l.ui(n.videoId) ?: VideoUi(n.videoId, n.title, n.channelName, n.durationSec), up.secondsLeft) } },
         cards = if (!ended || l.choices.wordsLater == l.today.toEpochDay()) 0 else if (lessonCards > 0) lessonCards else l.waitingCards, lessonCards = lessonCards > 0,
         below = if (under == null) BelowUi() else BelowUi(
-            event, under.event.mapNotNull { l.ui(it.id) }, under.next?.let { l.ui(it.video.id) }, under.further.mapNotNull { l.ui(it.id) }, under.complement.mapNotNull { l.ui(it.id) },
-            under.plan?.let { l.ui(it.video.id) }, chained && under.plan != null,
+            event, under.event.mapNotNull { line(it.id) }, under.next?.let { line(it.video.id) }, under.further.mapNotNull { line(it.id) }, under.complement.mapNotNull { line(it.id) },
+            under.plan?.let { line(it.video.id) }, chained && under.plan != null,
         ),
+        fromDraw = l.choices.draw != null,
         today = l.today,
     )
 }
 
+/** What goes under one lesson. [cards]: its lines, and the lesson itself. */
+class Below(val id: String, val event: HijriEvent?, val under: UnderVideo, val cards: Map<String, VideoUi> = emptyMap())
+
+/**
+ * Worked out once per lesson: the lines never move under the finger. The same ones as in Explorer; what the day knows if Explorer has
+ * nothing after [patience].
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
-class PlayerModel(private val learner: Learner) : ViewModel() {
-    private val current: Flow<String?> = Playback.state.map { it.context?.current?.videoId }.distinctUntilChanged()
+fun belowFlow(learner: Learner, study: Study, id: String, patience: Long = 4_000): Flow<Below?> {
+    val event = learner.openedEvent
+    val late = flow { emit(false); delay(patience); emit(true) }
+    return combine(learner.now.filterNotNull().distinctUntilChanged { a, b -> a.shelf === b.shelf }, study.world, late, ::Triple).map { (l, load, late) ->
+        val w = (load as? Load.Ready)?.world?.takeIf { !it.shelf.isEmpty() }
+        val under = w?.let { study.after(it, id, l.queue, eventLessons(l, id, event)) }
+        if (w != null && under != null) {
+            val me = w.library.find(id) ?: w.lessons.byId(listOf(id)).firstOrNull()
+            Below(id, event, under, study.cards(w, listOfNotNull(me) + under.all, l.online, l.language).associateBy { it.id })
+        } else if (load != Load.Waiting || late) below(l, id, event)?.let { Below(id, event, it) } else null
+    }.filterNotNull().take(1).flatMapLatest { b -> study.titles.translations.map { t -> Below(b.id, b.event, b.under, b.cards.mapValues { it.value.translated(t) }) } }
+}
+
+class PlayerControls(val speed: Float = 1f, val subtitles: Boolean = false, val official: Boolean = false)
+
+/** The page of the player: what plays, crossed with the person. */
+@OptIn(ExperimentalCoroutinesApi::class)
+fun playerFlow(learner: Learner, study: Study, playback: Flow<Pair<Playback.UiState, PlayerView>>, controls: Flow<PlayerControls>): Flow<PlayerUi> {
+    val under = playback.map { (p, _) -> p.context?.current?.videoId }.distinctUntilChanged()
+        .flatMapLatest { id -> if (id == null) flowOf(null) else belowFlow(learner, study, id).onStart { emit(null) } }
+    return combine(learner.now, playback, under, controls) { l, (p, view), b, c ->
+        val here = b?.takeIf { it.id == p.context?.current?.videoId }
+        playerUi(l, p, view, c.official, here?.under, c.speed, c.subtitles, here?.event, here?.cards.orEmpty())
+    }.distinctUntilChanged().flowOn(Dispatchers.Default)
+}
+
+class PlayerModel(private val learner: Learner, private val study: Study) : ViewModel() {
     private val ended: Flow<String?> = Playback.state.map { s -> s.context?.current?.videoId?.takeIf { s.ended } }.distinctUntilChanged()
 
-    private class Below(val id: String, val event: HijriEvent?, val under: UnderVideo?)
-    private val under: Flow<Below?> = current.flatMapLatest { id ->
-        // Again only when the lesson, the catalogue or the network changes.
-        if (id == null) flowOf(null)
-        else learner.now.distinctUntilChanged { a, b -> a?.shelf === b?.shelf && a?.online == b?.online }.map { l -> l?.let { Below(id, learner.openedEvent, below(it, id, learner.openedEvent)) } }
-    }.flowOn(Dispatchers.Default)
-
-    private val controls = combine(Playback.speed, AppGraph.settings.settings.map { it.subtitles }, AppGraph.player.official.shown.map { it != null }, ::Triple)
-
-    val state: StateFlow<PlayerUi> = combine(learner.now, combine(Playback.state, AppGraph.player.state, ::Pair), under, controls) { l, (p, view), b, (speed, subtitles, official) ->
-        playerUi(l, p, view, official, b?.under?.takeIf { _ -> b.id == p.context?.current?.videoId }, speed, subtitles, b?.event)
-    }.distinctUntilChanged().flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlayerUi(if (Playback.state.value.context == null) Stage.NOTHING else Stage.LOADING))
+    val state: StateFlow<PlayerUi> = playerFlow(
+        learner, study, combine(Playback.state, AppGraph.player.state, ::Pair),
+        combine(Playback.speed, AppGraph.settings.settings.map { it.subtitles }, AppGraph.player.official.shown.map { it != null }, ::PlayerControls),
+    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlayerUi(if (Playback.state.value.context == null) Stage.NOTHING else Stage.LOADING))
 
     /** Only the bar of the picture reads it. */
     val place: StateFlow<Place> = AppGraph.player.position.map { p -> if (p == null) Place() else Place(p.posMs, p.durMs.coerceAtLeast(0)) }
@@ -151,5 +188,9 @@ class PlayerModel(private val learner: Learner) : ViewModel() {
     fun retry() { Playback.state.value.context?.let { Playback.play(it, it.index) } }
     fun again() { Playback.player?.run { seekTo(0); play() } }
     fun official() = AppGraph.player.choose(Exit.Embed)
+    /** « Revenir au tirage »: Explorer opens on the card that was touched. */
+    fun toDraw() { study.backToDraw.value = learner.now.value?.choices?.draw }
+    /** The plan again: the lessons that follow one another are counted from zero. */
+    fun toPlan() = learner.change { it.copy(chain = 0, draw = null) }
     fun wordsLater() = learner.change { it.copy(wordsLater = learner.today().toEpochDay()) }
 }

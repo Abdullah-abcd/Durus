@@ -1,5 +1,6 @@
 package com.durus.app.ui2.screen
 
+import com.durus.app.ui2.data.Learner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -191,7 +192,7 @@ class BookViewModel(study: Study, language: String, private val id: String, priv
             id, book.title(language), book.ar, book.author, book.level, subject?.label(language), subject?.id, channel, scholar?.takeIf { it in w.shelf.scholars }, name(channel),
             best.map { t -> ExplainerUi(t.key.channel, name(t.key.channel), whole(t).size, done(t)) }, done(track), all.size, rows, rows.firstOrNull { it.current },
             todo != null && library.isBegun(todo), w.person.follows("book", bookRef(channel, id)), w.person.saved["book:$id"]?.hasBook == true, book.links,
-            info?.playlist?.let { "pl:https://www.youtube.com/playlist?list=$it" } ?: "bk:$channel:$id",
+            Learner.bookKey(channel, id),
         )
     }
 

@@ -1,5 +1,7 @@
 package com.durus.app.ui2.screen
 
+import com.durus.core.rec.OpenedFrom
+import com.durus.app.ui2.data.DrawPlace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -58,9 +60,9 @@ fun uiLanguage(): String = LocalConfiguration.current.locales[0].language.let { 
 @Stable
 class LessonHands(private val study: Study, private val shell: ShellState, private val messages: Messages, private val text: (Int) -> String) {
     /** [list]: the lessons it belongs to, for « suivante ». */
-    fun open(video: VideoUi, list: LessonList? = null) {
+    fun open(video: VideoUi, list: LessonList? = null, from: OpenedFrom = OpenedFrom.ELSEWHERE, draw: DrawPlace? = null) {
         if (video.needsNetwork) { messages.show(text(R.string.ui2_needs_network)); return }
-        if (list == null) study.play(video.id) else study.playList(list.key, list.title, list.ids, video.id)
+        if (list == null) study.play(video.id, from, draw) else study.playList(list.key, list.title, list.ids, video.id)
         shell.openPlayer()
     }
 

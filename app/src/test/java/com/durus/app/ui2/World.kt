@@ -53,6 +53,28 @@ object World {
     ).mapIndexed { i, (id, fr, ar) -> SubjectRow(id, i, fr, fr, ar, "[]", "[]") }
     val books = listOf(BookRow("tawhid", 1, "كتاب التوحيد", "Kitâb at-Tawhîd", "Kitab at-Tawhid", null, "aqida", 1, null, "[]"))
 
+    /** [videos] and what goes with them, as the app receives them: a real file. Not on the main thread. */
+    fun publish(context: android.content.Context): com.durus.app.data.catalogdb.CatalogDb {
+        val db = com.durus.app.data.catalogdb.CatalogDb.build(context)
+        val w = db.openHelper.writableDatabase
+        fun put(table: String, vararg v: Pair<String, Any?>) = w.insert(table, android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE, android.content.ContentValues().apply {
+            v.forEach { (k, x) -> when (x) { null -> putNull(k); is Int -> put(k, x); is Long -> put(k, x); is Boolean -> put(k, x); else -> put(k, x.toString()) } }
+        })
+        scholars.forEach { put("scholar", "id" to it.id, "ord" to 1, "name_fr" to it.nameFr, "name_en" to it.nameEn, "name_ar" to it.nameAr, "specialties" to "[]") }
+        subjects.forEach { put("subject", "id" to it.id, "ord" to it.ord, "fr" to it.fr, "en" to it.en, "ar" to it.ar, "near" to it.near, "picks" to "[]") }
+        channels.forEach { put("channel", "id" to it.id, "name" to it.name, "name_tr" to it.nameTr, "official" to true, "scholar_id" to it.scholarId, "langs" to it.langs) }
+        videos.forEach {
+            put("video", "id" to it.id, "channel_id" to it.channelId, "title" to it.title, "title_fr" to it.titleFr, "duration_s" to it.durationS, "published_at" to it.publishedAt, "visual" to it.visual,
+                "book_id" to it.bookId, "lesson_no" to it.lessonNo, "level" to it.level, "subjects" to it.subjects, "tr" to "[]", "extra" to false, "norm" to it.title)
+        }
+        books.forEach { put("book", "id" to it.id, "ord" to 1, "title_fr" to it.titleFr, "title_ar" to it.titleAr, "links" to "[]", "subject" to it.subject, "level" to it.level) }
+        put("series", "id" to "c1:tawhid", "book_id" to "tawhid", "channel_id" to "c1", "scholar_id" to "s1", "lessons" to 12)
+        (1..12).forEach { put("series_item", "series_id" to "c1:tawhid", "lesson_no" to it, "video_id" to "t$it") }
+        put("meta", "key" to com.durus.app.data.catalogdb.CatalogStore.VERSION, "value" to "1")
+        put("meta", "key" to com.durus.app.data.catalogdb.CatalogStore.WELCOME, "value" to "v9")
+        return db
+    }
+
     fun shelf(event: List<String> = emptyList(), welcome: String? = "v9") = Shelf(true, videos, channels, scholars, subjects, books, welcome, event)
 
     fun day(minus: Long) = today.minusDays(minus).toString()

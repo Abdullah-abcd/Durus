@@ -1,5 +1,6 @@
 package com.durus.app.ui2.data
 
+import com.durus.app.update.Updater
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.durus.app.core.AppGraph
 import com.durus.app.core.NetworkState
@@ -16,6 +17,13 @@ object Ui2Graph {
 
     val userDb get() = AppGraph.userData.map { it?.db }
 
+    val updates by lazy {
+        AppUpdates(
+            AppGraph.io, Updater.installRequested, { Updater.canInstall(AppGraph.app) }, { Updater.openInstallPermission(AppGraph.app) },
+            { u, progress -> Updater.downloadAndInstall(AppGraph.app, u, progress) }, { Updater.prefetch(AppGraph.app, it) },
+        )
+    }
+
     val learner by lazy {
         Learner.real(
             AppGraph.io, AppGraph.userData, AppGraph.published, choices, AppGraph.downloads.downloads, NetworkState.online,
@@ -25,6 +33,7 @@ object Ui2Graph {
                 override fun erase(id: String) = AppGraph.downloads.delete(id)
                 override suspend fun fetchCatalogue() { AppGraph.updateCatalogue() }
             },
+            AppGraph.library,
         )
     }
 }

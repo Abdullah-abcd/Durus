@@ -1,5 +1,10 @@
 package com.durus.app.data.settings
 
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import androidx.datastore.preferences.core.MutablePreferences
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
@@ -54,13 +59,29 @@ data class UserSettings(
  * wrote is read without any conversion, and what this one does not know yet is kept.
  */
 class SettingsStore(private val store: DataStore<Preferences>, private val phoneLanguage: () -> String = { java.util.Locale.getDefault().language }) {
-    val settings: Flow<UserSettings> = store.data.map { read(it) }.distinctUntilChanged()
+    /** Grows after each writing of this class. */
+    private val written = MutableStateFlow(0)
+
+    /**
+     * What is written, now and then after each change. Not `store.data` alone: DataStore (1.2.1, `writeData`) gives its next number to
+     * the writing before the file is written. A reader that comes in between reads the old file under the new number, then takes the new
+     * value for one it already has: it stays on the old one until the writing after. So each writing makes the readers read again.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val data: Flow<Preferences> = written.flatMapLatest { store.data }.distinctUntilChanged()
+
+    private suspend fun edit(change: suspend (MutablePreferences) -> Unit) {
+        // Also when the one who asked is gone: the writing may have been done.
+        try { store.edit(change) } finally { written.update { it + 1 } }
+    }
+
+    val settings: Flow<UserSettings> = data.map { read(it) }.distinctUntilChanged()
 
     suspend fun current(): UserSettings = settings.first()
 
     /** Read, change, write, in one step: two changes at once are both kept. Only what differs is written. */
     suspend fun update(change: (UserSettings) -> UserSettings) {
-        store.edit { prefs ->
+        edit { prefs ->
             val before = read(prefs)
             val old = write(before)
             write(change(before)).forEach { (name, value) -> if (old[name] != value) prefs[stringPreferencesKey(name)] = value }
@@ -69,14 +90,14 @@ class SettingsStore(private val store: DataStore<Preferences>, private val phone
 
     /** Small markers ("already told", search history…). */
     suspend fun text(name: String): String? = store.data.first()[stringPreferencesKey(name)]
-    fun texts(name: String): Flow<String?> = store.data.map { it[stringPreferencesKey(name)] }.distinctUntilChanged()
+    fun texts(name: String): Flow<String?> = data.map { it[stringPreferencesKey(name)] }.distinctUntilChanged()
     suspend fun putText(name: String, value: String?) {
-        store.edit { val key = stringPreferencesKey(name); if (value == null) it.remove(key) else it[key] = value }
+        edit { val key = stringPreferencesKey(name); if (value == null) it.remove(key) else it[key] = value }
     }
 
     /** Read, change, write, in one step: two changes at once are both kept. */
     suspend fun changeText(name: String, change: (String?) -> String?) {
-        store.edit { val key = stringPreferencesKey(name); val new = change(it[key]); if (new == null) it.remove(key) else it[key] = new }
+        edit { val key = stringPreferencesKey(name); val new = change(it[key]); if (new == null) it.remove(key) else it[key] = new }
     }
 
     suspend fun all(): Map<String, String> = store.data.first().asMap().mapNotNull { (k, v) -> (v as? String)?.let { k.name to it } }.toMap()
@@ -85,7 +106,7 @@ class SettingsStore(private val store: DataStore<Preferences>, private val phone
     suspend fun importOnce(source: String, values: Map<String, String>): Boolean {
         val marker = stringPreferencesKey("imported:$source")
         var done = false
-        store.edit { prefs ->
+        edit { prefs ->
             if (prefs[marker] != null) return@edit
             values.forEach { (name, value) -> stringPreferencesKey(name).let { if (it !in prefs) prefs[it] = value } }
             prefs[marker] = "1"
@@ -99,7 +120,7 @@ class SettingsStore(private val store: DataStore<Preferences>, private val phone
      * change wins, wherever it was made.
      */
     suspend fun follow(values: Map<String, String>) {
-        store.edit { prefs ->
+        edit { prefs ->
             val seen = prefs[FOLLOWED]?.let { JSONObject(it) } ?: JSONObject()
             val changed = values.filter { (name, value) -> !seen.has(name) || seen.getInt(name) != value.hashCode() }
             if (changed.isEmpty()) return@edit
@@ -110,7 +131,7 @@ class SettingsStore(private val store: DataStore<Preferences>, private val phone
 
     /** Adds what is not here yet (an export file). */
     suspend fun addMissing(values: Map<String, String>) {
-        store.edit { prefs -> values.forEach { (name, value) -> stringPreferencesKey(name).let { if (it !in prefs) prefs[it] = value } } }
+        edit { prefs -> values.forEach { (name, value) -> stringPreferencesKey(name).let { if (it !in prefs) prefs[it] = value } } }
     }
 
     private fun read(p: Preferences): UserSettings {

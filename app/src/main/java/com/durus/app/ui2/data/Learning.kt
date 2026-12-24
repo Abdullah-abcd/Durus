@@ -1,5 +1,7 @@
 package com.durus.app.ui2.data
 
+import com.durus.app.data.model.QueueContext
+import com.durus.core.cards.SessionRules
 import com.durus.app.data.catalogdb.BookRow
 import com.durus.app.data.catalogdb.ChannelRow
 import com.durus.app.data.catalogdb.ScholarRow
@@ -47,6 +49,9 @@ import com.durus.core.util.Clock
 import java.time.LocalDate
 import java.time.ZoneId
 
+/** The saved line « Suivre ce livre »: its channel (null: written without one) and its book. Null: another line, « J'ai le livre » included. */
+fun SavedRow.followedBook(): Pair<String?, String>? = if (kind != "book" || hasBook) null else ref.substringBeforeLast(':', "").ifEmpty { null } to ref.substringAfterLast(':')
+
 /** What the person did, as `user.db` holds it now. */
 class Person(
     val progress: List<ProgressRow> = emptyList(), val journal: List<JournalRow> = emptyList(), val plan: List<PlanRow> = emptyList(),
@@ -93,7 +98,7 @@ class Learning(
     val person: Person, val shelf: Shelf, val choices: Choices, val downloads: List<Download>, val online: Boolean,
     /** fr, en or ar. */
     val language: String,
-    val today: LocalDate, val clock: Clock, val zone: ZoneId,
+    val today: LocalDate, val clock: Clock, val zone: ZoneId, private val newPerDay: Int = SessionRules().newPerDay,
 ) {
     val entries get() = person.entries
     val plan: List<PlanItem> = person.plan.map { it.toItem() }
@@ -118,10 +123,13 @@ class Learning(
     /** Books with a saved mark or a lesson begun, the last used first: one track per book, in the channel where the person is. */
     val followed: List<SeriesTrack> by lazy {
         val used = person.progress.sortedByDescending { it.updatedAt }.mapNotNull { library.find(it.videoId)?.series }.distinctBy { it.book }
-        val marked = person.saved.filter { it.kind == "book" && used.none { u -> u.book == it.ref } }.mapNotNull { s ->
-            shelf.ranked.filter { it.book == s.ref }.groupBy { it.channel }.maxByOrNull { it.value.size }?.let { SeriesKey(it.key, s.ref) }
+        val marked = person.saved.mapNotNull { it.followedBook() }.mapNotNull { (channel, book) ->
+            if (channel != null) SeriesKey(channel, book)
+            else shelf.ranked.filter { it.book == book }.groupBy { it.channel }.maxByOrNull { it.value.size }?.let { SeriesKey(it.key, book) }
         }
-        (used + marked).mapNotNull(::track)
+        // The explanation that was chosen wins over the one of a lesson watched once; its place is that of the last use.
+        val chosen = marked.associateBy { it.book }
+        (used.map { chosen[it.book] ?: it } + marked).distinctBy { it.book }.mapNotNull(::track)
     }
     private val tracks = HashMap<SeriesKey, SeriesTrack?>()
     @Synchronized fun track(key: SeriesKey): SeriesTrack? = tracks.getOrPut(key) {
@@ -141,7 +149,7 @@ class Learning(
     /** The cards that « Réviser » would show now. */
     val waitingCards: Int by lazy {
         if (person.cards.isEmpty()) 0
-        else Evening(Fsrs6(), clock, zone).available(person.cards.map { it.toCard() }, person.reviews.filter { it.sBefore == null }.map { it.at })
+        else Evening(Fsrs6(), clock, zone, SessionRules(newPerDay = newPerDay)).available(person.cards.map { it.toCard() }, person.reviews.filter { it.sBefore == null }.map { it.at })
     }
     val path: DayPath by lazy { DayPath.of(today, entries, waitingCards, choices.wordsLater == today.toEpochDay()) }
     val knownWords: Int get() = progress.totals.words + person.cards.count { it.state == CardState.KNOWN.name.lowercase() && entries.none { e -> e.type == JournalType.WORD_KNOWN && e.ref == it.lemma } }
@@ -218,4 +226,21 @@ class Learning(
             strings(r.subjects).joinToString(",").ifEmpty { null }, r.dupGroup, r.publishedAt?.times(1000), at,
         )
     } ?: refs[id]
+
+    /** A line made elsewhere (the whole catalogue of Explorer), with what the person did since. */
+    fun now(v: VideoUi): VideoUi = v.copy(kept = plannedDay(v.id) != null, needsNetwork = !online && !isSaved(v.id))
+
+    /** What the player receives. A lesson of a book brings its book: what follows is the next lesson. Alone otherwise, and nothing follows by itself. */
+    fun list(id: String): QueueContext? {
+        val item = item(id) ?: return null
+        return bookList(id) ?: QueueContext("v:$id", item.title, listOf(item))
+    }
+
+    private fun bookList(id: String): QueueContext? {
+        val track = library.find(id)?.series?.let(::track) ?: return null
+        val items = track.videos.mapNotNull { item(it.id) }
+        val at = items.indexOfFirst { it.videoId == id }
+        if (at < 0 || items.size < 2) return null
+        return QueueContext(Learner.bookKey(track.key.channel, track.key.book), bookOf(id)?.let(::bookTitle)?.ifBlank { null } ?: items[at].title, items, at)
+    }
 }

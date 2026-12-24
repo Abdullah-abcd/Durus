@@ -12,7 +12,7 @@ class CardOptions(private val read: suspend (String) -> String?, private val wri
 
     suspend fun values() = Values(
         show(read(SHOW)), read(SLOW) == "1",
-        read(NEW_PER_DAY)?.toIntOrNull()?.takeIf { it in SessionRules.NEW_PER_DAY_CHOICES } ?: SessionRules().newPerDay,
+        perDay(read(NEW_PER_DAY)),
         read(LOOP_KNOWN) == "1",
     )
 
@@ -26,6 +26,8 @@ class CardOptions(private val read: suspend (String) -> String?, private val wri
         const val SLOW = "card_slow"
         const val NEW_PER_DAY = "cards_new_per_day"
         const val LOOP_KNOWN = "card_loop_known"
+
+        fun perDay(text: String?): Int = text?.toIntOrNull()?.takeIf { it in SessionRules.NEW_PER_DAY_CHOICES } ?: SessionRules().newPerDay
 
         /** Anything unexpected: everything on, as at the start. */
         internal fun show(text: String?): CardShow {

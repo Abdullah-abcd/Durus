@@ -41,4 +41,5 @@
     <string name="ui2_play_your_plan">خطتك</string>
     <string name="ui2_play_plan_go">متابعة خطتي</string>
     <string name="ui2_play_to_plan">العودة إلى خطتي</string>
+    <string name="ui2_play_to_draw">العودة إلى الاختيارات</string>
 </resources>

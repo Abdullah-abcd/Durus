@@ -31,6 +31,6 @@ app/src/main/java/com/durus/app/ui/quran/QuranScreen.kt 1
 app/src/main/java/com/durus/app/ui/scholar/ScholarScreen.kt 1
 app/src/main/java/com/durus/app/ui/search/SearchScreen.kt 1
 app/src/main/java/com/durus/app/ui/settings/SettingsScreen.kt 3
-app/src/main/java/com/durus/app/update/Updater.kt 11
+app/src/main/java/com/durus/app/update/Updater.kt 10
 app/src/main/java/com/durus/app/work/DownloadWorker.kt 7
 app/src/main/java/com/durus/app/work/RefreshWorker.kt 1

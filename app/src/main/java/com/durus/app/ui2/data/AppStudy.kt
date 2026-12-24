@@ -1,5 +1,8 @@
 package com.durus.app.ui2.data
 
+import com.durus.app.data.userdb.UserDao
+import com.durus.app.data.repo.LibraryRepository
+import com.durus.core.rec.OpenedFrom
 import com.durus.app.core.AppGraph
 import com.durus.app.core.BackgroundErrors
 import com.durus.app.core.orReport
@@ -72,36 +75,38 @@ object AppStudy {
     private const val OLD_VIDEOS = 20_000
 }
 
-private object AppHands : Hands {
-    override suspend fun keep(video: QueueItem, on: Boolean) {
-        val later = Favorite.watchLater(video)
-        if (AppGraph.library.isFavorite(later.key) != on) AppGraph.library.toggleFavorite(later)
-    }
+/** The gestures of Explorer and its pages. All of them write where the rest of the app reads: the plan and the player through the [Learner]. */
+open class PersonHands(
+    private val learner: () -> Learner, private val user: () -> UserDao?, private val library: () -> LibraryRepository, private val channel: (id: String) -> Channel?,
+) : Hands {
+    override suspend fun keep(video: QueueItem, on: Boolean) = learner().keep(video, on)
 
     override suspend fun hide(videoId: String, on: Boolean) {
-        val user = AppGraph.userData.value?.db?.user() ?: return
+        val user = user() ?: return
         withContext(Dispatchers.IO) { if (on) user.addSignal(SignalRow(videoId, "hidden", System.currentTimeMillis())) else user.forgetSignals(videoId) }
     }
 
     override suspend fun follow(row: SavedRow, on: Boolean) {
         if (row.kind == "channel") {
             // The old interface follows channels too: both must agree.
-            val known = AppGraph.catalog.channels.value.firstOrNull { it.id == row.ref }
-                ?: Channel(row.url ?: "https://www.youtube.com/channel/${row.ref}", row.title.orEmpty(), false, emptyList(), null, emptyList(), row.ref, row.image)
+            val known = channel(row.ref) ?: Channel(row.url ?: "https://www.youtube.com/channel/${row.ref}", row.title.orEmpty(), false, emptyList(), null, emptyList(), row.ref, row.image)
             val favorite = Favorite.channel(known)
-            if (AppGraph.library.isFavorite(favorite.key) != on) AppGraph.library.toggleFavorite(favorite)
+            if (library().isFavorite(favorite.key) != on) library().toggleFavorite(favorite)
             return
         }
-        val user = AppGraph.userData.value?.db?.user() ?: return
+        val user = user() ?: return
         withContext(Dispatchers.IO) { if (on) user.save(row) else user.unsave(row.key) }
     }
 
-    override suspend fun play(list: QueueContext, index: Int) {
-        // Opened from a list before: it goes on in that list.
-        val saved = if (list.items.size > 1) null else withContext(Dispatchers.IO) { AppGraph.library.context(list.key) }
-        withContext(Dispatchers.Main) { Playback.play(saved?.copy(finished = false) ?: list, index, null) }
+    override suspend fun play(list: QueueContext, index: Int, from: OpenedFrom, draw: DrawPlace?) {
+        if (list.items.size == 1) learner().play(list.items[0].videoId, from, draw = draw, otherwise = list)
+        else learner().open(list.copy(index = index), from, draw = draw)
     }
+}
 
+private object AppHands : PersonHands(
+    { Ui2Graph.learner }, { AppGraph.userData.value?.db?.user() }, { AppGraph.library }, { id -> AppGraph.catalog.channels.value.firstOrNull { it.id == id } },
+) {
     override suspend fun refresh(asked: Boolean) {
         if (asked) outcome("explore_catalogue") { AppGraph.updateCatalogue() }.orReport()
         // Nobody else asks for it in this interface; useless once a catalogue is published.

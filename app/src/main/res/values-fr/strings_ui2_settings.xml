@@ -32,4 +32,6 @@
     <string name="ui2_set_app">Application</string>
     <string name="ui2_set_private">Sans compte, sans publicité.</string>
     <string name="ui2_set_version">Version %1$s</string>
+    <string name="ui2_set_new_words">Mots nouveaux par jour</string>
+    <string name="ui2_set_with_update">Réglages, mise à jour disponible</string>
 </resources>

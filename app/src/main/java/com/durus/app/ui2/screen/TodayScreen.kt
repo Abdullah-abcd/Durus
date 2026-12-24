@@ -1,5 +1,6 @@
 package com.durus.app.ui2.screen
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -96,6 +97,7 @@ fun TodayScreen() {
     val shell = LocalShell.current
     val model = viewModel { TodayModel(learner) }
     val state by model.state.collectAsStateWithLifecycle()
+    val update = com.durus.app.ui2.data.updateNow()
     LifecycleResumeEffect(model) { model.opened(); onPauseOrDispose { } }
     TodayContent(
         state, TodayActions(
@@ -104,12 +106,12 @@ fun TodayScreen() {
             playRow = { learner.play(it, OpenedFrom.PLAN); shell.openPlayer() },
             closeEvent = model::closeEvent, reopenEvent = model::reopenEvent, shift = model::shift, choose = model::choose,
             retry = learner::retry, fetch = learner::fetchCatalogue, plan = PlanActions(learner::schedule, learner::later, learner::remove, learner::keep),
-        ),
+        ), update != null,
     )
 }
 
 @Composable
-fun TodayContent(state: TodayUi, actions: TodayActions = TodayActions()) {
+fun TodayContent(state: TodayUi, actions: TodayActions = TodayActions(), update: Boolean = false) {
     val shell = LocalShell.current
     val online = LocalOnline.current
     var hijriOpen by rememberSaveable { mutableStateOf(false) }
@@ -118,7 +120,12 @@ fun TodayContent(state: TodayUi, actions: TodayActions = TodayActions()) {
     ScreenFrame(
         stringResource(R.string.ui2_today), tab = Tab.TODAY,
         above = { DateBlock(state.today, state.hijri) { hijriOpen = true } },
-        trailing = { InkIconButton(DurusIcons.Settings, stringResource(R.string.ui2_settings), { shell.open(Route.Settings) }) },
+        trailing = {
+            Box {
+                InkIconButton(DurusIcons.Settings, stringResource(if (update) R.string.ui2_set_with_update else R.string.ui2_settings), { shell.open(Route.Settings) })
+                if (update) com.durus.app.ui2.component.AmberDot(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp).size(8.dp))
+            }
+        },
     ) {
         when (state.phase) {
             Phase.LOADING -> part("loading") { LoadingState() }

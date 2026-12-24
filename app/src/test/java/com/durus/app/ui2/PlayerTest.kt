@@ -102,7 +102,7 @@ class PlayerTest : ScreenTest() {
 
     @Test fun `times and speeds`() {
         assertEquals("0:00", clockText(0)); assertEquals("9:12", clockText(552_000)); assertEquals("1:33:00", clockText(5_580_000))
-        assertEquals("1×", speedText(1f)); assertEquals("1.25×", speedText(1.25f))
+        assertEquals("1×", speedText(1f, "fr")); assertEquals("1,25×", speedText(1.25f, "fr")); assertEquals("1.25×", speedText(1.25f, "ar"))
     }
 
     // ---- what a finger does ----
@@ -128,7 +128,7 @@ class PlayerTest : ScreenTest() {
         var speed = 0f
         show { Page(ui(), PlayerActions(setSpeed = { speed = it })) }
         compose.onNodeWithContentDescription("Vitesse").performClick(); compose.waitForIdle(); shoot("player-speed"); checkTouchTargets()
-        compose.onNodeWithText("1.5×").performClick(); assertEquals(1.5f, speed)
+        compose.onNodeWithText("1,5×").performClick(); assertEquals(1.5f, speed)
     }
 
     @Test fun `YouTube refuses - retry, the other video, tomorrow`() {

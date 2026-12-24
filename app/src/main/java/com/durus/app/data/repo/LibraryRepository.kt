@@ -1,5 +1,8 @@
 package com.durus.app.data.repo
 
+import com.durus.core.plan.PlanItem
+import com.durus.app.data.userdb.changePlanItems
+import com.durus.app.data.userdb.schema.VideoRefRow
 import android.os.Looper
 import com.durus.app.core.BackgroundErrors
 import com.durus.app.core.SerialWriter
@@ -225,6 +228,50 @@ class LibraryRepository(
             outcome("library_old") { if (on) same.forEach { favoriteDao.delete(it.key) } else favoriteDao.put(f) }.orReport()
             outcome("library") { if (on) library.remove(f) else library.add(f) }.orReport()
             oldChanged.value++
+        }
+    }
+
+    // ---- the plan of the new screens ----
+
+    /**
+     * The one way to change the plan (« Garder », « Prévoir », « Retirer », the first opening of a day), whatever the screen: in the
+     * queue of all the changes, in `user.db` in one transaction, and what is added or taken away goes to "watch later" of the old
+     * database too. Without `user.db`, only kept or not kept: the old database has no days. [picture]: kept beside the plan.
+     */
+    suspend fun changePlan(at: Long, picture: VideoRefRow?, how: (List<PlanItem>) -> List<PlanItem>): Outcome<Unit> {
+        val answer = CompletableDeferred<Outcome<Unit>>()
+        writer.submit {
+            val library = user
+            val result = outcome("plan") {
+                if (library == null) {
+                    writtenBefore = true
+                    val later = favoriteDao.all().filter { it.kind == Favorite.Kind.WATCH_LATER }
+                    mirror(later.mapTo(HashSet()) { it.ref }, how(later.mapIndexed { i, f -> PlanItem(f.ref, createdAt = f.addedAt, id = i + 1L) }).todo(), picture, at) { null }
+                    _favorites.value = favoriteDao.all()
+                } else {
+                    val dao = library.db.user()
+                    picture?.let { dao.snap(listOf(it)) }
+                    val before = dao.planNow().filter { it.state == "todo" }.mapTo(HashSet()) { it.videoId }
+                    dao.changePlanItems(at, how)
+                    val after = dao.planNow().filter { it.state == "todo" }.mapTo(HashSet()) { it.videoId }
+                    // The truth is written: a failure of the copy for the older versions is only reported.
+                    outcome("library_old") { mirror(before, after, picture, at, dao::videoRef) }.orReport()
+                    oldChanged.value++
+                }
+                Unit
+            }
+            answer.complete(result)
+        }
+        return answer.await()
+    }
+
+    private fun List<PlanItem>.todo() = filter { it.todo }.mapTo(HashSet()) { it.videoId }
+
+    private fun mirror(before: Set<String>, after: Set<String>, picture: VideoRefRow?, at: Long, refOf: (String) -> VideoRefRow?) {
+        for (id in before - after) favoriteDao.delete("wl:$id")
+        for (id in after - before) {
+            val ref = picture?.takeIf { it.videoId == id } ?: refOf(id)
+            favoriteDao.put(Favorite.watchLater(QueueItem(id, ref?.title.orEmpty(), ref?.channelName.orEmpty())).copy(addedAt = at))
         }
     }
 

@@ -1,5 +1,6 @@
 package com.durus.app.ui2.data
 
+import com.durus.app.ui2.cards.CardOptions
 import com.durus.app.data.settings.SettingsStore
 import com.durus.core.hijri.EventAnswer
 import com.durus.core.hijri.HijriShift
@@ -18,6 +19,10 @@ enum class TextChoice(val scale: Float) { NORMAL(1f), LARGE(1.2f), HUGE(1.45f) }
 /** The moment of the day of the person, and the hour of its reminder. */
 @Serializable
 enum class Moment(val hour: Int, val minute: Int) { MORNING(7, 0), NOON(13, 0), EVENING(20, 30) }
+
+/** Where in Explorer: the lesson touched, and the subject of its draw (null = all). */
+@Serializable
+data class DrawPlace(val video: String, val subject: String? = null)
 
 /** What the new screens remember of the person and that `user.db` does not hold. A new field needs a default value. */
 @Serializable
@@ -41,6 +46,8 @@ data class Choices(
     val wordsLater: Long? = null,
     /** Lessons finished in a row through the recommendations. */
     val chain: Int = 0,
+    /** The lesson of the player comes from the draw, or was reached from one that does: « Revenir au tirage ». */
+    val draw: DrawPlace? = null,
 ) {
     fun answered(answer: EventAnswer) = copy(answers = (answers + answer).takeLast(MAX_ANSWERS))
     val chained get() = Chain(chain)
@@ -53,6 +60,10 @@ class ChoiceStore(private val store: SettingsStore) {
     val choices: Flow<Choices> = store.texts(NAME).map(::read).distinctUntilChanged()
 
     suspend fun change(how: (Choices) -> Choices) = store.changeText(NAME) { json.encodeToString(Choices.serializer(), how(read(it))) }
+
+    /** « Mots nouveaux par jour », the same number for the screen of the cards and for the path of the day. */
+    val newPerDay: Flow<Int> = store.texts(CardOptions.NEW_PER_DAY).map(CardOptions::perDay).distinctUntilChanged()
+    suspend fun setNewPerDay(count: Int) = store.putText(CardOptions.NEW_PER_DAY, count.toString())
 
     private fun read(text: String?): Choices = parse(text)
 

@@ -1,5 +1,6 @@
 package com.durus.app.ui2
 
+import com.durus.app.ui2.data.LocalUpdates
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -89,12 +90,13 @@ fun Ui2Root(theme: ThemeMode, links: Navigator) {
     // The reminder follows what is written: after a copy brought back, or a stay in the old interface.
     val reminder = choices?.let { it.reminder to it.moment }
     LaunchedEffect(reminder) { reminder?.let { (on, moment) -> withContext(Dispatchers.IO) { Reminder.set(AppGraph.app, on, moment) } } }
+    LaunchedEffect(Unit) { Ui2Graph.updates.follow() }
     // Nothing starts by itself here, except the next lesson of a book.
     DisposableEffect(Unit) { Playback.onlyBooksFollow = true; onDispose { Playback.onlyBooksFollow = false } }
     // The size chosen in « Réglages » comes on top of the phone's own.
     val density = LocalDensity.current
     val scale = (choices?.text ?: TextChoice.NORMAL).scale
-    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * scale), LocalLearner provides learner, LocalStudy provides AppStudy.study, LocalLeaveUi2 provides { Ui2Switch.set(false) }) {
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * scale), LocalLearner provides learner, LocalStudy provides AppStudy.study, LocalUpdates provides Ui2Graph.updates, LocalLeaveUi2 provides { Ui2Switch.set(false) }) {
         InkTheme(dark) { Ready(links, learner, choices) }
     }
 }

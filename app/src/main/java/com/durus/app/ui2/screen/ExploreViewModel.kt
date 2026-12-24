@@ -58,7 +58,7 @@ enum class ExploreStage { WAITING, EMPTY, FAILED, READY }
 @Immutable data class ChosenUi(val id: String, val name: String, val week: Int, val seen: Int)
 @Immutable data class AfterUi(val next: VideoUi?, val further: List<VideoUi>, val complement: List<VideoUi>)
 @Immutable data class DrawnUi(val video: VideoUi, val why: Why, val subject: String?, val offline: Boolean, val after: AfterUi? = null)
-@Immutable data class DrawUi(val number: Int, val cards: List<DrawnUi>, val planFirst: Boolean, val offline: Boolean)
+@Immutable data class DrawUi(val subject: String?, val number: Int, val cards: List<DrawnUi>, val planFirst: Boolean, val offline: Boolean)
 @Immutable data class ResultsUi(
     val ask: Ask, val count: Int, /** There are more than [count]. */ val more: Boolean, val rows: List<VideoUi>,
     val subjects: List<SubjectUi> = emptyList(), val scholars: List<NameUi> = emptyList(), val books: List<NameUi> = emptyList(), val compilations: List<NameUi> = emptyList(),
@@ -162,7 +162,7 @@ class ExploreViewModel(private val study: Study, private val language: String) :
         val last = w.person.watched.filter { seen -> draw.cards.any { it.video.id == seen.videoId && w.library.isSeen(it.video) } }.maxByOrNull { it.updatedAt }?.videoId
         val names = w.shelf.subjects.associate { it.id to it.label(language) }
         return DrawUi(
-            draw.number,
+            subject, draw.number,
             draw.cards.mapNotNull { c -> videos[c.video.id]?.let { DrawnUi(it, c.why, (c.subject ?: c.video.subjects.firstOrNull())?.let(names::get), !online, if (it.id == last) after(w, it.id, online) else null) } },
             draw.planFirst, !online,
         )
