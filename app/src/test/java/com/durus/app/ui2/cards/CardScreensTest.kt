@@ -232,4 +232,16 @@ class CardScreensTest : Ui2Test() {
     @Test fun `no list of words yet - the sentence is enough`() { rig.lexicon = WordFinder { emptyList() }; sheet("nolist", ready = "Garder la phrase"); assertFalse(shows("Touche un mot pour voir son sens.")) }
     @Test fun `no Arabic text`() { rig.text.answer = LessonText.Answer.None; sheet("none", ready = "Pas de texte arabe pour cette leçon.") }
     @Test fun `no internet for the text`() { rig.text.answer = LessonText.Answer.Unreachable; rig.online.value = false; sheet("offline", ready = "Le texte de la leçon demande Internet."); rig.online.value = true; rig.text.answer = LessonText.Answer.Found(CardRig.CUES); touch("Réessayer"); wait("Garder la phrase") }
+
+    /** It was cut in two on a phone: the letters of Arabic are joined, their spacing must not change. */
+    @Test fun `the Arabic title stays on one line`() = arabicTitle(1f)
+    @Test fun `the Arabic title stays on one line, very large`() = arabicTitle(2f)
+    private fun arabicTitle(scale: Float) {
+        show("ar", 320, 640, scale) { App(Route.Words) }
+        val title = androidx.compose.ui.test.SemanticsMatcher("title") { n -> n.config.contains(androidx.compose.ui.semantics.SemanticsProperties.Heading) && n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().any { it.text == "الكلمات" } }
+        until("title") { compose.onAllNodes(title).fetchSemanticsNodes().isNotEmpty() }
+        val out = ArrayList<androidx.compose.ui.text.TextLayoutResult>()
+        compose.onNode(title).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!(out)
+        assertEquals(1, out.single().lineCount); shoot("words-ar-title-${scale.toInt()}")
+    }
 }

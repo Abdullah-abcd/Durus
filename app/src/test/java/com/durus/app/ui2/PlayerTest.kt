@@ -150,7 +150,7 @@ class PlayerTest : ScreenTest() {
     }
 
     @Test fun `a passage is kept - the lesson waits, then goes on`() {
-        val stage = androidx.compose.runtime.mutableStateOf(ui()); val asked = ArrayList<Pair<Long, String?>>(); var closed: () -> Unit = {}; var toggles = 0
+        val stage = androidx.compose.runtime.mutableStateOf(ui().copy(subtitles = true)); val asked = ArrayList<Pair<Long, String?>>(); var closed: () -> Unit = {}; var toggles = 0
         show {
             InShell(player = {
                 PlayerContent(
@@ -172,6 +172,17 @@ class PlayerTest : ScreenTest() {
         // A word of the subtitles, touched over the film.
         compose.onNodeWithText(com.durus.app.ui2.cards.CardRig.SAID).performTouchInput { down(androidx.compose.ui.geometry.Offset(width - 12f, height / 2f)); up() }; compose.waitForIdle()
         assertEquals("اليوم", asked.last().second)
+    }
+
+    @Test fun `two lines of subtitles do not cover pause`() {
+        val line = "${com.durus.app.ui2.cards.CardRig.SAID} ${com.durus.app.ui2.cards.CardRig.NEXT} ${com.durus.app.ui2.cards.CardRig.SAID}"
+        show(width = 320, height = 640) {
+            InShell(player = { PlayerContent(ui().copy(subtitles = true), MutableStateFlow(Place(63_000, 552_000)), subtitles = { m, w -> com.durus.app.ui2.screen.SubtitleLine(line, m, w) }) }) { }
+            LaunchedEffect(Unit) { shell.openPlayer() }
+        }
+        shoot("player-subtitles-2")
+        val pause = compose.onNodeWithContentDescription("Pause").fetchSemanticsNode().boundsInRoot; val words = compose.onNodeWithText(line).fetchSemanticsNode().boundsInRoot
+        assertTrue("$pause $words", pause.bottom <= words.top + 1)
     }
 
     @Test fun `the word under the finger`() {

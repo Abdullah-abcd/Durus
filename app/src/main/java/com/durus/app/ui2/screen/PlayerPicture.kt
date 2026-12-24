@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -237,7 +238,8 @@ private fun BoxScope.Controls(state: PlayerUi, place: StateFlow<Place>, full: Bo
             }
             // A film goes the same way in every language.
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
+                // A little higher with the subtitles: two lines of them must not cover « Pause ».
+                Row(Modifier.align(Alignment.Center).offset(y = if (state.subtitles && !full) (-28).dp else 0.dp), horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (state.hasNext || state.hasPrevious) InkIconButton(DurusIcons.Next, stringResource(R.string.ui2_play_previous), actions.previous, Modifier.mirrored(), tint = OnPicture.text, enabled = state.hasPrevious)
                     if (state.buffering) Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) { Turning() }
                     else Box(
@@ -252,7 +254,7 @@ private fun BoxScope.Controls(state: PlayerUi, place: StateFlow<Place>, full: Bo
             }
         } else if (state.buffering) Box(Modifier.align(Alignment.Center)) { Turning() }
         // Over the layer that takes the gestures: a word can be touched. Above the bar when it is shown.
-        subtitles(Modifier.align(Alignment.BottomCenter).padding(bottom = if (shown) Space.touch else 0.dp))
+        subtitles(Modifier.align(Alignment.BottomCenter).padding(bottom = if (!shown) 0.dp else if (full) Space.touch else 20.dp))
         hint?.let { Text(it, Modifier.align(Alignment.TopCenter).padding(top = Space.m).background(OnPicture.veil, Radius.pill).padding(horizontal = Space.l, vertical = Space.xs), style = Type.chip) }
     }
 }

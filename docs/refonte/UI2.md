@@ -45,7 +45,14 @@ Hérite de `Ui2Test` : `show(langue, largeur, hauteur, fontScale, dark, reduced)
 - `ui2/data/Learner` est la porte entre ces écrans et les données ; `ChoiceStore` garde les choix (un texte JSON « ui2_choices » dans SettingsStore).
 - Rappel : `work/Reminder.kt`. `Ui2Root` le règle d'après ce qui est écrit ; il s'arrête seul dans l'ancienne interface.
 - Copie : `ui2/data/Copies.kt`, sur le même `UserExport` ; `ChoiceStore.merge` complète les choix sans effacer ceux du téléphone.
-- DataStore peut manquer une écriture qui tombe pendant la toute première lecture d'un nouveau collecteur (vu en test) : s'abonner avant d'écrire.
+- Défaut de DataStore 1.2.1 (vu dans son code) : un écran qui commence à lire pendant une écriture garde l'ancienne valeur. Corrigé dans `SettingsStore` (toute écriture relance la lecture) ; écris toujours par lui, jamais directement dans DataStore.
+- Mise à jour : `ui2/data/AppUpdates` (point ambre sur Réglages, bouton Installer) au-dessus de `Updater`, inchangé pour l'installation. `UpdateSearch` réessaie après 5, 20, 60 s, puis seulement au retour du réseau, 8 fois au plus ; les deux interfaces l'utilisent.
+
+## Une chose, un seul chemin (T-013)
+- Garder, Prévoir, retirer, lire : toujours par `Learner` (`Study` et ses `PersonHands` y passent). Le plan s'écrit par `LibraryRepository.changePlan` : `user.db`, et l'ancien favori `wl:` en même temps, pour l'ancienne interface.
+- Lecteur : `playerFlow` (état) et `playerActions` (gestes) ; « Garder ce passage » et un mot touché dans les sous-titres ouvrent `AddCardSheet`. `DrawPlace` retient la carte du tirage ; `Study.backToDraw` y ramène.
+- Base de données depuis un `launch(UNDISPATCHED)` : change vraiment de fil (`withContext(Dispatchers.Default)`), sinon Room refuse et l'écriture est perdue.
+- Essais : `Whole` = tout branché comme dans l'appli, sauf le film. `SharedTest` (une chose, un seul endroit), `EndToEndTest` (la soirée entière). Un nom d'essai reste en ASCII.
 
 ## Explorer et ses pages (T-026)
 - Données : `ui2/data/Study` (`LocalStudy`, branché sur l'appli par `AppStudy`) ; catalogue publié (`PublishedLessons`) ou, tant qu'il n'y en a pas, chaînes de l'ancienne interface (`OldLessons`). Tirages, visites et « ✕ » : `MarksStore` (DataStore, clés `ui2_*`), écrits aussitôt.
