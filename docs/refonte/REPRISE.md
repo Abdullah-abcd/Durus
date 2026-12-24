@@ -39,3 +39,8 @@ Il veut le son sans Internet « meme si c'est pas permis », usage familial. Mes
 - NOUVEAU retour : fin de SES-MOTS.md (23 demandes). D-029 = « Pas encore, change des choses » : maquette 3 d'abord ; les écrans de la vraie appli concernés attendent son avis. Son des cartes : extrait téléchargé, choisi par lui.
 - Lots prêts à fusionner : lot-v1 (Courts, Coran, compilations, partage), lot-v2 (vitesse, R8 en option), lot-v3 (essai téléphone de la nouvelle interface, titres). Copie : /mnt/project-files/durus-sauvegarde/lots-v.bundle.
 - Ordre : fusion + essai téléphone ; faits à la source (FAITS-3.md) ; 🟣 Fable EXPERIENCE-3.md ; maquette 3 (Opus), testeur ; fiche QG.
+
+## Point du 24/12, 12:35 UTC
+- Lots v1 à v3 fusionnés, 859 tests verts, essai téléphone lancé (voir test-report, dossier nouvelle/). FAITS-3.md écrit.
+- En cours : T-033, 🟣 Fable écrit EXPERIENCE-3.md, puis maquette 3 (Opus, sources /tmp/t12/src, copie docs/refonte/maquette).
+- À faire : compilations à 11 groupes (/mnt/project-files/compilations/compilations-app.json ; ne pas afficher « écouté »), dans l'appli et catalog/sources.
