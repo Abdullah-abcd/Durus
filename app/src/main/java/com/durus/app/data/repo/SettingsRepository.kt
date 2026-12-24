@@ -83,7 +83,8 @@ class SettingsRepository(private val kv: KvDao) {
     fun setTheme(t: ThemeMode) = update { kv.put("theme", t.name); it.copy(theme = t) }
     fun setGender(g: Gender) = update { kv.put("gender", g.name); it.copy(gender = g) }
 
-    private inline fun update(change: (Settings) -> Settings) {
+    @Synchronized
+    private fun update(change: (Settings) -> Settings) {
         _settings.value = change(_settings.value)
     }
 }

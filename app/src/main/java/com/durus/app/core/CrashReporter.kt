@@ -18,6 +18,11 @@ object CrashReporter {
         val crashFile = File(context.filesDir, "last_crash.txt")
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            // Work behind the screens (coroutine pool): reported, but the lesson goes on.
+            if (error is Exception && thread.name.startsWith("DefaultDispatcher-worker")) {
+                runCatching { BackgroundErrors.note("background", error) }
+                return@setDefaultUncaughtExceptionHandler
+            }
             val text = "Version ${com.durus.app.BuildConfig.VERSION_NAME} · Android ${Build.VERSION.SDK_INT} · ${Build.MODEL}\n" +
                 "Thread: ${thread.name}\n${error.stackTraceToString().take(20_000)}"
             runCatching { crashFile.writeText(text) }
@@ -43,48 +48,30 @@ object CrashReporter {
         resolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) }
     }
 
-    /**
-     * Two crashes within a minute of starting = crash loop: delete what can be rebuilt
-     * (cached list, video feed, play queues) and keep progress, favorites, subscriptions and settings.
-     */
+    /** See [CrashRepair]. */
     private fun repairIfCrashLooping(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val now = System.currentTimeMillis()
-        val lastStart = prefs.getLong("last_start", 0)
-        val quickCrash = File(context.filesDir, "last_crash.txt").let { it.exists() && it.lastModified() - lastStart in 0..60_000 }
-        val count = if (quickCrash) prefs.getInt("quick_crashes", 0) + 1 else 0
-        prefs.edit().putLong("last_start", now).putInt("quick_crashes", count).apply()
-        if (count >= 1) {
-            // First quick crash: stop background jobs and the saved play queue (cheap to lose).
-            runCatching { androidx.work.WorkManager.getInstance(context).cancelAllWork() }
-            runCatching {
-                val db = context.openOrCreateDatabase("durus.db", Context.MODE_PRIVATE, null)
-                runCatching { db.execSQL("UPDATE downloads SET status = 'FAILED' WHERE status IN ('QUEUED','DOWNLOADING')") }
-                db.close()
-            }
-        }
-        if (count >= 3) {
-            // Still crashing: forget the "Continue" queues too (favorites, subscriptions, progress stay).
-            runCatching {
-                val db = context.openOrCreateDatabase("durus.db", Context.MODE_PRIVATE, null)
-                runCatching { db.execSQL("DELETE FROM contexts") }
-                db.close()
-            }
-        }
-        if (count >= 2) {
-            runCatching { File(context.filesDir, "whitelist.json").delete() }
-            runCatching {
-                val db = context.openOrCreateDatabase("durus.db", Context.MODE_PRIVATE, null)
-                db.execSQL("DELETE FROM videos")
-                db.execSQL("DELETE FROM contexts WHERE key = 'shorts'")
-                db.close()
-            }
-            if (count >= 3) prefs.edit().putInt("quick_crashes", 0).apply()
+        val crashAt = File(context.filesDir, "last_crash.txt").takeIf { it.exists() }?.lastModified()
+        val count = CrashRepair.quickCrashes(prefs.getInt("quick_crashes", 0), prefs.getLong("last_start", 0), crashAt)
+        prefs.edit().putLong("last_start", System.currentTimeMillis()).putInt("quick_crashes", count).apply()
+        if (!CrashRepair.mustRepair(count)) return
+        runCatching { androidx.work.WorkManager.getInstance(context).cancelAllWork() }
+        runCatching { File(context.filesDir, "whitelist.json").delete() }
+        runCatching {
+            val db = context.openOrCreateDatabase("durus.db", Context.MODE_PRIVATE, null)
+            // Paused, not lost: "retry" goes on from the part already on the phone.
+            runCatching { db.execSQL("UPDATE downloads SET status = 'FAILED' WHERE status IN ('QUEUED','DOWNLOADING')") }
+            runCatching { db.execSQL("DELETE FROM videos") }
+            runCatching { db.execSQL("DELETE FROM contexts WHERE key = 'shorts'") }
+            db.close()
         }
     }
 
-    /** Report of the last abnormal stop not shown yet, or null. */
-    fun pendingReport(context: Context): String? {
+    /**
+     * Puts the last crash or freeze among the reports to send. Marked as done only once it is safely
+     * written there. Off the main thread.
+     */
+    fun collect(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val since = prefs.getLong("reported_until", 0)
         val parts = ArrayList<String>()
@@ -100,7 +87,11 @@ object CrashReporter {
                     parts += "FREEZE (ANR): ${info.description}\n" + trace.orEmpty().take(15_000)
                 }
         }
-        prefs.edit().putLong("reported_until", System.currentTimeMillis()).apply()
-        return parts.takeIf { it.isNotEmpty() }?.joinToString("\n\n")
+        val until = System.currentTimeMillis()
+        if (parts.isNotEmpty()) {
+            val report = parts.joinToString("\n\n")
+            if (!Telemetry.keep(if (report.startsWith("CRASH")) "crash" else "anr", Telemetry.shorten(report))) return
+        }
+        prefs.edit().putLong("reported_until", until).apply()
     }
 }

@@ -57,6 +57,7 @@ class CatalogRepository(
     init {
         io.launch {
             _channels.value = withCache(whitelist.load())
+            if (kv.get("short_dates") != "1") { videoDao.forgetShortDates(); kv.put("short_dates", "1") }
             rebuildRows()
         }
     }
@@ -138,6 +139,9 @@ class CatalogRepository(
             .sortedWith(compareBy<Row> { it.haram }.thenByDescending { it.videos.firstOrNull()?.publishedAt ?: 0L })
     }
 
+    /** The channel of a video we already know, or null. */
+    fun knownChannelId(videoId: String): String? = videoDao.channelIdOf(videoId)
+
     fun channelByUrl(url: String): Channel? = _channels.value.firstOrNull { it.url == url }
 
     /**
@@ -153,17 +157,27 @@ class CatalogRepository(
 
     /**
      * Finds a playlist of the channel that contains this video, so it can be suggested under it.
-     * Checks the playlists whose name looks most like the video title first. Result cached.
+     * Checks the playlists whose name looks most like the video title first. Result cached. Null: none found.
      */
     suspend fun playlistOf(item: com.durus.app.data.model.QueueItem, channel: Channel): com.durus.app.data.model.PlaylistRef? =
+        try {
+            findPlaylistOf(item, channel)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+
+    /** Same, but throws when it could not look (network): that is not an answer and is not remembered. */
+    suspend fun findPlaylistOf(item: com.durus.app.data.model.QueueItem, channel: Channel): com.durus.app.data.model.PlaylistRef? =
         withContext(Dispatchers.IO) {
             val cacheKey = "plof:${item.videoId}"
-            kv.get(cacheKey)?.let { cached ->
-                if (cached == "-") return@withContext null
-                val (url, name) = cached.split('\t', limit = 2)
-                return@withContext com.durus.app.data.model.PlaylistRef(url, name, null, 0)
+            when (val known = PlaylistMemory.read(kv.get(cacheKey), System.currentTimeMillis())) {
+                is PlaylistMemory.Known.Found -> return@withContext com.durus.app.data.model.PlaylistRef(known.url, known.name, null, 0)
+                PlaylistMemory.Known.None -> return@withContext null
+                null -> Unit
             }
-            val found = runCatching {
+            val found = run {
                 val playlists = newPipe.channelPlaylists(channel, null).items
                 val words = com.durus.app.data.search.TextNorm.tokens(item.title)
                     .map(com.durus.app.data.search.TextNorm::stem).filter { it.length >= 3 && !it.all(Char::isDigit) }.toSet()
@@ -174,8 +188,8 @@ class CatalogRepository(
                 val candidates = ranked.filter { it.second > 0 }.take(6).map { it.first }
                     .ifEmpty { ranked.take(3).map { it.first } }
                 candidates.firstOrNull { newPipe.playlistContains(it.url, item.videoId) }
-            }.getOrNull()
-            kv.put(cacheKey, found?.let { it.url + "\t" + it.name } ?: "-")
+            }
+            kv.put(cacheKey, PlaylistMemory.write(found?.url, found?.name, System.currentTimeMillis()))
             found
         }
 
@@ -279,7 +293,7 @@ class CatalogRepository(
                 async {
                     limit.withPermit {
                         runCatching {
-                            val n = videoDao.upsert(newPipe.channelShorts(ch))
+                            val n = videoDao.upsert(newPipe.channelShorts(ch).asReversed()) // newest saved last: first in the list
                             kv.put("shorts:${ch.id}", now.toString())
                             n
                         }.getOrDefault(0)
@@ -324,12 +338,13 @@ class CatalogRepository(
     fun addToHistory(query: String) {
         val q = query.trim()
         if (q.isEmpty()) return
-        val list = (listOf(q) + searchHistory().filter { !it.equals(q, ignoreCase = true) }).take(15)
-        kv.put("search_history", org.json.JSONArray(list).toString())
+        kv.update("search_history") {
+            org.json.JSONArray((listOf(q) + searchHistory().filter { !it.equals(q, ignoreCase = true) }).take(15)).toString()
+        }
     }
 
     fun removeFromHistory(query: String) {
-        kv.put("search_history", org.json.JSONArray(searchHistory().filter { it != query }).toString())
+        kv.update("search_history") { org.json.JSONArray(searchHistory().filter { it != query }).toString() }
     }
 
     /** Called when a channel page is opened: remembers its avatar for the lists. */

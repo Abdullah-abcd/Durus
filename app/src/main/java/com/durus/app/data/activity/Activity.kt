@@ -14,7 +14,8 @@ object Activity {
     private val day = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT)
     private var pending = 0
 
-    fun key(date: Date) = "act:" + day.format(date)
+    // SimpleDateFormat mixes up its dates when two threads use it at once.
+    fun key(date: Date) = "act:" + synchronized(day) { day.format(date) }
 
     /** Called every 5 seconds of playback; written every 30 seconds. */
     fun addFive() {
@@ -24,9 +25,7 @@ object Activity {
         pending = 0
         AppGraph.io.launch {
             if (AppGraph.kv.get("act_first") == null) AppGraph.kv.put("act_first", System.currentTimeMillis().toString())
-            val k = key(Date())
-            val now = AppGraph.kv.get(k)?.toIntOrNull() ?: 0
-            AppGraph.kv.put(k, (now + add).toString())
+            AppGraph.kv.update(key(Date())) { ((it?.toIntOrNull() ?: 0) + add).toString() }
         }
     }
 

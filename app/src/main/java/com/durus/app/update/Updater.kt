@@ -201,7 +201,7 @@ object Updater {
             out.delete()
             sharedProgress = 0f
             val request = okhttp3.Request.Builder().url(update.apkUrl).build()
-            Http.client.newCall(request).execute().use { resp ->
+            Http.fileClient.newCall(request).execute().use { resp ->
                 if (!resp.isSuccessful) throw java.io.IOException("HTTP ${resp.code}")
                 val body = resp.body!!
                 // Size from the server, else the size GitHub announced: the bar always shows real progress.
