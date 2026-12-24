@@ -48,6 +48,13 @@ class LessonTitlesTest {
         assertEquals(listOf(arabic), asked)
     }
 
+    @Test fun `quotes stay with their words, and no underscore for a space`() {
+        assertEquals("Explication de «\u00A0Kitâb at-Tawhîd\u00A0» · leçon 2", TitleBook("fr").of(RawTitle(arabic, "Explication de « Kitâb at-Tawhîd » · leçon 2")).title)
+        val written = "الموعظة_الشيخ ابن عثيمين"
+        assertEquals(ShownTitle("الموعظة الشيخ ابن عثيمين"), TitleBook(null).of(RawTitle(written)))
+        assertEquals("Le rappel Cheikh Ibn 'Outheymine", TitleBook("fr", mapOf(written to "Le rappel _Cheikh Ibn 'Outheymine")).of(RawTitle(written)).title)
+    }
+
     @Test fun `English - never the French of the catalogue`() {
         val asked = ArrayList<String>()
         assertEquals(ShownTitle("The prayer for rain", arabic), TitleBook("en", mapOf(arabic to "The prayer for rain")).of(RawTitle(arabic, french)))

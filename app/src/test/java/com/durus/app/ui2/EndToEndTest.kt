@@ -96,7 +96,7 @@ class EndToEndTest : ScreenTest() {
         wait("Regarder"); compose.onAllNodesWithText("Explorer").onLast().performClick()
         until("explorer") { shell.current == Route.Explore }; wait("À découvrir"); shoot("e2e-draw-1")
         val drawn = w.io { w.marks.load() }.draws.single().videos.map { it.id }
-        val id = drawn.last(); val title = World.videos.first { it.id == id }.titleFr!!
+        val id = drawn.last(); val title = written(World.videos.first { it.id == id }.titleFr!!)
         touch(title); until("the player") { shell.playerOpen && w.played.isNotEmpty() }
         assertEquals(id, w.played.single().current!!.videoId)
         assertEquals(id, w.day { it.choices.draw != null }.choices.draw!!.video)

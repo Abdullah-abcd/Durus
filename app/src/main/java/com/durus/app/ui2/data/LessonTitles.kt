@@ -41,10 +41,10 @@ class TitleBook(language: String?, private val translated: Map<String, String> =
     val language: String? = language?.takeIf { it == "fr" || it == "en" }
 
     fun of(raw: RawTitle): ShownTitle {
-        if (language == null || raw.original.isBlank() && raw.french.isNullOrBlank()) return ShownTitle(raw.original)
+        if (language == null || raw.original.isBlank() && raw.french.isNullOrBlank()) return ShownTitle(neat(raw.original))
         val known = raw.french?.takeIf { language == "fr" && it.isNotBlank() }
         val title = known ?: automatic(raw.original)
-        return ShownTitle(title, raw.original.takeIf { it != title && isArabic(it) })
+        return ShownTitle(neat(title), raw.original.takeIf { it != title && isArabic(it) })
     }
 
     /** « 12. » in front stays, and is not translated: the same requests as the present screens. */
@@ -59,7 +59,14 @@ class TitleBook(language: String?, private val translated: Map<String, String> =
     /** The same answers: only a new try separates them. */
     fun same(other: TitleBook) = language == other.language && translated === other.translated
 
-    private companion object { val NUMBER = Regex("^\\d+\\. ") }
+    private companion object {
+        val NUMBER = Regex("^\\d+\\. "); val GAPS = Regex("[_ ]{2,}|_")
+        /** The same words, only easier to read: no « _ » for a space, no quote mark alone at the end or the start of a line. */
+        fun neat(title: String): String {
+            val t = if ('_' in title) title.replace(GAPS, " ").trim() else title
+            return if ('«' in t || '»' in t) t.replace("« ", "«\u00A0").replace(" »", "\u00A0»") else t
+        }
+    }
 }
 
 /** The language chosen for the titles, and the translations as they arrive. [ask] costs nothing for a title already asked. */

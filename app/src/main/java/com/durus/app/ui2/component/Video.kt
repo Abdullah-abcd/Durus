@@ -188,7 +188,7 @@ fun VideoRow(video: VideoUi, onClick: () -> Unit, modifier: Modifier = Modifier,
         val huge = Durus.textSize.isHuge
         Column(m) {
             Text(sameOrder(video.title), style = Type.strong, maxLines = if (huge) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
-            Text(sameOrder(video.scholar), color = Durus.colors.text2, style = Type.small, maxLines = if (huge) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis)
+            Text(sameOrder(video.scholar), color = Durus.colors.text2, style = Type.small, maxLines = if (huge) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
         }
     }
     if (Durus.textSize.isHuge) Column(modifier.fillMaxWidth().padding(vertical = Space.s)) {

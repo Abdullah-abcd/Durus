@@ -105,3 +105,6 @@ object World {
 
     fun saved(id: String) = Download(id, "x", "c1", "Chaîne", null, 600, 0, audioUri = "content://a/$id", status = Download.Status.DONE)
 }
+
+/** A French title as the screens write it. */
+fun written(french: String): String = com.durus.app.ui2.data.TitleBook("fr").of(com.durus.app.ui2.data.RawTitle("x", french)).title

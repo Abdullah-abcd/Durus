@@ -90,7 +90,7 @@ class ExploreTest : StudyTest() {
 
     @Test fun `a lesson of the draw, watched - what goes on from it`() {
         open(); waitFor("À découvrir"); val id = drawn()[0]
-        compose.onNodeWithText(world.lessons.let { l -> runBlocking { l.titles(listOf(id)) }.values.single().french!! }).performClick()
+        compose.onNodeWithText(written(world.lessons.let { l -> runBlocking { l.titles(listOf(id)) }.values.single().french!! })).performClick()
         waitUntil { world.played.isNotEmpty() }; assertEquals(id, world.played.single().first.current!!.videoId); assertTrue(shell.playerOpen)
         world.watch(id, 0.6f); back(); waitUntil { runCatching { scrollTo("À partir de cette leçon") }.isSuccess }
         look("explore-after")
@@ -100,7 +100,7 @@ class ExploreTest : StudyTest() {
     @Test fun `back to the draw - on the card that was touched, in its subject`() {
         open(); waitFor("À découvrir"); compose.onNodeWithText("Croyance").performClick(); waitFor("Tout voir"); waitUntil { marks().draws.any { it.subject == "aqida" } }
         val id = marks().draws.single { it.subject == "aqida" }.videos.last().id
-        val title = runBlocking { world.lessons.titles(listOf(id)) }.values.single().french!!
+        val title = runBlocking { world.lessons.titles(listOf(id)) }.values.single().french!!.let(::written)
         scrollTo(title); compose.onAllNodesWithText(title).onFirst().performClick(); waitUntil { world.places.isNotEmpty() }
         val place = com.durus.app.ui2.data.DrawPlace(id, "aqida")
         assertEquals(com.durus.core.rec.OpenedFrom.ELSEWHERE to place, world.places.single())
