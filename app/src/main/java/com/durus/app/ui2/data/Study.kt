@@ -26,7 +26,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -42,8 +41,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** The catalogue crossed with the person, at one moment. */
@@ -170,9 +167,9 @@ class Study(
     fun act(where: String, block: suspend () -> Unit) { scope.launch { report(where, block) } }
     private suspend fun report(where: String, block: suspend () -> Unit) { outcome(where) { block() }.let { if (it is Outcome.Fail) onError(it.cause) } }
 
-    private val plan = Mutex()
+    private val plan = InOrder(scope, work)
     /** [act] for the plan, one after the other in the order of the finger: « Garder » and « Annuler » may come faster than a title is read. */
-    fun inOrder(where: String, block: suspend () -> Unit) { scope.launch(start = CoroutineStart.UNDISPATCHED) { plan.withLock { withContext(work) { report(where, block) } } } }
+    fun inOrder(where: String, block: suspend () -> Unit) = plan.add { report(where, block) }
 
     fun keep(video: VideoUi, on: Boolean) = inOrder("keep") { item(video.id)?.let { hands.keep(it, on) } }
 
