@@ -30,6 +30,6 @@
     <string name="ui2_set_saved">Copie enregistrée.</string>
     <string name="ui2_set_restored">Copie reprise.</string>
     <string name="ui2_set_app">Application</string>
-    <string name="ui2_set_private">Ta progression reste sur ton téléphone.</string>
+    <string name="ui2_set_private">Sans compte, sans publicité.</string>
     <string name="ui2_set_version">Version %1$s</string>
 </resources>

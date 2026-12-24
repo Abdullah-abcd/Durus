@@ -77,10 +77,12 @@ import com.durus.core.hijri.HijriCalendar
 import com.durus.core.hijri.HijriDate
 import java.time.LocalDate
 import java.util.Locale
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -104,11 +106,11 @@ class SettingsActions(
     val unblock: () -> Unit = {}, val shift: (Int) -> Unit = {}, val save: () -> Unit = {}, val restore: () -> Unit = {}, val subjects: () -> Unit = {}, val leave: () -> Unit = {},
 )
 
-class SettingsModel(private val learner: Learner, private val copies: Copies) : ViewModel() {
+class SettingsModel(private val learner: Learner, private val copies: Copies, theme: Flow<ThemeMode>) : ViewModel() {
     private val working = MutableStateFlow(false)
     val result = MutableStateFlow<CopyResult?>(null)
     /** Null for the moment of reading: the screen never shows a choice that is not the person's. */
-    val state: StateFlow<SettingsUi?> = combine(learner.store.choices, AppGraph.settings.settings, working) { c, s, w -> settingsUi(c, s.theme, learner.today(), w) }
+    val state: StateFlow<SettingsUi?> = combine(learner.store.choices, theme, working) { c, t, w -> settingsUi(c, t, learner.today(), w) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** [com.durus.app.ui2.Ui2Root] sets the clock from what is written here. */
@@ -133,7 +135,7 @@ fun SettingsScreen() {
     val activity = LocalActivity.current
     val messages = LocalMessages.current
     val shell = LocalShell.current
-    val model = viewModel { SettingsModel(learner, Copies(AppGraph.app, Ui2Graph.userDb, AppGraph.settingsStore)) }
+    val model = viewModel { SettingsModel(learner, Copies(AppGraph.app, Ui2Graph.userDb, AppGraph.settingsStore), AppGraph.settings.settings.map { it.theme }) }
     val state by model.state.collectAsStateWithLifecycle()
     val result by model.result.collectAsStateWithLifecycle()
     var allowed by remember { mutableStateOf(true) }

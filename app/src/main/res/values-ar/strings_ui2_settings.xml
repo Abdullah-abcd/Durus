@@ -30,6 +30,6 @@
     <string name="ui2_set_saved">حُفظت النسخة.</string>
     <string name="ui2_set_restored">استُرجعت النسخة.</string>
     <string name="ui2_set_app">التطبيق</string>
-    <string name="ui2_set_private">تقدمك يبقى في هاتفك.</string>
+    <string name="ui2_set_private">بلا حساب وبلا إعلانات.</string>
     <string name="ui2_set_version">الإصدار %1$s</string>
 </resources>
