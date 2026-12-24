@@ -70,3 +70,7 @@ Il veut le son sans Internet « meme si c'est pas permis », usage familial. Mes
 - Téléphone virtuel, nouvelle interface (df9d4d9) : 198 bons, 0 échec, 4 non vérifiés.
 - T-036 : 16 problèmes du 1er testeur corrigés et assemblés, essais complets verts. 2e testeur neuf en cours.
 - À faire dans les écrans après son oui : UI2.md (« Compris », « Dans les titres », mots non trouvés), message du fil selon `DayNow.why`. « fawzan » seul ne désigne personne : proposer les savants de ce nom.
+
+## Point du 24/12, 19:50 UTC
+- T-036 : 2e tour, 11 problèmes corrigés et assemblés. L'écran « Lequel ? » (`Understood.maybe`) reste à faire avec les écrans de la maquette 3.
+- T-037, sa demande de 19:07 : « Clic au milieu » pour de vrai dans Durus, dessin 🟣 Fable dans SANS-REGARDER.md (nom : « Sans regarder »), construction en cours. Ses choix : /mnt/project-files/qg-maquette-idees/sauvegardes-ses-idees/2026-12-24_19h08/mission-clic-au-milieu.md. Son idée « Cartes de Durus » (cartes faites seules depuis la vidéo, 5 par jour, stock) : même dossier, idees.jsonl, pas encore validée au-delà du but.
