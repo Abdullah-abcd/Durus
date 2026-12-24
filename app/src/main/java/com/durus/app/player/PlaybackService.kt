@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** Keeps the lesson playing with the screen off, with controls on the lock screen and in notifications. */
+@androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
 class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
 
@@ -44,6 +45,10 @@ class PlaybackService : MediaSessionService() {
             .setSeekBackIncrementMs(15_000)
             .setSeekForwardIncrementMs(15_000)
             .setWakeMode(C.WAKE_MODE_NETWORK)
+            // Media3's own alarms, on by default since 1.9: a cut of the network is ours to wait for, and a
+            // long phone call is not a failure (a repair would start the lesson again during the call).
+            .setStuckBufferingDetectionTimeoutMs(Playback.MAX_WAIT_MS.toInt())
+            .setStuckSuppressedDetectionTimeoutMs(24 * 3_600_000)
             .build()
         val player = Playback.attach(exo)
         val openApp = PendingIntent.getActivity(
@@ -176,8 +181,10 @@ class PlaybackService : MediaSessionService() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         val p = session?.player
-        if (p == null || !p.playWhenReady || p.playbackState == androidx.media3.common.Player.STATE_IDLE) {
-            stopSelf()
+        if (p == null || !p.playWhenReady || p.playbackState == Player.STATE_IDLE || !isPlaybackOngoing) {
+            // Not stopSelf(): Media3 keeps the service in front for 10 minutes after a pause, and Android
+            // does not stop a service that is in front.
+            pauseAllPlayersAndStopSelf()
         }
     }
 
