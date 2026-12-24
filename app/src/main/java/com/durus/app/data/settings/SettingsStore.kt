@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import org.json.JSONObject
 
 enum class ThemeMode { SYSTEM, DARK, LIGHT }
 enum class Gender { UNSET, MALE, FEMALE }
@@ -88,6 +89,20 @@ class SettingsStore(private val store: DataStore<Preferences>, private val phone
         return done
     }
 
+    /**
+     * Takes from the old `kv` table what changed there since the last call. A value changed only here stays: the last
+     * change wins, wherever it was made.
+     */
+    suspend fun follow(values: Map<String, String>) {
+        store.edit { prefs ->
+            val seen = prefs[FOLLOWED]?.let { JSONObject(it) } ?: JSONObject()
+            val changed = values.filter { (name, value) -> !seen.has(name) || seen.getInt(name) != value.hashCode() }
+            if (changed.isEmpty()) return@edit
+            changed.forEach { (name, value) -> prefs[stringPreferencesKey(name)] = value; seen.put(name, value.hashCode()) }
+            prefs[FOLLOWED] = seen.toString()
+        }
+    }
+
     /** Adds what is not here yet (an export file). */
     suspend fun addMissing(values: Map<String, String>) {
         store.edit { prefs -> values.forEach { (name, value) -> stringPreferencesKey(name).let { if (it !in prefs) prefs[it] = value } } }
@@ -135,6 +150,9 @@ class SettingsStore(private val store: DataStore<Preferences>, private val phone
     private inline fun <reified E : Enum<E>> choice(text: String?, default: E): E = enumValues<E>().firstOrNull { it.name == text } ?: default
 
     companion object {
+        /** Name → hash of the value last seen in the old table. */
+        private val FOLLOWED = stringPreferencesKey("followed:durus.db")
+
         /**
          * One per process. A damaged file is set aside and the settings start empty, without the marker of the import: the
          * next run of LegacyImporter puts the old ones back.

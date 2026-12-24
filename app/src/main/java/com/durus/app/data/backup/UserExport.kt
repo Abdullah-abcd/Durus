@@ -93,6 +93,6 @@ class UserExport(
         private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
 
         /** What belongs to this phone or to its version does not travel. */
-        private fun ofPerson(name: String) = !name.startsWith("imported:") && name !in setOf("download_folder", "last_version", "seen_version", "trial_versions", "shell")
+        private fun ofPerson(name: String) = !name.startsWith("imported:") && !name.startsWith("followed:") && name !in setOf("download_folder", "last_version", "seen_version", "trial_versions", "shell")
     }
 }

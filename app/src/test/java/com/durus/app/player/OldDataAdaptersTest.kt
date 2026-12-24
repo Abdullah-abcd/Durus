@@ -66,15 +66,6 @@ class OldDataAdaptersTest {
         assertFalse("it does not open the whole channel", allowed(lesson("ccccccccccc")))
     }
 
-    @Test fun `a lesson almost finished starts again at the beginning`() = runBlocking {
-        var place: Pair<Long, Long>? = 40_000L to 60_000L
-        val progress = LegacyProgress({ _, _, _, _ -> }, { place }, { null })
-        assertFalse(progress.load("a")!!.done)
-        place = 58_000L to 60_000L; assertTrue(progress.load("a")!!.done)
-        place = 5_000L to 0L; assertFalse("length unknown", progress.load("a")!!.done)
-        place = null; assertNull(progress.load("a"))
-    }
-
     @Test fun `the list comes back after the app was closed, and a broken file is not a crash`() {
         val file = File(folder.root, "player_session.json")
         val session = SessionFile(file, CoroutineScope(Dispatchers.Unconfined))

@@ -176,7 +176,7 @@ class PlaybackService : MediaSessionService() {
         // Not stopSelf(): Media3 keeps the service in front for 10 minutes after a pause, and Android does not stop a service
         // that is in front.
         if (holding()) return
-        if (exo?.playWhenReady != true || !isPlaybackOngoing) pauseAllPlayersAndStopSelf()
+        if (exo?.playWhenReady != true || !isPlaybackOngoing) { pauseAllPlayersAndStopSelf(); AppGraph.saveNow() }
     }
 
     override fun onDestroy() {
@@ -184,6 +184,7 @@ class PlaybackService : MediaSessionService() {
         wakeLock?.let { if (it.isHeld) it.release() }
         headphones?.let { getSystemService(AudioManager::class.java)?.unregisterAudioDeviceCallback(it) }
         controller.detach()
+        AppGraph.saveNow()
         session?.release()
         exo?.release()
         session = null

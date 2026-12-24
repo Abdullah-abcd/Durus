@@ -1,6 +1,7 @@
 package com.durus.app.data.activity
 
 import com.durus.app.core.AppGraph
+import com.durus.app.data.legacy.LegacyImporter
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -25,7 +26,10 @@ object Activity {
         pending = 0
         AppGraph.io.launch {
             if (AppGraph.kv.get("act_first") == null) AppGraph.kv.put("act_first", System.currentTimeMillis().toString())
-            AppGraph.kv.update(key(Date())) { ((it?.toIntOrNull() ?: 0) + add).toString() }
+            val key = key(Date())
+            AppGraph.kv.update(key) { ((it?.toIntOrNull() ?: 0) + add).toString() }
+            // `user.db` counts this time by itself, lesson by lesson: the importer must not add it again.
+            if (AppGraph.library.usesUserDb) AppGraph.kv.update(LegacyImporter.COUNTED + key.removePrefix("act:")) { ((it?.toIntOrNull() ?: 0) + add).toString() }
         }
     }
 

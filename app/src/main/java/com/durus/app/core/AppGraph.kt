@@ -2,6 +2,8 @@ package com.durus.app.core
 
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import android.content.Context
 import com.durus.app.R
 import com.durus.app.data.db.ChannelDao
@@ -22,7 +24,15 @@ import com.durus.app.net.GateFile
 import com.durus.app.net.HttpClients
 import com.durus.core.gate.YoutubeGate
 import com.durus.core.util.Clock
+import com.durus.app.data.UserData
+import com.durus.app.data.UserDataStart
+import com.durus.app.data.settings.SettingsMirror
+import com.durus.app.data.settings.SettingsStore
+import com.durus.core.util.outcome
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /** Creates and holds the single instance of everything (simple manual dependency injection). */
 object AppGraph {
@@ -48,6 +58,13 @@ object AppGraph {
     val player get() = playerParts.controller
 
     lateinit var app: Context private set
+
+    /** The settings of the rebuild. They follow what today's screens write; the new screens read and write them here. */
+    val settingsStore by lazy { SettingsStore.open(app, io) { BackgroundErrors.note(it) } }
+
+    private val _userData = MutableStateFlow<UserData?>(null)
+    /** `user.db`, a moment after the opening of the app. Null until then, and for the whole session when it cannot be used. */
+    val userData: StateFlow<UserData?> = _userData.asStateFlow()
 
     fun init(context: Context) {
         app = context.applicationContext
@@ -80,5 +97,26 @@ object AppGraph {
             WhitelistSource(context), RssSource(), newPipe, ChannelDao(db), VideoDao(db), kv, io,
             context.getString(R.string.several_scholars), context.getString(R.string.quran_recitations),
         ).also { it.scholarNames = scholars::spellings }
+        openUserData(db)
+    }
+
+    /** Android may stop the app right after this call: the last place is written first. Never more than [SAVE_MS] of waiting. */
+    fun saveNow() { runBlocking { withTimeoutOrNull(SAVE_MS) { outcome("save_now") { library.flush() }.orReport() } } }
+    private const val SAVE_MS = 800L
+
+    /** Behind the screens: until it is done, and if it fails, everything works on the old database. */
+    private fun openUserData(old: android.database.sqlite.SQLiteDatabase) {
+        SettingsMirror(kv, settingsStore).start(io)
+        val storage = com.durus.app.data.download.DownloadStorage(app)
+        val channels = ChannelDao(old)
+        val start = UserDataStart(
+            app, io, Clock.System, settingsStore, storage::exists,
+            channelIdOf = { url -> catalog.channelByUrl(url)?.id ?: channels.get(url)?.id }, onError = { BackgroundErrors.note(it) },
+        )
+        io.launch {
+            _userData.value = outcome("user_data") { start.open(library) }.orReport() ?: return@launch
+            kotlinx.coroutines.delay(60_000)
+            outcome("user_backup") { start.backup.daily() }.orReport()
+        }
     }
 }

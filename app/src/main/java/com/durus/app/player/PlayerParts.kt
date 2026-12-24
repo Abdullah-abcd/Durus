@@ -82,7 +82,7 @@ class PlayerParts(private val context: Context, gate: YoutubeGate) {
         PlayerController(
             scope, Clock.System,
             LocalFirstEngine(::savedFile, engine), gate,
-            LegacyProgress(AppGraph.library::save, AppGraph.library::savedProgress, Playback::placeInList),
+            LibraryProgress(AppGraph.library, Playback::placeInList, Playback::session),
             sources::create, Playback::describe, bytes::count, hooks, AppPort(::onApp),
             onError = { BackgroundErrors.note(it) },
         )
