@@ -3,6 +3,7 @@
 package com.durus.app.ui2.cards
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -14,6 +15,7 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.RenderersFactory
 import androidx.media3.exoplayer.source.ClippingMediaSource
+import androidx.media3.exoplayer.source.SilenceMediaSource
 import com.durus.app.core.BackgroundErrors
 import com.durus.app.data.model.QueueItem
 import com.durus.app.player2.AdaptiveMedia
@@ -37,6 +39,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.Dispatchers
 
@@ -76,12 +79,27 @@ class LessonVoice(
             val r = usable(clip, tapped) ?: return Heard.NO
             val end = r.player.hear(speed, onSound)
             if (end == End.YES) return Heard.YES
+            if (end == End.LEFT) return Heard.LEFT
             drop(r)
             if (end == End.TOO_LONG) return Heard.NO
             if (!clip.inPhone) forget(clip.videoId)
             if (attempt == 1) return if (clip.inPhone && end == End.UNREADABLE) Heard.UNREADABLE else Heard.NO
         }
         return Heard.NO
+    }
+
+    /** A silence that is really played: Android tells this player too when the sound is taken, or the earphones. */
+    private var hush: ExoPlayer? = null
+    override suspend fun quiet(ms: Long): Boolean {
+        val player = hush ?: newPlayer().also { hush = it }
+        player.setMediaSource(SilenceMediaSource(ms * 1_000))
+        player.prepare()
+        val from = SystemClock.elapsedRealtime()
+        val end = player.hear(1f) {}
+        if (end == End.LEFT) return false
+        // This player failed: the silence stays as long.
+        if (end != End.YES) { hush = null; player.release(); delay(ms - (SystemClock.elapsedRealtime() - from)) }
+        return true
     }
 
     private suspend fun usable(clip: Clip, tapped: Boolean): Ready? {
@@ -148,7 +166,7 @@ class LessonVoice(
         .setHandleAudioBecomingNoisy(true)
         .build().apply { trackSelectionParameters = trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true).build() }
 
-    private enum class End { YES, ERROR, UNREADABLE, TOO_LONG }
+    private enum class End { YES, LEFT, ERROR, UNREADABLE, TOO_LONG }
 
     private suspend fun ExoPlayer.hear(speed: Float, onSound: () -> Unit): End {
         playerError?.let { note(it); return ended(it) } // failed while it was made ready
@@ -158,7 +176,9 @@ class LessonVoice(
             override fun onIsPlayingChanged(isPlaying: Boolean) { if (isPlaying && started.complete(Unit)) onSound() }
             override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_ENDED) end.complete(End.YES) }
             // A call, the earphones taken off: not a failure, and it must not start again by itself.
-            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) { if (!playWhenReady && reason != Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) end.complete(End.YES) }
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) { if (!playWhenReady && reason != Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) end.complete(End.LEFT) }
+            // Taken for a moment only (a message, a call): Android would start it again alone.
+            override fun onPlaybackSuppressionReasonChanged(reason: Int) { if (reason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) end.complete(End.LEFT) }
             override fun onPlayerError(error: PlaybackException) { note(error); end.complete(ended(error)) }
         }
         addListener(listener)
@@ -168,17 +188,14 @@ class LessonVoice(
             playWhenReady = true
             // The end counts too: an error comes before any sound.
             val began = withTimeoutOrNull(START_MS) { kotlinx.coroutines.selects.select<Unit> { started.onAwait { }; end.onAwait { } } }
-            if (began == null) return late()
+            if (began == null) return End.TOO_LONG
             val most = START_MS + ((duration.takeIf { it > 0 } ?: 15_000L) / speed).toLong()
-            return withTimeoutOrNull(most) { end.await() } ?: late()
+            return withTimeoutOrNull(most) { end.await() } ?: End.TOO_LONG
         } finally {
             removeListener(listener)
             pause()
         }
     }
-
-    /** Android gave the sound to a call or a message, and never gave it back: left, not failed. */
-    private fun ExoPlayer.late() = if (playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) End.YES else End.TOO_LONG
 
     /** What the file itself says. A decoder that is busy, or a phone without a free audio output, is not its fault. */
     private fun ended(error: PlaybackException) = when (error.errorCode) {
@@ -196,6 +213,8 @@ class LessonVoice(
     override fun release() {
         scope.cancel()
         ready.toList().forEach(::drop)
+        hush?.release()
+        hush = null
     }
 
     companion object {

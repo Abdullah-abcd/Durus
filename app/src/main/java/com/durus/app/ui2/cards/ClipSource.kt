@@ -3,6 +3,7 @@ package com.durus.app.ui2.cards
 import com.durus.app.player2.LocalFile
 import com.durus.core.cards.Card
 import com.durus.core.cards.CardFace
+import kotlinx.coroutines.delay
 
 /** A sentence to hear: from [startMs] to [endMs] of a lesson. */
 data class Clip(
@@ -28,6 +29,8 @@ fun interface ClipSource {
     suspend fun find(card: Card, online: Boolean): Clip?
     /** The player cannot read [clip]. True: it came from here and will not be given again, so the next place may be asked. */
     suspend fun broken(card: Card, clip: Clip): Boolean = false
+    /** [clip] was heard to its end: it is good. */
+    suspend fun heard(card: Card, clip: Clip) = Unit
 }
 
 private val Card.canBeHeard get() = face == CardFace.SENTENCE && videoId.isNotBlank() && endMs > startMs
@@ -43,8 +46,10 @@ object LessonOnline : ClipSource {
 }
 
 enum class Heard {
-    /** To its end, or left by a call or by the earphones. */
+    /** To its end. */
     YES,
+    /** Another app or a call took the sound, or the earphones were taken off. Not a failure, and nothing starts again by itself. */
+    LEFT,
     /** Too slow, no answer, another failure: it says nothing about the sound itself. */
     NO,
     /** A file of the phone that the player cannot read. */
@@ -60,6 +65,9 @@ interface ClipVoice {
      * [tapped]: the person asked for it now. [onSound]: the voice starts. Cancelled: it is silent at once.
      */
     suspend fun play(clip: Clip, speed: Float, tapped: Boolean, onSound: () -> Unit): Heard
+
+    /** The silence between two rounds of « En boucle ». False: the sound was taken meanwhile, as in [Heard.LEFT]. */
+    suspend fun quiet(ms: Long): Boolean { delay(ms); return true }
 
     fun release()
 }

@@ -373,4 +373,27 @@ class DayThreadTest {
             if (minutes >= 15) assertTrue("$name: no piece at all", pieces > 0)
         }
     }
+
+    @Test fun `« Petit jour » by mistake - what was watched still counts`() {
+        val p = life(DayAsk(30), key); val before = p.open(); val long = before.steps.first { it.kind == StepKind.LONG }
+        fun small() { p.ask = p.ask.copy(small = true, full = false); assertTrue(p.open().steps.none { it.kind == StepKind.LONG }); p.open() }
+        fun full(): DayThread { p.ask = p.ask.copy(small = false, full = true); return p.open() }
+        p.watchTo(long.videoId!!, long.untilMs!! - 120_000)
+        repeat(2) { small(); val back = full().steps.first { it.kind == StepKind.LONG }; assertEquals(long, back); assertEquals(2, back.minutesLeft(p.library(), p.cards())) }
+        assertEquals("kept on the phone too", p.threads, Json.decodeFromString<List<DayThread>>(Json.encodeToString(kotlinx.serialization.builtins.ListSerializer(DayThread.serializer()), p.threads)))
+        small(); p.watchTo(long.videoId, long.untilMs); p.open(); val end = full()
+        assertEquals("finished meanwhile", listOf(long.copy(done = true)), end.steps.filter { it.kind == StepKind.LONG }); assertTrue(end.steps.size <= 4)
+        // The short one, 8 minutes of 10.
+        val q = life(DayAsk(30), key); val short = q.open().steps.first { it.kind == StepKind.SHORT }; q.watchTo(short.videoId!!, 120_000)
+        q.ask = q.ask.copy(small = true); q.open(); q.ask = q.ask.copy(small = false, full = true)
+        assertEquals(short.videoId, q.open().steps.first { it.kind == StepKind.SHORT }.videoId)
+        // Another subject, then the full thread: what was not begun does not come back.
+        val r = life(DayAsk(30, setOf("fiqh"))); r.open(); r.ask = r.ask.copy(small = true); r.open(); r.ask = r.ask.copy(subjects = setOf("seerah")); assertTrue(r.open().aside.isEmpty())
+    }
+
+    @Test fun `less time than what was watched - done at once`() {
+        val p = life(DayAsk(60), key); val long = p.open().steps.first { it.kind == StepKind.LONG }
+        p.watchTo(long.videoId!!, 25 * 60_000); p.ask = DayAsk(15); val t = p.open()
+        assertTrue(t.steps.first { it.kind == StepKind.LONG }.done); assertEquals(t, p.open())
+    }
 }

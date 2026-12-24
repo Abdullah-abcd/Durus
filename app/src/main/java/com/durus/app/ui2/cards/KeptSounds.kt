@@ -37,6 +37,8 @@ fun interface LessonSounds {
         class Here(val sound: OnlineSound) : Answer
         /** YouTube refused. Everything stops: nobody insists, nobody hides. */
         data object Refused : Answer
+        /** YouTube refused the bytes of this lesson (403). It is left; the same answer for another lesson is [Refused]. */
+        data object Denied : Answer
         /** No internet, or no more room for today: later. */
         data object NotNow : Answer
         /** The app may not play this lesson: it is left alone, and it is not a failure. */
@@ -78,14 +80,22 @@ class KeptSounds(
     private val Card.spoken get() = face == CardFace.SENTENCE && ID.matches(videoId) && startMs >= 0 && endMs - startMs in 1..LONGEST_MS
     private val Card.learned get() = state == CardState.KNOWN || state == CardState.SUSPENDED
 
-    @Serializable private data class Try(val times: Int, val next: Long)
-    /** [step]: how many refusals one after the other. [seen]: the last time that the clock of the phone gave. */
-    @Serializable private data class Memory(val step: Int = 0, val until: Long = 0, val tries: Map<String, Try> = emptyMap(), val seen: Long = 0) {
+    /** [bad]: a sound was made, and the player could not read it. */
+    @Serializable private data class Try(val times: Int, val next: Long, val bad: Boolean = false)
+    /**
+     * [step]: how many refusals one after the other. [seen]: the last time that the clock of the phone gave. [late]: the lessons that
+     * failed or stopped the work, the oldest first: they come after all the others. [denied]: the last lesson that got a 403, while no
+     * sound was received since. [asked]: the sounds that a work has already had to make.
+     */
+    @Serializable private data class Memory(
+        val step: Int = 0, val until: Long = 0, val tries: Map<String, Try> = emptyMap(), val seen: Long = 0,
+        val late: List<String> = emptyList(), val denied: String? = null, val asked: Set<String> = emptySet(),
+    ) {
         /** The clock was put back: what was left to wait is still left, no more. And never more than a week from now. */
         fun at(now: Long): Memory {
             val back = if (seen > now) seen - now else 0
             fun fix(t: Long) = minOf(t - back, now + LONGEST_PAUSE)
-            return Memory(step, fix(until), if (tries.values.any { it.next != fix(it.next) }) tries.mapValues { (_, t) -> t.copy(next = fix(t.next)) } else tries, now)
+            return copy(until = fix(until), tries = if (tries.values.any { it.next != fix(it.next) }) tries.mapValues { (_, t) -> t.copy(next = fix(t.next)) } else tries, seen = now)
         }
     }
     private val notes = File(dir, "notes.json")
@@ -123,8 +133,14 @@ class KeptSounds(
         val f = file(card.passage)
         if (clip.file?.uri != Uri.fromFile(f).toString()) return@withContext false
         // Counted as a failure: a phone that plays nothing must not ask for ever. Already gone: nobody's fault.
-        if (f.delete()) failed(card.passage)
+        if (f.delete()) failed(card.passage, bad = true)
         true
+    }
+
+    /** Only now is a sound known to be good: received is not enough, a phone may be unable to play it. */
+    override suspend fun heard(card: Card, clip: Clip) = withContext(io) {
+        val p = card.passage
+        if (clip.file?.uri == Uri.fromFile(file(p)).toString() && p.name in remembered().tries) remember { it.copy(tries = it.tries - p.name) }
     }
 
     // ---- keeping ----
@@ -146,17 +162,22 @@ class KeptSounds(
             dir.listFiles { f -> f.name.endsWith(PART) }.orEmpty().forEach { it.delete() }
         }
         // The time is written while something waits: a clock put back then changes nothing.
-        if (ask) remembered().let { if (it.until > it.seen || it.tries.isNotEmpty()) remember { m -> m } }
+        if (ask) remembered().let {
+            val paused = it.until > it.seen
+            val names = if (paused) it.asked else missing(cards).mapTo(HashSet()) { p -> p.name }
+            if (paused || it.tries.isNotEmpty() || names != it.asked) remember { m -> m.copy(asked = names) }
+        }
         var end = End.DONE
         var asking = ask
-        // The last cards are those of tonight.
-        for ((videoId, passages) in missing(cards).groupBy { it.videoId }) {
+        // The last cards are those of tonight. A lesson that failed never stands in front of the others.
+        val late = remembered().late
+        for ((videoId, passages) in missing(cards).groupBy { it.videoId }.toList().sortedBy { late.indexOf(it.first) }) {
             currentCoroutineContext().ensureActive()
             one.withLock {
                 val left = passages.filter { file(it).length() == 0L && !fromPhone(videoId, it, cards) }
                 if (!asking || left.isEmpty()) return@withLock
                 val m = remembered()
-                val now = left.filter { p -> m.tries[p.name].let { it == null || (it.times < TRIES && it.next <= m.seen) } }
+                val now = left.filter { m.may(it) }
                 if (now.isEmpty()) return@withLock
                 if (m.until > m.seen) { asking = false; end = End.LATER; return@withLock }
                 if (!room(cards)) { asking = false; return@withLock }
@@ -169,15 +190,19 @@ class KeptSounds(
         return end
     }
 
-    /** A sound that was never asked for, and that may be now. */
-    suspend fun hasNew(cards: List<Card>): Boolean = withContext(io) { remembered().let { m -> m.until <= m.seen && missing(cards).any { it.name !in m.tries } } }
+    private fun Memory.may(p: Passage) = tries[p.name].let { it == null || (it.times < TRIES && it.next <= seen) }
+
+    /** A sound that no work was asked to make yet, and that may be made now. One that waits for its next try is not new. */
+    suspend fun hasNew(cards: List<Card>): Boolean = withContext(io) { remembered().let { m -> m.until <= m.seen && missing(cards).any { it.name !in m.tries && it.name !in m.asked } } }
 
     /** The sounds of cards that are gone leave too. [cards]: all of them, really read. */
     suspend fun clean(cards: List<Card>) = withContext(io) {
         behind.withLock { one.withLock {
             val used = cards.filter { it.spoken }.mapTo(HashSet()) { it.passage.name }
             files().filter { it.name.removeSuffix(END) !in used }.forEach { it.delete() }
-            if (remembered().tries.keys.any { it !in used }) remember { m -> m.copy(tries = m.tries.filterKeys { it in used }) }
+            val lessons = cards.mapTo(HashSet()) { it.videoId }
+            if (remembered().let { m -> m.tries.keys.any { it !in used } || m.late.any { it !in lessons } })
+                remember { m -> m.copy(tries = m.tries.filterKeys { it in used }, late = m.late.filter { it in lessons }) }
             tell(cards)
         } }
     }
@@ -194,6 +219,8 @@ class KeptSounds(
     }
 
     private suspend fun fromPhone(videoId: String, p: Passage, cards: List<Card>): Boolean {
+        // The same bytes would give the same sound that this phone cannot play.
+        remembered().let { m -> if (m.tries[p.name]?.bad == true && !m.may(p)) return false }
         for (bytes in outcome("sound_here") { inPhone(videoId) }.orReport().orEmpty()) {
             // Not all of the sentence was heard, or it is not a sound: the next place.
             val done = bytes.use { b -> room(cards) && outcome("sound_here") { write(SoundCutter(b), p) } is Outcome.Ok }
@@ -214,8 +241,8 @@ class KeptSounds(
         val cutter = SoundCutter(parts)
         if (!allowed()) return false
         val begun = outcome("sound_head") { parts.add(head.first, sound.fetch(head.first, head.last)) }
-        if (begun is Outcome.Fail) return ended(begun, passages)
-        for (p in passages) {
+        if (begun is Outcome.Fail) return ended(meaning(begun), passages)
+        for ((i, p) in passages.withIndex()) {
             currentCoroutineContext().ensureActive()
             if (!room(cards)) return true
             if (!allowed()) return false
@@ -225,7 +252,12 @@ class KeptSounds(
                 if (last == null || !parts.has(first..last)) parts.add(first, sound.fetch(first, last))
                 if (outcome("sound_cut") { write(cutter, p) } is Outcome.Fail) throw Unreadable()
             }
-            if (got is Outcome.Fail) { if (!ended(got, listOf(p))) return false } else if (remembered().step > 0 || p.name in remembered().tries) remember { it.copy(step = 0, until = 0, tries = it.tries - p.name) }
+            if (got is Outcome.Fail) {
+                val why = meaning(got)
+                // Refused: its other sentences are not asked for.
+                if (why == LessonSounds.Answer.Denied) return ended(why, passages.drop(i))
+                if (!ended(why, listOf(p))) return false
+            } else if (remembered().let { it.step > 0 || it.denied != null || videoId in it.late }) remember { it.copy(step = 0, until = 0, denied = null, late = it.late - videoId) }
         }
         return true
     }
@@ -233,24 +265,40 @@ class KeptSounds(
     /** The bytes came, but no sentence could be made of them. */
     private class Unreadable : IOException("unreadable sound")
 
-    private fun ended(fail: Outcome.Fail, passages: List<Passage>): Boolean {
-        val error = fail.cause.error
-        return ended(if (error is Unreadable || error == null) LessonSounds.Answer.Failed else online.why(error), passages)
-    }
+    private fun meaning(fail: Outcome.Fail): LessonSounds.Answer = fail.cause.error.let { if (it is Unreadable || it == null) LessonSounds.Answer.Failed else online.why(it) }
 
-    private fun ended(answer: LessonSounds.Answer, passages: List<Passage>): Boolean = when (answer) {
-        LessonSounds.Answer.Refused -> {
-            remember { m -> m.copy(step = m.step + 1, until = m.seen + PAUSES_H[m.step.coerceIn(PAUSES_H.indices)] * HOUR) }
-            false
+    /** False: everything stops for now. */
+    private fun ended(answer: LessonSounds.Answer, passages: List<Passage>): Boolean {
+        if (answer == LessonSounds.Answer.NotListed) return true
+        val videoId = passages.first().videoId
+        val before = remembered()
+        remember { it.copy(late = it.late - videoId + videoId) }
+        return when (answer) {
+            LessonSounds.Answer.Refused -> {
+                // Refused again while the others were made since: it is this lesson, and it has three tries like any other.
+                if (videoId in before.late && before.step == 0 || passages.any { it.name in before.tries }) passages.forEach { failed(it) }
+                pause()
+            }
+            LessonSounds.Answer.Denied -> {
+                passages.forEach { failed(it) }
+                remember { it.copy(denied = videoId) }
+                // Two lessons one after the other: YouTube refuses us, not them.
+                if (before.denied != null && before.denied != videoId) pause() else true
+            }
+            LessonSounds.Answer.NotNow -> false
+            else -> { passages.forEach { failed(it) }; true }
         }
-        LessonSounds.Answer.NotNow -> false
-        LessonSounds.Answer.NotListed -> true
-        else -> { passages.forEach(::failed); true }
     }
 
-    private fun failed(p: Passage) = remember { m ->
-        val times = (m.tries[p.name]?.times ?: 0) + 1
-        m.copy(tries = m.tries + (p.name to Try(times, m.seen + (if (times == 1) 24 else 72) * HOUR)))
+    private fun pause(): Boolean {
+        remember { m -> m.copy(step = m.step + 1, until = m.seen + PAUSES_H[m.step.coerceIn(PAUSES_H.indices)] * HOUR) }
+        return false
+    }
+
+    private fun failed(p: Passage, bad: Boolean = false) = remember { m ->
+        val old = m.tries[p.name]
+        val times = (old?.times ?: 0) + 1
+        m.copy(tries = m.tries + (p.name to Try(times, m.seen + (if (times == 1) 24 else 72) * HOUR, bad || old?.bad == true)))
     }
 
     private fun write(cutter: SoundCutter, p: Passage) {

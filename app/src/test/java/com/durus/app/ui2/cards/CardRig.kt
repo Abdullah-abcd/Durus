@@ -19,6 +19,7 @@ import com.durus.core.words.WordFinder
 import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -60,7 +61,7 @@ class CardRig(context: Context, given: UserDb? = null) : AutoCloseable {
 
     /** The sound of the lessons, held by the test. */
     class FakeVoice : ClipVoice {
-        class Asked(val clip: Clip, val speed: Float, val tapped: Boolean, val onSound: () -> Unit) { val end = CompletableDeferred<Boolean>(); var stopped = false; /** [end] false: because it cannot be read. */ var unreadable = false }
+        class Asked(val clip: Clip, val speed: Float, val tapped: Boolean, val onSound: () -> Unit) { val end = CompletableDeferred<Boolean>(); var stopped = false; /** [end] false: because it cannot be read. */ var unreadable = false; var left = false }
         val asked = ArrayList<Asked>()
         val prepared = ArrayList<Clip>()
         var released = false
@@ -68,8 +69,11 @@ class CardRig(context: Context, given: UserDb? = null) : AutoCloseable {
         override fun prepare(clip: Clip) { prepared += clip }
         override suspend fun play(clip: Clip, speed: Float, tapped: Boolean, onSound: () -> Unit): Heard {
             val a = Asked(clip, speed, tapped, onSound).also { asked += it }
-            try { return if (a.end.await()) Heard.YES else if (a.unreadable) Heard.UNREADABLE else Heard.NO } finally { if (!a.end.isCompleted) a.stopped = true }
+            try { return if (a.end.await()) Heard.YES else if (a.left) Heard.LEFT else if (a.unreadable) Heard.UNREADABLE else Heard.NO } finally { if (!a.end.isCompleted) a.stopped = true }
         }
+        /** Another app takes the sound during the silence. */
+        var takenInSilence = false
+        override suspend fun quiet(ms: Long): Boolean { delay(ms); return !takenInSilence }
         override fun release() { released = true }
     }
 

@@ -163,7 +163,7 @@ class KeptSoundsTest {
         keep(card(1, 5_000)); rig.youtube.expireLinks(); val before = parts.size
         heard(PlayerRig.B)
         assertEquals(KeptSounds.End.LATER, keep(card(2, 30_000), card(3, 5_000, id = PlayerRig.C_)))
-        assertTrue(parts.size - before <= 1 + 2); assertNotNull(sounds.state.value.pausedUntil)
+        assertTrue(parts.size - before <= 1 + 2); assertNull("one lesson says nothing against us", sounds.state.value.pausedUntil)
         val here = card(4, 5_000, id = PlayerRig.B); val n = parts.size
         keep(here, card(2, 30_000)); assertNotNull(found(here)); assertEquals(n, parts.size)
     }
@@ -357,7 +357,7 @@ class KeptSoundsTest {
         val no = Outcome.Fail(Failure(com.durus.core.catalog.Catalog.NOT_ALLOWED, "not in the list")); var read = false
         fun keep() = runBlocking { keeper(YoutubeSounds(rig.engine, rig.gate, { item, _ -> if (item.videoId == PlayerRig.B) Outcome.Ok(rig.lesson(item.videoId)) else no }, listed = { read })).keep(listOf(card(2, 5_000, id = PlayerRig.B), card(1, 5_000)), true) }
         repeat(4) { assertEquals("the catalogue is not read yet: later", KeptSounds.End.LATER, keep()) }
-        assertTrue(rig.youtube.asked.isEmpty()); assertFalse(notes().contains("times"))
+        assertTrue("never asked for", rig.youtube.asked.none { PlayerRig.A in it }); assertFalse(notes().contains("times"))
         read = true; assertEquals("this one is left alone, the others are made", KeptSounds.End.DONE, keep())
         assertNotNull(found(card(2, 5_000, id = PlayerRig.B))); assertFalse(notes().contains("times"))
     }
@@ -376,17 +376,119 @@ class KeptSoundsTest {
         assertEquals(KeptSounds.End.LATER, keep(card(3, 5_000, id = PlayerRig.B))); assertEquals(2, parts.size)
     }
 
+    /** Android tells whoever has the sound that it is taken. */
+    private fun take(loss: Int) = shadowOf(context.getSystemService(AudioManager::class.java)).lastAudioFocusRequest.let { r ->
+        r.listener ?: r.audioFocusRequest.let { q -> q.javaClass.methods.first { it.name == "getOnAudioFocusChangeListener" }.invoke(q) as AudioManager.OnAudioFocusChangeListener }
+    }.onAudioFocusChange(loss)
+
+    @Test fun `loop - a call, a message or the earphones end it, in the sentence and in the silence`() {
+        heard(PlayerRig.A); val a = card(1, 20_000, 23_000); keep(a)
+        val s = CardSound(scope, listOf(sounds, LessonOnline), voice(), CardRig.FakePhone())
+        val events = mapOf<String, () -> Unit>(
+            "another app" to { take(AudioManager.AUDIOFOCUS_LOSS) }, "a call" to { take(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) },
+            "the earphones" to { context.sendBroadcast(android.content.Intent(AudioManager.ACTION_AUDIO_BECOMING_NOISY)) },
+        )
+        for ((name, event) in events) for (moment in listOf(SoundStep.PLAYING, SoundStep.SILENCE)) {
+            s.show(a, null, online = false, start = false); until("found") { s.state.value.clip != null }
+            s.loop(); until("$name $moment") { s.state.value.round == 2 && s.state.value.step == moment }
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(300)); event(); until("$name $moment: over") { !s.state.value.loop }
+            take(AudioManager.AUDIOFOCUS_GAIN)
+            repeat(100) { Thread.sleep(4); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50)); assertEquals("$name $moment", SoundStep.IDLE, s.state.value.step) }
+        }
+        s.release(); scope.cancel()
+    }
+
     @Test fun `a call, or the earphones taken off - the good sound stays`() {
         heard(PlayerRig.A); val a = card(1, 20_000, 23_000); keep(a)
         val s = CardSound(scope, listOf(sounds, LessonOnline), voice(), CardRig.FakePhone())
         for (loss in listOf(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT, AudioManager.AUDIOFOCUS_LOSS)) {
             s.show(a, null, online = false, start = true); until("sound") { s.state.value.step == SoundStep.PLAYING }
-            shadowOf(context.getSystemService(AudioManager::class.java)).lastAudioFocusRequest.let { r ->
-                r.listener ?: r.audioFocusRequest.let { q -> q.javaClass.methods.first { it.name == "getOnAudioFocusChangeListener" }.invoke(q) as AudioManager.OnAudioFocusChangeListener }
-            }.onAudioFocusChange(loss)
+            take(loss)
             until("left") { s.state.value.step != SoundStep.PLAYING && s.state.value.step != SoundStep.WAITING }
             assertEquals("not said as a failure", SoundStep.IDLE, s.state.value.step); assertTrue(file(a).exists()); assertFalse(notes().contains("times"))
         }
         s.release(); scope.cancel()
+    }
+
+    // ---- one bad lesson, one bad sound, one « later » ----
+
+    /** An internet that gives the bytes, but for what [why] says. */
+    private fun net(why: (String) -> LessonSounds.Answer?) = object : LessonSounds {
+        override suspend fun find(videoId: String): LessonSounds.Answer {
+            wanted += videoId
+            return why(videoId) ?: LessonSounds.Answer.Here(object : OnlineSound {
+                override val head: LongRange? = 0L..(lesson.size - 1L)
+                override suspend fun fetch(first: Long, last: Long?) = lesson.copyOfRange(first.toInt(), (last ?: (lesson.size - 1L)).toInt() + 1)
+            })
+        }
+    }
+
+    @Test fun `one lesson that never works does not stand in front of the others`() {
+        val all = (1..9).map { card(it, 5_000, id = id(it)) }; val bad = id(9)
+        for (answer in listOf(LessonSounds.Answer.Refused, LessonSounds.Answer.Denied, LessonSounds.Answer.NotNow, LessonSounds.Answer.Failed)) {
+            dir.deleteRecursively(); wanted.clear(); val k = { keeper(net { if (it == bad) answer else null }) }
+            runBlocking { k().keep(all, true) }; now += 2 * 3_600_000L
+            runBlocking { k().keep(all, true) }; assertEquals("$answer: the second time, after a restart", 8, all.count { file(it).exists() })
+            repeat(30 * 4) { now += 6 * 3_600_000L; runBlocking { k().keep(all, true) } }
+            if (answer != LessonSounds.Answer.NotNow) assertTrue("$answer: nobody insists: ${wanted.count { it == bad }}", wanted.count { it == bad } <= KeptSounds.TRIES + 1)
+            assertEquals("the others once", 8, wanted.count { it != bad })
+            val new = card(10, 5_000, id = id(10)); now += 169 * 3_600_000L; runBlocking { k().keep(all + new, true) }; assertTrue("$answer: a new card", file(new).exists())
+        }
+    }
+
+    @Test fun `403 - one lesson is left, a second one stops everything, a sound received between them does not`() {
+        val all = (1..6).map { card(it, 5_000, id = id(it)) }
+        fun run(vararg denied: Int): KeptSounds { dir.deleteRecursively(); wanted.clear(); return keeper(net { v -> LessonSounds.Answer.Denied.takeIf { denied.any { id(it) == v } } }).also { runBlocking { it.keep(all, true) } } }
+        run(6).let { assertNull(it.state.value.pausedUntil); assertEquals(5, it.state.value.kept) }
+        run(6, 4).let { assertNull(it.state.value.pausedUntil); assertEquals(4, it.state.value.kept) }
+        run(6, 5).let { assertNotNull(it.state.value.pausedUntil); assertEquals(0, it.state.value.kept); assertEquals("nothing more is asked", listOf(id(6), id(5)), wanted.toList()) }
+        now += 2 * 3_600_000L; runBlocking { keeper(net { null }).keep(all, true) }; assertEquals("the others after the pause", 4, all.count { file(it).exists() })
+    }
+
+    @Test fun `403 with the real requests - its other sentences are not asked for`() {
+        keep(card(1, 5_000)); rig.youtube.expireLinks(); val before = parts.size
+        assertEquals("another try, another day", KeptSounds.End.LATER, keep(card(2, 30_000), card(3, 41_000), card(4, 50_000)))
+        assertEquals("one answer is enough", 1, parts.size - before); assertNull(sounds.state.value.pausedUntil)
+        keep(card(2, 30_000), card(3, 41_000), card(4, 50_000)); assertEquals(1, parts.size - before)
+        now += 25 * 3_600_000L; assertEquals(KeptSounds.End.DONE, keep(card(2, 30_000), card(3, 41_000), card(4, 50_000))); assertNotNull(found(card(4, 50_000)))
+        // A robot, said with a 403: a real refusal.
+        val y = YoutubeSounds(rig.engine, rig.gate, { item, _ -> Outcome.Ok(rig.lesson(item.videoId)) })
+        fun http(code: Int, text: String = "") = androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException(code, text, java.io.IOException(text), emptyMap(), androidx.media3.datasource.DataSpec(Uri.EMPTY), ByteArray(0))
+        assertEquals(LessonSounds.Answer.Denied, y.why(http(403))); assertEquals(LessonSounds.Answer.Refused, y.why(http(403, "Sign in to confirm you're not a bot"))); assertEquals(LessonSounds.Answer.Refused, y.why(http(429)))
+    }
+
+    @Test fun `a sound that this phone cannot play - three tries, then never, from the internet and from the cache`() {
+        val a = card(1, 5_000)
+        for (here in listOf(false, true)) {
+            dir.deleteRecursively(); wanted.clear(); if (here) heard(PlayerRig.A); var made = 0
+            fun k() = KeptSounds(dir, { if (here) cachedSounds(cache, it) else emptyList() }, net { if (here) LessonSounds.Answer.NotNow else null }, Clock { now }, free = { Long.MAX_VALUE })
+            fun once() = runBlocking { val k = k(); k.keep(listOf(a), !here); k.find(a, true)?.let { made++; k.broken(a, it) } }
+            repeat(10) { once() }; assertEquals("not again the same day (here: $here)", 1, made)
+            repeat(20) { now += 80 * 3_600_000L; once() }; assertEquals("here: $here", KeptSounds.TRIES, made); assertEquals(if (here) 0 else KeptSounds.TRIES, wanted.size)
+        }
+    }
+
+    @Test fun `heard to its end, a sound has all its tries again`() {
+        val a = card(1, 5_000); val k = keeper(net { null })
+        runBlocking {
+            k.keep(listOf(a), true); k.broken(a, k.find(a, true)!!); now += 25 * 3_600_000L
+            k.keep(listOf(a), true); assertTrue("received is not heard", notes().contains("\"times\":1"))
+            k.heard(a, Clip(a.videoId, a.startMs, a.endMs)); assertTrue("heard from the lesson, not from here", notes().contains("times"))
+            k.heard(a, k.find(a, true)!!); assertFalse(notes().contains("times"))
+        }
+        // Gone from the internet, then in the phone: not the same thing as a sound that cannot be played.
+        val b = card(2, 5_000, id = PlayerRig.B); runBlocking { keeper(slow(0)).keep(listOf(b), true) }; assertTrue(notes().contains("times"))
+        heard(PlayerRig.B); keep(b, ask = false); assertNotNull(found(b))
+    }
+
+    @Test fun `after a later answer, a reviewed card does not start the work again, a really new one does`() {
+        val all = (1..9).map { card(it, 5_000, id = id(it)) }; val k = keeper(slow(0, LessonSounds.Answer.NotNow))
+        runBlocking {
+            assertTrue("never asked for", k.hasNew(all)); assertEquals(KeptSounds.End.LATER, k.keep(all, true))
+            for (i in all.indices) { val reviewed = all.toMutableList().also { it[i] = it[i].copy(state = CardState.REVIEW) }; k.keep(reviewed, false); assertFalse(k.hasNew(reviewed)) }
+            assertFalse("after a restart too", keeper(slow(0)).hasNew(all)); assertEquals(1, wanted.size)
+            assertEquals(ExistingWorkPolicy.KEEP, SoundWorker.policy(listOf(WorkInfo.State.ENQUEUED), k.hasNew(all)))
+            assertTrue(k.hasNew(all + card(10, 5_000, id = id(10))))
+        }
     }
 }

@@ -79,9 +79,10 @@ class YoutubeSounds(
 
     override fun why(error: Throwable): LessonSounds.Answer {
         val status = generateSequence(error) { it.cause }.take(8).filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()?.responseCode
-        // For a lesson that somebody listens to, the player asks for a new link. Here nobody waits: a refusal is a refusal.
-        if (status == 403) return LessonSounds.Answer.Refused
-        return meaning(ErrorSignal(error, error.message.orEmpty(), status))
+        val signal = ErrorSignal(error, error.message.orEmpty(), status)
+        // For a lesson that somebody listens to, the player asks for a new link. Here nobody waits: this lesson is left.
+        if (status == 403 && classify(signal).cls != FailureClass.Refused) return LessonSounds.Answer.Denied
+        return meaning(signal)
     }
 
     private fun meaning(signal: ErrorSignal): LessonSounds.Answer {

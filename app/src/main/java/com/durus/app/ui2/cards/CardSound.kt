@@ -3,7 +3,6 @@ package com.durus.app.ui2.cards
 import com.durus.core.cards.Card
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -114,7 +113,8 @@ class CardSound(
                 _state.update { it.copy(round = round) }
                 if (!sound(clip, tapped = round == 1)) return@start
                 _state.update { it.copy(step = SoundStep.SILENCE) }
-                delay((clip.lengthMs / speed).toLong())
+                // Somebody else speaks, or the earphones are off: the loop is over, nothing is said aloud by itself.
+                if (!lesson.quiet((clip.lengthMs / speed).toLong())) return@start
             }
         }
     }
@@ -157,7 +157,8 @@ class CardSound(
             _state.update { it.copy(clip = other, step = if (other == null) SoundStep.IDLE else SoundStep.WAITING) }
             if (other != null) return sound(other, tapped)
         }
-        if (heard != Heard.YES) _state.update { it.copy(step = SoundStep.FAILED) }
+        if (heard == Heard.YES && card != null) sources.forEach { it.heard(card, clip) }
+        if (heard == Heard.NO || heard == Heard.UNREADABLE) _state.update { it.copy(step = SoundStep.FAILED) }
         return heard == Heard.YES
     }
 

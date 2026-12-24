@@ -125,4 +125,27 @@ class CardSoundTest {
         sound.network(card, false); idle(); assertEquals("what is heard goes on", SoundStep.PLAYING, ui.step)
         end(); sound.network(card, false); idle(); assertNull(ui.clip)
     }
+
+    @Test fun `loop - another app or the earphones end it, in the sentence or in the silence, and nothing starts again`() {
+        for (inSilence in listOf(false, true)) {
+            voice.takenInSilence = inSilence; val before = voice.asked.size
+            sound.show(card, null, true, start = false); idle(); sound.loop(); idle(); begin()
+            if (inSilence) end() else { voice.last.left = true; end(false) }
+            idle(60_000)
+            assertEquals("said once", before + 1, voice.asked.size); assertFalse(ui.loop); assertEquals("not a failure", SoundStep.IDLE, ui.step)
+        }
+        voice.takenInSilence = false; sound.loop(); idle(); begin(); end(); idle(5_000); assertEquals("a touch starts it again", 2, ui.round)
+    }
+
+    @Test fun `only a sound heard to its end is said to be good`() {
+        val good = ArrayList<Clip>()
+        val kept = object : ClipSource {
+            override suspend fun find(card: Card, online: Boolean) = Clip(card.videoId, 0, 4_000, LocalFile("file:///kept", 4_000))
+            override suspend fun heard(card: Card, clip: Clip) { good += clip }
+        }
+        val s = CardSound(scope, listOf(kept), voice, phone)
+        s.show(card, null, online = false, start = true); idle(); end(false); assertTrue(good.isEmpty())
+        s.replay(); idle(); voice.last.left = true; end(false); assertTrue(good.isEmpty())
+        s.replay(); idle(); begin(); end(); assertEquals(1, good.size)
+    }
 }

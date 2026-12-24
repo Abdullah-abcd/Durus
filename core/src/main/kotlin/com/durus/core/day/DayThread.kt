@@ -56,6 +56,8 @@ data class DayThread(
     val bonus: String? = null,
     /** Made without Internet, from what the phone held: completed once, when Internet is back. */
     val offline: Boolean = false,
+    /** Lessons not finished that « Petit jour » took away: they come back with « Le fil complet », and what was watched of them counts. */
+    val aside: List<DayStep> = emptyList(),
 ) {
     val minutes: Int get() = if (small) SMALL_MINUTES else ask.minutes
     val total: Int get() = steps.sumOf { it.minutes }
