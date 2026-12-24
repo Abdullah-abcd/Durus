@@ -81,7 +81,8 @@ class PlayerParts(private val context: Context, gate: YoutubeGate) {
         override fun heard() { if (++heard % 10 == 0) Activity.addFive() } // called twice a second
     }
 
-    private val cache = MediaSources.diskCache(context)
+    /** What the lessons left on the disk. The sounds of the cards read it, and add nothing to it. */
+    val cache = MediaSources.diskCache(context)
     /** For the cards: a sentence of a lesson, played again, never kept. */
     val clipSources = MediaSources(context, cache, ReceivedBytes(), keep = false)
 

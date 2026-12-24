@@ -65,7 +65,7 @@ class CardKit(
                 newSound = { scope ->
                     val parts = AppGraph.playerParts
                     CardSound(
-                        scope, listOf(SavedLesson(::savedFile), LessonOnline),
+                        scope, listOf(AppSounds.kept, SavedLesson(::savedFile), LessonOnline),
                         LessonVoice(
                             AppGraph.app, parts.engine, AppGraph.gate, parts.clipSources, parts.permissions::authorize, parts.engine::forget,
                             beforeSound = { if (Playback.state.value.isPlaying) Playback.player?.pause() },
@@ -80,7 +80,7 @@ class CardKit(
                     }.orReport()
                 },
                 openLesson = ::openInPlayer,
-            )
+            ).also { AppSounds.follow() }
         }
 
         private suspend fun savedFile(videoId: String): LocalFile? = withContext(Dispatchers.IO) {

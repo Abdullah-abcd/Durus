@@ -48,14 +48,18 @@ class CardSound(
     private var looking: Job? = null
     private var playing: Job? = null
     private var text = ""
+    private var shown: Card? = null
     /** The internet changed during a sound: looked at again when it ends. */
     private var later: (() -> Unit)? = null
+    private var online = false
 
     /** Another card, or the same one after a change of network. [start]: the sound starts by itself. */
     fun show(card: Card?, next: Card?, online: Boolean, start: Boolean) {
         later = null
+        this.online = online
         stop()
         looking?.cancel()
+        shown = card
         text = card?.let { if (it.fault != null || it.sentenceAr.isBlank()) it.surface else it.sentenceAr }.orEmpty()
         _state.update { SoundUi(slow = it.slow, phoneExists = it.phoneExists) }
         if (card == null) return
@@ -76,6 +80,7 @@ class CardSound(
     /** The internet came back or left. What is being heard goes on. */
     fun network(card: Card, online: Boolean) {
         later = null
+        this.online = online
         val now = _state.value
         if (now.clip?.inPhone == true || (now.clip != null) == online && now.step != SoundStep.FAILED) return
         if (now.step == SoundStep.PLAYING || now.step == SoundStep.SILENCE) { later = { network(card, online) }; return }
@@ -104,6 +109,8 @@ class CardSound(
         start {
             _state.update { it.copy(loop = true) }
             for (round in 1..ROUNDS) {
+                // A damaged sound may have been replaced by another place.
+                val clip = _state.value.clip ?: clip
                 _state.update { it.copy(round = round) }
                 if (!sound(clip, tapped = round == 1)) return@start
                 _state.update { it.copy(step = SoundStep.SILENCE) }
@@ -142,7 +149,13 @@ class CardSound(
 
     private suspend fun sound(clip: Clip, tapped: Boolean): Boolean {
         _state.update { it.copy(step = SoundStep.WAITING) }
+        val card = shown
         val heard = lesson.play(clip, speed, tapped) { _state.update { it.copy(step = SoundStep.PLAYING) } }
+        if (!heard && card != null && sources.any { it.broken(card, clip) }) {
+            val other = find(card, online)
+            _state.update { it.copy(clip = other, step = if (other == null) SoundStep.IDLE else SoundStep.WAITING) }
+            if (other != null) return sound(other, tapped)
+        }
         if (!heard) _state.update { it.copy(step = SoundStep.FAILED) }
         return heard
     }

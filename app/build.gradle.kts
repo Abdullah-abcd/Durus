@@ -151,6 +151,7 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer-dash:1.11.2")
     implementation("androidx.media3:media3-exoplayer-hls:1.11.2")
     implementation("androidx.media3:media3-session:1.11.2")
+    implementation("androidx.media3:media3-muxer:1.11.2") // writes the small sounds of the cards
     implementation("androidx.media3:media3-ui:1.11.2")
 
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
