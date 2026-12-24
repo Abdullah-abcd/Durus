@@ -1,0 +1,190 @@
+@file:androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
+
+package com.durus.app.ui2.cards
+
+import android.content.Context
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.RenderersFactory
+import androidx.media3.exoplayer.source.ClippingMediaSource
+import com.durus.app.core.BackgroundErrors
+import com.durus.app.data.model.QueueItem
+import com.durus.app.player2.AdaptiveMedia
+import com.durus.app.player2.AppMedia
+import com.durus.app.player2.Media3Adapter
+import com.durus.app.player2.MediaSources
+import com.durus.core.catalog.AuthorizedVideo
+import com.durus.core.gate.GatePriority
+import com.durus.core.gate.GateRequest
+import com.durus.core.gate.GateResult
+import com.durus.core.gate.YoutubeGate
+import com.durus.core.player.ErrorSignal
+import com.durus.core.player.FailureClass
+import com.durus.core.player.ResolveMode
+import com.durus.core.player.StreamEngine
+import com.durus.core.player.classify
+import com.durus.core.util.Outcome
+import com.durus.core.util.outcome
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.Dispatchers
+
+/**
+ * The sentence of a card, played again from its lesson: the sound alone, with the same permissions, the same door to YouTube and
+ * the same requests as the player of the lessons. Two small players, one for the card on the screen and one for the next, so that
+ * « Réécouter » and the next card start without a wait. Nothing is written: no place in the lesson, no listening time, no file.
+ */
+class LessonVoice(
+    private val context: Context,
+    private val engine: StreamEngine,
+    private val gate: YoutubeGate,
+    private val sources: MediaSources,
+    private val authorize: suspend (QueueItem, tapped: Boolean) -> Outcome<AuthorizedVideo>,
+    /** The links of this lesson did not work: ask for others next time. */
+    private val forget: (videoId: String) -> Unit = {},
+    /** The lesson that was playing goes silent. */
+    private val beforeSound: () -> Unit = {},
+    private val renderers: (Context) -> RenderersFactory = { DefaultRenderersFactory(it) },
+) : ClipVoice {
+    private val scope: CoroutineScope = BackgroundErrors.scope(Dispatchers.Main.immediate)
+
+    private class Ready(val clip: Clip, val player: ExoPlayer) { lateinit var loaded: Deferred<Boolean> }
+    /** The oldest first. */
+    private val ready = ArrayList<Ready>()
+
+    override fun prepare(clip: Clip) { if (ready.none { it.clip == clip }) load(clip, GateRequest(GatePriority.Preload)) }
+
+    override suspend fun play(clip: Clip, speed: Float, tapped: Boolean, onSound: () -> Unit): Boolean {
+        beforeSound()
+        // Links live a few hours: a second try with new ones, then it is a failure.
+        repeat(2) { attempt ->
+            val r = usable(clip, tapped) ?: return false
+            when (r.player.hear(speed, onSound)) {
+                Heard.YES -> return true
+                Heard.TOO_LONG -> { drop(r); return false }
+                Heard.ERROR -> { drop(r); forget(clip.videoId); if (attempt == 1 || clip.inPhone) return false }
+            }
+        }
+        return false
+    }
+
+    private suspend fun usable(clip: Clip, tapped: Boolean): Ready? {
+        val known = ready.firstOrNull { it.clip == clip }
+        if (known != null) {
+            // Still waiting behind other work, or refused because nobody had asked: now somebody does.
+            if (known.loaded.isCompleted && known.loaded.await()) { ready.remove(known); ready.add(known); return known }
+            drop(known)
+        }
+        val asked = load(clip, GateRequest(GatePriority.Play, tapped = tapped))
+        return if (withTimeoutOrNull(START_MS) { asked.loaded.await() } == true) asked else { drop(asked); null }
+    }
+
+    private fun load(clip: Clip, request: GateRequest): Ready {
+        while (ready.size >= 2) drop(ready.first())
+        val r = Ready(clip, newPlayer())
+        ready += r
+        r.loaded = scope.async {
+            val media = when (val found = find(clip, request)) {
+                is Outcome.Ok -> found.value
+                is Outcome.Fail -> { tellGate(found, request); return@async false }
+            }
+            outcome("card_sound") {
+                val whole = sources.create(media, MediaItem.Builder().setMediaId("card:${clip.videoId}").build(), ARABIC)
+                r.player.setMediaSource(ClippingMediaSource.Builder(whole).setStartPositionMs(clip.startMs).setEndPositionMs(clip.endMs).build())
+                r.player.prepare()
+            }.also { if (it is Outcome.Fail) BackgroundErrors.note(it.cause) } is Outcome.Ok
+        }
+        return r
+    }
+
+    private suspend fun find(clip: Clip, request: GateRequest): Outcome<AppMedia> {
+        clip.file?.let { return Outcome.Ok(it) }
+        val allowed = authorize(QueueItem(clip.videoId, "", ""), request.tapped)
+        if (allowed is Outcome.Fail) return allowed
+        val answer = gate.run(request.priority) { engine.resolve(clip.videoId, ResolveMode.Normal, true, request) }
+        return when (val media = (answer as? GateResult.Done)?.value) {
+            null -> Outcome.Fail(com.durus.core.util.Failure("superseded", "something else was asked for"))
+            is Outcome.Fail -> media
+            is Outcome.Ok -> when (val m = media.value) {
+                is AdaptiveMedia -> Outcome.Ok(m.copy(video = emptyList()))
+                is AppMedia -> Outcome.Ok(m)
+                else -> Outcome.Fail(com.durus.core.util.Failure("card_sound", "unknown media"))
+            }
+        }
+    }
+
+    /** YouTube takes us for a robot: like the player, stop asking for a while. */
+    private fun tellGate(fail: Outcome.Fail, request: GateRequest) {
+        val why = classify(ErrorSignal(fail.cause.error, fail.cause.message))
+        if (why.cls == FailureClass.Refused && !why.fromGate && request.priority == GatePriority.Play) gate.refused()
+    }
+
+    private fun drop(r: Ready) {
+        ready.remove(r)
+        r.loaded.cancel()
+        r.player.release()
+    }
+
+    private fun newPlayer(): ExoPlayer = ExoPlayer.Builder(context, renderers(context))
+        // A few seconds of voice: small buffers, and what was heard stays, for « Réécouter ».
+        .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(15_000, 20_000, 250, 500).setBackBuffer(20_000, true).build())
+        .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_SPEECH).build(), true)
+        .setHandleAudioBecomingNoisy(true)
+        .build().apply { trackSelectionParameters = trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true).build() }
+
+    private enum class Heard { YES, ERROR, TOO_LONG }
+
+    private suspend fun ExoPlayer.hear(speed: Float, onSound: () -> Unit): Heard {
+        playerError?.let { note(it); return Heard.ERROR } // failed while it was made ready
+        val started = CompletableDeferred<Unit>()
+        val end = CompletableDeferred<Heard>()
+        val listener = object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) { if (isPlaying && started.complete(Unit)) onSound() }
+            override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_ENDED) end.complete(Heard.YES) }
+            // A call, the earphones taken off: not a failure, and it must not start again by itself.
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) { if (!playWhenReady && reason != Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) end.complete(Heard.YES) }
+            override fun onPlayerError(error: PlaybackException) { note(error); end.complete(Heard.ERROR) }
+        }
+        addListener(listener)
+        try {
+            seekTo(0)
+            playbackParameters = PlaybackParameters(speed)
+            playWhenReady = true
+            // The end counts too: an error comes before any sound.
+            val began = withTimeoutOrNull(START_MS) { kotlinx.coroutines.selects.select<Unit> { started.onAwait { }; end.onAwait { } } }
+            if (began == null) return Heard.TOO_LONG
+            val most = START_MS + ((duration.takeIf { it > 0 } ?: 15_000L) / speed).toLong()
+            return withTimeoutOrNull(most) { end.await() } ?: Heard.TOO_LONG
+        } finally {
+            removeListener(listener)
+            pause()
+        }
+    }
+
+    private fun note(error: PlaybackException) {
+        val why = Media3Adapter.classified(error, fromFile = false)
+        if (why.cls == FailureClass.Refused && !why.fromGate) gate.refused()
+    }
+
+    override fun release() {
+        scope.cancel()
+        ready.toList().forEach(::drop)
+    }
+
+    companion object {
+        /** After this, the screen says that the sound does not answer. */
+        const val START_MS = 20_000L
+        private const val ARABIC = "ar"
+    }
+}

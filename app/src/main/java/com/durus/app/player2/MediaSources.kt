@@ -32,7 +32,11 @@ import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 
 /** From what an engine found to what Media3 plays: file on the phone, else disk cache, else network (§3.4). */
-class MediaSources(private val context: Context, private val cache: Lazy<Cache>, private val bytes: ReceivedBytes) {
+class MediaSources(
+    private val context: Context, private val cache: Lazy<Cache>, private val bytes: ReceivedBytes,
+    /** False: reads what the lessons left in the cache, adds nothing to it (the sentences of the cards). */
+    private val keep: Boolean = true,
+) {
     fun create(media: AppMedia, item: MediaItem, audioLang: String?): MediaSource = when (media) {
         is AdaptiveMedia -> {
             val sound = TrackPicker.pickAudio(media.audio, audioLang)
@@ -80,6 +84,7 @@ class MediaSources(private val context: Context, private val cache: Lazy<Cache>,
                 .setCacheKeyFactory { spec -> keys[spec.uri.toString()] ?: spec.key ?: spec.uri.toString() }
                 // A full or damaged disk must never stop the lesson.
                 .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+                .apply { if (!keep) setCacheWriteDataSinkFactory(null) }
         }
         return counted { factory.createDataSource() }
     }

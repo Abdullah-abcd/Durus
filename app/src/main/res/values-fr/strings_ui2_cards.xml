@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The screen Cartes and the sheet that keeps a word. -->
+<resources>
+    <string name="ui2_cards_leave">Quitter</string>
+    <string name="ui2_cards_position">%1$s sur %2$s</string>
+    <string name="ui2_cards_once_more">Encore une fois</string>
+    <string name="ui2_cards_options">Ce que montre la carte</string>
+    <string name="ui2_cards_image">Image</string>
+    <string name="ui2_cards_sound">Son</string>
+    <string name="ui2_cards_written">Phrase écrite</string>
+    <string name="ui2_cards_auto">Son au départ</string>
+    <string name="ui2_cards_need_one">Il faut le son ou la phrase.</string>
+    <string name="ui2_cards_replay">Réécouter</string>
+    <string name="ui2_cards_slow">Lent</string>
+    <string name="ui2_cards_slow_x">0,75×</string>
+    <string name="ui2_cards_loop">En boucle</string>
+    <string name="ui2_cards_on">allumé</string>
+    <string name="ui2_cards_off">éteint</string>
+    <string name="ui2_cards_coming">Le passage arrive…</string>
+    <string name="ui2_cards_from_video">depuis la vidéo</string>
+    <string name="ui2_cards_repeat">À toi, répète · %1$s sur %2$s</string>
+    <string name="ui2_cards_listen">Écoute · %1$s sur %2$s</string>
+    <string name="ui2_cards_loop_help">Écoute, puis répète pendant le silence.</string>
+    <string name="ui2_cards_no_sound">Pas de son sans Internet.</string>
+    <string name="ui2_cards_sound_failed">Le son ne répond pas.</string>
+    <string name="ui2_cards_phone_voice">Voix du téléphone</string>
+    <string name="ui2_cards_see">Voir le sens</string>
+    <string name="ui2_cards_review_again">À revoir</string>
+    <string name="ui2_cards_know">Je sais</string>
+    <string name="ui2_cards_wrong">La phrase est fausse</string>
+    <string name="ui2_cards_in_lesson">Voir dans la leçon</string>
+    <string name="ui2_cards_auto_translation">Traduction automatique</string>
+    <string name="ui2_cards_wrong_arabic">L’arabe écrit ne correspond pas au son</string>
+    <string name="ui2_cards_wrong_translation">La traduction est fausse</string>
+    <string name="ui2_cards_wrong_sound">Le son est coupé</string>
+    <string name="ui2_cards_aside">Merci. Cette phrase est mise de côté.</string>
+    <string name="ui2_cards_end_count">%1$s cartes · %2$s nouvelles</string>
+    <string name="ui2_cards_end_count_plain">%1$s cartes</string>
+    <string name="ui2_cards_end_one">1 carte</string>
+    <string name="ui2_cards_finish">Terminer</string>
+    <string name="ui2_cards_add">Garder ce passage</string>
+    <string name="ui2_cards_add_touch">Touche un mot pour voir son sens.</string>
+    <string name="ui2_cards_add_keep">Garder</string>
+    <string name="ui2_cards_add_sentence">Garder la phrase</string>
+    <string name="ui2_cards_add_kept">Déjà gardé</string>
+    <string name="ui2_cards_add_known">Tu connais ce mot.</string>
+    <string name="ui2_cards_add_missing">Sens non disponible</string>
+    <string name="ui2_cards_add_done">Gardé. Tu le reverras ce soir.</string>
+    <string name="ui2_cards_add_mine">Mes mots</string>
+    <string name="ui2_cards_add_before">Phrase d’avant</string>
+    <string name="ui2_cards_add_after">Phrase d’après</string>
+    <string name="ui2_cards_add_none">Pas de texte arabe pour cette leçon.</string>
+    <string name="ui2_cards_add_none_text">Essaie avec une autre leçon.</string>
+    <string name="ui2_cards_add_translating">Traduction en cours…</string>
+    <string name="ui2_cards_add_no_translation">La traduction n’est pas venue.</string>
+    <string name="ui2_cards_add_offline">Le texte de la leçon demande Internet.</string>
+</resources>
