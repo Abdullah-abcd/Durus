@@ -227,3 +227,32 @@
 {"id": "kfY8bzLCErsw", "time": 1798089958, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nplayer embed_failed AROmdlMGg3I"}
 {"id": "dM5KWStydzh9", "time": 1798090007, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nplayer refused CR_kGuNyvMA"}
 {"id": "hcwM9PKywK2w", "time": 1798090012, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nplayer embed_failed CR_kGuNyvMA"}
+{"id": "cHGWul3lmAEG", "time": 1798090093, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nplayer refused mo7TSY0ySdM"}
+{"id": "hPtsbOhvw3su", "time": 1798090093, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nyoutube refused normal address: other address refused too"}
+{"id": "fdCn5ubzVFWs", "time": 1798090094, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nsubtitles failed for mo7TSY0ySdM\nandroid: GateDeniedException\nios: GateDeniedException"}
+{"id": "tIfx8V5CUYXo", "time": 1798090100, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nplayer embed_failed mo7TSY0ySdM"}
+{"id": "G9rnUVIflAaL", "time": 1798092313, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nyoutube refused normal address: other address refused too"}
+{"id": "UQj4lVWFdLcA", "time": 1798092313, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nplayer refused 70fgpn9wxXY"}
+{"id": "C5ZDKGjTn4mP", "time": 1798092315, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nsubtitles failed for 70fgpn9wxXY\nandroid: GateDeniedException\nios: GateDeniedException"}
+{"id": "vsDgt4LxnijA", "time": 1798092323, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nplayer embed_failed 70fgpn9wxXY"}
+{"id": "7SSFcIkWxeNt", "time": 1798092331, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nplayer refused 70fgpn9wxXY"}
+{"id": "iGpHDpncE9Mp", "time": 1798092337, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nplayer embed_failed 70fgpn9wxXY"}
+{"id": "D7W0L6ZwqWI4", "time": 1798092442, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nyoutube refused normal address: other address refused too"}
+{"id": "kgNV6eYyAarU", "time": 1798092442, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nplayer refused f58hBL_kYxE"}
+{"id": "kxd4Xtw3d8k9", "time": 1798092442, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nsubtitles failed for f58hBL_kYxE\nandroid: GateDeniedException\nios: GateDeniedException"}
+{"id": "eN6jvN38BgkO", "time": 1798092446, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nplayer embed_failed f58hBL_kYxE"}
+{"id": "RULLQVS2FScK", "time": 1798092455, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nplayer refused f58hBL_kYxE"}
+{"id": "eRxOBbicQgAO", "time": 1798092456, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nplayer embed_failed f58hBL_kYxE"}
+{"id": "4159zibW7WyW", "time": 1798092549, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nplayer refused RbH7LRmj6G8"}
+{"id": "UHt9aqwkasfc", "time": 1798092549, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nyoutube refused normal address: other address refused too"}
+{"id": "UFTak0ndIvbV", "time": 1798092550, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nsubtitles failed for RbH7LRmj6G8\nandroid: GateDeniedException\nios: GateDeniedException"}
+{"id": "a9IOgqR3Wuop", "time": 1798092555, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nplayer embed_failed RbH7LRmj6G8"}
+{"id": "lZPdLhaR3EUW", "time": 1798092558, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nplayer refused CR_kGuNyvMA"}
+{"id": "h4Q16gPuKZuB", "time": 1798092563, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nplayer embed_failed CR_kGuNyvMA"}
+{"id": "rADluUbYofyd", "time": 1798092788, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nyoutube refused normal address: other address refused too"}
+{"id": "9wCc7SQkpqUe", "time": 1798092788, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nplayer refused UeFEE6nKfVU"}
+{"id": "hITEaHH1qAe7", "time": 1798092789, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nsubtitles failed for UeFEE6nKfVU\nandroid: GateDeniedException\nios: GateDeniedException"}
+{"id": "lE6SoNVJUhBQ", "time": 1798092795, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nplayer embed_failed UeFEE6nKfVU"}
+{"id": "RjQc5V2Wl7FO", "time": 1798092796, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nplayer refused CR_kGuNyvMA"}
+{"id": "2tllwXdTKngW", "time": 1798092801, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nplayer embed_failed CR_kGuNyvMA"}
+{"id": "xaMwTH14Z3h2", "time": 1798092928, "title": "Durus diag", "message": "[diag] v1.0.99999 · Android 34 · Google sdk_gphone64_x86_64\nyoutube refused normal address: other address refused too"}
