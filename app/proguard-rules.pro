@@ -1,5 +1,5 @@
-# Used by R8, only with -PavecR8 (docs/refonte/VITESSE.md). R8KeepTest checks these lines on the JVM;
-# scripts/verifie_r8.py checks the classes in the finished APK.
+# Used by R8, only with -PavecR8 (docs/refonte/VITESSE.md).
+# scripts/verifie_r8.py checks that the classes are in the finished APK.
 # Room, WorkManager, Media3, OkHttp, Coil and kotlinx.serialization bring their own rules in their libraries.
 
 # Names stay: crash reports stay readable, and several places recognise a failure by the name of its class
@@ -13,7 +13,7 @@
 # of the NewPipe app. Rhino finds its own methods and its messages by name.
 -keep class org.mozilla.javascript.** { *; }
 -keep class org.mozilla.classfile.ClassFileWriter { *; }
--keep class org.schabi.newpipe.extractor.timeago.patterns.** { *; }
+-keep class org.schabi.newpipe.extractor.timeago.** { *; }
 -dontwarn org.mozilla.javascript.tools.**
 -dontwarn org.mozilla.javascript.JavaToJSONConverters
 -dontwarn java.beans.**

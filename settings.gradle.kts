@@ -28,3 +28,5 @@ rootProject.name = "Durus"
 include(":app")
 include(":core")
 include(":testing")
+// The start, measured on a phone: only when asked (docs/refonte/VITESSE.md).
+if (providers.gradleProperty("benchmark").isPresent) include(":benchmark")

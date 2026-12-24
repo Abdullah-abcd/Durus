@@ -27,6 +27,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Durus">
 
+        <!-- Lets :benchmark read the times of the start, from a computer plugged to the phone (docs/refonte/VITESSE.md). -->
+        <profileable android:shell="true" tools:targetApi="29" />
+
         <!-- WorkManager starts when it is first used (DurusApp), not before the first picture. -->
         <provider
             android:name="androidx.startup.InitializationProvider"

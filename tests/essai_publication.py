@@ -76,5 +76,8 @@ case "$*" in *releases/tags/*) echo '{json.dumps(rel)}';; *releases/latest*) ech
         self.assertFalse(self.famille("")); self.assertFalse(self.famille("80"))  # vide ; plus ancienne
         self.assertFalse(self.famille("1002", prerelease=False)); self.assertFalse(self.famille("1002", draft=True))
         self.assertFalse(self.famille("1002", author={"login": "x"})); self.assertFalse(self.famille("1002", bon=False))
+    def test_r8_jamais_pour_la_famille(self):
+        self.assertFalse(self.famille("1002", name="Durus 1.0.1002 (essai R8)")); self.assertTrue(self.famille("1002", name="Durus 1.0.1002 (essai)"))
+        self.assertFalse(REL[True]["workflow_dispatch"]["inputs"]["r8"]["default"]); self.assertIn("(essai$R8)", script("publier-essai"))
 
 if __name__ == "__main__": unittest.main()

@@ -19,6 +19,10 @@ on:
       depuis:
         description: "essai seulement, pour revenir en arriere: ancienne version (ex. v1009). Vide = main"
         type: string
+      r8:
+        description: "essai seulement: APK allege par R8, a valider sur un vrai telephone (docs/refonte/VITESSE.md)"
+        type: boolean
+        default: false
   schedule:
     - cron: "17 */6 * * *"
 
@@ -120,9 +124,10 @@ jobs:
         env:
           DURUS_KEY_PASSWORD: ${{ secrets.DURUS_KEY_PASSWORD }}
           CODE: ${{ needs.preparer.outputs.code }}
+          R8: ${{ inputs.r8 && 'oui' || '' }}
         run: |
           set -o pipefail
-          gradle test -x testDebugUnitTest :app:assembleRelease --stacktrace -PversionCode="$CODE" -PghRepo="$GITHUB_REPOSITORY" 2>&1 | tee build.log
+          gradle test -x testDebugUnitTest :app:assembleRelease ${R8:+-PavecR8} --stacktrace -PversionCode="$CODE" -PghRepo="$GITHUB_REPOSITORY" 2>&1 | tee build.log
           mkdir -p /tmp/apk && cp app/build/outputs/apk/release/app-release.apk "/tmp/apk/durus-1.0.$CODE.apk"
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "/tmp/apk/durus-1.0.$CODE.apk" | tee /tmp/cert.txt
           grep -q "SHA-256 digest: $CERTIFICAT" /tmp/cert.txt || { echo "::error::APK non signe avec la cle de Durus"; exit 1; }
@@ -169,11 +174,12 @@ jobs:
           SHA: ${{ needs.preparer.outputs.sha }}
           MOTEUR: ${{ needs.preparer.outputs.moteur }}
           SHA256: ${{ needs.compiler.outputs.sha256 }}
+          R8: ${{ inputs.r8 && ' R8' || '' }}
         run: |
           cd apk
           echo "$SHA256  durus-1.0.$CODE.apk" | tee "durus-1.0.$CODE.apk.sha256" | sha256sum -c
           gh release create "v$CODE" "durus-1.0.$CODE.apk" "durus-1.0.$CODE.apk.sha256" --target "$SHA" \
-            --prerelease --latest=false --title "Durus 1.0.$CODE (essai)" \
+            --prerelease --latest=false --title "Durus 1.0.$CODE (essai$R8)" \
             --notes "Version d'essai${MOTEUR:+, moteur YouTube $MOTEUR}. Tous les essais ont reussi."
           # The one mistake that must never last: a trial version offered to the family.
           if [ "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = "v$CODE" ]; then
@@ -215,6 +221,8 @@ jobs:
           R=$(gh api "repos/$GH_REPO/releases/tags/v$CODE") || non "La version v$CODE n'existe pas."
           # Only publier-essai (above, after all the tests) makes such a prerelease.
           [ "$(jq -r '"\(.prerelease) \(.draft) \(.author.login)"' <<<"$R")" = "true false github-actions[bot]" ] || non "v$CODE n'est pas une version d'essai publiee par ce travail."
+          # publier-essai writes R8 in the title: that APK is only for the owner's phone.
+          [[ "$(jq -r '.name // ""' <<<"$R")" != *R8* ]] || non "v$CODE est un essai R8 : pas encore pour la famille."
           famille=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
           [ "$CODE" -gt "${famille#v}" ] || non "v$CODE est plus ancienne que $famille : aucun telephone ne l'installerait."
           gh release download "v$CODE" --pattern "durus-1.0.$CODE.apk*"
