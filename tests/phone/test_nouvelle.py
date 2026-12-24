@@ -28,7 +28,7 @@ class Faux:
     # ---- les donnees
     def effacer(s):
         shutil.rmtree(s.d, ignore_errors=True); [os.makedirs(f"{s.d}/{x}") for x in ("databases", "files/datastore")]
-        s.trial = s.neuf = s.accueilli = False; s.langue = "fr"; s.passe = False; s.sombre = False; s.tuer(); s.morte = None
+        s.trial = s.neuf = s.accueilli = False; s.langue = "fr"; s.passe = False; s.sombre = False; s.connue = False; s.tuer(); s.morte = None
     def creer(s):
         f = f"{s.d}/databases/durus.db"
         if not os.path.exists(f):
@@ -82,7 +82,7 @@ class Faux:
             return [(T("ui2_welcome_title"), rien, 0), (T("ui2_welcome_level_1"), lambda: s.choisi.add(1), 1 in s.choisi), (T("ui2_welcome_go"), s.mettre(accueilli=True), 0)], []
         P = s.pile[-1]
         if s.feuille:
-            f = {"voix": [(T("ui2_eyes_novoice"), rien, 0), (T("ui2_eyes_install"), rien, 0)],
+            f = {"son": [(T("ui2_eyes_louder"), rien, 0), (T("ui2_close"), s.mettre(feuille=None), 0)], "voix": [(T("ui2_eyes_novoice"), rien, 0), (T("ui2_eyes_install"), rien, 0)],
                  "jour": [(T("ui2_day_tomorrow"), lambda: (s.sql("user", "INSERT INTO plan(video_id, day, ord, state, slips, created_at) VALUES('x', '2027-01-16', 0, 'todo', 0, 1)"), s.mettre(feuille=None)()), 0)],
                  "filtres": [(T("ui2_close"), s.mettre(feuille=None), 0), (T("ui2_length_15"), s.mettre(filtre=True), s.filtre)] + ([(T("ui2_see_lessons", 7), s.mettre(feuille=None), 0)] if s.filtre else []),
                  "passage": [(T("ui2_close"), s.mettre(feuille=None), 0)] + [(m, rien, 0) for m in PLUIE["ar"].split()[:2]] + [(T("ui2_cards_add_no_translation"), rien, 0), (T("ui2_cards_add_sentence"), rien, 0)]}
@@ -92,10 +92,11 @@ class Faux:
             if s.rate: return h + ([(T("ui2_play_no_network"), rien, 0)] if not s.net else [(T("ui2_play_gone" if s.panne == "disparue" else "ui2_play_refused"), rien, 0)] + [(T(k), rien, 0) for k in ("ui2_retry", "ui2_play_tomorrow", "ui2_play_official")]), []
             return h + [(T("ui2_cards_add"), s.mettre(feuille="passage"), 0), (s.vrai_titre(), rien, 0)], []
         if P == "cartes" and s.yeux is not None:
-            # Une petite Sans regarder : la lecon de la premiere fois mange deux clics, puis reponse, puis « Reussi ».
+            # Une petite Sans regarder : dans la lecon de la premiere fois, un clic pour la reponse, un clic pour « juste », rien n'est note ; puis reponse, puis « Reussi ».
             def clic():
                 s.yeux += 1
-                if s.yeux < 4 or s.yeux % 2: return
+                s.connue = s.connue or s.yeux > 1 and s.panne != "ignorante"
+                if s.yeux < (2 if s.panne == "lecon" else 4) or s.yeux % 2: return
                 c = s.sql("user", "SELECT id, state, reps FROM card WHERE state='new' ORDER BY id")[0]; s.notes.append(c); s.sql("user", "UPDATE card SET state='review', reps=1 WHERE id=?", c[:1])
                 s.sql("user", "INSERT INTO review_log(card_id, at, rating, elapsed_days, scheduled_days, origin) VALUES(?, 1, 3, 0, 1, 'tap')", c[:1])
             def recule():
@@ -108,7 +109,7 @@ class Faux:
             def rep(encore):
                 def f(): c = s.cartes.pop(0); s.ouverte = False; encore and s.panne != "carte" and s.cartes.append(-1)
                 return f
-            return [(T("ui2_cards_position", 1, 2), rien, 0)] + ([(T("ui2_cards_review_again"), rep(True), 0), (T("ui2_cards_know"), rep(False), 0)] if s.ouverte else [(T("ui2_cards_see"), s.mettre(ouverte=True), 0), (T("ui2_eyes_link"), s.mettre(feuille="voix") if s.panne == "sansvoix" else s.mettre(yeux=0), 0)]), []
+            return [(T("ui2_cards_position", 1, 2), rien, 0)] + ([(T("ui2_cards_review_again"), rep(True), 0), (T("ui2_cards_know"), rep(False), 0)] if s.ouverte else [(T("ui2_cards_see"), s.mettre(ouverte=True), 0), (T("ui2_eyes_link"), s.mettre(feuille="voix") if s.panne == "sansvoix" else s.mettre(feuille="son") if s.panne == "zero" else s.mettre(yeux=0), 0)]), []
         r = [] if s.net else [(T("ui2_offline_line"), rien, 0)]
         # Le message du lien : « On verifie… » dix secondes, puis la reponse, qui reste jusqu'a « Fermer ».
         if s.lien is not None:
@@ -238,6 +239,9 @@ class Faux:
         elif c.startswith("dumpsys media_session"):
             if not s.joue: return ""
             return f"package=com.durus.app\n state=PlaybackState {{state={s.joue[0]}, position={int(s.joue[1])}}}\n description={s.vrai_titre() if s.panne != 'titre' else s.titre}, X, null"
+        elif c.startswith("grep -ao card_eyes_free_known"): return m[2] if s.connue else ""
+        elif c.startswith("cmd media_session volume"):
+            if s.feuille == "son": s.feuille = None; s.yeux = 0  # il commence tout seul
         elif c.startswith("cmd media_session") and s.joue:
             if m[-1] == "pause" and s.joue[0] == "3": s.joue[0] = "2"; s.joue[1] += (s.temps.time() - s.joue[2]) * 1000
             if m[-1] == "play": s.joue[0] = "3"; s.joue[2] = s.temps.time()
@@ -282,6 +286,10 @@ class Essais(unittest.TestCase):
     def test_reponse_qui_s_efface(s): s.panne("efface", "12")
     def test_lien_sans_reponse(s): s.panne("lien", "12", ["17"])
     def test_reculer_qui_n_annule_pas(s): s.panne("recul", "12b")
+    def test_lecon_qui_note(s): s.panne("lecon", "12b")
+    def test_lecon_jamais_apprise(s): s.panne("ignorante", "12b")
+    def test_son_a_zero(s):
+        code, r, E, _ = jouer("zero"); s.assertEqual((0, {}), (code, dict(E))); s.assertTrue(any(v["etape"].startswith("12b") and "annules" in v["verification"] and v["ok"] for v in r["verifications"]))
     def test_sans_voix(s):
         code, r, E, _ = jouer("sansvoix"); s.assertEqual((0, {}), (code, dict(E))); s.assertTrue(any(v["etape"].startswith("12b") and v["ok"] is None and "voix" in v["detail"] for v in r["verifications"]))
     def test_carte_qui_ne_revient_pas(s): s.panne("carte", "13")

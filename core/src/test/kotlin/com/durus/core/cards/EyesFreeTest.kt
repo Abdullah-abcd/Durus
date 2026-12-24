@@ -32,6 +32,8 @@ class EyesFreeTest {
         var offline = false; var call = false; var talkBack = false; var taught = 0; var present = 0
         var readyAfter: Long? = 0
         var broken: Line? = null
+        /** From the order to the first sound. */
+        var lag = 0L
         private var queue = ArrayList<Pair<Long, () -> Unit>>()
         private var wake: Long? = null
         private var playing = 0
@@ -43,10 +45,10 @@ class EyesFreeTest {
         override fun look(turn: Int, card: Card, next: Card?) { readyAfter?.let { queue += now + it to { mode.ready(turn, Hearing(card.guid in sound, offline && card.guid !in sound)) } } }
         override fun play(turn: Int, card: Card?, lines: List<Line>) {
             val mine = ++playing
-            var t = now
+            var t = now + lag
             for (l in lines) {
-                if (l == broken) { queue += t to { if (mine == playing) mode.lost(turn, l) }; return }
-                queue += t to { if (mine == playing) when (l) { is Line.Said -> said += l.what; is Line.Silence -> heard += "${l.ms}"; else -> heard += "$l ${card!!.guid}" } }
+                if (l == broken || l is Line.Said && broken is Line.Said) { queue += t to { if (mine == playing) mode.lost(turn, l) }; return }
+                queue += t to { if (mine == playing) when (l) { is Line.Said -> said += l.what; is Line.Silence -> heard += "${l.ms}"; else -> heard += "$l ${card!!.guid}" }.also { if (l !is Line.Silence) mode.sounding(turn) } }
                 t += when (l) { Line.Word -> WORD; Line.Sound -> SENTENCE; is Line.Silence -> l.ms; else -> SAID }
             }
             queue += t to { if (mine == playing) mode.heard(turn) }
@@ -75,6 +77,8 @@ class EyesFreeTest {
         fun until(phase: Phase, most: Long = 60_000): Long { val from = now; while (this.phase != phase) { if (now - from > most) throw AssertionError("never $phase, still ${this.phase}"); pass(1) }; return now - from }
         /** The person is not here. */
         fun silent(cards: Int) = repeat(cards) { until(Phase.WAIT); until(Phase.BEEP) }
+        /** Touched to hear the answer, then nothing. */
+        fun half() { until(Phase.THINK); pass(500); mode.tap(); until(Phase.BEEP); assertFalse(state!!.good) }
         fun know() { until(Phase.THINK); pass(500); mode.tap(); assertEquals(Phase.ANSWER, phase); pass(500); mode.tap(); assertEquals(Phase.BEEP, phase) }
     }
     private fun phone(n: Int = 5) = Phone(*Array(n) { card("c$it") }).also { it.mode.start() }
@@ -165,16 +169,15 @@ class EyesFreeTest {
     @Test fun `a sound that is late or damaged is done without`() {
         val late = phone().also { it.readyAfter = null }.let { Phone(card("a")).also { p -> p.readyAfter = 1_501; p.mode.start() } }
         assertEquals(1_500, late.until(Phase.QUESTION)); late.until(Phase.THINK); assertEquals("C", listOf("Word a", "700", "Word a"), late.heard)
-        val none = Phone(card("a"), arabic = false).also { it.readyAfter = null; it.mode.start() }; assertEquals("D", 1_500, none.until(Phase.ENDING))
+        val none = Phone(card("a"), arabic = false).also { it.readyAfter = null; it.mode.start() }; assertEquals("D, and why", 1_500 + SAID, none.until(Phase.ENDING)); assertEquals(Saying.NoInternet, none.said.first())
         val inTime = Phone(card("a")).also { it.readyAfter = 900; it.mode.start() }; assertEquals(900, inTime.until(Phase.QUESTION))
         val damaged = Phone(card("a")).also { it.broken = Line.Sound; it.mode.start() }; damaged.until(Phase.THINK); assertEquals(listOf("Word a", "400", "Word a", "700", "Word a"), damaged.heard)
         val mute = Phone(card("a")).also { it.broken = Line.Word; it.mode.start() }; mute.until(Phase.THINK); assertEquals(listOf("Sound a"), mute.heard)
         val both = Phone(card("a"), arabic = false).also { it.broken = Line.Sound; it.mode.start() }; both.until(Phase.ENDING); assertTrue(both.log.isEmpty())
     }
-    @Test fun `the answer cannot be said - a pause, never a miss`() { val p = phone(); p.broken = Line.Sense; p.until(Phase.PAUSED); p.pass(10_000); assertTrue(p.log.isEmpty()); p.broken = null; p.mode.tap(); p.know() }
     @Test fun `no internet is said once`() {
-        val p = Phone(card("a"), card("b"), card("c"), sound = setOf("a")); p.offline = true; p.mode.start(); p.until(Phase.QUESTION); assertTrue(p.said.isEmpty())
-        p.know(); p.know(); p.know(); assertEquals(listOf<Saying>(Saying.NoInternet), p.said)
+        val p = Phone(card("a"), card("b"), card("c"), arabic = false, sound = setOf("a")); p.offline = true; p.mode.start(); p.until(Phase.QUESTION); assertTrue(p.said.isEmpty())
+        p.know(); p.until(Phase.OVER); assertEquals(listOf(Saying.NoInternet, Saying.Done(1, 1), Saying.Waiting(2)), p.said)
     }
 
     // ---- 5 ----
@@ -215,8 +218,8 @@ class EyesFreeTest {
     }
     @Test fun `the phone slept during the question - too late is too late`() { val p = phone(); p.silent(4); p.until(Phase.PAUSED); p.pass(SAID); p.now += 30_000; p.mode.tap(); assertTrue(p.log.isEmpty()); assertEquals("c0", p.state!!.card!!.guid); assertEquals(Phase.ENTRY, p.phase) }
     @Test fun `three silences then a touch, even an empty one - nothing is taken back`() {
-        val p = phone(9); p.silent(3); p.until(Phase.QUESTION); p.mode.touched(); p.silent(3); assertEquals(6, p.log.size); p.until(Phase.QUESTION); assertTrue(p.said.isEmpty())
-        p.silent(1); p.until(Phase.PAUSED); p.pass(60_000); assertEquals("only the last four", 3, p.log.size)
+        val p = phone(9); p.silent(3); p.until(Phase.QUESTION); p.mode.touched(); p.silent(4); assertEquals(7, p.log.size); p.until(Phase.QUESTION); assertTrue(p.said.isEmpty())
+        p.silent(1); p.until(Phase.PAUSED); p.pass(60_000); assertEquals("only the last four", 4, p.log.size)
     }
     @Test fun `the screen goes off during the question - still nobody`() { val p = phone(); p.silent(4); p.until(Phase.PAUSED); p.pass(100); p.mode.cut(); p.pass(20_000); assertTrue(p.log.isEmpty()) }
     @Test fun `the four silences are the last cards - the question comes before the end`() { val p = phone(4); p.silent(4); p.until(Phase.PAUSED); p.pass(SAID + 100); p.mode.back(); assertEquals("any click says I am here", 4, p.log.size); assertTrue(p.at.isAgain) }
@@ -227,17 +230,68 @@ class EyesFreeTest {
         val p = phone(); p.know(); p.until(Phase.WAIT); val s = p.mode.leave(); assertEquals("c1", s.current!!.guid); assertEquals(1, s.done); assertEquals(1, p.log.size); assertEquals(Phase.OVER, p.phase)
         p.pass(60_000); p.mode.tap(); p.mode.back(); p.mode.cut(); p.mode.raise(); assertEquals(Phase.OVER, p.phase); assertEquals(1, p.log.size)
     }
+    @Test fun `closed by Android while it asks - the answers that wait for a yes never were, nor the day`() {
+        val p = phone(1); p.silent(1); p.until(Phase.PAUSED); p.pass(3_000); p.mode.gone(); assertTrue(p.log.isEmpty()); assertEquals(0, p.present); assertEquals("c0", p.mode.resting.current!!.guid)
+        val q = phone(3); q.know(); q.silent(1); val n = q.present; q.mode.gone(); assertEquals("missed before: kept", 2, q.log.size); assertTrue(q.present > n)
+    }
     @Test fun `the clock goes on alone, never a call for nothing`() { val p = phone(2); p.know(); p.know(); p.until(Phase.OVER); p.pass(1_000_000); assertEquals(2, p.log.size) }
 
     // ---- The first time, the sounds ----
 
-    @Test fun `the first time - three phrases, a click, then the first card`() {
-        val p = Phone(card("a"), first = true); p.mode.start(); assertEquals(1, p.state!!.lesson); p.pass(90_000); assertEquals("it waits", 1, p.state!!.lesson); assertTrue(p.state!!.awake); assertNull(p.state!!.card)
-        p.pass(60_000); assertFalse("but not with the screen on all night", p.state!!.awake); p.mode.back(); p.pass(500); p.mode.tap(); assertEquals("GOOD", p.heard.last()); assertTrue(p.state!!.awake)
-        p.pass(460); assertEquals(2, p.state!!.lesson); p.pass(500); p.mode.tap(); p.pass(SAID); assertEquals("MISSED", p.heard.last()); assertEquals(0, p.taught); p.until(Phase.ENTRY); assertEquals(1, p.taught)
-        assertEquals(listOf(Saying.IfYouKnow, Saying.IfNot, Saying.ToGoBack), p.said); assertTrue(p.log.isEmpty()); p.know()
+    @Test fun `the first time - learnt by doing it, on an example without an answer`() {
+        val p = Phone(card("a"), card("z"), first = true); p.mode.start(); assertEquals(1, p.state!!.lesson); p.pass(90_000); assertEquals("it waits", 1, p.state!!.lesson); assertTrue(p.state!!.awake)
+        assertEquals("the last card, asked as it always is", listOf("Word z", "400", "Sound z", "400"), p.heard); assertEquals(listOf<Saying>(Saying.ToHear), p.said); assertFalse(p.state!!.open)
+        p.pass(60_000); assertFalse("but not with the screen on all night", p.state!!.awake); p.mode.back(); p.pass(500); assertEquals(1, p.state!!.lesson)
+        p.mode.tap(); assertEquals("the answer, no beep", 2, p.state!!.lesson); assertTrue(p.state!!.open); assertTrue(p.state!!.awake); p.pass(100); p.mode.tap(); assertEquals("too early", 2, p.state!!.lesson)
+        p.pass(90_000); assertEquals("Sense z", p.heard[4]); assertEquals(listOf(Saying.ToHear, Saying.IfRight), p.said); assertEquals("it waits too", 2, p.state!!.lesson); assertFalse("GOOD" in p.heard)
+        p.mode.tap(); assertEquals("GOOD", p.heard.last()); assertTrue(p.state!!.good)
+        p.pass(460); assertEquals(3, p.state!!.lesson); p.pass(500); p.mode.tap(); p.pass(SAID); assertEquals("MISSED", p.heard.last()); assertEquals(0, p.taught); p.until(Phase.ENTRY); assertEquals(1, p.taught)
+        assertEquals(listOf(Saying.ToHear, Saying.IfRight, Saying.IfNot, Saying.ToGoBack), p.said); assertTrue(p.log.isEmpty()); assertEquals("a", p.state!!.card!!.guid); p.know()
     }
-    @Test fun `the first time, cut - it starts again`() { val p = Phone(card("a"), first = true); p.mode.start(); p.pass(3_000); p.mode.tap(); p.pass(1_000); p.mode.cut(); p.pass(1_000); p.mode.tap(); assertEquals(1, p.state!!.lesson); assertEquals(0, p.taught) }
+    @Test fun `taught as said - one who does what the lesson says is right each time`() {
+        val p = Phone(*Array(10) { card("c$it") }, first = true); p.mode.start(); p.pass(9_000); p.mode.tap(); p.pass(4_000); p.mode.tap(); repeat(10) { p.know() }; p.until(Phase.OVER)
+        assertEquals(List(10) { Rating.GOOD }, p.log.map { it.rating })
+    }
+    @Test fun `the lesson without an example, and without a voice`() {
+        val p = Phone(card("a"), first = true).also { it.readyAfter = null; it.broken = Line.Word; it.mode.start() }; p.pass(5_000); assertEquals(listOf<Saying>(Saying.ToHear), p.said); p.mode.tap(); p.pass(5_000); assertEquals(2, p.state!!.lesson)
+        val q = Phone(card("a"), first = true).also { it.broken = Line.Said(Saying.ToHear); it.mode.start() }; q.until(Phase.OVER); assertTrue(q.state!!.broken); assertEquals(0, q.taught)
+    }
+    @Test fun `three cards touched before the answer and never after - told once, the answers stay`() {
+        val p = phone(12); p.half(); p.half(); p.know(); repeat(2) { p.half() }; p.until(Phase.QUESTION); assertTrue("not in a row", p.said.isEmpty())
+        p.half(); val at = p.at; val n = p.log.size; p.pass(600); assertEquals(Phase.ENTRY, p.phase); p.mode.tap(); p.until(Phase.QUESTION)
+        assertEquals(listOf<Saying>(Saying.TouchAfter), p.said); assertEquals(n, p.log.size); assertEquals(at, p.at)
+        repeat(4) { p.half() }; p.until(Phase.QUESTION); assertEquals("once", 1, p.said.size)
+    }
+    @Test fun `the first time, cut - it starts again`() { val p = Phone(card("a"), first = true); p.mode.start(); p.pass(6_000); p.mode.tap(); p.pass(3_000); p.mode.tap(); p.pass(1_000); p.mode.cut(); p.pass(1_000); p.mode.tap(); assertEquals(1, p.state!!.lesson); assertEquals(0, p.taught) }
+
+    // ---- Heard for real, in time, by somebody ----
+
+    @Test fun `a slow voice - no answer counts before 300 ms of it were heard`() {
+        val p = phone(); p.lag = 600; p.until(Phase.ANSWER); p.pass(350); p.mode.tap(); assertEquals("nothing heard yet", Phase.ANSWER, p.phase); p.pass(500); p.mode.tap(); assertEquals("250 ms of it", 0, p.log.size); p.pass(450); p.mode.tap(); assertEquals(ReviewOrigin.TAP, p.log.single().origin)
+    }
+    @Test fun `the finger is down in time and lifted too late - it counts`() {
+        val p = phone(); p.until(Phase.WAIT); p.pass(1_900); p.mode.touched(); p.mode.press(); p.pass(250); assertEquals(Phase.WAIT, p.phase); p.mode.tap(); assertTrue(p.state!!.good)
+        p.until(Phase.WAIT); p.pass(1_900); p.mode.press(); p.pass(3_000); assertEquals("not a click: the time is over", 2, p.log.size); assertEquals(Rating.AGAIN, p.log.last().rating)
+        val q = phone(); q.until(Phase.WAIT); q.pass(1_900); q.mode.press(); q.pass(200); q.mode.release(); assertEquals("a slide: at once", Phase.BEEP, q.phase)
+        val r = phone(); r.until(Phase.THINK); r.pass(3_900); r.mode.press(); r.pass(420); assertEquals(Phase.ANSWER, r.phase); r.mode.tap(); assertEquals("put down before the answer: it asked for it", 0, r.log.size)
+    }
+    @Test fun `asleep on the last card - asked before the end, and that answer never was`() {
+        val p = phone(3); p.know(); p.know(); val stored = p.stored.toMap(); val n = p.present; p.silent(2); p.until(Phase.PAUSED); p.pass(SAID); assertEquals(listOf<Saying>(Saying.StillThere), p.said)
+        p.pass(20_000); assertEquals(stored, p.stored); assertEquals(2, p.log.size); assertEquals("c2", p.at.current!!.guid); assertEquals(2, p.at.done); assertEquals("no work said for it", n, p.present)
+        val q = phone(1); q.silent(1); q.until(Phase.PAUSED); q.pass(SAID + 20_000); assertTrue(q.log.isEmpty()); q.pass(600_000); q.mode.gone(); assertEquals("nobody touched: no day", 0, q.present)
+        val r = phone(1); r.silent(2); r.until(Phase.PAUSED); r.pass(5_000); r.mode.tap(); r.until(Phase.OVER); assertEquals("somebody: they stay, then the end", 2, r.log.size); assertTrue(r.present > 0); assertEquals(Saying.Done(0, 1), r.said.last())
+        val s = phone(1); s.half(); s.until(Phase.QUESTION); s.half(); s.until(Phase.ENDING); assertTrue("touched on that card: not asleep", Saying.StillThere !in s.said)
+    }
+    @Test fun `the voice of the sense is gone - out, on the same card, no answer`() {
+        val p = phone(); p.know(); p.broken = Line.Sense; p.until(Phase.OVER); assertTrue(p.state!!.broken); assertEquals("c1", p.at.current!!.guid); assertEquals(1, p.log.size); p.pass(60_000); assertEquals(1, p.log.size)
+    }
+    @Test fun `the Arabic voice is gone - the other cases, and after two cards it is not waited for`() {
+        val p = phone(4); p.broken = Line.Word; repeat(3) { p.know() }; assertEquals("asked for twice, never again", listOf("Sound c0", "Sense c0", "GOOD", "Sound c1"), p.heard.take(4)); assertEquals(3, p.log.size)
+        p.until(Phase.WAIT); assertTrue("the sentence was the question: its translation is said", "Translation c3" in p.heard)
+        val q = Phone(card("a"), card("b"), card("c"), sound = setOf("c")).also { it.broken = Line.Word; it.mode.start() }; q.until(Phase.THINK); assertEquals("c", q.state!!.card!!.guid); assertTrue(q.log.isEmpty())
+    }
+    @Test fun `no internet, but the Arabic voice asks every card - nothing is said about it`() { val p = Phone(card("a"), card("b"), sound = emptySet()); p.offline = true; p.mode.start(); p.know(); p.know(); p.until(Phase.OVER); assertEquals(listOf<Saying>(Saying.Done(2, 2)), p.said) }
+    @Test fun `lowered, then given back when nobody can hear - it stays stopped`() { val p = phone(); p.until(Phase.THINK); p.mode.lower(); p.call = true; p.mode.raise(); assertEquals(Phase.PAUSED, p.phase) }
     @Test fun `the three sounds - their length, soft at both ends, never saturated`() {
         for ((b, ms) in mapOf(Beep.GOOD to 160, Beep.MISSED to 200, Beep.BACK to 120)) {
             val s = b.pcm(); assertEquals(ms, b.ms); assertEquals(ms * 44_100 / 1000, s.size); assertEquals(0, s.first().toInt()); assertTrue(abs(s.last().toInt()) < 300); assertTrue(s.maxOf { abs(it.toInt()) } in 25_000..30_000)

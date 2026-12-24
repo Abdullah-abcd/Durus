@@ -80,6 +80,15 @@ class LessonVoiceTest {
         val gone = scope.async { voice.ready(clip.copy(file = LocalFile("file:///nowhere.webm", 60_000))) }; until("an answer in any case") { gone.isCompleted }
     }
 
+    @Test fun `one card after the other - the sound of this card is never thrown away for the next, even when the internet goes`() {
+        val c = (0..3).map { Clip(if (it % 2 == 0) PlayerRig.A else PlayerRig.B, 5_000L + it * 7_000, 8_000L + it * 7_000) }
+        for (i in 0..1) {
+            val there = scope.async { voice.ready(c[i]) }; until("ready") { there.isCompleted }; assertTrue(there.getCompleted()); voice.prepare(c[i + 1]); pass(3_000)
+            if (i == 1) rig.youtube.mode = FakeYoutube.Mode.Cut
+            val n = sounds; val h = hear(c[i]); val wait = until("sound $i") { sounds > n }; assertTrue("card $i at once: $wait ms", wait <= 300); until("the end") { h.isCompleted }; assertTrue(h.getCompleted())
+        }
+    }
+
     @Test fun `stopped, it is silent at once and starts again from its beginning`() {
         val clip = Clip(PlayerRig.A, 20_000, 24_000)
         val first = hear(clip); until("sound") { sounds == 1 }; pass(2_000); first.cancel(); pass(200)

@@ -2,8 +2,10 @@
 <!-- « Sans regarder »: the texts T0 to T17 of docs/refonte/SANS-REGARDER.md §9. Several are only spoken. -->
 <resources>
     <string name="ui2_eyes_link">دون نظر</string>
-    <string name="ui2_eyes_known">المس الوسط إن عرفت الكلمة.</string>
-    <string name="ui2_eyes_miss">وإلا فلا تفعل شيئًا: ستعود.</string>
+    <string name="ui2_eyes_hear">المس الوسط لتسمع الجواب.</string>
+    <string name="ui2_eyes_right">هل أصبت؟ المس مرة أخرى.</string>
+    <string name="ui2_eyes_miss">وإلا فلا تفعل شيئًا: ستعود الكلمة.</string>
+    <string name="ui2_eyes_after">هل أصبت؟ المس مرة أخرى بعد الجواب.</string>
     <string name="ui2_eyes_goback">في الأسفل: البطاقة السابقة.</string>
     <string name="ui2_eyes_paused">توقف مؤقت.</string>
     <string name="ui2_eyes_there">هل أنت هنا؟ المس للمتابعة.</string>
@@ -12,6 +14,9 @@
     <string name="ui2_eyes_novoice">الصوت الإنجليزي غير موجود في هذا الهاتف.</string>
     <string name="ui2_eyes_install">تثبيت الصوت</string>
     <string name="ui2_eyes_nosound">هذه البطاقات بلا صوت بعد.</string>
+    <string name="ui2_eyes_louder">ارفع الصوت</string>
+    <string name="ui2_eyes_louder_then">ستبدأ الجلسة وحدها.</string>
+    <string name="ui2_eyes_broken">الصوت لم يعد يجيب.</string>
     <string name="ui2_eyes_got">فهمت</string>
     <string name="ui2_eyes_back">البطاقة السابقة</string>
     <string name="ui2_eyes_pause">إيقاف مؤقت</string>

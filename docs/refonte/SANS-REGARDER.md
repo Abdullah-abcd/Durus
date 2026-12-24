@@ -1,14 +1,16 @@
 # Durus — réviser les cartes sans regarder l'écran (T-037) — 24/12/2026
-Dessin seulement, rien n'est codé. Sources : ses choix du 24/12 et EXPERIENCE-3 §1. Unités : dp, ms. Écran 360 × 720.
+Codé ; mis à jour après l'essai du testeur (leçon, voix, volume, sommeil). Sources : ses choix du 24/12 et EXPERIENCE-3 §1. Unités : dp, ms. Écran 360 × 720.
 Mots fixes : **milieu** = la grande zone ; **Réussi** = la note `Je sais` ; **Raté** = la note `À revoir` ; **voix du sens** = voix du téléphone dans la langue du sens affiché sur la carte (fr ou en).
 
 ## 1. Nom et entrée
 - Nom : **« Sans regarder »** · en **« Without looking »** · ar **« دون نظر »**. Ce sont ses propres mots. Icône : œil barré, 20 dp, devant le nom.
 - Un seul endroit : la **zone I du devant de la carte** (bas −52 à −12, vide aujourd'hui), lien centré, 15 sp, cible 48 de haut. Nulle part ailleurs.
 - C'est la même séance : même file, même compteur « 3 sur 10 », mêmes notes. On entre à la carte en cours ; `✕` ramène à cette carte, côté devant.
-- Avant d'entrer, deux contrôles (aucun son n'est encore joué) :
+- Pendant la préparation, l'œil du lien devient un petit rond qui tourne. Si la page n'est plus au premier plan (Accueil, bouton d'allumage, lecteur ouvert), la préparation est annulée : rien ne démarre ni ne se note, et rien ne part seul au retour.
+- Avant d'entrer, trois contrôles (aucun son n'est encore joué) :
   1. La voix du sens manque (`isLanguageAvailable` < 0) → feuille T10 + bouton T11 (ouvre l'installation des voix d'Android). On n'entre pas.
   2. Aucune carte de la file n'est « dicible » (§2.1) → feuille T12. On n'entre pas.
+  3. Volume média à zéro ou au dernier cran (7 % ou moins) → petite feuille T19 + T20 ; la séance commence toute seule quand le son monte. Fermer la feuille ou quitter la page annule.
 
 ## 2. Une carte, seconde par seconde
 ### 2.1 Ce qu'on entend (décidé carte par carte, au moment de la jouer)
@@ -19,18 +21,18 @@ Mots fixes : **milieu** = la grande zone ; **Réussi** = la note `Je sais` ; **R
 | C | pas de son, voix arabe | le mot voyellé · 700 · le mot encore | le sens |
 | D | ni son ni voix arabe | **carte non dicible** : sautée sans bruit, sans note, laissée telle quelle dans la file | — |
 - Carte « mot seul » (sans phrase écrite) avec un son : le son dit déjà le mot → on joue le son seul, puis le sens.
-- Son seulement en ligne : avec Internet, on le charge pendant la carte d'avant ; pas prêt 1 500 ms après le début de la carte, ou pas d'Internet → la carte passe en C, sinon en D. Jamais d'attente muette. La voix arabe ne dit **jamais** la phrase (non voyellée, elle la dirait faux). Vitesse des voix : 1,0. Voix et bips sur le canal média.
+- Son seulement en ligne : avec Internet, on le charge pendant la carte d'avant ; pas prêt 1 500 ms après le début de la carte, ou pas d'Internet → la carte passe en C, sinon en D. Le son de la carte en cours et celui de la suivante restent prêts, même si Internet coupe ensuite. Un son qui ne part pas en 1 500 ms, ou qui se bloque en route, est abandonné : cas suivant. Jamais plus de 1 500 ms d'attente muette pour un son. La voix arabe ne dit **jamais** la phrase (non voyellée, elle la dirait faux). Vitesse des voix : 1,0. **Voix en panne** : 3 000 au plus sans début de son. Voix du sens : un seul nouvel essai, puis on sort vers l'écran normal, à la même carte, non notée, avec la feuille T21. Voix arabe : pas de nouvel essai, cas suivant (B, sinon D) ; après deux pannes de suite, elle n'est plus attendue de la séance. Voix et bips sur le canal média.
 ### 2.2 Les temps (une horloge, un seul objet `EyesFreeTiming`)
 | Phase | Durée | Clic au milieu | Fin de la phase sans clic |
 |---|---|---|---|
 | 0 Entrée | 300 de silence | ignoré | → 1 |
 | 1 Question | durée du son (cas A : environ 1 000 + 400 + phrase) | avant 400 : ignoré ; après : coupe le son → 3 tout de suite | → 2 |
 | 2 Silence | **4 000** après la fin de la question | → 3 tout de suite (ne compte pas comme Réussi) | → 3 |
-| 3 Réponse | durée de la voix (environ 1 200 ; cas B environ 4 000) | avant 300 : ignoré ; après : **Réussi**, la voix est coupée | → 4 |
+| 3 Réponse | durée de la voix (environ 1 200 ; cas B environ 4 000) | avant 300 **à partir du vrai début du son** (pas de l'ordre) : ignoré ; après : **Réussi**, la voix est coupée | → 4 |
 | 4 Attente | **2 000** après la fin de la réponse | **Réussi** | **Raté** |
 | 5 Bip | bip + 300 de silence | ignoré | → carte suivante, phase 0 |
 - Deux clics à moins de 400 l'un de l'autre : le second est ignoré, partout (milieu et bas).
-- Un clic = doigt posé puis levé en moins de 500, déplacé de moins de 24. Glisser, appui long, deux doigts ou plus : rien. Le plus court pour une carte sue : clic (réponse) puis clic (Réussi) = deux appuis, comme `Voir le sens` puis `Je sais`. TalkBack allumé : phase 4 = 4 000 au lieu de 2 000.
+- Un clic = doigt posé puis levé en moins de 500, déplacé de moins de 24. Glisser, appui long, deux doigts ou plus : rien. Le plus court pour une carte sue : clic (réponse) puis clic (Réussi) = deux appuis, comme `Voir le sens` puis `Je sais`. Un doigt posé avant la fin de la phase 4 et levé juste après compte. TalkBack allumé : phase 4 = 4 000 au lieu de 2 000.
 
 ## 3. L'écran
 Fond `#000000`. Tout ce qui est dessiné : gris `#7A7A7A`, sauf indication. Écran gardé allumé (`FLAG_KEEP_SCREEN_ON`), luminosité non touchée, page visible par-dessus l'écran verrouillé (`setShowWhenLocked`). Aucune animation de déplacement.
@@ -71,15 +73,18 @@ Règle unique : **une note n'existe que si la phase 3 ou 4 s'est finie normaleme
 | Appel, autre appli qui prend le son (perte du focus audio) | Pause tout de suite. On ne reprend jamais seul : un clic au milieu. Exception : simple baisse pour une notification (`CAN_DUCK`) → la carte recommence seule quand le son revient. |
 | Écouteurs débranchés ou Bluetooth coupé | Pause avant qu'un son sorte du haut-parleur. |
 | Bouton d'allumage, écran verrouillé | Pause. En rallumant, la page est là, par-dessus le verrou, triangle blanc. |
-| Plus d'Internet | Les cartes changent de cas (§2.1). Une fois par séance, avant la première carte touchée, la voix dit T7. Les notes sont écrites dans le téléphone. |
-| Endormi, téléphone posé | **4 Ratés de suite sans aucun appui sur l'écran** → pause, la voix dit T6. Un clic dans les 20 s : la personne est là, les 4 Ratés étaient vrais (normal avec des mots nouveaux), ils restent, on continue à la carte suivante. Sans clic en 20 s : ces 4 notes sont annulées (comme 4 reculs) et on reprendra à la première des 4. |
+| Volume mis à zéro | Pause ; T19 écrit sous le mot. Un clic ne reprend que si le son est remonté. |
+| Plus d'Internet | Les cartes changent de cas (§2.1). Une fois par séance, seulement avant une carte qui devra vraiment attendre l'écran (cas D), la voix dit T7. Les notes sont écrites dans le téléphone. |
+| Endormi, téléphone posé | **4 Ratés de suite sans aucun appui sur l'écran** → pause, la voix dit T6. Un clic dans les 20 s : la personne est là, les 4 Ratés étaient vrais (normal avec des mots nouveaux), ils restent, on continue à la carte suivante. Sans clic en 20 s : ces 4 notes sont annulées (comme 4 reculs) et on reprendra à la première des 4. **À la fin de la file, un seul Raté sans appui suffit** : T6 est dit avant de garder ces notes et de finir, mêmes 20 s. Une carte touchée ne compte pas comme absence. Le jour n'est compté que si la personne a touché l'écran au moins une fois. |
 | Appli tuée | Chaque note est écrite au moment du bip ; la carte en cours n'est pas notée. À la réouverture : l'écran normal des cartes, à la bonne carte. Pas de reprise automatique du mode. |
 
 ## 7. La première fois, et la fin
-- Première entrée seulement (mémorisée une fois la leçon finie), environ 10 s, voix du sens, aucun texte à l'écran (les fois suivantes, la première carte part 300 ms après l'entrée) :
-  1. T1 (environ 3 s) ; le rond bat (opacité 40 % ↔ 100 %, 800 ms). On attend le clic au milieu, sans limite → bip Réussi.
-  2. T2 (environ 3 s) → bip Raté.
-  3. T3 (environ 2,5 s) ; l'icône `↶` s'éclaire en blanc 800 ms. Puis la première carte, phase 0.
+- Première entrée seulement (mémorisée une fois la leçon finie), environ 20 s, voix du sens. Elle se fait **en pratiquant**, sur un exemple : la dernière carte de la séance (entendue ici, elle ne revient que bien plus tard), jamais notée. Les fois suivantes, la première carte part 300 ms après l'entrée.
+  1. La question de l'exemple, puis T1 ; oreille, le rond bat (opacité 40 % ↔ 100 %, 800 ms). On attend le clic au milieu, sans limite.
+  2. Le sens, puis T1b ; coche, le rond bat. On attend le clic, sans limite → bip Réussi, rond plein.
+  3. T2 → bip Raté.
+  4. T3 (environ 2,5 s) ; l'icône `↶` s'éclaire en blanc 800 ms. Puis la première carte, phase 0.
+- Rappel : trois cartes de suite reçoivent un clic avant la réponse puis rien après → T18 est dit, une fois par séance, avant la carte suivante. Les notes ne changent pas.
 - Fin (fin de la file, ou du paquet de 10 selon §1.3 d'EXPERIENCE-3) : la voix dit T8, puis T9 s'il reste des cartes sautées ; 1 500 ms après, l'écran n'est plus gardé allumé et on montre : cartes sautées restantes → la première d'entre elles, en mode normal ; sinon → l'écran de fin habituel, inchangé.
 
 ## 8. Mémoire espacée
@@ -91,8 +96,9 @@ Règle unique : **une note n'existe que si la phase 3 ou 4 s'est finie normaleme
 | N° | Où | fr | en | ar |
 |---|---|---|---|---|
 | T0 | lien, zone I | Sans regarder | Without looking | دون نظر |
-| T1 | dit | Touche le milieu si tu connais le mot. | Tap the middle if you know the word. | المس الوسط إن عرفت الكلمة. |
-| T2 | dit | Sinon, ne fais rien : il reviendra. | If not, do nothing: it will come back. | وإلا فلا تفعل شيئًا: ستعود. |
+| T1 | dit | Touche le milieu pour entendre la réponse. | Tap the middle to hear the answer. | المس الوسط لتسمع الجواب. |
+| T1b | dit | Tu avais juste ? Touche encore. | Were you right? Tap again. | هل أصبت؟ المس مرة أخرى. |
+| T2 | dit | Sinon, ne fais rien : le mot reviendra. | If not, do nothing: the word will come back. | وإلا فلا تفعل شيئًا: ستعود الكلمة. |
 | T3 | dit | En bas : la carte d'avant. | At the bottom: the card before. | في الأسفل: البطاقة السابقة. |
 | T5 | dit | Pause. | Paused. | توقف مؤقت. |
 | T6 | dit | Tu es là ? Touche pour reprendre. | Still there? Tap to go on. | هل أنت هنا؟ المس للمتابعة. |
@@ -105,6 +111,10 @@ Règle unique : **une note n'existe que si la phase 3 ou 4 s'est finie normaleme
 | T13 / T17 | TalkBack | J'ai compris / Quitter | Got it / Close | فهمت / إغلاق |
 | T14 | TalkBack | Carte d'avant | Previous card | البطاقة السابقة |
 | T15 / T16 | TalkBack | Pause / Reprendre | Pause / Resume | إيقاف مؤقت / متابعة |
+| T18 | dit | Tu avais juste ? Touche encore après la réponse. | Were you right? Tap again after the answer. | هل أصبت؟ المس مرة أخرى بعد الجواب. |
+| T19 | feuille, pause | Monte le son | Turn up the volume | ارفع الصوت |
+| T20 | feuille | Ça commencera tout seul. | It will start by itself. | ستبدأ الجلسة وحدها. |
+| T21 | feuille | La voix ne répond plus. | The voice stopped answering. | الصوت لم يعد يجيب. |
 
 ## 10. Essais, et plus tard
 Automatiques (machine à phases avec une fausse horloge, aucun son réel) :
@@ -115,9 +125,10 @@ Automatiques (machine à phases avec une fausse horloge, aucun son réel) :
 5. Perte du focus, écouteurs, écran éteint, à chaque phase → pause, zéro note ; reprise à la phase 0.
 6. 4 silences sans appui → pause ; clic avant 20 s → les 4 notes restent ; après → elles sont annulées ; 3 silences puis un appui → rien n'est annulé.
 7. Appli tuée en phase 4 → la carte n'a pas de note ; les notes d'avant sont là. Voix du sens absente → on n'entre pas ; file entièrement D → on n'entre pas.
-8. Captures 360 × 720 de chaque icône du rond, en fr, en, ar (miroir de la barre), et à 200 %.
+8. Les 8 points du testeur : `EyesFreeTest` (:core), `EyesFreeRunTest`, `EyesFreeScreenTest`, `LessonVoiceTest`, `PhoneSoundsTest`, plus vingt séances au hasard où la base, les cartes et la séance doivent dire la même chose.
+9. Captures 360 × 720 de chaque icône du rond, en fr, en, ar (miroir de la barre), et à 200 %.
 À la main, sur le vrai téléphone (rien de ceci ne peut être prouvé dans le bac à sable) :
-9. **Vingt cartes de suite au doigt, sans regarder, sans erreur**, en marchant puis téléphone sur le genou : c'est le critère de réussite. Les deux bips reconnus tout de suite, haut-parleur et écouteurs ; un vrai appel ; écouteurs retirés ; TalkBack ; qualité de la voix arabe du Doogee sur 10 mots.
+10. **Vingt cartes de suite au doigt, sans regarder, sans erreur**, en marchant puis téléphone sur le genou : c'est le critère de réussite. Les deux bips reconnus tout de suite, haut-parleur et écouteurs ; un vrai appel ; écouteurs retirés ; TalkBack ; qualité de la voix arabe du Doogee sur 10 mots ; le dernier cran de volume avec des écouteurs.
 Plus tard, sans le construire maintenant : répondre à la voix (« pass / fail / check ») → l'origine `VOICE` et la note à point d'entrée unique sont déjà prévues ; choix de la durée du silence → un seul champ de `EyesFreeTiming` ; cloud.
 
 ## 11. Ce que je change par rapport à ses choix, et pourquoi

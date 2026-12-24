@@ -2,8 +2,10 @@
 <!-- « Sans regarder »: the texts T0 to T17 of docs/refonte/SANS-REGARDER.md §9. Several are only spoken. -->
 <resources>
     <string name="ui2_eyes_link">Without looking</string>
-    <string name="ui2_eyes_known">Tap the middle if you know the word.</string>
-    <string name="ui2_eyes_miss">If not, do nothing: it will come back.</string>
+    <string name="ui2_eyes_hear">Tap the middle to hear the answer.</string>
+    <string name="ui2_eyes_right">Were you right? Tap again.</string>
+    <string name="ui2_eyes_miss">If not, do nothing: the word will come back.</string>
+    <string name="ui2_eyes_after">Were you right? Tap again after the answer.</string>
     <string name="ui2_eyes_goback">At the bottom: the card before.</string>
     <string name="ui2_eyes_paused">Paused.</string>
     <string name="ui2_eyes_there">Still there? Tap to go on.</string>
@@ -12,6 +14,9 @@
     <string name="ui2_eyes_novoice">The English voice is missing on this phone.</string>
     <string name="ui2_eyes_install">Install the voice</string>
     <string name="ui2_eyes_nosound">These cards have no sound yet.</string>
+    <string name="ui2_eyes_louder">Turn up the volume</string>
+    <string name="ui2_eyes_louder_then">It will start by itself.</string>
+    <string name="ui2_eyes_broken">The voice stopped answering.</string>
     <string name="ui2_eyes_got">Got it</string>
     <string name="ui2_eyes_back">Previous card</string>
     <string name="ui2_eyes_pause">Pause</string>

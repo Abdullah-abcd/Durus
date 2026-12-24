@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -144,6 +145,9 @@ fun CardsScreen(videoId: String?) {
     DisposableEffect(model) { onDispose { if (model.state.value.phase == CardsUi.Phase.CARD) model.sound.stop() } }
     val shell = LocalShell.current
     LaunchedEffect(shell.playerOpen) { if (shell.playerOpen && ui.phase == CardsUi.Phase.CARD) model.sound.stop() }
+
+    // « Sans regarder » starts, plays and answers only here, in front of the person.
+    LifecycleResumeEffect(model, shell.playerOpen) { model.inFront(!shell.playerOpen); onPauseOrDispose { model.inFront(false) } }
 
     val eyes = ui.eyesFree
     if (EyesFreeWindow(eyes != null && !shell.playerOpen)) { Box(Modifier.fillMaxSize().background(Color.Black)); return }
@@ -369,7 +373,7 @@ private fun SoundPart(ui: CardsUi, sound: SoundUi, model: CardsModel, online: Bo
 @Composable
 private fun Bottom(ui: CardsUi, model: CardsModel, answer: (Answer) -> Unit) {
     if (!ui.open) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) { PrimaryButton(stringResource(R.string.ui2_cards_see), model::open); EyesFreeLink(model) }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) { PrimaryButton(stringResource(R.string.ui2_cards_see), model::open); EyesFreeLink(model, ui.entering) }
         return
     }
     // The same height, also when one text takes two lines.

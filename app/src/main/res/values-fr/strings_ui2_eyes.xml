@@ -2,8 +2,10 @@
 <!-- « Sans regarder »: the texts T0 to T17 of docs/refonte/SANS-REGARDER.md §9. Several are only spoken. -->
 <resources>
     <string name="ui2_eyes_link">Sans regarder</string>
-    <string name="ui2_eyes_known">Touche le milieu si tu connais le mot.</string>
-    <string name="ui2_eyes_miss">Sinon, ne fais rien : il reviendra.</string>
+    <string name="ui2_eyes_hear">Touche le milieu pour entendre la réponse.</string>
+    <string name="ui2_eyes_right">Tu avais juste ? Touche encore.</string>
+    <string name="ui2_eyes_miss">Sinon, ne fais rien : le mot reviendra.</string>
+    <string name="ui2_eyes_after">Tu avais juste ? Touche encore après la réponse.</string>
     <string name="ui2_eyes_goback">En bas : la carte d’avant.</string>
     <string name="ui2_eyes_paused">Pause.</string>
     <string name="ui2_eyes_there">Tu es là ? Touche pour reprendre.</string>
@@ -12,6 +14,9 @@
     <string name="ui2_eyes_novoice">Il manque la voix française sur ce téléphone.</string>
     <string name="ui2_eyes_install">Installer la voix</string>
     <string name="ui2_eyes_nosound">Ces cartes n’ont pas encore de son.</string>
+    <string name="ui2_eyes_louder">Monte le son</string>
+    <string name="ui2_eyes_louder_then">Ça commencera tout seul.</string>
+    <string name="ui2_eyes_broken">La voix ne répond plus.</string>
     <string name="ui2_eyes_got">J’ai compris</string>
     <string name="ui2_eyes_back">Carte d’avant</string>
     <string name="ui2_eyes_pause">Pause</string>

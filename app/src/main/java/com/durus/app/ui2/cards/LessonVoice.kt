@@ -65,7 +65,7 @@ class LessonVoice(
     private val scope: CoroutineScope = BackgroundErrors.scope(Dispatchers.Main.immediate)
 
     private class Ready(val clip: Clip, val player: ExoPlayer) { lateinit var loaded: Deferred<Boolean> }
-    /** The oldest first. */
+    /** The first one is the first to go: the last asked for or heard stays. */
     private val ready = ArrayList<Ready>()
 
     override fun prepare(clip: Clip) {
@@ -77,6 +77,8 @@ class LessonVoice(
     override suspend fun ready(clip: Clip): Boolean {
         val known = ready.firstOrNull { it.clip == clip }?.takeIf { !it.loaded.isCompleted || it.loaded.await() || run { drop(it); false } }
         val r = known ?: load(clip, GateRequest(GatePriority.Play))
+        // It is the next one to be heard: what is prepared after it must take the place of another.
+        if (ready.remove(r)) ready.add(r)
         if (!r.loaded.await()) return false
         val end = CompletableDeferred<Boolean>()
         val listener = object : Player.Listener {

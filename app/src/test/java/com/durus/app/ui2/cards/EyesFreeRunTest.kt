@@ -9,6 +9,7 @@ import com.durus.core.cards.CardState
 import com.durus.core.cards.EyesFreeState.Phase
 import com.durus.core.cards.Saying
 import java.time.Duration
+import kotlin.random.Random
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import org.junit.After
@@ -26,7 +27,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class EyesFreeRunTest {
-    private val rig = CardRig(ApplicationProvider.getApplicationContext())
+    private var rig = CardRig(ApplicationProvider.getApplicationContext())
     @After fun close() = rig.close()
     private val words = object : EyesFreeWords { override val arabic = false; override fun text(what: Saying, lang: String) = what.toString() }
 
@@ -36,11 +37,11 @@ class EyesFreeRunTest {
     private val CardsModel.phase get() = state.value.eyesFree?.phase
     private fun CardsModel.wait(p: Phase) { repeat(3_000) { if (phase == p) return; pass(10); Thread.yield() }; throw AssertionError("never $p: ${state.value.eyesFree} ${rig.eyes?.log}") }
 
-    private fun enter(known: Boolean = true, eyes: (CardRig.FakeEyes) -> Unit = {}): CardsModel {
+    private fun enter(known: Boolean = true, wait: Boolean = true, eyes: (CardRig.FakeEyes) -> Unit = {}): CardsModel {
         if (known) rig.settings[CardOptions.EYES_FREE_KNOWN] = "1"
         rig.whenEyes = eyes
         val m = CardsModel(rig.kit, null, "fr"); until("opened") { m.state.value.phase == CardsUi.Phase.CARD }
-        m.withoutLooking(words); until("in, or not") { m.state.value.eyesFree != null || m.state.value.noEyesFree != null }
+        m.withoutLooking(words); if (wait) until("in, or not") { m.state.value.eyesFree != null || m.state.value.noEyesFree != null }
         return m
     }
     private fun CardsModel.know() { wait(Phase.THINK); eyesFree!!.tap(); wait(Phase.WAIT); eyesFree!!.tap() }
@@ -136,11 +137,119 @@ class EyesFreeRunTest {
         assertEquals(CardsUi.Phase.CARD, m.state.value.phase); assertEquals(1, m.state.value.session!!.done); assertEquals(2, m.state.value.session!!.queue.size); assertEquals(1, rig.reviews().size)
     }
 
-    @Test fun `the first time - three phrases, once`() {
-        rig.put(*CardRig.ten(null).toTypedArray(), CardRig.word("n", "n", "n", state = CardState.NEW))
-        val m = enter(known = false); assertEquals(1, m.state.value.eyesFree!!.lesson)
-        pass(30_000); assertEquals("it waits", Phase.LESSON, m.phase); m.eyesFree!!.tap(); m.wait(Phase.QUESTION)
-        assertEquals(listOf("fr: IfYouKnow", "GOOD", "fr: IfNot", "MISSED", "fr: ToGoBack"), rig.eyes!!.log.take(5))
-        until("learnt") { rig.settings[CardOptions.EYES_FREE_KNOWN] == "1" }; assertEquals(0, rig.reviews().size)
+    @Test fun `the first time - by doing it, once, on an example that gets no answer`() {
+        rig.put(*CardRig.ten(null).toTypedArray(), CardRig.word("n", "n", "n", state = CardState.NEW)); val before = rows()
+        val m = enter(known = false); assertEquals(1, m.state.value.eyesFree!!.lesson); val example = m.state.value.session!!.queue.last()
+        pass(30_000); assertEquals("it waits", Phase.LESSON, m.phase); m.eyesFree!!.tap(); pass(30_000); assertEquals("it waits again", 2, m.state.value.eyesFree!!.lesson); m.eyesFree!!.tap(); m.wait(Phase.QUESTION)
+        assertEquals(listOf("ar: ${example.surface}", "sound", "fr: ToHear", "fr: ${example.senseFr}", "fr: IfRight", "GOOD", "fr: IfNot", "MISSED", "fr: ToGoBack"), rig.eyes!!.log.take(9))
+        until("learnt") { rig.settings[CardOptions.EYES_FREE_KNOWN] == "1" }; assertEquals(0, rig.reviews().size); assertEquals(before, rows())
+    }
+
+    @Test fun `the screen goes off or the app is left while it is made ready - nothing starts, nothing is answered`() {
+        rig.put(*CardRig.ten(null).toTypedArray())
+        val m = enter(wait = false) { it.slow = 700 }; assertTrue(m.state.value.entering); val first = rig.eyes!!
+        pass(300); m.inFront(false); pass(60_000); assertEquals(emptyList<String>(), first.log); assertNull(m.state.value.eyesFree); assertTrue(first.released); assertFalse(m.state.value.entering); assertEquals(0, rig.reviews().size)
+        m.withoutLooking(words); pass(5_000); assertNull("not even asked from behind", m.state.value.eyesFree)
+        m.inFront(true); pass(60_000); assertNull("nor by itself on return", m.state.value.eyesFree); m.withoutLooking(words); m.wait(Phase.THINK)
+        // Left during the mode: neither a touch nor the sound given back starts it from behind.
+        rig.eyes!!.cuts!!.lower(); m.inFront(false); rig.eyes!!.cuts!!.raise(); pass(500); m.eyesFree!!.tap(); pass(60_000); assertEquals(Phase.PAUSED, m.phase); assertEquals(0, rig.reviews().size)
+        m.inFront(true); m.eyesFree!!.tap(); m.wait(Phase.THINK)
+    }
+
+    @Test fun `the internet goes - this sound and the next one stay ready, never 1,5 s of silence`() {
+        rig.put(*CardRig.ten(null).toTypedArray()); val m = enter(); m.wait(Phase.THINK); val e = rig.eyes!!
+        assertEquals("the next is made ready", 1, e.prepared.size); rig.online.value = false
+        m.know(); m.wait(Phase.THINK); assertEquals("the sound made ready before", "sound", e.log.last())
+        m.know(); m.wait(Phase.THINK); assertTrue("then the Arabic voice", e.log.last().startsWith("ar:")); assertTrue("and nothing to say about it", e.log.none { "NoInternet" in it })
+        rig.online.value = true; e.hangs = { it == "sound" }; m.know(); m.wait(Phase.QUESTION); until("the word") { e.now == 1 }; pass(1_000); var mute = 0; while (e.now == 0) { pass(50); mute += 50; assertTrue("$mute ms", mute <= 2_000) } // 400 of the drawing, then 1 500
+        e.hangs = { false }; e.stalls = true; m.know(); m.wait(Phase.QUESTION); m.wait(Phase.THINK); assertTrue("a sound that stops in the middle does not hold the card", rig.reviews().size >= 2)
+    }
+
+    @Test fun `asleep on the last card - asked, taken back, no end and no day for it`() {
+        rig.put(*CardRig.ten(null).take(3).toTypedArray()); val m = enter(); repeat(2) { m.know() }; m.wait(Phase.ENTRY); until("two") { rig.reviews().size == 2 }; val before = rows(); val days = rig.journal()
+        m.wait(Phase.PAUSED); pass(30_000); until("taken back") { rig.reviews().size == 2 }; assertEquals(before, rows()); assertEquals(days, rig.journal())
+        assertEquals(1, rig.eyes!!.log.count { "StillThere" in it }); assertEquals(CardsUi.Phase.CARD, m.state.value.phase); assertTrue(rig.eyes!!.log.none { "Done" in it }); assertEquals(2, m.state.value.session!!.done)
+        m.eyesFree!!.tap(); m.know(); m.wait(Phase.ENDING)
+    }
+    @Test fun `asleep from the first card - no day at all`() {
+        rig.put(CardRig.ten(null).first()); val m = enter(); m.wait(Phase.PAUSED); pass(40_000); until("taken back") { rig.reviews().isEmpty() }; assertEquals(0, rig.journal().count { it.first == "card_review" })
+    }
+
+    @Test fun `the voice of the sense stops answering - one other try, then the card on the screen and why`() {
+        for (broken in listOf<(CardRig.FakeEyes) -> Unit>({ it.fails = { l -> l == "fr" } }, { it.hangs = { l -> l == "fr" } })) {
+            if (rig.all().isEmpty()) rig.put(*CardRig.ten(null).toTypedArray())
+            val m = enter(); val e = rig.eyes!!; val card = m.state.value.card!!; m.wait(Phase.THINK); broken(e); val tries = e.tries; m.eyesFree!!.tap()
+            var ms = 0; while (m.state.value.eyesFree != null) { pass(50); ms += 50; assertTrue("$ms ms", ms <= 6_300) }
+            assertEquals("two tries", tries + 2, e.tries); assertEquals(1, e.renewed); assertEquals(CardsUi.NoEyesFree.BROKEN, m.state.value.noEyesFree); assertEquals(card.guid, m.state.value.card!!.guid); assertFalse(m.state.value.open); assertTrue(e.released); assertEquals(0, rig.reviews().size)
+            m.open(); assertTrue("the usual screen works", m.state.value.open)
+        }
+    }
+    @Test fun `the voice fails once - the second try is heard, nobody sees it`() {
+        rig.put(*CardRig.ten(null).toTypedArray()); val m = enter(); m.wait(Phase.THINK); val e = rig.eyes!!; e.fails = { it == "fr" && e.renewed == 0 }; m.eyesFree!!.tap(); m.wait(Phase.WAIT); assertTrue(e.log.last().startsWith("fr:")); assertEquals(1, e.renewed)
+    }
+    @Test fun `the Arabic voice hangs - 3 s, the sentence instead, and after two cards no wait at all`() {
+        rig.put(*CardRig.ten(null).toTypedArray()); val m = enter { it.hangs = { l -> l == "ar" } }; val e = rig.eyes!!
+        m.wait(Phase.QUESTION); var ms = 0; while (e.now == 0) { pass(50); ms += 50 }; assertTrue("$ms", ms in 2_800..3_200); assertEquals("sound", e.log.single())
+        m.know(); m.know(); m.wait(Phase.QUESTION); ms = 0; while (e.now == 0) { pass(50); ms += 50 }; assertTrue("$ms", ms <= 100)
+    }
+
+    @Test fun `a slow voice - Reussi only once the answer is heard`() {
+        rig.put(*CardRig.ten(null).toTypedArray()); val m = enter { it.lag = 600 }; m.wait(Phase.ANSWER); pass(350); m.eyesFree!!.tap(); assertEquals(Phase.ANSWER, m.phase); assertTrue(rig.eyes!!.log.none { it.startsWith("fr:") })
+        pass(700); m.eyesFree!!.tap(); assertEquals(Phase.BEEP, m.phase); until("written") { rig.reviews().map { it.origin } == listOf("tap") }
+    }
+
+    @Test fun `no volume - it waits with its sheet, starts when it is raised, and stops when it goes`() {
+        rig.put(*CardRig.ten(null).toTypedArray()); val m = enter { it.loud = false }; val e = rig.eyes!!
+        assertEquals(CardsUi.NoEyesFree.QUIET, m.state.value.noEyesFree); pass(60_000); assertNull(m.state.value.eyesFree); assertEquals(emptyList<String>(), e.log)
+        e.loud = true; m.wait(Phase.WAIT); assertNull(m.state.value.noEyesFree)
+        e.loud = false; pass(600); assertEquals(Phase.PAUSED, m.phase); assertTrue(m.eyesFree!!.quiet.value); m.eyesFree!!.tap(); pass(60_000); assertEquals("still nothing to hear", Phase.PAUSED, m.phase); assertEquals(0, rig.reviews().size)
+        e.loud = true; pass(600); assertFalse(m.eyesFree!!.quiet.value); assertEquals("never by itself", Phase.PAUSED, m.phase); m.eyesFree!!.tap(); m.wait(Phase.THINK); m.eyesFree!!.leave()
+        // The sheet closed, or the app left: it does not wait any more.
+        for (stop in listOf<() -> Unit>({ m.noEyesFreeSeen() }, { m.inFront(false); m.inFront(true) })) {
+            rig.whenEyes = { it.loud = false }; m.withoutLooking(words); until("the sheet") { m.state.value.noEyesFree == CardsUi.NoEyesFree.QUIET }; stop(); pass(500); assertNull(m.state.value.noEyesFree); rig.eyes!!.loud = true; pass(5_000); assertNull(m.state.value.eyesFree); assertTrue(rig.eyes!!.released)
+        }
+    }
+
+    private fun cards(n: Int) = (0 until n).map { CardRig.word("w$it", "w$it", "s$it", it, state = CardState.REVIEW) }
+    private fun settle() = repeat(20) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(10); rig.reviews() }
+    /** Anything at any time; the database must say the same as the session. */
+    @Test fun `twenty people who touch anything at any time - the answers, the cards and the session say the same`() {
+        for (seed in 1..20) {
+            if (seed > 1) { rig.close(); rig = CardRig(ApplicationProvider.getApplicationContext()) }
+            val r = Random(seed)
+            val all = cards(12).mapIndexed { i, c -> if (i % 4 == 3) c.copy(state = CardState.NEW, memory = null, lastReviewAt = null) else if (i % 5 == 2) c.copy(sentenceAr = "", endMs = 0) else c }
+            rig.put(*all.toTypedArray()); val origin = rig.all().associateBy { it.guid }
+            val m = enter { if (seed % 3 == 0) it.voices -= "ar" }; if (m.phase == null) continue
+            val story = ArrayList<String>(); val inIt = m.state.value.session!!.queue.map { it.guid }.toSet()
+            repeat(120) {
+                val run = m.eyesFree ?: return@repeat
+                val a = r.nextInt(100); val what = when { a < 45 -> "tap"; a < 65 -> "back"; a < 68 -> "pause"; a < 71 -> "cut"; a < 74 -> "lower"; a < 78 -> "raise"; a < 80 -> "touched"; a < 82 -> "long"; a < 85 -> "press"; a < 87 -> "away"; a < 89 -> "volume"; else -> "wait" }
+                story += "$what@${m.phase}"
+                when (what) { "tap" -> run.tap(); "back" -> run.back(); "pause" -> run.pause(); "cut" -> run.cut(); "lower" -> run.lower(); "raise" -> run.raise(); "touched" -> run.touched(); "long" -> pass(45_000)
+                    "press" -> { run.press(); pass(r.nextLong(700)); if (r.nextBoolean()) run.tap() else run.unpress() }; "away" -> { m.inFront(false); pass(r.nextLong(40_000)); m.inFront(true) }
+                    "volume" -> { rig.eyes!!.loud = false; pass(r.nextLong(3_000)); rig.eyes!!.loud = true } }
+                pass(listOf(50L, 200L, 450L, 900L, 2_500L, 7_000L)[r.nextInt(6)])
+            }
+            if (m.eyesFree != null) m.eyesFree!!.leave()
+            settle(); val s = m.state.value.session!!; val logs = rig.reviews().groupBy { it.cardId }
+            val rows = rows()
+            val byId = rows.associate { it.id to it.guid }
+            val done = logs.keys.size
+            fun bad(why: String): Nothing = throw AssertionError("seed $seed: $why\n$story\n${rig.eyes!!.log}\nqueue=${s.queue.map { it.lemma }} done=${s.done} again=${s.again}\nlogs=${logs.map { byId[it.key] to it.value.map { l -> l.rating } }}")
+            if (done != s.done) bad("done ${s.done}, answered $done")
+            for (row in rows) {
+                val n = logs[row.id].orEmpty().sortedBy { it.id }; val o = origin.getValue(row.guid)
+                if (row.reps != o.reps + n.size) bad("${row.lemma} reps ${row.reps}")
+                if (n.isEmpty() && rig.all().first { it.guid == row.guid } != o) bad("${row.lemma} changed")
+                val inQueue = s.queue.count { it.guid == row.guid }
+                val expect = when { row.guid !in inIt -> 0; n.isEmpty() -> 1; n.size == 1 && n[0].rating == 1 -> 1; else -> 0 }
+                if (inQueue != expect) bad("${row.lemma} in queue $inQueue, expected $expect")
+                if (n.size > 2 || n.size == 2 && n[0].rating != 1) bad("${row.lemma} too many ${n.map { it.rating }}")
+                if (n.isNotEmpty() && n[0].sBefore != o.memory?.stability) bad("${row.lemma} before")
+                s.queue.firstOrNull { it.guid == row.guid }?.let { q -> if (q.memory != rig.all().first { it.guid == row.guid }.memory) bad("${row.lemma} memory in queue") }
+            }
+            // Killed, then opened again.
+            if (!s.over) { val saved = m.save(); val again = CardsModel(rig.kit, null, "fr", saved); until("again") { again.state.value.phase == CardsUi.Phase.CARD }; if (again.state.value.session!!.queue.map { it.guid } != s.queue.map { it.guid }) bad("reopened") }
+        }
     }
 }

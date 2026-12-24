@@ -36,9 +36,13 @@ interface EyesFreeSounds {
     /** Waits until [clip] can start at once. */
     suspend fun ready(clip: Clip): Boolean
     fun prepare(clip: Clip)
-    /** Cancelled: silent at once. True at the real end. */
-    suspend fun play(card: Card, clip: Clip): Boolean
-    suspend fun say(text: String, lang: String): Boolean
+    /** Cancelled: silent at once. True at the real end. [onSound]: it is really heard from now on. */
+    suspend fun play(card: Card, clip: Clip, onSound: () -> Unit): Boolean
+    suspend fun say(text: String, lang: String, onSound: () -> Unit): Boolean
+    /** This voice did not answer: another try starts from nothing. */
+    fun renew(lang: String)
+    /** The media volume is high enough to hear something. */
+    fun loud(): Boolean
     fun beep(beep: Beep)
     fun hushBeeps()
     /** The sound of the phone is ours. False: refused (a call). */
@@ -52,7 +56,8 @@ class PhoneSounds(private val context: Context, private val sources: List<ClipSo
     private fun voice(lang: String) = voices.getOrPut(lang) { PhoneVoice(context, lang) }
 
     override suspend fun speaks(lang: String): Boolean { beeps(); return voice(lang).exists() }
-    override suspend fun say(text: String, lang: String): Boolean = voice(lang).speak(text, 1f) {}
+    override suspend fun say(text: String, lang: String, onSound: () -> Unit): Boolean = voice(lang).speak(text, 1f, onSound)
+    override fun renew(lang: String) { voices.remove(lang)?.release() }
 
     override suspend fun find(card: Card, online: Boolean): Clip? {
         for (s in sources) s.find(card, online)?.let { return it }
@@ -60,8 +65,8 @@ class PhoneSounds(private val context: Context, private val sources: List<ClipSo
     }
     override suspend fun ready(clip: Clip) = lesson.ready(clip)
     override fun prepare(clip: Clip) = lesson.prepare(clip)
-    override suspend fun play(card: Card, clip: Clip): Boolean {
-        val heard = lesson.play(clip, 1f, tapped = false) {}
+    override suspend fun play(card: Card, clip: Clip, onSound: () -> Unit): Boolean {
+        val heard = lesson.play(clip, 1f, tapped = false, onSound)
         if (heard == Heard.YES) sources.forEach { it.heard(card, clip) }
         if (heard == Heard.UNREADABLE) sources.any { it.broken(card, clip) }
         return heard == Heard.YES
@@ -92,6 +97,9 @@ class PhoneSounds(private val context: Context, private val sources: List<ClipSo
     // ---- The other apps, the calls, the earphones ----
 
     private val audio = context.getSystemService(AudioManager::class.java)
+    /** At the last step before silence, nobody hears the words: that is zero too. Some devices (a car, a television) have no volume of their own. */
+    override fun loud(): Boolean = audio.isVolumeFixed || !audio.isStreamMute(AudioManager.STREAM_MUSIC) &&
+        audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100 > audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC) * 7
     private var cuts: EyesFreeSounds.Cuts? = null
     private var held = false
     private val request: AudioFocusRequest by lazy {

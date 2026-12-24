@@ -98,17 +98,30 @@ class CardRig(context: Context, given: UserDb? = null) : AutoCloseable {
         var released = false
         var now = 0
         val log = ArrayList<String>()
-        private suspend fun last(what: String): Boolean {
+        /** Slow to say what it has; to begin. */
+        var slow = 0L; var lag = 0L
+        /** By language, « sound » for a sentence: it answers no; it never answers; it begins and never ends. */
+        var fails: (String) -> Boolean = { false }; var hangs: (String) -> Boolean = { false }; var stalls = false
+        var tries = 0; var renewed = 0
+        var loud = true
+        var readyAfter = 0L
+        val prepared = ArrayList<Clip>()
+        private suspend fun last(what: String, onSound: () -> Unit): Boolean {
+            tries++; val voice = what.substringBefore(':')
+            delay(lag); if (hangs(voice)) kotlinx.coroutines.awaitCancellation(); if (fails(voice)) return false
+            onSound()
             log += what; check(++now == 1) { "two sounds together: $log" }
-            try { delay(1_000) } finally { now-- }
+            try { if (stalls) kotlinx.coroutines.awaitCancellation(); delay(1_000) } finally { now-- }
             return true
         }
-        override suspend fun speaks(lang: String) = lang in voices
-        override suspend fun find(card: Card, online: Boolean) = if (clips && card.face == com.durus.core.cards.CardFace.SENTENCE) Clip(card.videoId, card.startMs, card.endMs) else null
-        override suspend fun ready(clip: Clip) = true
-        override fun prepare(clip: Clip) = Unit
-        override suspend fun play(card: Card, clip: Clip) = last("sound")
-        override suspend fun say(text: String, lang: String) = last("$lang: $text")
+        override suspend fun speaks(lang: String): Boolean { delay(slow); return lang in voices }
+        override suspend fun find(card: Card, online: Boolean) = if (clips && online && card.face == com.durus.core.cards.CardFace.SENTENCE) Clip(card.videoId, card.startMs, card.endMs) else null
+        override suspend fun ready(clip: Clip): Boolean { delay(readyAfter); return true }
+        override fun prepare(clip: Clip) { prepared += clip }
+        override suspend fun play(card: Card, clip: Clip, onSound: () -> Unit) = last("sound", onSound)
+        override suspend fun say(text: String, lang: String, onSound: () -> Unit) = last("$lang: $text", onSound)
+        override fun renew(lang: String) { renewed++ }
+        override fun loud() = loud
         override fun beep(beep: com.durus.core.cards.Beep) { log += beep.name }
         override fun hushBeeps() = Unit
         override fun take(cuts: EyesFreeSounds.Cuts): Boolean { this.cuts = cuts; return given }

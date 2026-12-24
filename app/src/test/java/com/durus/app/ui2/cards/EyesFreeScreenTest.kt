@@ -34,7 +34,6 @@ import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -59,7 +58,7 @@ class EyesFreeScreenTest : Ui2Test() {
         if (fingers > 1) up(1); up(0)
     }
 
-    private fun enter(language: String = "fr", w: Int = 360, h: Int = 720, font: Float = 1f, known: Boolean = true, link: String = "Sans regarder", dark: Boolean = false, set: (CardRig.FakeEyes) -> Unit = {}) {
+    private fun enter(language: String = "fr", w: Int = 360, h: Int = 720, font: Float = 1f, known: Boolean = true, link: String = "Sans regarder", dark: Boolean = false, go: Boolean = true, set: (CardRig.FakeEyes) -> Unit = {}) {
         if (known) rig.settings[CardOptions.EYES_FREE_KNOWN] = "1"
         rig.whenEyes = set
         if (rig.all().isEmpty()) rig.put(*CardRig.ten(picture).toTypedArray())
@@ -73,8 +72,9 @@ class EyesFreeScreenTest : Ui2Test() {
         until("the link") { texts(link) }
         if (w < h) shoot("$language-${if (font > 1) "200-" else ""}link${if (dark) "-dark" else ""}")
         checkTouchTargets(); checkNoCutText()
-        compose.onNodeWithText(link).performClick()
+        if (go) compose.onNodeWithText(link).performClick()
     }
+    private fun idle(ms: Long) = repeat((ms / 50).toInt()) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50)); Thread.sleep(1) }
     private fun said(what: String) = until("heard $what") { eyes.log.lastOrNull()?.contains(what) == true && eyes.now > 0 }
     private fun quiet() = until("silence") { eyes.now == 0 }
     private var asked = 0
@@ -158,9 +158,38 @@ class EyesFreeScreenTest : Ui2Test() {
     @Test fun `no voice, Arabic`() { enter("ar", link = "دون نظر") { it.voices -= "en" }; until("the sheet") { texts("تثبيت الصوت") }; compose.mainClock.advanceTimeBy(800); shoot("ar-novoice"); checkNoCutText() }
     @Test fun `nothing to hear`() { enter { it.voices -= "ar"; it.clips = false }; until("the sheet") { texts("Ces cartes n’ont pas encore de son.") }; compose.mainClock.advanceTimeBy(800); shoot("fr-nosound") }
 
-    @Test fun `the first time - the circle, then the arrow`() {
-        enter(known = false); said("Touche le milieu"); shoot("fr-lesson1"); quiet(); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500)); touchAt(0.5f)
-        said("En bas : la carte d’avant."); compose.waitForIdle(); captureScreenRoboImage("build/outputs/roborazzi/eyes-fr-lesson3.png")
-        said("sound"); assertNotNull(rig.settings[CardOptions.EYES_FREE_KNOWN])
+    private fun lesson(language: String, link: String, hear: String, right: String, back: String) {
+        enter(language, known = false, link = link); said(hear); shoot("$language-lesson1"); checkNoCutText(); quiet(); idle(500); touchAt(0.5f)
+        said(right); shoot("$language-lesson2"); checkNoCutText(); quiet(); idle(500); assertFalse("GOOD" in eyes.log); touchAt(0.5f); until("good") { "GOOD" in eyes.log }
+        said(back); compose.waitForIdle(); captureScreenRoboImage("build/outputs/roborazzi/eyes-$language-lesson4.png")
+        until("the first card") { rig.settings[CardOptions.EYES_FREE_KNOWN] != null }; assertEquals(0, rig.reviews().size)
+    }
+    @Test fun `the first time, French`() = lesson("fr", "Sans regarder", "Touche le milieu pour entendre la réponse.", "Tu avais juste ? Touche encore.", "En bas : la carte d’avant.")
+    @Test fun `the first time, English`() = lesson("en", "Without looking", "Tap the middle to hear the answer.", "Were you right? Tap again.", "At the bottom: the card before.")
+    @Test fun `the first time, Arabic`() = lesson("ar", "دون نظر", "المس الوسط لتسمع الجواب.", "هل أصبت؟ المس مرة أخرى.", "في الأسفل: البطاقة السابقة.")
+
+    @Test fun `made ready - the link turns, and the power button at that moment stops it all`() {
+        enter { it.slow = 20_000 }; compose.onNodeWithTag("eyes_entering", useUnmergedTree = true).assertExists(); compose.mainClock.autoAdvance = false; compose.mainClock.advanceTimeBy(300); captureScreenRoboImage("build/outputs/roborazzi/eyes-fr-entering.png"); compose.mainClock.autoAdvance = true
+        scenario!!.moveToState(androidx.lifecycle.Lifecycle.State.CREATED); idle(60_000); assertEquals(emptyList<String>(), eyes.log); assertTrue(eyes.released); assertEquals(0, rig.reviews().size); assertFalse(overLock())
+        scenario!!.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); idle(3_000); assertEquals("not by itself", emptyList<String>(), eyes.log); until("the link") { texts("Sans regarder") }; compose.onNodeWithTag("eyes_entering", useUnmergedTree = true).assertDoesNotExist()
+        rig.whenEyes = { }; compose.onNodeWithText("Sans regarder").performClick(); said("sound"); scenario!!.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); quiet(); val n = eyes.log.size; idle(30_000); assertEquals("left during the mode", n, eyes.log.size); assertEquals(0, rig.reviews().size)
+    }
+
+    @Test fun `the finger put down in time and lifted after - it counts`() {
+        enter(); said("sound"); quiet(); idle(500); touchAt(0.5f); until("sense") { eyes.log.last().startsWith("fr:") }; quiet(); idle(1_900)
+        compose.onNodeWithTag("eyes_free").performTouchInput { down(0, Offset(width * .5f, height * .5f)) }; idle(150); compose.onNodeWithTag("eyes_free").performTouchInput { up(0) }
+        until("written") { rig.reviews().size == 1 }; assertEquals("tap", rig.reviews().single().origin); assertTrue("GOOD" in eyes.log)
+    }
+
+    private fun quietSheet(language: String, link: String, title: String, resume: String) {
+        enter(language, link = link) { it.loud = false }; until("the sheet") { texts(title) }; compose.mainClock.advanceTimeBy(800); shoot("$language-louder"); checkTouchTargets(); checkNoCutText(); assertEquals(emptyList<String>(), eyes.log)
+        eyes.loud = true; said("sound"); assertFalse(texts(title)); eyes.loud = false; until("stopped") { compose.onAllNodes(androidx.compose.ui.test.hasContentDescription(resume)).fetchSemanticsNodes().isNotEmpty() }; compose.waitForIdle(); shoot("$language-louder-pause"); checkNoCutText(); assertEquals(0, rig.reviews().size)
+    }
+    @Test fun `no volume, French`() = quietSheet("fr", "Sans regarder", "Monte le son", "Reprendre")
+    @Test fun `no volume, Arabic`() = quietSheet("ar", "دون نظر", "ارفع الصوت", "متابعة")
+
+    @Test fun `the voice stops - the same card, and why, until it is read`() {
+        enter { it.fails = { l -> l == "fr" } }; until("the sheet") { texts("La voix ne répond plus.") }; compose.mainClock.advanceTimeBy(800); shoot("fr-broken"); checkTouchTargets(); checkNoCutText()
+        compose.onNodeWithText("Fermer").performClick(); until("closed") { !texts("La voix ne répond plus.") }; assertTrue(texts("Voir le sens") && texts("1 sur 10")); assertEquals(0, rig.reviews().size)
     }
 }

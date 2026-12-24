@@ -13,6 +13,8 @@ import com.durus.core.cards.SentenceFault
 import com.durus.core.progress.Week
 import com.durus.core.util.Outcome
 import com.durus.core.util.outcome
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,10 +47,12 @@ data class CardsUi(
     val end: End? = null,
     /** « Sans regarder » is on the screen. */
     val eyesFree: EyesFreeState? = null,
-    /** Why it did not start. */
+    /** It is being made ready, without a sound yet. */
+    val entering: Boolean = false,
+    /** Why it did not start, waits, or stopped. */
     val noEyesFree: NoEyesFree? = null,
 ) {
-    enum class NoEyesFree { /** No voice for the sense. */ VOICE, /** Nothing in the cards can be heard. */ SOUND }
+    enum class NoEyesFree { /** No voice for the sense. */ VOICE, /** Nothing in the cards can be heard. */ SOUND, /** The volume is at zero: it starts by itself once raised. */ QUIET, /** The voice stopped answering. */ BROKEN }
 
     enum class Phase { LOADING, FAILED, /** Nothing was ever kept. */ EMPTY, CARD, END }
     /** [cards] = 0: there was nothing to see this time. */
@@ -227,29 +231,46 @@ class CardsModel(
     // ---- « Sans regarder » ----
 
     private var run: EyesFreeRun? = null
-    private var entering = false
+    private var entering: Job? = null
+    private var front = true
 
     /** The same session, from the card on the screen. [talkBack]: asked at each card. */
     fun withoutLooking(words: EyesFreeWords, talkBack: () -> Boolean = { false }) {
         val session = _state.value.session ?: return
-        if (_state.value.phase != CardsUi.Phase.CARD || _state.value.open || run != null || entering) return
-        entering = true
+        if (_state.value.phase != CardsUi.Phase.CARD || _state.value.open || run != null || entering?.isActive == true || !front) return
         sound.stop()
-        viewModelScope.launch {
+        _state.update { it.copy(entering = true, noEyesFree = null) }
+        entering = viewModelScope.launch {
             val sounds = kit.newEyesFree()
-            val made = outcome("eyes_free_open") { EyesFreeRun.prepare(sounds, session, lang, words, kit, viewModelScope, talkBack, ::write, desk) { eyesFree(it) } }
-            entering = false
-            made.orReport()
-            val ready = (made as? Outcome.Ok)?.value
-            // Meanwhile the person did something else.
-            val same = _state.value.let { it.session === session && !it.open && it.phase == CardsUi.Phase.CARD }
-            when {
-                ready is EyesFreeRun.Prepared.Yes && same -> { sound.show(null, null, false, false); run = ready.run; ready.run.start() }
-                else -> { sounds.release(); if (same) _state.update { it.copy(noEyesFree = (ready as? EyesFreeRun.Prepared.No)?.why ?: CardsUi.NoEyesFree.VOICE) } }
+            var used = false
+            try {
+                val made = outcome("eyes_free_open") { EyesFreeRun.prepare(sounds, session, lang, words, kit, viewModelScope, talkBack, ::write, desk) { eyesFree(it) } }.orReport()
+                // Meanwhile the person did something else.
+                fun same() = _state.value.let { it.session === session && !it.open && it.phase == CardsUi.Phase.CARD }
+                if (!same()) return@launch
+                if (made !is EyesFreeRun.Prepared.Yes) return@launch _state.update { it.copy(noEyesFree = (made as? EyesFreeRun.Prepared.No)?.why ?: CardsUi.NoEyesFree.VOICE) }
+                if (!sounds.loud()) {
+                    _state.update { it.copy(entering = false, noEyesFree = CardsUi.NoEyesFree.QUIET) }
+                    while (!sounds.loud()) delay(VOLUME_MS)
+                    if (!same()) return@launch
+                }
+                sound.show(null, null, false, false)
+                used = true; run = made.run
+                made.run.start()
+            } finally {
+                if (!used) sounds.release()
+                _state.update { it.copy(entering = false, noEyesFree = it.noEyesFree.takeIf { why -> why != CardsUi.NoEyesFree.QUIET }) }
             }
         }
     }
-    fun noEyesFreeSeen() = _state.update { it.copy(noEyesFree = null) }
+    /** The sheet is closed: the person does not wait for the volume any more. */
+    fun noEyesFreeSeen() { entering?.cancel(); _state.update { it.copy(noEyesFree = null) } }
+    /** The page is in front of the person, on a lit screen. If not, nothing starts and nothing is answered. */
+    fun inFront(on: Boolean) {
+        front = on
+        if (!on) entering?.cancel()
+        run?.inFront(on)
+    }
 
     val eyesFree: EyesFreeRun? get() = run
 
@@ -259,7 +280,9 @@ class CardsModel(
         if (!over) return
         val left = run?.left == true
         run?.release(); run = null
-        if (now.session.over) viewModelScope.launch { finish() } else arrive(start = !left)
+        // The person was listening, not looking: it is written there when they look.
+        if (now.broken) _state.update { it.copy(noEyesFree = CardsUi.NoEyesFree.BROKEN) }
+        if (now.session.over) viewModelScope.launch { finish() } else arrive(start = !left && !now.broken)
     }
 
     fun openLesson() { _state.value.card?.let { sound.stop(); kit.openLesson(it) } }
@@ -291,7 +314,7 @@ class CardsModel(
 
     override fun onCleared() { run?.let { run = null; it.close() }; if (lazySound.isInitialized()) sound.release() }
 
-    private companion object { const val OPEN_MS = 10_000L }
+    private companion object { const val OPEN_MS = 10_000L; const val VOLUME_MS = 250L }
 }
 
 /** The answer of a card in the language of the person, else in the other one. */

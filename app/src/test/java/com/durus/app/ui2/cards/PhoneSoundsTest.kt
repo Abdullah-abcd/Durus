@@ -47,6 +47,12 @@ class PhoneSoundsTest {
         app.sendBroadcast(Intent(AudioManager.ACTION_AUDIO_BECOMING_NOISY)); idle(); assertEquals(5, seen.size)
     }
 
+    @Test fun `the volume - zero, almost zero, and high enough`() {
+        val audio = app.getSystemService(AudioManager::class.java); val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        fun at(v: Int) = audio.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0).let { sounds.loud() }
+        assertFalse(at(0)); if (max == 15) assertFalse(at(1)); assertTrue(at(max / 3)); assertTrue(at(max))
+    }
+
     @Test fun `the voice of the sense - there or not, and the end of the one before does not end this one`() {
         ShadowTextToSpeech.addLanguageAvailability(Locale("fr"))
         val fr = PhoneVoice(app, "fr"); val en = PhoneVoice(app, "en")

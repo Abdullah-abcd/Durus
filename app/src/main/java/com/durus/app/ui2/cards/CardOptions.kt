@@ -21,7 +21,7 @@ class CardOptions(private val read: suspend (String) -> String?, private val wri
     /** « Écoute, puis répète pendant le silence. » was read. */
     suspend fun loopKnown() = write(LOOP_KNOWN, "1")
 
-    /** « Sans regarder »: the three phrases of the first time were heard. */
+    /** « Sans regarder »: the lesson of the first time was heard. */
     suspend fun knowsEyesFree(): Boolean = read(EYES_FREE_KNOWN) == "1"
     suspend fun eyesFreeKnown() = write(EYES_FREE_KNOWN, "1")
 

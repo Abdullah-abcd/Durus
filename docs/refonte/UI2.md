@@ -78,5 +78,6 @@ Le son des cartes passe par `ClipSource` (`ui2/cards/ClipSource.kt`) : une sourc
 ## Sans regarder (T-037)
 - Le dessin : `SANS-REGARDER.md`. Toutes les règles (phases, clics, reculer, pauses, garde du sommeil) sont dans `EyesFree` (`:core`), les durées dans `EyesFreeTiming` ; `EyesFreeRun` exécute, `PhoneSounds` fait entendre, `EyesFreeScreen` dessine. Une règle change dans `EyesFree` et son test, nulle part ailleurs.
 - C'est la séance de `CardsModel`. `review_log.origin` (user.db v3) : `tap`, `silence`, vide = les boutons de la carte.
+- Premier plan : `CardsScreen` le dit à `CardsModel.inFront` ; sans lui rien ne démarre. Les limites d'attente (3 s pour une voix, 1,5 s pour un son) sont dans `EyesFreeRun`, pas dans les voix.
 - Reculer efface la note et remet la carte. La ligne du jour (`journal`) ne s'efface jamais : une réponse par silence ne l'écrit qu'une fois la personne revenue.
 - Par-dessus le verrou : seulement dans `EyesFreeWindow`, pendant ce mode.

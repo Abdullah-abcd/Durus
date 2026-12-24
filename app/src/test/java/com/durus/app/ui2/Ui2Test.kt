@@ -41,7 +41,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 abstract class Ui2Test {
     @get:Rule val compose = createEmptyComposeRule()
-    private var scenario: ActivityScenario<ComponentActivity>? = null
+    protected var scenario: ActivityScenario<ComponentActivity>? = null
     /** A picture in the phone: no network here. */
     protected val picture: String by lazy {
         val b = Bitmap.createBitmap(480, 360, Bitmap.Config.ARGB_8888)

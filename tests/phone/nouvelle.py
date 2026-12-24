@@ -469,17 +469,26 @@ def reponses():
     try: return db.execute("SELECT id, rating, origin FROM review_log ORDER BY id").fetchall(), db.execute("SELECT guid, state, stability, difficulty, due_at, last_review_at, reps, lapses FROM card ORDER BY guid").fetchall()
     except sqlite3.DatabaseError: return None  # copiee pendant une ecriture : on relit
     finally: db.close()
+def reglage(cle): return cle in sh(f"grep -ao {cle} {DATA}/files/datastore/*")
 @etape("12b Sans regarder")
 def _():
     """Avant les cartes : tout y est annule, les cartes de l'etape 13 sont donc intactes."""
     aller("ui2_words"); appuyer("ui2_words_review"); il_faut("une carte", voir("ui2_cards_see")); avant = attendre(reponses, 20); il_faut("la base se lit", avant)
-    capture("sans-regarder-lien"); appuyer("ui2_eyes_link"); milieu = voir("ui2_eyes_got", "ui2_eyes_novoice", "ui2_eyes_nosound", s=60); capture("sans-regarder"); il_faut("le mode s'ouvre, ou dit ce qui manque", milieu)
+    capture("sans-regarder-lien"); premiere = not reglage("card_eyes_free_known"); appuyer("ui2_eyes_link")
+    # « Monte le son » : il attend, puis commence tout seul.
+    if b := voir("ui2_eyes_louder", "ui2_eyes_got", "ui2_eyes_novoice", "ui2_eyes_nosound", s=60):
+        if motif("ui2_eyes_louder").fullmatch(b.texte): capture("sans-regarder-son"); sh("cmd media_session volume --stream 3 --set 10")
+    milieu = voir("ui2_eyes_got", "ui2_eyes_novoice", "ui2_eyes_nosound", s=30); capture("sans-regarder"); il_faut("le mode s'ouvre, ou dit ce qui manque", milieu)
     if not motif("ui2_eyes_got").fullmatch(milieu.texte):
         verifie("la feuille dit ce qui manque", True, milieu.texte); verifie("cliquer, reculer, sortir", INCONNU, f"ce telephone virtuel n'a pas la voix ou le son qu'il faut (« {milieu.texte} ») : a essayer sur un vrai telephone")
         retour(); verifie("la feuille se ferme, la carte est la", voir("ui2_cards_see")); retour(); return
     bas = voir("ui2_eyes_back"); il_faut("la zone du bas", bas)
+    if premiere:
+        # La lecon se fait en touchant : « … pour entendre la reponse », « … Touche encore », puis « ne fais rien » et « la carte d'avant ». Rien n'est note.
+        souffler(8); toucher(milieu); souffler(6); capture("sans-regarder-lecon"); toucher(milieu); r = attendre(reponses, 20); verifie("la petite lecon ne note rien", r == avant, r)
+        verifie("la lecon est apprise", attendre(lambda: reglage("card_eyes_free_known"), 40))
     def deux_clics():
-        # Un clic pour la reponse, un clic pour « Reussi ». Pendant la petite lecon de la premiere fois, ils ne notent rien : on recommence.
+        # Un clic pour entendre la reponse, un clic pour « Reussi ». Le second ne compte qu'une fois la reponse entendue : on recommence.
         toucher(milieu); toucher(milieu); r = reponses(); return r and any(o == "tap" for _, _, o in r[0]) and r
     r = attendre(deux_clics, 120); il_faut("deux clics : « Reussi », avec son origine, dans la base", r, reponses())
     def reculer(): toucher(bas); r = reponses(); return r and r[0] == avant[0] and r

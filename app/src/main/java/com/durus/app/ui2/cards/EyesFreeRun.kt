@@ -8,17 +8,27 @@ import com.durus.core.cards.CardSession
 import com.durus.core.cards.EyesFree
 import com.durus.core.cards.EyesFreeHands
 import com.durus.core.cards.EyesFreeState
+import com.durus.core.cards.EyesFreeTiming
 import com.durus.core.cards.Hearing
 import com.durus.core.cards.Line
 import com.durus.core.cards.ReviewOrigin
 import com.durus.core.cards.Saying
 import com.durus.core.cards.questionOf
 import com.durus.core.cards.spokenWord
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** What the app says by itself. */
 interface EyesFreeWords {
@@ -39,16 +49,36 @@ class EyesFreeRun private constructor(
     var left = false
         private set
     private var gone = false
+    /** The page is in front, on a lit screen. */
+    private var front = true
+    private val _quiet = MutableStateFlow(false)
+    /** The volume was put to zero: nothing starts again before it is raised. */
+    val quiet: StateFlow<Boolean> = _quiet.asStateFlow()
 
     // ---- The screen ----
 
-    fun start() = mode.start()
+    fun start() {
+        mode.start()
+        watching = scope.launch(Dispatchers.Main) {
+            while (true) {
+                delay(VOLUME_MS)
+                val quiet = !sounds.loud()
+                if (quiet && !_quiet.value) mode.cut()
+                _quiet.value = quiet
+            }
+        }
+    }
     fun touched() = mode.touched()
+    /** The finger is down in the middle; it was not a click. */
+    fun press() = mode.press()
+    fun unpress() = mode.release()
     fun tap() = mode.tap()
     fun back() = mode.back()
     fun pause() = mode.pauseButton()
     fun leave() { left = true; mode.leave() }
-    /** The screen goes off, another app comes in front, the player opens: a pause. */
+    /** False: the screen goes off, another app comes in front, the player opens. A pause, and nothing starts until it is back. */
+    fun inFront(on: Boolean) { front = on; if (!on) mode.cut() }
+    /** A call, another app, the earphones. */
     override fun cut() = mode.cut()
     override fun lower() = mode.lower()
     override fun raise() = mode.raise()
@@ -58,18 +88,24 @@ class EyesFreeRun private constructor(
     private var looking: Job? = null
     private var playing: Job? = null
     private var waking: Job? = null
+    private var watching: Job? = null
     private var clip: Clip? = null
+    /** Made ready for this card and the next one: it stays good when the internet goes. */
+    private var near = emptyMap<String, Clip>()
 
     override fun look(turn: Int, card: Card, next: Card?) {
         looking?.cancel()
         clip = null
         looking = scope.launch(Dispatchers.Main) {
             val online = kit.online.value
-            val found = sounds.find(card, online)
-            val good = found != null && sounds.ready(found)
+            val known = near
+            val found = sounds.find(card, online) ?: known[card.guid]
+            near = listOfNotNull(found?.let { card.guid to it }, next?.let { n -> known[n.guid]?.let { n.guid to it } }).toMap()
+            // The mode does not wait longer; the next sound does not have to wait for this one either.
+            val good = found != null && withTimeoutOrNull(timing.soundReady) { sounds.ready(found) } == true
             if (good) clip = found
-            mode.ready(turn, Hearing(good, offline = found == null && !online && card.face == CardFace.SENTENCE && card.endMs > card.startMs))
-            next?.let { sounds.find(it, online) }?.let(sounds::prepare)
+            mode.ready(turn, Hearing(good, offline = !good && (found != null || !online) && card.face == CardFace.SENTENCE && card.endMs > card.startMs))
+            next?.let { n -> sounds.find(n, online)?.let { near = near + (n.guid to it); sounds.prepare(it) } }
         }
     }
 
@@ -78,18 +114,37 @@ class EyesFreeRun private constructor(
         before?.cancel()
         playing = scope.launch(Dispatchers.Main) {
             before?.join() // it is silent before the new one speaks: one sound at a time
-            for (line in lines) if (!say(line, card)) return@launch mode.lost(turn, line)
+            for (line in lines) if (!say(line, card) { mode.sounding(turn) }) return@launch mode.lost(turn, line)
             mode.heard(turn)
         }
     }
 
-    private suspend fun say(line: Line, card: Card?): Boolean = when (line) {
+    private suspend fun say(line: Line, card: Card?, onSound: () -> Unit): Boolean = when (line) {
         is Line.Silence -> { delay(line.ms); true }
-        is Line.Said -> sounds.say(words.text(line.what, own), own)
-        Line.Sound -> clip?.let { sounds.play(card!!, it) } == true
-        Line.Word -> sounds.say(card!!.spokenWord, "ar")
-        Line.Sense -> sounds.say(card!!.sense(lang), card.senseLang(lang))
-        Line.Translation -> sounds.say(card!!.sentenceTr.orEmpty(), card.senseLang(lang))
+        is Line.Said -> own != lang && speak(words.text(line.what, own), own, 1, onSound) || speak(words.text(line.what, lang), lang, 2, onSound)
+        Line.Sound -> clip?.let { c -> begun(timing.soundReady, c.lengthMs + timing.soundReady, onSound) { sounds.play(card!!, c, it) } } == true
+        Line.Word -> speak(card!!.spokenWord, "ar", 1, onSound)
+        Line.Sense -> speak(card!!.sense(lang), card.senseLang(lang), 2, onSound)
+        Line.Translation -> speak(card!!.sentenceTr.orEmpty(), card.senseLang(lang), 2, onSound)
+    }
+
+    private suspend fun speak(text: String, lang: String, tries: Int, onSound: () -> Unit): Boolean {
+        repeat(tries) { n ->
+            if (n > 0) sounds.renew(lang)
+            // Slower than any voice. After that its end was not told, but it was heard.
+            if (begun(timing.voiceStarts, 5_000L + 250 * text.length, onSound) { sounds.say(text, lang, it) } != false) return true
+        }
+        return false
+    }
+
+    /** False: not heard, or nothing after [start]. Null: still not at its end [most] after its beginning. In both cases it is silent again. */
+    private suspend fun begun(start: Long, most: Long, onSound: () -> Unit, make: suspend (onSound: () -> Unit) -> Boolean): Boolean? = coroutineScope {
+        val began = CompletableDeferred<Unit>()
+        val all = async(start = CoroutineStart.UNDISPATCHED) { make { if (began.complete(Unit)) onSound() } }
+        val first = withTimeoutOrNull(start) { select { began.onAwait { }; all.onAwait { } } }
+        val end = if (first == null) false else withTimeoutOrNull(most) { all.await() }
+        all.cancel()
+        end
     }
 
     override fun hush() { playing?.cancel(); sounds.hushBeeps() }
@@ -98,7 +153,7 @@ class EyesFreeRun private constructor(
         waking?.cancel()
         waking = at?.let { scope.launch(Dispatchers.Main) { delay(it - kit.ticks.now()); waking = null; mode.tick() } }
     }
-    override fun takeSound() = sounds.take(this)
+    override fun takeSound() = front && sounds.loud() && sounds.take(this)
 
     // ---- The answers ----
 
@@ -127,9 +182,9 @@ class EyesFreeRun private constructor(
     override fun taught() = write { kit.options.eyesFreeKnown() }
     override fun changed(state: EyesFreeState) { if (!gone) show(state) }
 
-    fun release() { looking?.cancel(); playing?.cancel(); waking?.cancel(); sounds.release() }
+    fun release() { watching?.cancel(); looking?.cancel(); playing?.cancel(); waking?.cancel(); sounds.release() }
     /** The screen is gone for good. */
-    fun close() { gone = true; mode.leave(); release() }
+    fun close() { gone = true; mode.gone(); release() }
 
     sealed interface Prepared {
         class Yes(val run: EyesFreeRun) : Prepared
@@ -137,6 +192,9 @@ class EyesFreeRun private constructor(
     }
 
     companion object {
+        private const val VOLUME_MS = 500L
+        private val timing = EyesFreeTiming()
+
         /** The two questions before the first sound: is there a voice for the sense, and one card at least to hear? */
         suspend fun prepare(
             sounds: EyesFreeSounds, session: CardSession, lang: String, words: EyesFreeWords, kit: CardKit, scope: CoroutineScope, talkBack: () -> Boolean,

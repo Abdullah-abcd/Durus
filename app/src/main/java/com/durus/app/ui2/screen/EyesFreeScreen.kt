@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -79,8 +80,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.durus.app.R
 import com.durus.app.ui2.cards.BigArabic
 import com.durus.app.ui2.cards.CardsModel
@@ -121,7 +121,9 @@ internal class SpokenWords(private val context: Context) : EyesFreeWords {
             context.createConfigurationContext(android.content.res.Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(lang)) })
         }.resources
         return when (what) {
-            Saying.IfYouKnow -> r.getString(R.string.ui2_eyes_known)
+            Saying.ToHear -> r.getString(R.string.ui2_eyes_hear)
+            Saying.IfRight -> r.getString(R.string.ui2_eyes_right)
+            Saying.TouchAfter -> r.getString(R.string.ui2_eyes_after)
             Saying.IfNot -> r.getString(R.string.ui2_eyes_miss)
             Saying.ToGoBack -> r.getString(R.string.ui2_eyes_goback)
             Saying.Paused -> r.getString(R.string.ui2_eyes_paused)
@@ -135,26 +137,34 @@ internal class SpokenWords(private val context: Context) : EyesFreeWords {
 
 /** « Sans regarder », under « Voir le sens »: the only way in. */
 @Composable
-internal fun EyesFreeLink(model: CardsModel, modifier: Modifier = Modifier) {
+internal fun EyesFreeLink(model: CardsModel, entering: Boolean, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     Row(
         modifier.clip(Radius.button).clickable(role = Role.Button) { model.withoutLooking(SpokenWords(context), talkBack = { context.explores() }) }
             .heightIn(min = Space.touch).padding(horizontal = Space.l, vertical = Space.xs),
         horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(DurusIcons.EyeOff, null, Modifier.size(20.dp), tint = Durus.colors.text2)
+        // Heard at once, or a few seconds later on a slow phone: the touch was seen.
+        if (entering) CircularProgressIndicator(Modifier.size(20.dp).testTag("eyes_entering"), color = Durus.colors.text2, strokeWidth = 2.dp)
+        else Icon(DurusIcons.EyeOff, null, Modifier.size(20.dp), tint = Durus.colors.text2)
         Text(stringResource(R.string.ui2_eyes_link), color = Durus.colors.text2, style = Type.kicker.copy(fontSize = Type.kicker.fontSize * (15f / 14f)), textAlign = TextAlign.Center)
     }
 }
 
 private fun Context.explores() = getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
 
-/** Why it cannot start; for the voice, the way to get it. */
+/** Why it cannot start, or stopped; for the voice, the way to get it. The volume needs no button: the sheet goes when it is raised. */
 @Composable
 internal fun NoEyesFreeSheet(why: CardsUi.NoEyesFree, onClosed: () -> Unit) {
     val context = LocalContext.current
+    if (why == CardsUi.NoEyesFree.QUIET) return InkSheet(stringResource(R.string.ui2_eyes_louder), onClosed) {
+        Row(Modifier.fillMaxWidth().padding(vertical = Space.m), horizontalArrangement = Arrangement.spacedBy(Space.m), verticalAlignment = Alignment.CenterVertically) {
+            Icon(DurusIcons.Sound, null, Modifier.size(32.dp), tint = Durus.colors.amber)
+            Text(stringResource(R.string.ui2_eyes_louder_then), color = Durus.colors.text2, style = Type.body)
+        }
+    }
     val voice = why == CardsUi.NoEyesFree.VOICE
-    InkSheet(stringResource(if (voice) R.string.ui2_eyes_novoice else R.string.ui2_eyes_nosound), onClosed, footer = { close ->
+    InkSheet(stringResource(when (why) { CardsUi.NoEyesFree.VOICE -> R.string.ui2_eyes_novoice; CardsUi.NoEyesFree.BROKEN -> R.string.ui2_eyes_broken; else -> R.string.ui2_eyes_nosound }), onClosed, footer = { close ->
         PrimaryButton(stringResource(if (voice) R.string.ui2_eyes_install else R.string.ui2_close), { if (voice) installVoice(context); close() })
     }) { }
 }
@@ -199,10 +209,9 @@ internal fun EyesFreeScreen(state: EyesFreeState, run: EyesFreeRun) = InkTheme(d
     val shell = LocalShell.current
     val context = LocalContext.current
     val view = LocalView.current
+    val quiet by run.quiet.collectAsStateWithLifecycle()
     SystemBarIcons(darkIcons = false)
     BackHandler(enabled = !shell.playerOpen) { run.leave() }
-    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { run.cut() }
-    LaunchedEffect(shell.playerOpen) { if (shell.playerOpen) run.cut() }
     DisposableEffect(run) { onDispose { run.cut() } }
     DisposableEffect(state.awake) { view.keepScreenOn = state.awake; onDispose { view.keepScreenOn = false } }
 
@@ -221,10 +230,10 @@ internal fun EyesFreeScreen(state: EyesFreeState, run: EyesFreeRun) = InkTheme(d
             // Drawn only: TalkBack has its four buttons, and the app already speaks.
             Box(Modifier.offset(y = top).fillMaxWidth().height(height).clearAndSetSemantics { }) {
                 if (wide) Row(Modifier.fillMaxSize().padding(horizontal = Space.screen), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) { Written(state, height) }
+                    Column(Modifier.weight(1f)) { Written(state, height, quiet) }
                     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) { Circle(state) }
                 } else Column(Modifier.fillMaxSize().padding(horizontal = Space.screen)) {
-                    Written(state, height)
+                    Written(state, height, quiet)
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Circle(state) }
                 }
             }
@@ -265,6 +274,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.clicks(r
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
         run.touched()
+        if (!down.isConsumed && down.position.y in from..to) run.press()
         var good = !down.isConsumed
         var time = down.uptimeMillis
         do {
@@ -273,14 +283,18 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.clicks(r
             if (event.changes.any { it.id != down.id || it.isConsumed || (it.position - down.position).getDistance() >= far }) good = false
             time = event.changes.first().uptimeMillis
         } while (event.changes.any { it.pressed })
-        if (!good || time - down.uptimeMillis >= 500) return@awaitEachGesture
-        if (down.position.y >= bottom) run.back() else if (down.position.y in from..to) run.tap()
+        val click = good && time - down.uptimeMillis < 500
+        when {
+            click && down.position.y >= bottom -> run.back()
+            click && down.position.y in from..to -> run.tap()
+            else -> run.unpress()
+        }
     }
 }
 
 /** The word and its sense, for a quick look. A sentence takes less big letters. */
 @Composable
-private fun Written(state: EyesFreeState, height: Dp) {
+private fun Written(state: EyesFreeState, height: Dp, quiet: Boolean) {
     val card = state.card
     val huge = Durus.textSize.isHuge
     Column(Modifier.fillMaxWidth().heightIn(max = height * 0.62f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -297,6 +311,8 @@ private fun Written(state: EyesFreeState, height: Dp) {
                 sameOrder(card.sense(answerLanguage())), Modifier.alpha(shown.value), color = Grey,
                 style = if (huge) Type.small else Type.title, textAlign = TextAlign.Center, maxLines = 4, overflow = TextOverflow.Ellipsis,
             )
+            // It cannot be said.
+            else if (quiet && state.phase == Phase.PAUSED) Text(stringResource(R.string.ui2_eyes_louder), color = Color.White, style = if (huge) Type.small else Type.title, textAlign = TextAlign.Center)
         }
     }
 }
@@ -313,7 +329,7 @@ private fun Circle(state: EyesFreeState) = BoxWithConstraints(contentAlignment =
     LaunchedEffect(state.phase, state.session.done, state.card?.guid) {
         if (state.phase == Phase.WAIT) { left.snapTo(1f); if (!still) left.animateTo(0f, tween(state.waitMs.toInt(), easing = LinearEasing)) } else left.snapTo(0f)
     }
-    val beat = if (state.lesson != 1 || still) 1f else rememberInfiniteTransition(label = "beat").animateFloat(1f, 0.4f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "beat").value
+    val beat = if (state.lesson !in 1..2 || still) 1f else rememberInfiniteTransition(label = "beat").animateFloat(1f, 0.4f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "beat").value
     var full by remember { mutableStateOf(false) }
     LaunchedEffect(state.good) { full = state.good; if (full) { delay(300); full = false } }
     val filled = state.good && full
@@ -327,6 +343,7 @@ private fun Circle(state: EyesFreeState) = BoxWithConstraints(contentAlignment =
         }
         val icon = when (state.phase) {
             Phase.PAUSED -> DurusIcons.PlayFilled
+            Phase.LESSON -> if (state.lesson == 1) DurusIcons.Ear else DurusIcons.Check
             Phase.ENTRY, Phase.QUESTION, Phase.THINK, Phase.BACK -> DurusIcons.Ear
             else -> DurusIcons.Check
         }
@@ -338,6 +355,6 @@ private fun Circle(state: EyesFreeState) = BoxWithConstraints(contentAlignment =
 @Composable
 private fun undoColor(state: EyesFreeState): Color {
     var lit by remember { mutableStateOf(false) }
-    LaunchedEffect(state.lesson) { lit = state.lesson == 3; if (lit) { delay(800); lit = false } }
+    LaunchedEffect(state.lesson) { lit = state.lesson == 4; if (lit) { delay(800); lit = false } }
     return when { lit -> Color.White; state.canGoBack && state.phase != Phase.PAUSED -> Grey; else -> Dead }
 }
