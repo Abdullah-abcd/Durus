@@ -27,9 +27,18 @@ class KnownShareTest {
     @Test fun `repetitions count and vowels do not`() {
         val t = LessonWords.of(listOf("كِتابٌ كتاب، درس", "[موسيقى] كتاب hello 12"))
         assertEquals(mapOf("كتاب" to 3, "درس" to 1), t.counts)
-        assertEquals(t, LessonWords.decode(t.encode()))
-        assertEquals(LessonWords(emptyMap()), LessonWords.decode(LessonWords(emptyMap()).encode()))
-        assertNull(LessonWords.decode("كتاب 3\nدر"))
+    }
+
+    @Test fun `kept on the phone, and read again with another list`() {
+        val read = ReadWords.of(text("كتاب" to 100, "خالد" to 5, "زززز" to 60), "list1", finder)
+        val back = ReadWords.decode(read.encode())!!
+        assertEquals("list1", back.stamp)
+        assertEquals(KnownShare.of(read, many), KnownShare.of(back, many))
+        assertNull("60 of 160 unknown", KnownShare.of(back, many).badge)
+        val better = back.again("list2", WordFinder(MemoryLexicon(listOf(Lemma("كتاب"), Lemma("زززز"), Lemma("خالد", cls = "prop")))))
+        assertEquals(62, KnownShare.of(better, many).badge!!.percent)
+        assertNull(ReadWords.decode("words 1 x\nكتاب\t3"))
+        assertNull(ReadWords.decode(""))
     }
 
     @Test fun `thresholds are exact and never rounded up`() {

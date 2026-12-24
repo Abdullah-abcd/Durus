@@ -5,13 +5,10 @@ enum class Ease { EASY, SUBTITLES, TRANSLATION }
 
 /**
  * The words of one lesson, by bare form, with how many times each is said. Depends on the text alone: it stays true when
- * the list of words or the known words change, and it is all that is kept of a text.
+ * the list of words or the known words change.
  */
 data class LessonWords(val counts: Map<String, Int>) {
     val said: Int get() = counts.values.sum()
-
-    /** One line for each word: `form count`. */
-    fun encode(): String = counts.entries.joinToString("\n") { "${it.key} ${it.value}" }
 
     companion object {
         fun of(lines: Iterable<String>): LessonWords {
@@ -22,16 +19,44 @@ data class LessonWords(val counts: Map<String, Int>) {
             }
             return LessonWords(counts)
         }
+    }
+}
+
+/**
+ * A lesson crossed with the list of words, once: what is kept on the phone, never the text itself. The known words may then change
+ * as often as they like, nothing is looked up again. [stamp]: the list of words that was used; another one means [again].
+ */
+class ReadWords internal constructor(val stamp: String, internal val words: List<Word>) {
+    /** [key]: names the word in the list ([WordLookup.key]); null: not in the list. */
+    internal class Word(val form: String, val said: Int, val key: String?, val name: Boolean)
+
+    fun again(stamp: String, finder: WordFinder): ReadWords = of(LessonWords(words.associate { it.form to it.said }), stamp, finder)
+
+    fun encode(): String = buildString {
+        append(HEAD).append(stamp)
+        for (w in words) append('\n').append(w.form).append('\t').append(w.said).append('\t').append(if (w.name) "!" else "").append(w.key.orEmpty())
+    }
+
+    companion object {
+        private const val HEAD = "words 1 "
+
+        /** Looks every form up: not on the main thread. */
+        fun of(text: LessonWords, stamp: String, finder: WordFinder) = ReadWords(stamp, text.counts.map { (form, n) ->
+            val found = finder.find(form)
+            if (found.link == Link.NONE) Word(form, n, null, false) else Word(form, n, found.key, found.lemmas.first().isName)
+        })
 
         /** Null: not a file of ours, or cut short. */
-        fun decode(text: String): LessonWords? {
-            if (text.isEmpty()) return LessonWords(emptyMap())
-            val counts = LinkedHashMap<String, Int>()
-            for (line in text.split('\n')) {
-                val n = line.substringAfter(' ', "").toIntOrNull()?.takeIf { it > 0 } ?: return null
-                counts[line.substringBefore(' ')] = n
-            }
-            return LessonWords(counts)
+        fun decode(text: String): ReadWords? {
+            val lines = text.split('\n')
+            if (!lines[0].startsWith(HEAD)) return null
+            return ReadWords(lines[0].substring(HEAD.length), lines.drop(1).map { line ->
+                val part = line.split('\t')
+                val said = part.getOrNull(1)?.toIntOrNull() ?: return null
+                if (part.size != 3) return null
+                val name = part[2].startsWith("!")
+                Word(part[0], said, part[2].removePrefix("!").ifEmpty { null }, name)
+            })
         }
     }
 }
@@ -83,22 +108,23 @@ data class KnownShare(
 
         /**
          * [known]: the keys of the known words ([WordLookup.key]). [names]: bare forms of proper names that the list may lack
-         * (the scholars, for example). Looks every form up: not on the main thread.
+         * (the scholars, for example).
          */
-        fun of(text: LessonWords, finder: WordFinder, known: Set<String>, names: Set<String> = emptySet()): KnownShare {
+        fun of(text: ReadWords, known: Set<String>, names: Set<String> = emptySet()): KnownShare {
             var words = 0
             var recognised = 0
             var mine = 0
-            for ((form, n) in text.counts) {
-                val found = finder.find(form)
-                if (found.link == Link.NONE) { if (form !in names) words += n; continue }
-                if (found.lemmas.first().isName) continue
-                words += n
-                recognised += n
-                if (found.key in known) mine += n
+            for (w in text.words) {
+                if (w.name || (w.key == null && w.form in names)) continue
+                words += w.said
+                if (w.key == null) continue
+                recognised += w.said
+                if (w.key in known) mine += w.said
             }
             return KnownShare(words, recognised, mine, known.size)
         }
+
+        fun of(text: LessonWords, finder: WordFinder, known: Set<String>, names: Set<String> = emptySet()) = of(ReadWords.of(text, "", finder), known, names)
     }
 }
 

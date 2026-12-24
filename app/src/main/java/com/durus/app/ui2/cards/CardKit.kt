@@ -59,7 +59,7 @@ class CardKit(
                     data?.let { CardDesk(it.db.user(), rankOf = { lemma -> outcome("card_rank") { catalogue()?.catalog()?.lemma(lemma)?.rank }.orReport() }) }
                 },
                 options = CardOptions({ AppGraph.settingsStore.text(it) }, { name, value -> AppGraph.settingsStore.putText(name, value) }),
-                text = SubtitledLesson(YoutubeText),
+                text = SubtitledLesson(YoutubeText, read = { id, cues -> if (cues == null) Ui2Graph.shares.without(id) else Ui2Graph.shares.learn(id, cues.map { it.text }) }),
                 words = { WordFinder(catalogue()?.let(::RoomLexicon) ?: empty) },
                 online = NetworkState.online,
                 newSound = { scope ->

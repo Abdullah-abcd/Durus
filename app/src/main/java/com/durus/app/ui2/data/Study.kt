@@ -98,6 +98,8 @@ class Study(
     val compilations: Compilations = Compilations.None,
     /** What the player holds: the id of a lesson, or the name of an extract. */
     val playing: Flow<String?> = flowOf(null),
+    /** [Shares.places] */
+    eases: Flow<Map<String, Int>> = flowOf(emptyMap()),
 ) {
     private var kept: Pair<Any, Catalogue>? = null
 
@@ -113,8 +115,8 @@ class Study(
     val world: StateFlow<Load> = retry.transformLatest {
         val all = outcome("explore") {
             // Draws and visits do not change the library: only the « ✕ » do.
-            combine(shelves, person, marks?.marks?.distinctUntilChanged { a, b -> a.dismissed == b.dismissed } ?: emptyFlow()) { shelf, p, m -> if (shelf == null) null else Triple(shelf, p, m) }
-                .collect { t -> emit(if (t == null) Load.Waiting else Load.Ready(world(t.first.first, t.first.second, t.second, t.third))) }
+            combine(shelves, person, marks?.marks?.distinctUntilChanged { a, b -> a.dismissed == b.dismissed } ?: emptyFlow(), eases.distinctUntilChanged()) { shelf, p, m, e -> if (shelf == null) null else suspend { world(shelf.first, shelf.second, p, m, e) } }
+                .collect { make -> emit(if (make == null) Load.Waiting else Load.Ready(make())) }
         }
         if (all is Outcome.Fail) { onError(all.cause); emit(Load.Failed) }
     }.flowOn(work).stateIn(scope, SharingStarted.WhileSubscribed(60_000), Load.Waiting)
@@ -122,7 +124,7 @@ class Study(
     fun retry() { retry.value++; scope.launch { report("explore_refresh") { hands.refresh(true) } } }
     fun refresh() = act("explore_refresh") { hands.refresh(false) }
 
-    private suspend fun world(lessons: LessonSource, shelf: Catalogue, person: Habits, marks: Marks): Crossed {
+    private suspend fun world(lessons: LessonSource, shelf: Catalogue, person: Habits, marks: Marks, eases: Map<String, Int>): Crossed {
         // What the person touched, and what a draw showed, may be outside the pool.
         val here = shelf.pool.mapTo(HashSet()) { it.id }
         val touched = (person.watched.map { it.videoId } + person.kept.keys + person.journal.map { it.ref } + marks.draws.flatMap { d -> d.videos.map { it.id } } + marks.dismissed.map { it.id }).filter { it !in here }
@@ -131,7 +133,17 @@ class Study(
         val today = dayOf(clock.now(), zone())
         val followed = person.saved.values.mapNotNullTo(HashSet()) { s -> when (s.kind) { "scholar" -> s.ref; "channel" -> shelf.channels[s.ref]?.scholar; else -> null } }
         val liked = Interest.liked(Interest.bySubject(person.journal, today) { library.find(it)?.subjects.orEmpty() })
-        return Crossed(lessons, shelf, person, marks, library, Taste(followed, liked, language()), today)
+        return Crossed(lessons, shelf, person, marks, library, Taste(followed, liked, language(), easePlaces = eases), today)
+    }
+
+    // ---- the search ----
+
+    @Volatile private var finder: Pair<Catalogue, PhraseFinder>? = null
+
+    /** The answers to a sentence, inside the phone alone. [easy]: [Shares.easy], for « Facile pour moi ». */
+    suspend fun answer(w: Crossed, text: String, filter: Query = Query(), easy: ((String) -> Boolean)? = null): Answered = withContext(work) {
+        val f = finder?.takeIf { it.first === w.shelf }?.second ?: PhraseFinder(w.lessons, w.shelf, clock, zone, work).also { finder = w.shelf to it }
+        f.search(w, text, filter, easy)
     }
 
     // ---- the draw ----

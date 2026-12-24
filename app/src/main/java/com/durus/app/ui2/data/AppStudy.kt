@@ -36,7 +36,7 @@ object AppStudy {
         Study(
             AppGraph.io, source(), person(), MarksStore(AppGraph.settingsStore, Clock.System) { BackgroundErrors.note(it) },
             AppTitles.titles, AppHands, Proofs.source, onError = { BackgroundErrors.note(it) },
-            compilations = AppGraph.compilations, playing = Playback.state.map { it.playing?.current?.videoId }.distinctUntilChanged(),
+            compilations = AppGraph.compilations, playing = Playback.state.map { it.playing?.current?.videoId }.distinctUntilChanged(), eases = Ui2Graph.shares.shares.map { it.places },
         )
     }
 

@@ -100,9 +100,11 @@ class Learning(
     val language: String,
     val today: LocalDate, val clock: Clock, val zone: ZoneId, private val newPerDay: Int = SessionRules().newPerDay,
     val titles: TitleBook = TitleBook(language), private val from: Learning? = null,
+    /** How easy each lesson is for the person ([Shares.places]). */
+    private val easePlaces: Map<String, Int> = emptyMap(),
 ) {
     /** The same day with other titles: nothing is worked out again. */
-    fun named(titles: TitleBook) = Learning(person, shelf, choices, downloads, online, language, today, clock, zone, newPerDay, titles, from ?: this)
+    fun named(titles: TitleBook) = Learning(person, shelf, choices, downloads, online, language, today, clock, zone, newPerDay, titles, from ?: this, easePlaces)
 
     val entries get() = person.entries
     val plan: List<PlanItem> = from?.plan ?: person.plan.map { it.toItem() }
@@ -117,7 +119,7 @@ class Learning(
         followedScholars = person.saved.filter { it.kind == "scholar" }.mapTo(HashSet()) { it.ref } +
             person.saved.filter { it.kind == "channel" }.mapNotNull { shelf.channels[it.ref]?.scholarId },
         likedSubjects = Interest.liked(Interest.bySubject(entries, today, ::subjectsOf), choices.subjects),
-        language = language,
+        language = language, easePlaces = easePlaces,
     )
     private val kept = plan.filter { it.todo }.map { VideoRef(it.videoId, refs[it.videoId]?.dupGroup) }
     private fun libraryOf(videos: List<RankedVideo>) =

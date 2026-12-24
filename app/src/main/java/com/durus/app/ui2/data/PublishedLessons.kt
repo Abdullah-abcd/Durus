@@ -112,13 +112,31 @@ class PublishedLessons(
         )
     }
 
-    override suspend fun find(query: Query, limit: Int): List<RankedVideo> = withContext(io) {
-        channels()
+    override suspend fun find(query: Query, limit: Int): List<RankedVideo> {
         val words = TextNorm.tokens(query.text).map(TextNorm::stem).filter { it.isNotEmpty() }.distinct().take(8)
-        if (query.text.isNotBlank() && words.isEmpty()) return@withContext emptyList()
+        if (query.text.isNotBlank() && words.isEmpty()) return emptyList()
+        return matching(if (words.isEmpty()) emptyList() else listOf(words.joinToString(" ") { "$it*" }), query, limit)
+    }
+
+    /** One « MATCH » for each group: some phones read « a b OR c » as « a (b OR c) », others as « (a b) OR c ». « NEAR » goes before « OR » on all. */
+    override suspend fun speaking(groups: List<List<List<String>>>, query: Query, limit: Int): List<RankedVideo> =
+        matching(groups.map { group -> group.flatMap(::written).distinct().joinToString(" OR ") { words -> words.joinToString(" NEAR/6 ") } }, query, limit)
+
+    /** A short word is taken whole: « hajj » begins no other word, « sin » begins many. An Arabic one may be glued to و ب ل. */
+    private fun written(words: List<String>): List<List<String>> {
+        val asked = words.map { w -> if (w.length < 4 && words.size == 1) w else "$w*" }
+        val arabic = words.size == 1 && words[0].length > 2 && words[0].all { it in '\u0621'..'\u064A' }
+        return if (arabic) listOf(asked) + GLUED.map { listOf(it + asked[0]) } else listOf(asked)
+    }
+
+    private suspend fun matching(match: List<String>, query: Query, limit: Int): List<RankedVideo> = withContext(io) {
+        channels()
         val where = ArrayList<String>(); val values = ArrayList<Any>()
         var from = "video v"
-        if (words.isNotEmpty()) { from = "video_fts f JOIN video v ON v.row = f.rowid"; where += "f.norm MATCH ?"; values += words.joinToString(" ") { "$it*" } }
+        match.forEachIndexed { i, m ->
+            if (i == 0) { from = "video_fts f JOIN video v ON v.row = f.rowid"; where += "f.norm MATCH ?" } else where += "v.row IN (SELECT rowid FROM video_fts WHERE norm MATCH ?)"
+            values += m
+        }
         where += "v.extra = 0"
         query.subject?.let { where += "v.id IN (SELECT video_id FROM video_subject WHERE subject_id = ?)"; values += it }
         if (query.scholarSeen) where += "v.visual = 'V'"
@@ -128,7 +146,7 @@ class PublishedLessons(
             where += ids.take(500).joinToString(",", "v.channel_id IN (", ")") { "?" }; values.addAll(ids.take(500))
         }
         // Recitations have their own place (« Coran »); the search finds them all the same.
-        if (words.isEmpty()) where += "(v.kind IS NULL OR v.kind <> 'r')"
+        if (match.isEmpty()) where += "(v.kind IS NULL OR v.kind <> 'r')"
         dao.find(SimpleSQLiteQuery("SELECT ${LightVideo.COLUMNS} FROM $from WHERE ${where.joinToString(" AND ")} ORDER BY v.published_at DESC, v.id LIMIT $limit", values.toTypedArray())).map { it.ranked() }
     }
 
@@ -157,6 +175,7 @@ class PublishedLessons(
     }
 
     private companion object {
+        val GLUED = listOf("و", "ب", "ل")
         /** About 10 MB in memory. */
         const val POOL = 40_000
         val EACH = 20..200
