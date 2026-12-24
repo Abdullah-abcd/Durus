@@ -13,6 +13,9 @@ object CatalogJson {
     const val SCHEMA = 1
 
     val format = Json { ignoreUnknownKeys = true; explicitNulls = false }
+
+    /** On the server a field that nobody knows is a mistake: it is refused before publication. */
+    val strict = Json { ignoreUnknownKeys = false; explicitNulls = false }
 }
 
 // ---- manifest ---------------------------------------------------------------------------------------------------
@@ -218,7 +221,21 @@ data class Compilation(
     val subject: String,
     val keywords: List<String> = emptyList(),
     val segments: List<Segment>,
-)
+) {
+    /**
+     * The extracts as they must be played, by index: those of one block come one after the other here and in the video
+     * (the scholar goes on speaking), so they are never separated, shuffled nor taken alone. Any other is a block of its
+     * own. The order itself is a reviewed choice: "arabe-2" puts the middle of a lesson at the end on purpose.
+     */
+    val blocks: List<IntRange>
+        get() {
+            val out = ArrayList<IntRange>()
+            segments.forEachIndexed { i, s ->
+                if (i > 0 && s.follows(segments[i - 1])) out[out.lastIndex] = out.last().first..i else out += i..i
+            }
+            return out
+        }
+}
 
 /** From [s] to [e], in seconds. */
 @Serializable
@@ -230,7 +247,10 @@ data class Segment(
     val scholar: String? = null,
     /** How the extract was verified ("ecoute"). */
     val checked: String? = null,
-)
+) {
+    /** The end of [before] and the start of this one touch, to the second. */
+    fun follows(before: Segment): Boolean = v == before.v && s - before.e in 0..1
+}
 
 /** The reviewed compilations as they are prepared by hand (`compilations-app.json`), before publication. */
 @Serializable
@@ -238,10 +258,11 @@ data class PreparedCompilations(val version: Int, val items: List<Compilation>) 
     /** [details]: titles and durations of the videos outside the white list; without them the validator refuses the file. */
     fun toFile(details: List<Video>): CompilationsFile {
         val used = items.flatMap { c -> c.segments.map { it.v } }.toSet()
+        val channelOf = items.flatMap { it.segments }.associate { it.v to it.channel }
         return CompilationsFile(
             CatalogJson.SCHEMA,
             items.map { it.copy(title = it.title ?: it.titleFr, subject = it.subject.lowercase()) },
-            details.filter { it.id in used },
+            details.filter { it.id in used }.map { v -> if (v.channel != null) v else v.copy(channel = channelOf[v.id]) },
         )
     }
 
@@ -278,7 +299,7 @@ data class EngineFlags(
 )
 
 @Serializable
-data class UpdatesFile(val trial: Release? = null, val stable: Release? = null, val blocked: List<Int> = emptyList())
+data class UpdatesFile(val schema: Int? = null, val trial: Release? = null, val stable: Release? = null, val blocked: List<Int> = emptyList())
 
 @Serializable
 data class Release(val code: Int, val url: String, val sha256: String, val rollout: Int? = null)

@@ -18,6 +18,12 @@ sealed interface Track {
     val init: ByteRange?
     val index: ByteRange?
 
+    /**
+     * Second half of the cache key ("videoId/key"): the itag, except where YouTube gives several sounds under one itag
+     * (dubbed voice, volume evened out). Without that, the bytes of two voices would be mixed in the cache.
+     */
+    val key: String get() = "$itag"
+
     val adaptive: Boolean get() = init != null && index != null && url.isNotEmpty() && codec.isNotEmpty() && bitrate > 0
 }
 
@@ -44,7 +50,17 @@ data class AudioTrack(
     /** Volume evened out by YouTube: never preferred to the plain sound. */
     val evened: Boolean = false,
     override val init: ByteRange? = null, override val index: ByteRange? = null,
-) : Track
+) : Track {
+    val original: Boolean get() = voice == Voice.ORIGINAL || voice == null && name?.contains("original", ignoreCase = true) == true
+
+    override val key: String
+        get() = buildString {
+            append(itag)
+            if (!original && voice != null) append('-').append(language?.lowercase() ?: "x").append('-').append(voice.name.lowercase())
+            else if (!original && language != null) append('-').append(language.lowercase())
+            if (evened) append("-evened")
+        }
+}
 
 /** Which streams to take. The same choice serves listening and downloads. */
 object TrackPicker {
@@ -86,12 +102,10 @@ object TrackPicker {
             .thenBy { it.itag },
     )
 
-    private fun isOriginal(t: AudioTrack) = t.voice == Voice.ORIGINAL || t.voice == null && t.name?.contains("original", ignoreCase = true) == true
-
     /** Lower is better. A language that does not exist falls back on the original voice. */
     private fun voice(t: AudioTrack, language: String?): Int {
         val usual = when {
-            isOriginal(t) -> 1
+            t.original -> 1
             t.voice == null && t.language == null -> 2
             t.voice == null -> 3
             t.voice == Voice.DUBBED -> 4
@@ -105,5 +119,5 @@ object TrackPicker {
 
     /** Voices offered for the menu, the original first; one entry for each language. */
     fun voices(tracks: List<AudioTrack>): List<AudioTrack> = tracks.filter { it.voice != Voice.DESCRIPTIVE && (it.language != null || it.voice != null) }
-        .sortedBy { !isOriginal(it) }.distinctBy { it.language?.let(::base) }
+        .sortedBy { !it.original }.distinctBy { it.language?.let(::base) }
 }

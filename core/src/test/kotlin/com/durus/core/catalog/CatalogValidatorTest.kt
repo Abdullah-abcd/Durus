@@ -93,7 +93,19 @@ class CatalogValidatorTest {
         assertAccepted(server(Fixture(version = 2, channels = 19, removed = listOf(RemovedChannel(channelId(20), "homonyme"))), before))
     }
 
-    @Test fun aRemovedChannelCannotStay() = assertRefused("removed", server(Fixture(removed = listOf(RemovedChannel(channelId(3))))))
+    /** §5.3: "a channel's file ≥ 80 % of its n unless it is in `removed`": such a channel is shorter and still there. */
+    @Test fun aChannelMayAnnounceThatItLostVideos() {
+        val before = Fixture(version = 1, channels = 20).manifest()
+        val after = Fixture(version = 2, channels = 20, perChannel = mapOf(5 to 3))
+        assertRefused("drop", server(after, before), channelId(5))
+        assertAccepted(server(after.copy(removed = listOf(RemovedChannel(channelId(5), "videos deleted on YouTube"))), before))
+    }
+
+    @Test fun aDeniedChannelCannotStay() {
+        val denying = CatalogValidator(Fixture.limits.copy(denied = setOf(channelId(3))))
+        assertRefused("outside_list", denying.onServer(Fixture().files(null), null), channelId(3))
+        assertAccepted(CatalogValidator(Fixture.limits.copy(denied = setOf(channelId(77)))).onServer(Fixture().files(null), null))
+    }
 
     // ---- format and references ----
 
@@ -155,8 +167,51 @@ class CatalogValidatorTest {
         assertRefused("segment", segment(Segment(EXTRA, 10, 101)), "lasts 100")
         assertAccepted(segment(Segment(videoId(1, 0), 10, 300)))
         assertRefused("reference", segment(Segment("horsliste00", 1, 2)), "horsliste00")
-        assertRefused("outside_list", with { f -> f.copy(extraVideos = f.extraVideos + Video("jamais_vue0", title = "x")) })
-        assertRefused("removed", server(Fixture(removed = listOf(RemovedChannel(channelId(999))))), EXTRA)
+        assertRefused("outside_list", with { f -> f.copy(extraVideos = f.extraVideos + Video("jamais_vue0", channelId(999), title = "x")) }, "jamais_vue0")
+        assertRefused("format", with { f -> f.copy(extraVideos = f.extraVideos.map { it.copy(channel = null) }) }, EXTRA)
+        val removed = Fixture(removed = listOf(RemovedChannel(channelId(999))))
+        assertRefused("removed", server(removed), EXTRA)
+        assertAccepted(phone(removed.files()))
+    }
+
+    @Test fun extractsThatFollowEachOtherStayTogether() {
+        val prepared = CatalogJson.format.decodeFromString(PreparedCompilations.serializer(), javaClass.getResource("/compilations-app.json")!!.readText())
+        val blocks = prepared.items.associate { it.id to it.blocks }
+        assertEquals(listOf(0..1, 2..2, 3..3, 4..4, 5..5), blocks["arabe-1"])
+        assertEquals("a reviewed order, not the one of the lesson", 7, blocks["arabe-2"]!!.size)
+        assertEquals(listOf(0..1, 2..2), blocks["arabe-3"])
+        assertEquals("one second apart", listOf(0..0, 1..2), blocks["jeune-1"])
+        fun of(vararg s: Segment) = Compilation("x", subject = "x", segments = s.toList()).blocks
+        assertEquals(listOf(0..2), of(Segment("a", 0, 5), Segment("a", 5, 9), Segment("a", 9, 12)))
+        assertEquals("another video, a hole, an overlap", listOf(0..0, 1..1, 2..2, 3..3), of(Segment("a", 0, 5), Segment("b", 5, 9), Segment("b", 11, 20), Segment("b", 19, 30)))
+        assertTrue(of().isEmpty())
+    }
+
+    @Test fun theServerRefusesWhatAPhoneCannotSee() {
+        fun twice(f: ChannelFile) = if (f.channel == channelId(4)) f.copy(videos = f.videos.dropLast(1) + Video(videoId(3, 3), title = "x")) else f
+        assertRefused("duplicate", server(Fixture(editChannel = ::twice)), videoId(3, 3))
+        assertRefused("reference", server(Fixture(editChannel = { f -> f.copy(videos = f.videos.map { it.copy(duplicateGroup = "absent_vid0") }) })), "absent_vid0")
+        assertAccepted(server(Fixture(editChannel = { f -> f.copy(videos = f.videos.map { it.copy(duplicateGroup = videoId(1, 1)) }) })))
+        assertRefused("reference", server(Fixture(editCommon = { c -> c.copy(videos = c.videos.map { it.copy(channel = channelId(2)) }) })), "it is in")
+        assertRefused("count", server(Fixture(editCommon = { c -> c.copy(channels = c.channels.map { it.copy(n = 11) }) })), "11 videos")
+        assertRefused("format", server(Fixture(editManifest = { it.copy(generatedAt = "hier") })), "hier")
+    }
+
+    /** A misspelt field stops the publication; a newer field does not stop an older phone. */
+    @Test fun unknownFieldsStopTheServerNotThePhone() {
+        val files = Fixture().files().apply {
+            content["manifest.json"] = content.getValue("manifest.json").decodeToString().replaceFirst("{", "{\"nouveau\":1,").toByteArray()
+            sign(keys)
+        }
+        assertAccepted(phone(files))
+        assertRefused("format", validator.onServer(files, null), "nouveau")
+    }
+
+    @Test fun theTwoFormsOfScholarIds() {
+        fun manifest(id: String) = Fixture(editManifest = { m -> m.copy(files = m.files.copy(scholar = m.files.scholar.mapKeys { id })) })
+        assertRefused("format", server(manifest("X001")), "X001")
+        val v = server(manifest("D3f09a1c"))
+        assertTrue("only the reference is wrong", (v as Validation.Refused).problems.none { it.code == "format" && it.detail == "scholar D3f09a1c" })
     }
 
     @Test fun anExtraVideoIsNowhereElse() {

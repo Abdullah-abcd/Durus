@@ -10,8 +10,8 @@ object TextNorm {
 
     /** Lower case, one form for each letter and digit, no vowels nor accents. Punctuation stays ("(درس ٢٣)" → "(درس 23)"). */
     fun fold(text: String): String {
-        // The honorific ligature (U+FDFA) would otherwise unfold into four words.
-        val decomposed = Normalizer.normalize(text.replace('\uFDFA', ' ').lowercase(), Normalizer.Form.NFKD)
+        // The honorifics written as one sign (U+FDFA, U+FDFB) would otherwise unfold into several words.
+        val decomposed = Normalizer.normalize(text.replace('\uFDFA', ' ').replace('\uFDFB', ' ').lowercase(), Normalizer.Form.NFKD)
         val sb = StringBuilder(decomposed.length)
         for (i in decomposed.indices) {
             val c = decomposed[i]

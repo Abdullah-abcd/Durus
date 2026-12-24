@@ -88,6 +88,19 @@ class MediaTest {
         assertEquals("44100", a.all("Representation").single().getAttribute("audioSamplingRate"))
     }
 
+    @Test fun twoVoicesNeverShareACacheKey() {
+        val list = listOf(audio(140), audio(140, language = "ar", voice = Voice.ORIGINAL, evened = true), audio(140, language = "en", voice = Voice.DUBBED),
+            audio(140, language = "fr-FR", voice = Voice.DUBBED), audio(140, language = "ar", voice = Voice.DESCRIPTIVE), audio(140, language = "en"))
+        assertEquals(listOf("140", "140-evened", "140-en-dubbed", "140-fr-fr-dubbed", "140-ar-descriptive", "140-en"), list.map { it.key })
+        assertEquals("the original keeps the itag alone", "140", audio(140, language = "ar", voice = Voice.ORIGINAL).key)
+        assertEquals("140-en-dubbed", parse(DashManifestBuilder.build(emptyList(), list[2], 1000)).all("Representation").single().getAttribute("id"))
+    }
+
+    /** The reference that the Android side also reads with Media3's DashManifestParser. */
+    @Test fun referenceManifest() = assertEquals(
+        javaClass.getResource("/reference.mpd")!!.readText(), DashManifestBuilder.build(TrackPicker.pickVideo(vp9 + h264, 720), audio(140, language = "ar", voice = Voice.ORIGINAL), 3_725_040),
+    )
+
     @Test fun soundAlone() = assertEquals(1, parse(DashManifestBuilder.build(emptyList(), audio(140), 1000)).all("AdaptationSet").size)
 
     @Test fun numbersDoNotFollowTheLanguageOfThePhone() {

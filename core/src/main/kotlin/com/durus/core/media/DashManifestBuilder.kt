@@ -4,7 +4,7 @@ import java.util.Locale
 
 /**
  * One DASH manifest for a whole video: the player moves between the qualities by itself (§3.4). Each stream is a single
- * file read by byte ranges. The id of a Representation is its itag, which is the second half of the cache key
+ * file read by byte ranges. The id of a Representation is [Track.key], the second half of the cache key
  * ("videoId/itag"): links change and expire, this does not.
  */
 object DashManifestBuilder {
@@ -43,7 +43,7 @@ object DashManifestBuilder {
     }
 
     private fun StringBuilder.representation(t: Track, attributes: String, before: String) {
-        append("""<Representation id="${t.itag}" codecs="${xml(t.codec)}" bandwidth="${t.bitrate}"$attributes>""").append('\n').append(before)
+        append("""<Representation id="${xml(t.key)}" codecs="${xml(t.codec)}" bandwidth="${t.bitrate}"$attributes>""").append('\n').append(before)
         append("<BaseURL>${xml(t.url)}</BaseURL>\n")
         append("""<SegmentBase indexRange="${t.index}"><Initialization range="${t.init}"/></SegmentBase>""").append('\n')
         append("</Representation>\n")

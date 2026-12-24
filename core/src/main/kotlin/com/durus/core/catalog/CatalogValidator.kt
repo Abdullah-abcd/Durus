@@ -1,7 +1,6 @@
 package com.durus.core.catalog
 
 import kotlinx.serialization.DeserializationStrategy
-import kotlinx.serialization.SerializationException
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -29,6 +28,8 @@ data class CatalogLimits(
     val maxDrop: Double = 0.20,
     /** The same for all the videos together and for the scholars. */
     val maxTotalDrop: Double = 0.10,
+    /** Channels that must not come back (`channel_deny`). */
+    val denied: Set<String> = emptySet(),
 )
 
 data class Problem(val code: String, val detail: String) {
@@ -105,9 +106,10 @@ class CatalogValidator(private val limits: CatalogLimits = CatalogLimits()) {
             if (common == null || scholars == null || books == null) return refused()
 
             listOf(common.schema to f.common, scholars.schema to f.scholars, books.schema to f.books, compilations?.schema to f.compilations,
-                words?.schema to f.words, engine?.schema to f.engine).forEach { (schema, ref) -> if (schema != null) schema(schema, ref!!.path) }
+                words?.schema to f.words, engine?.schema to f.engine, updates?.schema to f.updates).forEach { (schema, ref) -> if (schema != null) schema(schema, ref!!.path) }
             Contents(manifest, common, scholars, books, compilations).check()
             words?.let { checkWords(it, manifest) }
+            engine?.let(::checkEngine)
             updates?.let(::checkUpdates)
 
             return if (problems.isEmpty()) AcceptedCatalog(manifest, common, scholars, books, compilations, words, engine, updates, missing) else refused()
@@ -129,6 +131,7 @@ class CatalogValidator(private val limits: CatalogLimits = CatalogLimits()) {
         fun checkManifest(m: Manifest) {
             schema(m.schema, "manifest.json")
             check(m.version > 0, "format") { "version ${m.version}" }
+            check(DATE.matches(m.generatedAt), "format") { "generated_at ${m.generatedAt}" }
             if (appVersion != null) check(m.minApp <= appVersion, "app_too_old") { "needs app ${m.minApp}, this is $appVersion" }
 
             val f = m.files
@@ -150,7 +153,8 @@ class CatalogValidator(private val limits: CatalogLimits = CatalogLimits()) {
             check(c.videos.toLong() == f.channel.values.sumOf { (it.n ?: 0).toLong() }, "count") { "${c.videos} videos announced, ${f.channel.values.sumOf { it.n ?: 0 }} in the files" }
             check(c.channels >= limits.minChannels, "too_few") { "${c.channels} channels, at least ${limits.minChannels} expected" }
             check(c.videos > 0 && c.scholars > 0, "too_few") { "${c.videos} videos, ${c.scholars} scholars" }
-            m.removed.forEach { check(it.channel !in f.channel, "removed") { "${it.channel} is removed and still published" } }
+            // A channel of `removed` may still be published: it lost videos on YouTube, and this announces it (§5.3).
+            limits.denied.forEach { check(it !in f.channel, "outside_list") { "$it is denied and still published" } }
             previous?.let { checkDrop(m, it) }
         }
 
@@ -191,8 +195,8 @@ class CatalogValidator(private val limits: CatalogLimits = CatalogLimits()) {
         }
 
         fun <T> decode(bytes: ByteArray, type: DeserializationStrategy<T>, name: String): T? = try {
-            CatalogJson.format.decodeFromString(type, bytes.decodeToString(throwOnInvalidSequence = true))
-        } catch (e: SerializationException) {
+            (if (onServer) CatalogJson.strict else CatalogJson.format).decodeFromString(type, bytes.decodeToString(throwOnInvalidSequence = true))
+        } catch (e: IllegalArgumentException) { // SerializationException is one
             null.also { bad("format", "$name: ${e.message?.lineSequence()?.first()}") }
         } catch (e: CharacterCodingException) {
             null.also { bad("format", "$name is not UTF-8") }
@@ -213,6 +217,11 @@ class CatalogValidator(private val limits: CatalogLimits = CatalogLimits()) {
             val wanted = HashMap<String, String>()
             /** Duration of the wanted videos found (0: not confirmed). */
             val found = HashMap<String, Int>()
+            /** Channel of the wanted videos found. */
+            val home = HashMap<String, String>()
+            /** Server only, where memory is not counted: every video, and the duplicate groups. */
+            val all = HashSet<String>()
+            val groups = HashSet<String>()
             /** Lessons that must be in the channel of their series. */
             val bySeries = common.series.groupBy { it.channel }
 
@@ -255,6 +264,7 @@ class CatalogValidator(private val limits: CatalogLimits = CatalogLimits()) {
                 }
                 common.channels.forEach { c ->
                     check(CHANNEL.matches(c.id), "format") { "channel ${c.id}" }
+                    check(c.n == null || c.n == m.files.channel[c.id]?.n, "count") { "channel ${c.id}: ${c.n} videos in common, ${m.files.channel[c.id]?.n} in the manifest" }
                     check(c.name.isNotBlank(), "format") { "channel ${c.id} has no name" }
                     https(c.avatar, "channel ${c.id}")
                     (c.scholars + listOfNotNull(c.scholar)).forEach { ref(it in scholarIds, "channel ${c.id}", "scholar $it") }
@@ -286,6 +296,8 @@ class CatalogValidator(private val limits: CatalogLimits = CatalogLimits()) {
                 check(VIDEO.matches(v.id), "format") { "video ${v.id}" }
                 check(v.title.isNotBlank(), "format") { "video ${v.id} has no title" }
                 check(v.duration == null || v.duration >= 0, "format") { "video ${v.id}: duration ${v.duration}" }
+                check(v.published == null || v.published > 0, "format") { "video ${v.id}: date ${v.published}" }
+                check(v.humanSubtitles == null || v.humanSubtitles in 0..1, "format") { "video ${v.id}: h ${v.humanSubtitles}" }
                 check(v.kindCode == null || v.kind != null, "format") { "video ${v.id}: kind ${v.kindCode}" }
                 check(v.image == null || v.image in IMAGES, "format") { "video ${v.id}: image ${v.image}" }
                 check(v.lesson == null || v.lesson > 0, "format") { "video ${v.id}: lesson ${v.lesson}" }
@@ -324,7 +336,7 @@ class CatalogValidator(private val limits: CatalogLimits = CatalogLimits()) {
             }
 
             fun checkCompilations(file: CompilationsFile) {
-                val removed = m.removed.map { it.channel }.toSet()
+                val removed = m.removed.map { it.channel }.toSet() - m.files.channel.keys
                 val used = HashSet<String>()
                 file.compilations.forEach { c ->
                     check(SLUG.matches(c.id), "format") { "compilation ${c.id}" }
@@ -340,7 +352,9 @@ class CatalogValidator(private val limits: CatalogLimits = CatalogLimits()) {
                 file.extraVideos.forEach { v ->
                     checkVideo(v)
                     check(v.id in used, "outside_list") { "extra video ${v.id} is in no compilation" }
-                    check(v.channel == null || v.channel !in removed, "removed") { "extra video ${v.id} comes from a removed channel" }
+                    check(v.channel != null && CHANNEL.matches(v.channel), "format") { "extra video ${v.id}: channel ${v.channel}" }
+                    // Only before publication: on a phone, the good files must not be refused with it.
+                    check(!onServer || v.channel !in removed, "removed") { "extra video ${v.id} comes from a removed channel" }
                 }
             }
 
@@ -355,13 +369,19 @@ class CatalogValidator(private val limits: CatalogLimits = CatalogLimits()) {
                     check(v.channel == null || v.channel == id, "format") { "video ${v.id} of $id says ${v.channel}" }
                     check(v.id !in extra, "outside_list") { "extra video ${v.id} is in the white list" }
                     checkVideo(v)
-                    if (v.id in wanted) found[v.id] = v.duration ?: 0
+                    if (onServer) {
+                        check(all.add(v.id) || home[v.id] == id, "duplicate") { "video ${v.id} is in two channels" }
+                        v.duplicateGroup?.let(groups::add)
+                    }
+                    if (v.id in wanted) { found[v.id] = v.duration ?: 0; home[v.id] = id }
                 }
                 bySeries[id].orEmpty().forEach { s -> s.items.filterNotNull().forEach { ref(it in ids, "series ${s.id}", "video $it in its channel") } }
                 onChannel(id, file.videos.map { if (it.channel == null) it.copy(channel = id) else it })
             }
 
             fun checkWanted() {
+                common.videos.forEach { v -> home[v.id]?.let { check(it == v.channel, "reference") { "video ${v.id} of common says ${v.channel}, it is in $it" } } }
+                if (onServer) (groups - all).take(3).forEach { bad("reference", "duplicate group $it has no such video") }
                 // On a phone some channels are not downloaded yet: the server has checked these references.
                 if (missing.none { it.startsWith("ch/") }) wanted.forEach { (id, from) -> ref(id in found, from, "video $id") }
                 compilations?.compilations.orEmpty().forEach { c ->
@@ -378,6 +398,11 @@ class CatalogValidator(private val limits: CatalogLimits = CatalogLimits()) {
             if (w.licence == null) check(w.lemmas.none { it.en != null || it.fr != null }, "licence") { "meanings published without a licence" }
             val lemmas = w.lemmas.map { it.l }.toSet()
             w.forms.values.filter { it !in lemmas }.take(3).forEach { bad("reference", "words → lemma $it does not exist") }
+        }
+
+        fun checkEngine(e: EngineFile) {
+            check(e.clients.isNotEmpty() && e.order.isNotEmpty(), "format") { "engine without a client" }
+            check(e.flags.maxHeight == null || e.flags.maxHeight in 144..4320, "format") { "engine: max_height ${e.flags.maxHeight}" }
         }
 
         fun checkUpdates(u: UpdatesFile) = listOfNotNull(u.trial, u.stable).forEach { r ->
@@ -399,7 +424,9 @@ class CatalogValidator(private val limits: CatalogLimits = CatalogLimits()) {
 
         val VIDEO = Regex("[A-Za-z0-9_-]{11}")
         val CHANNEL = Regex("UC[A-Za-z0-9_-]{22}")
-        val SCHOLAR = Regex("S\\d{3,6}")
+        /** "S001" of BatchShuyukh, or "D3f09a1c" made by the server from today's `data/scholars.json`. */
+        val SCHOLAR = Regex("S[0-9]{3,6}|D[0-9a-f]{7}")
+        val DATE = Regex("20[0-9]{2}-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-6][0-9]Z")
         val SLUG = Regex("[a-z0-9][a-z0-9_-]{0,63}")
         val SHA = Regex("[0-9a-f]{64}")
         val PATH = Regex("(?:s/|ch/)?[A-Za-z0-9_-]+\\.[0-9a-f]{8}\\.json\\.gz")

@@ -28,6 +28,14 @@ class TextNormTest {
         assertEquals("coeur", TextNorm.normalize("cœur"))
     }
 
+    /** The letter rules of `ArabicForm` (core/words): a word touched in the subtitles is found by the search. */
+    @Test fun sameLettersAsArabicForm() {
+        mapOf('أ' to "ا", 'إ' to "ا", 'آ' to "ا", 'ٱ' to "ا", 'ة' to "ه", 'ى' to "ي", 'ی' to "ي", 'ئ' to "ي", 'ؤ' to "و", 'ک' to "ك", 'ـ' to "", 'ء' to "ء", 'ّ' to "", 'ٰ' to "", 'ﻻ' to "لا")
+            .forEach { (letter, expected) -> assertEquals("$letter", "ب${expected}ت", TextNorm.normalize("ب${letter}ت")) }
+        assertEquals("الله", TextNorm.normalize("ﷲ"))
+        assertEquals("الله", TextNorm.normalize("الله ﷻ"))
+    }
+
     @Test fun punctuationStaysInFold() = assertEquals("شرح {{132}} | (4)", TextNorm.fold("شرح {{١٣٢}} |  (٤)"))
 
     @Test fun theArticleIsRemovedButNotFromTheNameOfAllah() {

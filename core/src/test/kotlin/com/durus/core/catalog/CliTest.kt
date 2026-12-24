@@ -36,6 +36,18 @@ class CliTest {
         assertTrue(why, "old_version" in why)
     }
 
+    @Test fun rulesOfTheServer() {
+        val dir = write(Fixture().files(null), "rules")
+        fun rules(json: String) = folder.newFile().apply { writeText(json) }.path
+        assertEquals(0, run("validate", dir, "--rules", rules("""{"scholar_levels_shown":null,"channel_deny":[],"min_channels":5,"max_drop":0.2,"welcome":null}""")).first)
+        assertEquals(1, run("validate", dir, "--rules", rules("""{"min_channels":11}""")).first)
+        assertEquals("an option wins", 0, run("validate", dir, "--rules", rules("""{"min_channels":11}"""), "--min-channels", "5").first)
+        val (code, why) = run("validate", dir, "--rules", rules("""{"min_channels":5,"channel_deny":["${channelId(2)}"]}"""))
+        assertEquals(1, code)
+        assertTrue(why, "outside_list" in why)
+        listOf("[]", """{"max_drop":3}""", "").forEach { assertEquals(it, 2, run("validate", dir, "--rules", rules(it)).first) }
+    }
+
     @Test fun wrongCommands() {
         val dir = folder.root.path
         listOf(listOf(), listOf("x"), listOf("validate"), listOf("validate", "/absent"), listOf("validate", dir, "--previous"), listOf("validate", dir, "--what"),

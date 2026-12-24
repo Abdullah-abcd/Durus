@@ -6,17 +6,19 @@ import com.durus.core.util.Outcome
 /** Permission to play something. The player accepts nothing else, and only [Catalog] can give one (invariant I5). */
 sealed interface Authorized {
     val videoId: String
+    val channelId: String
     val title: String
-    /** Seconds; null when not confirmed. */
-    val durationSec: Int?
+    /** 0 when not confirmed. */
+    val durationSec: Int
 }
 
 /** A video of a channel of the white list. */
-sealed interface AuthorizedVideo : Authorized {
-    val channelId: String
-}
+sealed interface AuthorizedVideo : Authorized
 
-/** One extract of a compilation, from [startSec] to [endSec]. Its video may be outside the white list: it plays only here. */
+/**
+ * One extract of a compilation, from [startSec] to [endSec]. Its video may be outside the white list: it plays only here.
+ * [channelId] is empty while the file of its channel is not on the phone yet.
+ */
 sealed interface AuthorizedSegment : Authorized {
     val compilationId: String
     /** Place in the compilation, from 0. */
@@ -27,12 +29,12 @@ sealed interface AuthorizedSegment : Authorized {
 
 // Private to this file and behind sealed interfaces: no other code, even in this module, can make one.
 private data class ListedVideo(
-    override val videoId: String, override val channelId: String, override val title: String, override val durationSec: Int?,
+    override val videoId: String, override val channelId: String, override val title: String, override val durationSec: Int,
 ) : AuthorizedVideo
 
 private data class ListedSegment(
-    override val compilationId: String, override val index: Int, override val videoId: String,
-    override val startSec: Int, override val endSec: Int, override val title: String, override val durationSec: Int?,
+    override val compilationId: String, override val index: Int, override val videoId: String, override val channelId: String,
+    override val startSec: Int, override val endSec: Int, override val title: String, override val durationSec: Int,
 ) : AuthorizedSegment
 
 /** The catalogue in use: `catalog.db` on the phone, [MemoryCatalog] elsewhere. It holds only what the validator accepted. */
@@ -49,7 +51,7 @@ class Catalog(private val source: CatalogSource) {
     suspend fun authorize(videoId: String): Outcome<AuthorizedVideo> {
         val video = source.video(videoId)?.takeIf { it.id == videoId } ?: return refused("$videoId is not in the catalogue")
         val channel = video.channel?.let { source.channel(it) } ?: return refused("the channel of $videoId is not in the white list")
-        return Outcome.Ok(ListedVideo(video.id, channel.id, video.title, video.duration))
+        return Outcome.Ok(ListedVideo(video.id, channel.id, video.title, video.duration ?: 0))
     }
 
     /** Extract number [index] of a compilation, whose videos were checked when it was published. */
@@ -58,7 +60,7 @@ class Catalog(private val source: CatalogSource) {
         val s = compilation.segments.getOrNull(index) ?: return refused("compilation $compilationId has no extract $index")
         val video = source.video(s.v) ?: source.extraVideo(s.v)
         val title = s.label ?: s.labelFr ?: video?.title ?: compilation.title ?: compilation.titleFr ?: ""
-        return Outcome.Ok(ListedSegment(compilation.id, index, s.v, s.s, s.e, title, video?.duration))
+        return Outcome.Ok(ListedSegment(compilation.id, index, s.v, video?.channel.orEmpty(), s.s, s.e, title, video?.duration ?: 0))
     }
 
     private fun refused(why: String) = Outcome.Fail(Failure(NOT_ALLOWED, why))
@@ -71,13 +73,20 @@ class Catalog(private val source: CatalogSource) {
 
 /** A whole catalogue in memory, for the server and the tests. Give [add] to the validator as `onChannel`. */
 class MemoryCatalog : CatalogSource {
-    private val videos = HashMap<String, Video>()
+    /** Read by the validator, not accepted yet: nobody sees them. */
+    private var arriving = HashMap<String, Video>()
+    private var videos = HashMap<String, Video>()
     private var accepted: Validation.Accepted? = null
 
-    fun add(@Suppress("UNUSED_PARAMETER") channelId: String, list: List<Video>) { list.associateByTo(videos) { it.id } }
+    fun add(@Suppress("UNUSED_PARAMETER") channelId: String, list: List<Video>) { list.associateByTo(arriving) { it.id } }
 
-    /** Nothing can be played before this. */
+    /** Call it after a refusal: what was read is forgotten, the catalogue in use does not change. */
+    fun undo() { arriving = HashMap() }
+
+    /** Nothing of a version can be played before this. The version before disappears whole. */
     fun open(catalog: Validation.Accepted) {
+        videos = arriving
+        arriving = HashMap()
         catalog.common.videos.forEach { videos.putIfAbsent(it.id, it) }
         accepted = catalog
     }

@@ -35,6 +35,7 @@ class CatalogTest {
         val s = (c.authorize("prayer-1", 1) as Outcome.Ok).value
         assertEquals(listOf(EXTRA, 5, 50, "un extrait", 100), listOf(s.videoId, s.startSec, s.endSec, s.title, s.durationSec))
         assertEquals(videoId(1, 0), (c.authorize("prayer-1", 0) as Outcome.Ok).value.videoId)
+        assertEquals(channelId(999), s.channelId)
         assertRefused(c.authorize("prayer-1", 2))
         assertRefused(c.authorize("prayer-1", -1))
         assertRefused(c.authorize("autre", 0))
@@ -53,6 +54,22 @@ class CatalogTest {
     @Test fun nothingBeforeValidation() = runTest {
         val memory = MemoryCatalog().apply { add(channelId(1), listOf(Video(videoId(1, 0), channelId(1), "x"))) }
         assertRefused(Catalog(memory).authorize(videoId(1, 0)))
+    }
+
+    /** I6: a refused version leaves no trace, even in memory. */
+    @Test fun aRefusedVersionAddsNothing() = runTest {
+        val memory = MemoryCatalog()
+        val validator = CatalogValidator(Fixture.limits)
+        memory.open(validator.onServer(Fixture().files(null), null, onChannel = memory::add) as Validation.Accepted)
+        fun intruder(f: ChannelFile) = f.copy(videos = f.videos + Video("intruse_000", title = "x"))
+        val refused = validator.onServer(Fixture(version = 20261225, editChannel = ::intruder).files(null), null, onChannel = memory::add)
+        assertTrue(refused is Validation.Refused)
+        assertRefused(Catalog(memory).authorize("intruse_000"))
+        memory.undo()
+        memory.open(validator.onServer(Fixture(version = 20261226, videosPerChannel = 9).files(null), null, onChannel = memory::add) as Validation.Accepted)
+        assertRefused(Catalog(memory).authorize("intruse_000"))
+        assertRefused(Catalog(memory).authorize(videoId(3, 9)))
+        assertTrue(Catalog(memory).authorize(videoId(3, 8)) is Outcome.Ok)
     }
 
     /** Kotlin cannot limit a constructor to a package: sealed interfaces with classes private to their file do better. */

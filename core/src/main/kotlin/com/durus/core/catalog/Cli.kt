@@ -4,6 +4,7 @@ import com.durus.core.catalog.Validation.Accepted
 import com.durus.core.catalog.Validation.Refused
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import java.io.File
@@ -14,8 +15,9 @@ import java.security.cert.CertificateFactory
 import kotlin.system.exitProcess
 
 private const val USAGE = """Usage:
-  validate <folder> [--previous <manifest.json>] [--cert <certificate.pem>] [--min-channels <n>] [--max-drop <0.2>]
-      Checks a catalogue ready to publish. Without --cert the signature is NOT checked.
+  validate <folder> [--previous <manifest.json>] [--cert <certificate.pem>] [--rules <rules.json>] [--min-channels <n>] [--max-drop <0.2>]
+      Checks a catalogue ready to publish. --rules gives min_channels, max_drop and channel_deny (the options win).
+      Without --cert the signature is NOT checked.
       Exit code: 0 accepted, 1 refused, 2 wrong command.
   classify <file> [--json]
       One title per line, or "title<TAB>channel name". Prints: kind, book, lesson, subjects, title."""
@@ -60,8 +62,21 @@ internal class Cli(private val out: PrintStream) {
         return (rest.singleOrNull() ?: throw WrongUse("one path expected")) to found
     }
 
+    /** `catalog/rules.json`; its other fields only matter to the scripts. */
+    @Serializable
+    private class Rules(
+        @SerialName("min_channels") val minChannels: Int? = null, @SerialName("max_drop") val maxDrop: Double? = null,
+        @SerialName("channel_deny") val denied: List<String> = emptyList(),
+    ) {
+        fun limits(): CatalogLimits {
+            require(maxDrop == null || maxDrop in 0.0..1.0) { "max_drop $maxDrop" }
+            val usual = CatalogLimits()
+            return CatalogLimits(minChannels ?: usual.minChannels, maxDrop ?: usual.maxDrop, denied = denied.toSet())
+        }
+    }
+
     private fun validate(args: List<String>): Int {
-        val (path, options) = parse(args, setOf("--previous", "--cert", "--min-channels", "--max-drop"), emptySet())
+        val (path, options) = parse(args, setOf("--previous", "--cert", "--rules", "--min-channels", "--max-drop"), emptySet())
         val previous = options["--previous"]?.let {
             try {
                 CatalogJson.format.decodeFromString(Manifest.serializer(), file(it).readText())
@@ -76,7 +91,13 @@ internal class Cli(private val out: PrintStream) {
                 throw WrongUse("--cert is not a certificate: ${e.message}")
             }
         }
-        val base = CatalogLimits()
+        val base = options["--rules"]?.let {
+            try {
+                CatalogJson.format.decodeFromString(Rules.serializer(), file(it).readText()).limits()
+            } catch (e: IllegalArgumentException) {
+                throw WrongUse("--rules cannot be read: ${e.message}")
+            }
+        } ?: CatalogLimits()
         val limits = base.copy(
             minChannels = options["--min-channels"]?.let { it.toIntOrNull() ?: throw WrongUse("--min-channels $it") } ?: base.minChannels,
             maxDrop = options["--max-drop"]?.let { v -> v.toDoubleOrNull()?.takeIf { it in 0.0..1.0 } ?: throw WrongUse("--max-drop $v") } ?: base.maxDrop,
