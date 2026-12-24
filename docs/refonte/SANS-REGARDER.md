@@ -72,7 +72,7 @@ Règle unique : **une note n'existe que si la phase 3 ou 4 s'est finie normaleme
 | Écouteurs débranchés ou Bluetooth coupé | Pause avant qu'un son sorte du haut-parleur. |
 | Bouton d'allumage, écran verrouillé | Pause. En rallumant, la page est là, par-dessus le verrou, triangle blanc. |
 | Plus d'Internet | Les cartes changent de cas (§2.1). Une fois par séance, avant la première carte touchée, la voix dit T7. Les notes sont écrites dans le téléphone. |
-| Endormi, téléphone posé | **4 Ratés de suite sans aucun appui sur l'écran** → ces 4 notes sont annulées (comme 4 reculs), pause, la voix dit T6. On reprend à la première des 4. |
+| Endormi, téléphone posé | **4 Ratés de suite sans aucun appui sur l'écran** → pause, la voix dit T6. Un clic dans les 20 s : la personne est là, les 4 Ratés étaient vrais (normal avec des mots nouveaux), ils restent, on continue à la carte suivante. Sans clic en 20 s : ces 4 notes sont annulées (comme 4 reculs) et on reprendra à la première des 4. |
 | Appli tuée | Chaque note est écrite au moment du bip ; la carte en cours n'est pas notée. À la réouverture : l'écran normal des cartes, à la bonne carte. Pas de reprise automatique du mode. |
 
 ## 7. La première fois, et la fin
@@ -113,7 +113,7 @@ Automatiques (machine à phases avec une fausse horloge, aucun son réel) :
 3. Reculer : l'état de la carte d'avant est identique, octet pour octet, à celui d'avant sa note ; compteur −1 ; trois reculs de suite ; mort sur la première.
 4. Cas A, B, C, D : bonne suite de sons ; D n'est jamais notée ni modifiée ; son en ligne en retard → C ou D.
 5. Perte du focus, écouteurs, écran éteint, à chaque phase → pause, zéro note ; reprise à la phase 0.
-6. 4 silences sans appui → 4 notes annulées, pause ; 3 silences puis un appui → rien n'est annulé.
+6. 4 silences sans appui → pause ; clic avant 20 s → les 4 notes restent ; après → elles sont annulées ; 3 silences puis un appui → rien n'est annulé.
 7. Appli tuée en phase 4 → la carte n'a pas de note ; les notes d'avant sont là. Voix du sens absente → on n'entre pas ; file entièrement D → on n'entre pas.
 8. Captures 360 × 720 de chaque icône du rond, en fr, en, ar (miroir de la barre), et à 200 %.
 À la main, sur le vrai téléphone (rien de ceci ne peut être prouvé dans le bac à sable) :
@@ -123,7 +123,7 @@ Plus tard, sans le construire maintenant : répondre à la voix (« pass / fail 
 ## 11. Ce que je change par rapport à ses choix, et pourquoi
 1. **Le milieu n'est pas tout l'écran** : barre du haut (`✕`, `⏸`) et bas (reculer) en sont exclus, avec deux bandes mortes → il faut pouvoir sortir et faire pause sans noter.
 2. **Clics ignorés** aux 400 premières ms de la question et aux 300 premières de la réponse → sinon un clic « fais-moi entendre » arrivé un rien trop tard compterait Réussi.
-3. **4 silences de suite sans appui = annulés + pause** (son choix : silence = Raté) → sa propre demande que s'endormir n'abîme rien.
+3. **4 silences de suite sans appui = pause, annulés si personne ne répond en 20 s** (son choix : silence = Raté) → sa propre demande que s'endormir n'abîme rien.
 4. **Un troisième bip (Recul) et quelques mots dits** (pause, fin, Internet) alors qu'il demandait deux sons → sans regarder, reculer et la pause doivent s'entendre.
 5. **Reculer plusieurs fois** ici, alors que `↶` des cartes n'annule qu'une note → « mort sur la première carte » le demande.
 6. **Les 4 s partent de la fin de la question, les 2 s de la fin de la réponse** (il disait « environ ») → une phrase longue ne mange pas le temps de réflexion.
