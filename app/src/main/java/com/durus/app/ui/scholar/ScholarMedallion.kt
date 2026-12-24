@@ -78,8 +78,10 @@ fun ScholarMedallion(name: String, nav: Navigator, width: Dp = 38.dp, showName: 
             }
             if (photo != null) AsyncImage(model = photo, contentDescription = null, contentScale = ContentScale.Crop,
                 modifier = Modifier.matchParentSize())
-            else Text(shortArabic(scholar?.nameAr ?: name), color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                maxLines = 2, lineHeight = 12.sp, modifier = Modifier.padding(top = 6.dp))
+            // The frame has a fixed size: so has the name in it, whatever the size of the text on the phone (it was cut in two).
+            else Text(shortArabic(scholar?.nameAr ?: name), color = Accent, fontWeight = FontWeight.Bold,
+                fontSize = with(androidx.compose.ui.platform.LocalDensity.current) { 11.dp.toSp() },
+                maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 6.dp))
         }
         if (showName) {
             Spacer(Modifier.width(8.dp))

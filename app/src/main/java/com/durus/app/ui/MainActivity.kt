@@ -331,6 +331,8 @@ private fun BottomTabs(nav: Navigator) {
                 },
                 icon = { Icon(icon, contentDescription = null) },
                 label = { Text(stringResource(label)) },
+                // Material's own colour for the chosen name is `secondary`, here a background: it could not be read.
+                colors = androidx.compose.material3.NavigationBarItemDefaults.colors(selectedTextColor = MaterialTheme.colorScheme.primary),
             )
         }
     }

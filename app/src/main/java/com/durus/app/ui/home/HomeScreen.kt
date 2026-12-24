@@ -445,10 +445,10 @@ private fun Header(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Wordmark()
-        Text(" v" + BuildConfig.VERSION_NAME, fontSize = 12.sp,
+        Text(" v" + BuildConfig.VERSION_NAME, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
         progress?.let { (done, total) ->
-            Text("$done / $total", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("$done / $total", fontSize = 12.sp, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         // Refreshing: pull the page down (a small wheel shows while it works).
         if (refreshing) CircularProgressIndicator(Modifier.padding(horizontal = 8.dp).size(18.dp), strokeWidth = 2.dp)

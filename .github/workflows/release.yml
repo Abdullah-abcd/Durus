@@ -150,6 +150,7 @@ jobs:
     with:
       ref: ${{ needs.preparer.outputs.sha }}
       codes: '["apres"]'
+      apk: apk-publie
 
   # A new test joins the gate here: add its job to this "needs". One that fails or is skipped publishes nothing.
   publier-essai:
