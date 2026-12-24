@@ -61,6 +61,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -241,7 +242,9 @@ internal fun EyesFreeScreen(state: EyesFreeState, run: EyesFreeRun) = InkTheme(d
             val place = if (s.isAgain) stringResource(R.string.ui2_cards_once_more) else stringResource(R.string.ui2_cards_position, minOf(s.position, s.size).toString(), s.size.toString())
             Column(Modifier.weight(1f).padding(horizontal = Space.s).clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 SessionLines(s.size, s.done, s.milestone, s.isAgain, place, ink = Grey)
-                Text(place, color = Grey, style = Type.small, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // The bar keeps its height: this small text stops growing at 18 dp.
+                val letters = with(LocalDensity.current) { if (Type.small.fontSize.toPx() > 18.dp.toPx()) 18.dp.toSp() else Type.small.fontSize }
+                Text(place, color = Grey, style = Type.small.copy(fontSize = letters, lineHeight = letters * 1.4f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             val paused = state.phase == Phase.PAUSED
             BarButton(DurusIcons.Pause, stringResource(if (paused) R.string.ui2_eyes_resume else R.string.ui2_eyes_pause), 2f, run::pause)
