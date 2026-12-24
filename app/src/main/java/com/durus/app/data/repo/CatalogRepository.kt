@@ -6,9 +6,13 @@ import com.durus.app.data.db.VideoDao
 import com.durus.app.data.model.Channel
 import com.durus.app.data.model.Video
 import com.durus.app.data.source.NewPipeSource
-import com.durus.app.data.source.RssSource
 import com.durus.app.data.source.WhitelistSource
+import com.durus.app.core.orReport
+import com.durus.core.util.orNull
+import com.durus.core.util.outcome
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -25,11 +29,13 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The catalog: allowed channels, their videos, and the home rows (one per scholar).
- * Refresh = whitelist from GitHub + RSS of active channels (inactive ones weekly).
+ * Refresh = the published catalogue when it is on the phone, without asking YouTube anything. Until there is one:
+ * whitelist from GitHub + RSS of active channels (inactive ones weekly).
  */
 class CatalogRepository(
     private val whitelist: WhitelistSource,
-    private val rss: RssSource,
+    /** The last videos of a channel, asked to YouTube. */
+    private val rss: (id: String, name: String) -> List<Video>,
     private val newPipe: NewPipeSource,
     private val channelDao: ChannelDao,
     private val videoDao: VideoDao,
@@ -54,6 +60,26 @@ class CatalogRepository(
     private val _progress = MutableStateFlow<Pair<Int, Int>?>(null)
     val refreshProgress: StateFlow<Pair<Int, Int>?> = _progress.asStateFlow()
 
+    private val opened = CompletableDeferred<Published?>()
+
+    /** Said once, at each start: the published catalogue, or null when it cannot be opened. A refresh waits for it. */
+    fun published(catalogue: Published?) { opened.complete(catalogue) }
+
+    private suspend fun published(): Published? = withTimeoutOrNull(OPEN_MS) { opened.await() }
+
+    interface Published {
+        /** False: nothing was ever published, or not received yet. */
+        fun isHere(): Boolean
+        fun isOld(): Boolean
+        /** Asks our server for what is new, at most once in a few hours unless [now]. */
+        suspend fun update(now: Boolean)
+        suspend fun channels(known: List<Channel>): List<Channel>
+        /** Returns the number of new videos. */
+        suspend fun pour(): Int
+        /** Addresses of the channels the person follows. */
+        fun followed(): Set<String>
+    }
+
     init {
         io.launch {
             _channels.value = withCache(whitelist.load())
@@ -73,8 +99,47 @@ class CatalogRepository(
     }
 
     /** Returns the number of new videos. */
-    suspend fun refresh(): Int = withContext(Dispatchers.IO) {
-        refreshing.withLock { doRefresh() }
+    suspend fun refresh(auto: Boolean = false): Int = withContext(Dispatchers.IO) {
+        refreshing.withLock {
+            val catalogue = published()
+            // Whatever goes wrong with the catalogue, the way that worked before it still does.
+            val added = catalogue?.let { outcome("catalog_refresh") { refreshFrom(it, auto) }.orReport() }
+            added ?: doRefresh()
+        }
+    }
+
+    /** Null: there is no catalogue. */
+    private suspend fun refreshFrom(catalogue: Published, auto: Boolean): Int? {
+        if (!catalogue.isHere()) return null
+        catalogue.update(now = !auto)
+        _channels.value = withCache(catalogue.channels(whitelist.load()))
+        videoDao.deleteOtherChannels(_channels.value.mapNotNull { it.id })
+        var added = catalogue.pour()
+        if (catalogue.isOld()) added += askFollowed(catalogue.followed())
+        rebuildRows()
+        return added
+    }
+
+    /** Our server has been silent for days (§5.5): the followed channels are asked to YouTube, 10 at most, once a day. */
+    private suspend fun askFollowed(followed: Set<String>): Int {
+        val now = System.currentTimeMillis()
+        val day = (now / DAY_MS).toString()
+        if (kv.get("cat:rss_day") == day) return 0
+        kv.put("cat:rss_day", day)
+        return _channels.value.filter { it.url in followed && it.id != null }.sortedBy { kv.get("rss:${it.id}")?.toLongOrNull() ?: 0 }.take(10).sumOf { ch ->
+            val list = outcome("rss") { rss(ch.id!!, ch.name) }.orNull() ?: return@sumOf 0
+            kv.put("rss:${ch.id}", now.toString())
+            videoDao.upsert(list)
+        }
+    }
+
+    /** The catalogue has just been opened, or has new files: its channels and videos are shown, without any request. */
+    suspend fun showPublished() = withContext(Dispatchers.IO) {
+        refreshing.withLock {
+            val catalogue = published()?.takeIf { it.isHere() } ?: return@withLock
+            _channels.value = withCache(catalogue.channels(whitelist.load()))
+            if (catalogue.pour() > 0 || _rows.value.isEmpty()) rebuildRows()
+        }
     }
 
     /** One refresh at a time (manual button and background job never overlap). */
@@ -98,7 +163,7 @@ class CatalogRepository(
                     async {
                         limit.withPermit {
                             val n = runCatching {
-                                val count = videoDao.upsert(rss.latest(ch.id!!, ch.name))
+                                val count = videoDao.upsert(rss(ch.id!!, ch.name))
                                 kv.put("rss:${ch.id}", now.toString())
                                 count
                             }.getOrDefault(0)
@@ -356,6 +421,8 @@ class CatalogRepository(
     }
 
     companion object {
+        private const val OPEN_MS = 15_000L
+        private const val DAY_MS = 24L * 3600 * 1000
         private const val WEEK_MS = 7L * 24 * 3600 * 1000
         private const val FRESH_MS = 10L * 60 * 1000
         private val CHANNEL_ID = Regex("""/channel/(UC[A-Za-z0-9_-]{22})""")

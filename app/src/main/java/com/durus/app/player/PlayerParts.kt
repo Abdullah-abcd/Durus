@@ -65,6 +65,7 @@ class PlayerParts(private val context: Context, gate: YoutubeGate) {
             val answer = gate.run(GatePriority.Play) { engine.about(id, GateRequest(GatePriority.Play, tapped = true)) }
             (answer as? GateResult.Done)?.value ?: Outcome.Fail(Failure("superseded", "another video was asked for"))
         },
+        published = { withContext(Dispatchers.IO) { AppGraph.published.value?.source } },
     )
 
     private val hooks = object : Media3Adapter.Hooks {

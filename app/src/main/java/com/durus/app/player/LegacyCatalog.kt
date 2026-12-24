@@ -1,5 +1,6 @@
 package com.durus.app.player
 
+import com.durus.app.core.BackgroundErrors
 import com.durus.app.core.BoundedMap
 import com.durus.app.data.model.QueueItem
 import com.durus.app.player2.NewPipeEngine
@@ -10,10 +11,12 @@ import com.durus.core.catalog.Channel
 import com.durus.core.catalog.Compilation
 import com.durus.core.catalog.Video
 import com.durus.core.util.Outcome
+import com.durus.core.util.outcome
 
 /**
- * Until the new catalogue is on the phone (lot B8): permission to play, from today's white list of channels. The player still
- * gets its permissions from [Catalog] alone (invariant I5).
+ * Permission to play. First from the published catalogue, when it is on the phone; then, for what it does not hold (a channel
+ * not downloaded yet, a video of this morning, a lesson saved long ago), from the white list of channels. The player still gets
+ * its permissions from [Catalog] alone (invariant I5).
  */
 class LegacyCatalog(
     /** Id → name of the channels of the white list. */
@@ -24,12 +27,18 @@ class LegacyCatalog(
     private val saved: suspend (videoId: String) -> String?,
     /** Last resort, only for the video the person tapped: asks YouTube. */
     private val ask: suspend (videoId: String) -> Outcome<NewPipeEngine.About>,
+    /** The published catalogue; null when there is none. */
+    private val published: suspend () -> CatalogSource? = { null },
 ) : CatalogSource {
     private val catalog = Catalog(this)
     private val videos = BoundedMap<String, Video>(2_000)
     private val savedChannels = BoundedMap<String, Channel>(200)
 
     suspend fun authorize(item: QueueItem, tapped: Boolean): Outcome<AuthorizedVideo> {
+        when (val answer = outcome("catalog_authorize") { published()?.let { Catalog(it).authorize(item.videoId) } }) {
+            is Outcome.Ok -> answer.value.let { if (it is Outcome.Ok) return it }
+            is Outcome.Fail -> BackgroundErrors.note(answer.cause) // the database: the white list is enough
+        }
         val list = whiteList()
         var title = item.title
         var duration = item.durationSec
