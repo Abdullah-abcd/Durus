@@ -56,3 +56,7 @@ Il veut le son sans Internet « meme si c'est pas permis », usage familial. Mes
 ## Point du 24/12, 16:45 UTC
 - T-035 fusionné (lecteur en pause, lien reçu, plan écrit dans l'ordre), 3e essai téléphone lancé.
 - Maquette 3 : 2e testeur, 8 points en correction (Opus), puis publication sur l'artifact be2a15f4… et fiche QG durus--D-030.
+
+## Point du 24/12, 17:15 UTC
+- Maquette 3 en ligne (artifact be2a15f4…, version 1798132050-5a36). Attend son avis : durus--D-030. Il a déjà demandé le son téléchargé : ne pas redemander.
+- En cours : T-036, moteurs sans écran (branche locale lot-m1). Après son oui : refaire les écrans selon EXPERIENCE-3 et docs/refonte/maquette ; Fiabilité selon /mnt/project-files/savants/DURUS.md.

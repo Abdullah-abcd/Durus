@@ -631,15 +631,19 @@
   {
    "id": "T-033",
    "title": "Maquette 3 : dessin Fable puis construction",
-   "status": "doing",
+   "status": "done",
    "note": "",
    "agent": "",
    "createdAt": "2026-12-24T12:09:45+00:00",
-   "updatedAt": "2026-12-24T12:09:45+00:00",
+   "updatedAt": "2026-12-24T17:08:18+00:00",
    "history": [
     [
      "2026-12-24T12:09:45+00:00",
      "doing"
+    ],
+    [
+     "2026-12-24T17:08:18+00:00",
+     "done"
     ]
    ]
   },
@@ -678,6 +682,21 @@
     [
      "2026-12-24T16:41:50+00:00",
      "done"
+    ]
+   ]
+  },
+  {
+   "id": "T-036",
+   "title": "Moteur : petits sons téléchargés, mots connus, recherche par mots liés (sans écran)",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-24T17:08:18+00:00",
+   "updatedAt": "2026-12-24T17:08:18+00:00",
+   "history": [
+    [
+     "2026-12-24T17:08:18+00:00",
+     "doing"
     ]
    ]
   }
