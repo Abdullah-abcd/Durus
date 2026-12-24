@@ -12,17 +12,44 @@ class Candidate(val video: RankedVideo, titles: List<String>, bookNames: List<St
 
 /** The words of a title, ready to be compared. */
 internal class TitleWords(text: String) {
-    private val tokens = TextNorm.tokens(text).filterNot(EmptyWords::has)
-    val roots: List<List<String>> = tokens.map(WordRoot::all)
+    private class Word(val token: String, val roots: List<String>, val forms: List<String>, val at: IntRange)
+    private val words: List<Word>
+    private val tokens: List<String> get() = words.map { it.token }
 
-    fun says(word: String) = roots.any { forms -> forms.any { WordRoot.says(it, word) } }
-    fun begins(word: String) = roots.any { forms -> forms.any { it == word || (word.length > 2 && it.startsWith(word)) } }
-    fun says(phrase: List<String>) = (0..roots.size - phrase.size).any { i -> phrase.indices.all { phrase[it] in roots[i + it] } }
+    init {
+        val read = WORD.findAll(text).flatMap { m -> TextNorm.tokens(m.value).map { Triple(it, Homographs.raw(m.value), m.range) } }.toList()
+        val linked = Homographs.of(read.map { it.first }, read.map { it.second })
+        words = read.mapIndexedNotNull { i, (token, raw, at) ->
+            val link = linked[i]?.takeIf { it != Homographs.UNSURE }
+            if (EmptyWords.has(token) && (link == null || link == token)) null
+            else Word(token, WordRoot.all(token), if (link == null) emptyList() else if (link == token) WordRoot.forms(token, raw) else WordRoot.forms(link), at)
+        }
+    }
+    val roots: List<List<String>> get() = words.map { it.roots }
+
+    fun says(theme: LinkedTheme) = words.any { it.says(theme.forms) } || theme.phrases.any(::says)
+    fun says(word: String) = words.any { word in it.forms }
+    /** A word that no theme holds: the same, or with a short ending. */
+    fun begins(word: String) = words.any { it.begins(word) }
+    fun says(phrase: List<String>) = phrase.isNotEmpty() && (0..words.size - phrase.size).any { i -> says(phrase, i) }
+    private fun says(phrase: List<String>, at: Int) = phrase.indices.all { phrase[it] in words[at + it].roots }
+
+    private fun Word.says(any: Set<String>) = forms.any { it in any }
+    private fun Word.begins(word: String) = roots.any { it == word || (word.length > 3 && it.length - word.length in 1..3 && it.startsWith(word)) }
+
+    /** Where the topic is said. */
+    fun places(topic: Topic): List<IntRange> = when (topic) {
+        is Topic.Theme -> words.filter { it.says(topic.theme.forms) }.map { it.at } +
+            topic.theme.phrases.flatMap { p -> (0..words.size - p.size).filter { says(p, it) }.map { words[it].at.first..words[it + p.size - 1].at.last } }
+        is Topic.Word -> words.filter { it.begins(topic.root) }.map { it.at }
+        is Topic.Scholar -> emptyList()
+    }
 
     /** Most of a title that only names a recitation or a prayer filmed that day says « صلاة » or « سورة » without speaking of it. */
     val onlyRecited: Boolean = tokens.any { it in RECITED } && tokens.none { it in TAUGHT }
 
     private companion object {
+        val WORD = Regex("[\\p{L}\\p{N}\\p{M}’'‘`ʿʾـ]+")
         val RECITED = TextNorm.tokens("سورة سورتي سور تلاوة تلاوات بصوت تيسر مرتل مكررة murattal salaah surah surat فجريات القارئ").toHashSet()
         val TAUGHT = TextNorm.tokens("تفسير شرح فضل معاني معنى قصة موعظة ختم tafsir interpretation explanation").toHashSet()
     }
@@ -40,11 +67,14 @@ object Answers {
     private const val BOOK = 4
     private const val SUBJECT = 2
 
+    /** Is this word, as [PhraseReader] asks for it, in one of the [titles]? */
+    fun says(titles: List<String>, word: String): Boolean = titles.any { TitleWords(it).begins(word) }
+
     /** 0: does not speak of it. */
     fun points(c: Candidate, topic: Topic): Int = when (topic) {
         is Topic.Theme -> {
             val t = topic.theme
-            fun List<TitleWords>.say() = any { w -> t.words.any(w::says) || t.phrases.any(w::says) }
+            fun List<TitleWords>.say() = any { it.says(t) }
             val typed = topic.typed.flatMap(TextNorm::tokens).map(WordRoot::of).filterNot(EmptyWords::has)
             when {
                 // The very word that was typed is a little better than a linked one.
@@ -63,7 +93,7 @@ object Answers {
         }
         is Topic.Scholar -> when {
             c.video.scholar == topic.scholar.id -> TITLE
-            topic.scholar.names.any { n -> c.title.any { it.says(TextNorm.tokens(n).filterNot(EmptyWords::has).map(WordRoot::of)) } } -> TITLE
+            (topic.scholar.names + topic.typed.joinToString(" ")).any { n -> c.title.any { it.says(TextNorm.tokens(n).filterNot(EmptyWords::has).map(WordRoot::of)) } } -> TITLE
             else -> 0
         }
     }
@@ -98,18 +128,8 @@ object Answers {
 
     /** What to colour in a title: the ranges of the words that made it an answer. */
     fun highlights(title: String, topics: List<Topic>): List<IntRange> {
-        val out = ArrayList<IntRange>()
-        val words = Regex("[\\p{L}\\p{N}\\p{M}’'ʿʾـ]+").findAll(title).map { it.range to TitleWords(it.value) }.filter { it.second.roots.isNotEmpty() }.toList()
-        for (topic in topics) when (topic) {
-            is Topic.Theme -> {
-                for ((range, w) in words) if (topic.theme.words.any(w::says)) out += range
-                for (p in topic.theme.phrases) for (i in 0..words.size - p.size) {
-                    if (p.indices.all { k -> words[i + k].second.roots.any { p[k] in it } }) out += words[i].first.first..words[i + p.size - 1].first.last
-                }
-            }
-            is Topic.Word -> for ((range, w) in words) if (w.begins(topic.root)) out += range
-            is Topic.Scholar -> Unit
-        }
+        val words = TitleWords(title)
+        val out = topics.flatMap(words::places)
         // Two topics may colour the same words.
         val merged = ArrayList<IntRange>()
         for (r in out.sortedBy { it.first }) if (merged.isNotEmpty() && r.first <= merged.last().last + 1) merged[merged.size - 1] = merged.last().first..maxOf(merged.last().last, r.last) else merged += r

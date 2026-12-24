@@ -27,7 +27,10 @@ data class LessonWords(val counts: Map<String, Int>) {
  * as often as they like, nothing is looked up again. [stamp]: the list of words that was used; another one means [again].
  */
 class ReadWords internal constructor(val stamp: String, internal val words: List<Word>) {
-    /** [key]: names the word in the list ([WordLookup.key]); null: not in the list. */
+    /**
+     * [key]: names the word in the list ([WordLookup.key]); null: not recognised. That is also said of a word that was only guessed, or
+     * that can be read as several words: nobody can say that the person knows it.
+     */
     internal class Word(val form: String, val said: Int, val key: String?, val name: Boolean)
 
     fun again(stamp: String, finder: WordFinder): ReadWords = of(LessonWords(words.associate { it.form to it.said }), stamp, finder)
@@ -38,24 +41,27 @@ class ReadWords internal constructor(val stamp: String, internal val words: List
     }
 
     companion object {
-        private const val HEAD = "words 1 "
+        private const val HEAD = "words 2 "
+        /** The words in doubt had a key: every form is looked up again. */
+        private const val OLD_HEAD = "words 1 "
 
         /** Looks every form up: not on the main thread. */
         fun of(text: LessonWords, stamp: String, finder: WordFinder) = ReadWords(stamp, text.counts.map { (form, n) ->
             val found = finder.find(form)
-            if (found.link == Link.NONE) Word(form, n, null, false) else Word(form, n, found.key, found.lemmas.first().isName)
+            if (found.link == Link.NONE || found.link == Link.GUESS || found.lemmas.size > 1) Word(form, n, null, false) else Word(form, n, found.key, found.lemmas.single().isName)
         })
 
         /** Null: not a file of ours, or cut short. */
         fun decode(text: String): ReadWords? {
             val lines = text.split('\n')
-            if (!lines[0].startsWith(HEAD)) return null
-            return ReadWords(lines[0].substring(HEAD.length), lines.drop(1).map { line ->
+            val old = lines[0].startsWith(OLD_HEAD)
+            if (!old && !lines[0].startsWith(HEAD)) return null
+            return ReadWords(if (old) "" else lines[0].substring(HEAD.length), lines.drop(1).map { line ->
                 val part = line.split('\t')
                 val said = part.getOrNull(1)?.toIntOrNull() ?: return null
                 if (part.size != 3) return null
                 val name = part[2].startsWith("!")
-                Word(part[0], said, part[2].removePrefix("!").ifEmpty { null }, name)
+                if (old) Word(part[0], said, null, false) else Word(part[0], said, part[2].removePrefix("!").ifEmpty { null }, name)
             })
         }
     }
@@ -63,7 +69,7 @@ class ReadWords internal constructor(val stamp: String, internal val words: List
 
 /**
  * How much of a lesson the person already knows (EXPERIENCE-3 §5.1): known ÷ recognised, every repetition counted, names left
- * out of both. Words that the list does not hold count for nothing, and when they are too many the number is not reliable.
+ * out of both. Words that the list does not hold, or that are in doubt, count for nothing, and when they are too many the number is not reliable.
  */
 data class KnownShare(
     /** « Compté sur 1 240 mots » : without the names. */

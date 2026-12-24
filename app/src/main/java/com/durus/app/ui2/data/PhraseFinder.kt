@@ -35,13 +35,17 @@ class PhraseFinder(
 
     /** [filter]: what « Affiner » chose; its text is not read. [easy]: « Facile pour moi ». */
     suspend fun search(w: Crossed, text: String, filter: Query = Query(), easy: ((String) -> Boolean)? = null): Answered = withContext(work) {
-        val asked = reader.read(text) { word -> lessons.find(Query(word), 1).isNotEmpty() }
+        val asked = reader.read(text, ::isSaid)
         val topics = asked.topics
         if (topics.isEmpty()) return@withContext Answered(asked, emptyList(), null)
         val found = LinkedHashMap<String, RankedVideo>()
         suspend fun look(of: List<Topic>, limit: Int) = speaking(of, filter, limit).forEach { found.putIfAbsent(it.id, it) }
         // Every group of topics has its own question: the few lessons that say everything must not be lost behind the many that say one.
-        for (group in groups(topics)) look(group, if (group.size == 1) EACH else TOGETHER)
+        val start = System.nanoTime()
+        if (topics.size > 1) look(topics, TOGETHER)
+        topics.forEach { look(listOf(it), EACH) }
+        // Two of three. Common words take long in 400 000 titles: past that time these are left out, and only the best of each topic is shown.
+        if (topics.size == 3) for (left in topics) if (System.nanoTime() - start < PAIRS_BEFORE_NS) look(topics - left, TOGETHER)
         for (t in topics) {
             books(t).forEach { b -> lessons.lessonsOf(b).filter { fits(it, filter) }.take(PER_BOOK).forEach { found.putIfAbsent(it.id, it) } }
             val subject = (t as? Topic.Theme)?.theme?.subject
@@ -56,11 +60,10 @@ class PhraseFinder(
         Answered(asked, Answers.sections(candidates, asked, w.taste::ease), Answers.bestAlone(candidates, asked))
     }
 
-    /** All together, then those that can be two, then each one. */
-    private fun groups(topics: List<Topic>): List<List<Topic>> = buildList {
-        if (topics.size > 1) add(topics)
-        if (topics.size in 3..MOST_PAIRED) for (i in topics.indices) for (j in i + 1 until topics.size) add(listOf(topics[i], topics[j]))
-        topics.forEach { add(listOf(it)) }
+    /** The database finds what begins with the word (« pain » for « paint »): the titles themselves say whether it is this one. */
+    private suspend fun isSaid(word: String): Boolean {
+        val some = lessons.find(Query(word), SOME)
+        return some.isNotEmpty() && lessons.titles(some.map { it.id }).values.any { Answers.says(listOfNotNull(it.title, it.french), word) }
     }
 
     private suspend fun speaking(of: List<Topic>, filter: Query, limit: Int): List<RankedVideo> {
@@ -91,10 +94,11 @@ class PhraseFinder(
 
     private companion object {
         const val EACH = 150
+        const val SOME = 50
         const val TOGETHER = 300
         const val ENOUGH = 20
         const val PER_BOOK = 60
         const val MOST_BOOKS = 3
-        const val MOST_PAIRED = 4
+        const val PAIRS_BEFORE_NS = 500_000_000L
     }
 }
