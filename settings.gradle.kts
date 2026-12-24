@@ -17,3 +17,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Durus"
 include(":app")
+include(":core")

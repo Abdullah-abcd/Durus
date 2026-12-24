@@ -6,7 +6,8 @@ Compiler ici : ANDROID_HOME=/opt/android, script /tmp/build.sh (à refaire si la
 
 ## Étapes
 - [x] Ses mots relevés : SES-MOTS.md
-- [ ] FAITS-fiabilite.md (audit Opus), FAITS-contenu.md (Sonnet), FAITS-etude.md (Sonnet)
-- [ ] ARCHITECTURE.md et EXPERIENCE.md (Fable)
-- [ ] Maquette cliquable (Fable) dans le QG
-- [ ] Construction par lots
+- [x] FAITS-*.md
+- [x] ARCHITECTURE.md (lots B0 a B16) et EXPERIENCE.md (Fable)
+- [ ] Maquette : /mnt/project-files/durus-maquette (src/build.py), corriger les 16 problemes puis publier dans le QG
+- [x] Defauts graves repares (wip-fiabilite fusionnee, 40 tests)
+- [ ] Vague 2 en cours : B0 a B5, chacun sur la branche locale lot-bN (worktree /home/user/w-bN), fusionnee ici par le pilote
