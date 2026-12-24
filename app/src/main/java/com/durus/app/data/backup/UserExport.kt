@@ -58,7 +58,7 @@ class UserExport(
     }
 
     /** All or nothing for the database; a file already there is not replaced. */
-    suspend fun read(from: InputStream): Outcome<Int> = withContext(io) {
+    suspend fun read(from: InputStream, /** For a setting that is in both: here, in the file. Otherwise the one here stays. */ merge: Map<String, (String, String) -> String> = emptyMap()): Outcome<Int> = withContext(io) {
         outcome("import") {
             var file: ExportFile? = null
             ZipInputStream(from).use { zip ->
@@ -70,6 +70,7 @@ class UserExport(
             val export = checkNotNull(file) { "no $USER in this file" }
             check(export.format <= FORMAT) { "format ${export.format}: made by a newer version" }
             db.transaction { UserMerger(db).merge(export.user) }
+            merge.forEach { (name, how) -> export.settings[name]?.let { new -> settings.changeText(name) { old -> if (old == null) new else how(old, new) } } }
             settings.addMissing(export.settings.filterKeys(::ofPerson))
             export.user.rows
         }

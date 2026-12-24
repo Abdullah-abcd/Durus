@@ -110,4 +110,16 @@ class LearnerTest : DataTest() {
             withTimeout(5_000) { l.broken.first { it } }; fails = false; l.retry(); withTimeout(10_000) { job.await() } }
         assertFalse(l.broken.value)
     }
+
+    @Test fun `a copy saved, then brought back in another phone`() {
+        val from = openUser("a.db"); val to = openUser("b.db"); val a = settings("a"); val b = settings("b")
+        io { from.user().changePlanItems(1) { Planner.keep(it, "v6", 1) }; ChoiceStore(a).change { it.copy(welcomed = true, subjects = setOf("aqida"), level = 2, reminder = true) }; ChoiceStore(b).change { it.copy(welcomed = true, subjects = setOf("priere"), level = 1) } }
+        val file = java.io.File(context.cacheDir, "copy.zip").apply { createNewFile() }; val uri = android.net.Uri.fromFile(file)
+        assertTrue(io { com.durus.app.ui2.data.Copies(context, MutableStateFlow(from), a).save(uri, 5) })
+        val there = com.durus.app.ui2.data.Copies(context, MutableStateFlow(to), b)
+        assertTrue(io { there.restore(uri) })
+        assertEquals("v6", io { to.user().planNow() }.single().videoId)
+        io { ChoiceStore(b).choices.first() }.let { assertEquals(setOf("aqida", "priere"), it.subjects); assertEquals(1, it.level); assertTrue(it.reminder) }
+        file.writeText("not a copy"); assertFalse(io { there.restore(uri) }); assertEquals(1, io { to.user().planNow() }.size)
+    }
 }

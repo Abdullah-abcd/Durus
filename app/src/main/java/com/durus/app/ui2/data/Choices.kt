@@ -54,14 +54,28 @@ class ChoiceStore(private val store: SettingsStore) {
 
     suspend fun change(how: (Choices) -> Choices) = store.changeText(NAME) { json.encodeToString(Choices.serializer(), how(read(it))) }
 
-    private fun read(text: String?): Choices = try {
-        if (text == null) Choices() else json.decodeFromString(Choices.serializer(), text)
-    } catch (_: SerializationException) {
-        Choices() // written by another version
-    }
+    private fun read(text: String?): Choices = parse(text)
 
     companion object {
         const val NAME = "ui2_choices"
+
+        /** A copy brought back: what was chosen here stays, the rest is completed. */
+        fun merge(here: String, copy: String): String {
+            val a = parse(here); val b = parse(copy)
+            return json.encodeToString(
+                Choices.serializer(), a.copy(
+                    subjects = a.subjects + b.subjects, subjectsAsked = a.subjectsAsked || b.subjectsAsked, level = a.level ?: b.level,
+                    text = if (a.text == TextChoice.NORMAL) b.text else a.text, moment = if (a.reminder) a.moment else b.moment, reminder = a.reminder || b.reminder,
+                    answers = (b.answers + a.answers).distinct().sortedBy { it.epochDay }.takeLast(MAX_ANSWERS),
+                ),
+            )
+        }
+
+        private fun parse(text: String?): Choices = try {
+            if (text == null) Choices() else json.decodeFromString(Choices.serializer(), text)
+        } catch (_: SerializationException) {
+            Choices() // written by another version
+        }
         private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
     }
 }

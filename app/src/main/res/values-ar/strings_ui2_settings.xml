@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Réglages (T-025). -->
+<resources>
+    <string name="ui2_set_language">اللغة</string>
+    <string name="ui2_set_theme">المظهر</string>
+    <string name="ui2_set_auto">تلقائي</string>
+    <string name="ui2_set_light">فاتح</string>
+    <string name="ui2_set_dark">داكن</string>
+    <string name="ui2_set_text">حجم النص</string>
+    <string name="ui2_set_text_normal">عادي</string>
+    <string name="ui2_set_text_large">كبير</string>
+    <string name="ui2_set_text_huge">كبير جدًا</string>
+    <string name="ui2_set_day">وقتي</string>
+    <string name="ui2_set_reminder">تذكير</string>
+    <string name="ui2_set_reminder_on">مرة واحدة، الساعة %1$s.</string>
+    <string name="ui2_set_reminder_off">متوقف</string>
+    <string name="ui2_set_morning">صباحًا</string>
+    <string name="ui2_set_noon">ظهرًا</string>
+    <string name="ui2_set_evening">مساءً</string>
+    <string name="ui2_set_blocked">أندرويد يمنع إشعارات Durus.</string>
+    <string name="ui2_set_unblock">المس للسماح</string>
+    <string name="ui2_set_reminder_title">درسك جاهز.</string>
+    <string name="ui2_set_reminder_body">بضع دقائق تكفي.</string>
+    <string name="ui2_set_taste">لك</string>
+    <string name="ui2_set_copy">النسخ الاحتياطي</string>
+    <string name="ui2_set_save">حفظ نسخة</string>
+    <string name="ui2_set_save_text">خطتك وتقدمك وبطاقاتك.</string>
+    <string name="ui2_set_restore">استرجاع نسخة</string>
+    <string name="ui2_set_restore_text">لا يُحذف شيء هنا.</string>
+    <string name="ui2_set_saved">حُفظت النسخة.</string>
+    <string name="ui2_set_restored">استُرجعت النسخة.</string>
+    <string name="ui2_set_app">التطبيق</string>
+    <string name="ui2_set_private">تقدمك يبقى في هاتفك.</string>
+    <string name="ui2_set_version">الإصدار %1$s</string>
+</resources>

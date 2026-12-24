@@ -7,11 +7,14 @@ import com.durus.app.data.model.QueueContext
 import com.durus.app.data.model.QueueItem
 import com.durus.app.player.Playback
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** The [Learner] of the app, made when the new interface opens for the first time. */
 object Ui2Graph {
     val choices by lazy { ChoiceStore(AppGraph.settingsStore) }
+
+    val userDb get() = AppGraph.userData.map { it?.db }
 
     val learner by lazy {
         Learner.real(

@@ -32,6 +32,7 @@ import com.durus.app.ui2.component.VideoUi
 import com.durus.app.ui2.design.Durus
 import com.durus.app.ui2.design.InkTheme
 import com.durus.app.player2.Pip
+import com.durus.app.work.Reminder
 import com.durus.app.ui2.data.Choices
 import com.durus.app.ui2.data.Learner
 import com.durus.app.ui2.data.LocalLearner
@@ -46,6 +47,8 @@ import com.durus.app.ui2.screen.ScreenOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * The switch. The new interface needs both: a phone that receives the trial versions (7 taps on the version, in Settings), and the
@@ -81,6 +84,9 @@ fun Ui2Root(theme: ThemeMode, links: Navigator) {
     val choices by Ui2Graph.choices.choices.collectAsStateWithLifecycle(null)
     val language = LocalConfiguration.current.locales[0].language
     LaunchedEffect(language) { learner.language.value = language }
+    // The reminder follows what is written: after a copy brought back, or a stay in the old interface.
+    val reminder = choices?.let { it.reminder to it.moment }
+    LaunchedEffect(reminder) { reminder?.let { (on, moment) -> withContext(Dispatchers.IO) { Reminder.set(AppGraph.app, on, moment) } } }
     // Nothing starts by itself here, except the next lesson of a book.
     DisposableEffect(Unit) { Playback.onlyBooksFollow = true; onDispose { Playback.onlyBooksFollow = false } }
     // The size chosen in « Réglages » comes on top of the phone's own.

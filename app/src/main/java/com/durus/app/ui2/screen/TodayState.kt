@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.durus.app.data.catalogdb.SubjectRow
 import com.durus.app.ui2.component.VideoUi
+import com.durus.app.ui2.data.Choices
 import com.durus.app.ui2.data.Learner
 import com.durus.app.ui2.data.Learning
 import com.durus.core.hijri.EventLessons
@@ -73,7 +74,8 @@ data class TodayUi(
 )
 
 /** The shift only counts for its month: a past one is « Calcul ». */
-fun shownShift(l: Learning): Int = l.choices.hijri?.takeIf { it == com.durus.core.hijri.HijriCalendar.shift(l.today, it.offset) }?.offset ?: 0
+fun shownShift(l: Learning): Int = shownShift(l.choices, l.today)
+fun shownShift(c: Choices, today: LocalDate): Int = c.hijri?.takeIf { it == com.durus.core.hijri.HijriCalendar.shift(today, it.offset) }?.offset ?: 0
 
 fun subjectName(s: SubjectRow, language: String) = when (language) { "ar" -> s.ar; "fr" -> s.fr; else -> s.en }
 
