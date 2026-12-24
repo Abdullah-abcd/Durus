@@ -59,6 +59,13 @@ object Notifier {
         show(context, UPDATES, 1003, context.getString(R.string.update_install), context.getString(R.string.notif_update_text), pi)
     }
 
+    /** The lesson stopped while nobody was looking at the screen, and will not go on by itself. */
+    fun lessonStopped(context: Context, title: String) = show(context, DOWNLOADS, 1006,
+        title.ifEmpty { context.getString(R.string.app_name) }, context.getString(R.string.playback_error),
+        PendingIntent.getActivity(context, 1006,
+            Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_OPEN_PLAYING).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+
     private fun openApp(context: Context, videoId: String?): PendingIntent {
         val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
         if (videoId != null) intent.action = Intent.ACTION_VIEW

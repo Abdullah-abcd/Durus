@@ -250,6 +250,7 @@ private fun ClipsPager(clips: List<Video>, nav: Navigator, startPage: Pair<Int, 
                         )
                     }
                 )
+                com.durus.app.ui.player.OfficialPlayerBox(Modifier.fillMaxSize())
             }
             if (state.loading && state.context?.index == page) CircularProgressIndicator(Modifier.align(Alignment.Center))
             val channel = channels.firstOrNull { it.id == v.channelId }

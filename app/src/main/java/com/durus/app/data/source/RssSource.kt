@@ -1,7 +1,8 @@
 package com.durus.app.data.source
 
 import android.util.Xml
-import com.durus.app.core.Http
+import com.durus.app.net.Http
+import com.durus.app.net.YoutubeCalls
 import com.durus.app.data.model.Video
 import org.xmlpull.v1.XmlPullParser
 import java.time.OffsetDateTime
@@ -9,7 +10,7 @@ import java.time.OffsetDateTime
 /** YouTube's public RSS feed per channel: the 15 latest videos, fast and light. */
 class RssSource {
     fun latest(channelId: String, channelName: String): List<Video> =
-        parse(Http.get("https://www.youtube.com/feeds/videos.xml?channel_id=$channelId"), channelId, channelName)
+        parse(YoutubeCalls.oldCatalogue { Http.get("https://www.youtube.com/feeds/videos.xml?channel_id=$channelId") }, channelId, channelName)
 
     fun parse(xml: String, channelId: String, channelName: String): List<Video> {
         val parser = Xml.newPullParser()

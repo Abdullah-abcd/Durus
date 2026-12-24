@@ -10,13 +10,22 @@ sealed interface Event {
         val startAtMs: Long? = null,
         val kind: QueueKind = QueueKind.Plain,
     ) : Event
+    /**
+     * The list around the current video changes; what plays goes on untouched. When [queue] does not hold the current
+     * video, that one is put first. Ignored when nothing is playing. A new next lesson found just after the end follows on as
+     * if it had been known at the end.
+     */
+    data class SetQueue(val queue: List<PlayableVideo>, val kind: QueueKind) : Event
     data class Restored(val session: PlaybackSession) : Event
 
     /** The person's gestures. [playId] = the playback the screen showed; null = the current one (headset button). */
     sealed interface Intent : Event { val playId: PlayId? }
     data class Toggle(override val playId: PlayId? = null) : Intent
+    /** "Play" or "Pause" said by a headset, a car or the notification: saying it twice changes nothing, unlike [Toggle]. */
+    data class Want(val play: Boolean, override val playId: PlayId? = null) : Intent
     data class SeekTo(val posMs: Long, override val playId: PlayId? = null) : Intent
-    data class Next(override val playId: PlayId? = null) : Intent
+    /** [tapped] false: the app moves on by itself, which is not worth a request to a closed gate. */
+    data class Next(override val playId: PlayId? = null, val tapped: Boolean = true) : Intent
     data class Prev(override val playId: PlayId? = null) : Intent
     data class Stop(override val playId: PlayId? = null) : Intent
     data class ExitChosen(val exit: Exit, override val playId: PlayId? = null) : Intent

@@ -2,7 +2,7 @@ package com.durus.app.data.source
 
 import android.content.Context
 import com.durus.app.BuildConfig
-import com.durus.app.core.Http
+import com.durus.app.net.Http
 import com.durus.app.data.model.Channel
 import org.json.JSONArray
 import org.json.JSONObject

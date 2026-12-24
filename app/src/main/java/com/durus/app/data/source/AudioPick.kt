@@ -1,4 +1,4 @@
-package com.durus.app.player.engine
+package com.durus.app.data.source
 
 import org.schabi.newpipe.extractor.MediaFormat
 import org.schabi.newpipe.extractor.stream.AudioStream

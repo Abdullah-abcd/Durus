@@ -1,6 +1,6 @@
 package com.durus.app.data.source
 
-import com.durus.app.core.Http
+import com.durus.app.net.Http
 import com.durus.app.data.model.Segment
 import org.json.JSONArray
 import java.security.MessageDigest

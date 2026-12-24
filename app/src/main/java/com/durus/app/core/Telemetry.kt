@@ -59,7 +59,7 @@ object Telemetry {
             .header("Title", "Durus $kind")
             .post(body.toRequestBody("text/plain; charset=utf-8".toMediaType()))
             .build()
-        Http.client.newCall(request).execute().use {
+        com.durus.app.net.Http.client.newCall(request).execute().use {
             when {
                 it.isSuccessful -> if (queue.isReceipt(it.body?.string().orEmpty())) ReportQueue.Outcome.SENT else ReportQueue.Outcome.LATER
                 it.code == 429 || it.code == 408 || it.code >= 500 -> ReportQueue.Outcome.LATER

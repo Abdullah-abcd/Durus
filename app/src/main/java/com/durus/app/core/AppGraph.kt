@@ -18,6 +18,10 @@ import com.durus.app.data.source.NewPipeSource
 import com.durus.app.data.source.RssSource
 import com.durus.app.data.source.SponsorBlockSource
 import com.durus.app.data.source.WhitelistSource
+import com.durus.app.net.GateFile
+import com.durus.app.net.HttpClients
+import com.durus.core.gate.YoutubeGate
+import com.durus.core.util.Clock
 import kotlinx.coroutines.Dispatchers
 
 /** Creates and holds the single instance of everything (simple manual dependency injection). */
@@ -34,6 +38,14 @@ object AppGraph {
 
     /** Background scope for repositories (database and network work). */
     val io = BackgroundErrors.scope(Dispatchers.IO)
+
+    /** The only door to YouTube, and the only network clients. */
+    val gate by lazy { YoutubeGate(Clock.System, GateFile(java.io.File(app.filesDir, "youtube_gate.json"), io)) }
+    val http by lazy { HttpClients(gate) }
+
+    /** The player: one for the whole process. First used on the main thread. */
+    val playerParts by lazy { com.durus.app.player.PlayerParts(app, gate).also { it.start() } }
+    val player get() = playerParts.controller
 
     lateinit var app: Context private set
 

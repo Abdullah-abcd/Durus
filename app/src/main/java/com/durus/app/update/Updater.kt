@@ -12,7 +12,7 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.core.content.IntentCompat
 import com.durus.app.BuildConfig
-import com.durus.app.core.Http
+import com.durus.app.net.Http
 import com.durus.app.player.Playback
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first

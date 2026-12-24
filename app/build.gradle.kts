@@ -46,6 +46,7 @@ android {
         debug { buildConfigField("boolean", "STRICT", "true") }
         release {
             isMinifyEnabled = false
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro") // ready for lot B14
             signingConfig = if (keyPassword != null && keyFile.exists())
                 signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
@@ -101,6 +102,7 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("androidx.test:core:1.6.1")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+    testImplementation("androidx.media3:media3-test-utils:1.11.2")
 
     // Ready for the next steps of the rebuild (docs/refonte/ARCHITECTURE.md §10), not used yet.
     implementation("androidx.room:room-runtime:2.8.5")

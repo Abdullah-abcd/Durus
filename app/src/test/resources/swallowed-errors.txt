@@ -12,7 +12,6 @@ app/src/main/java/com/durus/app/data/repo/DownloadRepository.kt 2
 app/src/main/java/com/durus/app/data/repo/SettingsRepository.kt 3
 app/src/main/java/com/durus/app/data/translate/TitleTranslator.kt 5
 app/src/main/java/com/durus/app/player/Captions.kt 3
-app/src/main/java/com/durus/app/player/Playback.kt 4
 app/src/main/java/com/durus/app/ui/MainActivity.kt 2
 app/src/main/java/com/durus/app/ui/books/BookScreen.kt 1
 app/src/main/java/com/durus/app/ui/channel/ChannelViewModel.kt 3
