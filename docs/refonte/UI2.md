@@ -70,4 +70,6 @@ Le son des cartes passe par `ClipSource` (`ui2/cards/ClipSource.kt`) : une sourc
 - **Compilations** : `data/Compilations.kt`. Le catalogue publié gagne dès qu'il contient des compilations ; sinon la ressource embarquée `assets/compilations.json`, derrière `CompilationSource`. Un extrait s'appelle `ExtractId` (compilation + rang) : le lecteur n'accepte une vidéo hors liste blanche que sous ce nom. `QueueKind.Extracts` = bout à bout, sans compte à rebours.
 - **Courts** : `ShortsSource` (`LocalShorts`, vrai = `RealShorts`). `ShortPacks.SIZE` = 6 ; le lecteur ne reçoit que le paquet et ne passe jamais seul au suivant.
 - **Coran** : `QuranSource` (`LocalQuran`, vrai = `RealQuran`) ; mêmes récitateurs et même recherche que l'ancienne interface (`data/repo/Recitations`). `Surahs.find` trouve un nom de sourate écrit de toutes les façons, ou son numéro. Aucun texte coranique dans l'appli : « Lire cette sourate » ouvre quran.com.
-- **Partage** : `Share.kt` (`rememberSharing()`). Toujours un lien YouTube, au bon moment ; jamais la progression de la personne.
+- **Partage** : `Share.kt` (`rememberSharing()`). Toujours un lien YouTube, au bon moment ; jamais la progression de la personne. Le titre envoyé est celui de l'écran.
+- **Titres** : un court suit la règle de `TitleBook` comme toute leçon ; les mots d'un extrait sont à nous, jamais traduits ni demandés.
+- **Serveur** : `catalog/sources/compilations-app.json` doit rester identique à `assets/compilations.json` (un essai le vérifie).

@@ -1,6 +1,6 @@
 package com.durus.app.ui2
 
-import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -78,7 +78,8 @@ class QuranTest : StudyTest() {
     }
     @Test fun `nothing found, nothing here yet`() {
         open(Route.Quran); waitFor("Récitateurs"); type("zzzz"); waitFor("Aucune récitation trouvée."); look("quran-nothing")
-        fake.reciters.value = emptyList(); compose.waitForIdle(); compose.onNodeWithText("Les leçons arrivent", substring = true).assertIsDisplayed()
+        fake.reciters.value = emptyList(); waitFor("Les leçons arrivent", substring = true)
+        waitUntil { compose.onNodeWithText("Les leçons arrivent", substring = true).isDisplayed() } // the data comes from another thread
         online = false; waitFor("Pas d’Internet", substring = true)
     }
     @Test fun `closed by Android, the page and the words come back`() {

@@ -78,6 +78,12 @@ class ShortsTest : StudyTest() {
         waitFor("C’est tout pour cette fois"); assertEquals("nothing left", 0, count("D’autres courts")); tap("Terminer"); assertEquals(Route.Explore, shell.current)
     }
 
+    @Test fun `the title of the catalogue, as everywhere, not the one of the channel`() {
+        val french = title(0); val raw = kotlinx.coroutines.runBlocking { world.lessons.titles(fake.here.map { it.videoId }) }
+        fake.here.replaceAll { it.copy(title = raw.getValue(it.videoId).title) }; assertTrue(title(0) != french)
+        open(Route.Shorts()); waitFor("1 / 6"); waitFor(french)
+    }
+
     @Test fun `a swipe goes to the next one, and back where it was left`() {
         open(Route.Shorts()); waitFor("1 / 6"); waitUntil { fake.starts().size == 1 }; fake.place.value = Place(21_000, 60_000); compose.waitForIdle()
         compose.onNodeWithTag("shorts").performTouchInput { swipeUp(bottom * 0.7f, bottom * 0.2f, 200) }; waitFor("2 / 6"); waitUntil { fake.starts().size == 2 }

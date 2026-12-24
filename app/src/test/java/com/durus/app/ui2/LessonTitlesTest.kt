@@ -130,6 +130,14 @@ class LessonTitlesTest {
 
     @Test fun `in Arabic, the original everywhere`() = check(Titles(MutableStateFlow(null)), "v6", arabic)
 
+    @Test fun `the words of an extract are ours - never translated, nothing is asked`() {
+        val asked = ArrayList<String>(); val id = com.durus.core.catalog.ExtractId("priere-1", 0, "aaaaaaaaaaa", 5, 65).toString(); val words = "Extract 1"
+        val list = com.durus.app.data.model.QueueContext.single(QueueItem(id, words, "Ibn Baz"))
+        val l = World.learning().named(TitleBook("fr", mapOf(words to "autre"), asked::add)); asked.clear()
+        assertEquals(words, com.durus.app.ui2.screen.playerUi(l, Playback.UiState(list, list, isPlaying = true), com.durus.core.player.PlayerView(), false, null, 1f, false).video!!.title)
+        assertTrue(asked.isEmpty())
+    }
+
     @Test fun `another title works nothing out again`() {
         val l = World.learning(); val named = l.named(TitleBook("en", mapOf(arabic to "The prayer for rain"))).named(TitleBook("en", mapOf(arabic to "Rain")))
         assertSame(l.library, named.library); assertSame(l.queue, named.queue); assertSame(l.path, named.path); assertSame(l.followed, named.followed)
