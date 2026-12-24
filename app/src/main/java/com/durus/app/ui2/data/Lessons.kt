@@ -80,6 +80,15 @@ interface LessonSource {
     suspend fun shelf(): Catalogue
     /** At most [limit], the newest first; [RankedVideo]s not yet ranked. */
     suspend fun find(query: Query, limit: Int): List<RankedVideo>
+    /**
+     * The lessons whose title says something of every group of [groups]: one word of the group, or several words that go together.
+     * May give a few too many ([com.durus.core.search.Answers] checks); [query] without its text, as in [find].
+     */
+    suspend fun speaking(groups: List<List<List<String>>>, query: Query, limit: Int): List<RankedVideo> {
+        if (groups.isEmpty()) return find(query, limit)
+        val each = groups.map { group -> group.flatMap { words -> find(query.copy(text = words.joinToString(" ")), limit) }.associateBy { it.id } }
+        return each.first().values.filter { v -> each.all { v.id in it } }.take(limit)
+    }
     suspend fun byId(ids: Collection<String>): List<RankedVideo>
     suspend fun titles(ids: Collection<String>): Map<String, LessonTitle>
     /** The lessons of [book], each explanation in its order. */

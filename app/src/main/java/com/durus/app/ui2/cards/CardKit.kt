@@ -56,16 +56,17 @@ class CardKit(
             fun catalogue() = AppGraph.published.value?.db
             CardKit(
                 desk = AppGraph.userData.map { data ->
-                    data?.let { CardDesk(it.db.user(), rankOf = { lemma -> outcome("card_rank") { catalogue()?.catalog()?.lemma(lemma)?.rank }.orReport() }) }
+                    // The person's cards are open: from now on each one has its sound.
+                    data?.also { AppSounds.follow() }?.let { CardDesk(it.db.user(), rankOf = { lemma -> outcome("card_rank") { catalogue()?.catalog()?.lemma(lemma)?.rank }.orReport() }) }
                 },
                 options = CardOptions({ AppGraph.settingsStore.text(it) }, { name, value -> AppGraph.settingsStore.putText(name, value) }),
-                text = SubtitledLesson(YoutubeText),
+                text = SubtitledLesson(YoutubeText, read = { id, cues -> if (cues == null) Ui2Graph.shares.without(id) else Ui2Graph.shares.learn(id, cues.map { it.text }) }),
                 words = { WordFinder(catalogue()?.let(::RoomLexicon) ?: empty) },
                 online = NetworkState.online,
                 newSound = { scope ->
                     val parts = AppGraph.playerParts
                     CardSound(
-                        scope, listOf(SavedLesson(::savedFile), LessonOnline),
+                        scope, listOf(AppSounds.kept, SavedLesson(::savedFile), LessonOnline),
                         LessonVoice(
                             AppGraph.app, parts.engine, AppGraph.gate, parts.clipSources, parts.permissions::authorize, parts.engine::forget,
                             beforeSound = { if (Playback.state.value.isPlaying) Playback.player?.pause() },

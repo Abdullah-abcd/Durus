@@ -20,12 +20,14 @@ data class Clip(
 /**
  * One place where the sentence of a card can be heard. The places are asked one after the other, the best first; null: not here.
  *
- * Today there are two: the lesson the person downloaded, and the lesson played again through the player of the app. Nothing is
- * recorded, cut out or kept (decision D-029 is still open). Another place, such as a sound whose licence is known, is one more
- * class in the list of [CardKit]; no screen changes.
+ * There are three: the sound of the sentence kept in the phone ([KeptSounds], choice of the owner for the family), the lesson the
+ * person downloaded, and the lesson played again through the player of the app. Another place is one more class in the list of
+ * [CardKit]; no screen changes.
  */
 fun interface ClipSource {
     suspend fun find(card: Card, online: Boolean): Clip?
+    /** [clip] could not be played. True: it came from here and will not be given again, so the next place may be asked. */
+    suspend fun broken(card: Card, clip: Clip): Boolean = false
 }
 
 private val Card.canBeHeard get() = face == CardFace.SENTENCE && videoId.isNotBlank() && endMs > startMs

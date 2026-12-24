@@ -50,7 +50,9 @@ fun afterVideo(
 
     fun block(accept: (RankedVideo) -> Boolean): List<RankedVideo> {
         val channels = HashSet<String>()
-        return scorer.sort(pool.filter { it.key !in shown && accept(it) })
+        // Once some lessons have a known difficulty: the subject itself, then its neighbours, and inside each the easiest.
+        val tier = { v: RankedVideo -> if (taste.easePlaces.isEmpty() || v.sharesSubject(current)) 0 else 1 }
+        return scorer.sort(pool.filter { it.key !in shown && accept(it) }, easeFirst = true, tier = tier)
             .asSequence().filter { channels.add(it.channel) }.take(PER_BLOCK).toList()
             .onEach { shown += it.key }
     }
@@ -107,7 +109,7 @@ private fun followUp(
         .filter { !skipBook || it.series != current.series }
         .minWithOrNull(compareBy<RankedVideo> { it.playlistPos }.thenBy { it.id })
     val found = inPlaylist
-        ?: scorer.sort(pool.filter { it.scholar != null && it.scholar == current.scholar && it.sharesSubject(current) }).firstOrNull()
+        ?: scorer.sort(pool.filter { it.scholar != null && it.scholar == current.scholar && it.sharesSubject(current) }, easeFirst = true).firstOrNull()
     return found?.let { NextUp(it) }
 }
 

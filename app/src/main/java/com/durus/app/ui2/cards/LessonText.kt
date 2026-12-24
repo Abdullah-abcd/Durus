@@ -26,7 +26,11 @@ interface LessonText {
 }
 
 /** From the lesson saved on the phone, else from YouTube, with the same sources as the subtitles of the player. */
-class SubtitledLesson(private val from: Source, private val io: CoroutineDispatcher = Dispatchers.IO) : LessonText {
+class SubtitledLesson(
+    private val from: Source, private val io: CoroutineDispatcher = Dispatchers.IO,
+    /** Each text that was read, once; null: YouTube answered, without Arabic text. */
+    private val read: suspend (videoId: String, cues: List<Cue>?) -> Unit = { _, _ -> },
+) : LessonText {
     /** Blocking functions, called away from the main thread. */
     interface Source {
         class Track(val lang: String, val auto: Boolean, val original: Boolean, val read: () -> List<Cue>)
@@ -48,11 +52,12 @@ class SubtitledLesson(private val from: Source, private val io: CoroutineDispatc
         val cues = (saved as? Outcome.Ok)?.value?.takeIf(::isArabic) ?: run {
             if (!from.online()) return@withContext if ((saved as? Outcome.Ok)?.value != null) LessonText.Answer.None else LessonText.Answer.Unreachable
             when (val got = outcome("card_subs") { from.tracks(videoId).also { from.seen(videoId, it) }.arabic()?.read() }) {
-                is Outcome.Ok -> got.value?.takeIf(::isArabic) ?: return@withContext LessonText.Answer.None
+                is Outcome.Ok -> got.value?.takeIf(::isArabic) ?: run { read(videoId, null); return@withContext LessonText.Answer.None }
                 is Outcome.Fail -> return@withContext LessonText.Answer.Unreachable
             }
         }
         texts[videoId] = cues
+        read(videoId, cues)
         LessonText.Answer.Found(cues)
     }
 

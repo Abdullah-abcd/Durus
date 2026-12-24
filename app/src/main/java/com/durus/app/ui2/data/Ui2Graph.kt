@@ -1,5 +1,16 @@
 package com.durus.app.ui2.data
 
+import com.durus.app.data.catalogdb.CatalogStore
+import com.durus.app.data.catalogdb.RoomLexicon
+import com.durus.core.words.ArabicForm
+import com.durus.core.words.SubtitleWords
+import com.durus.core.words.WordFinder
+import java.io.File
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.withContext
 import com.durus.app.update.Updater
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.durus.app.core.AppGraph
@@ -34,9 +45,27 @@ object Ui2Graph {
                 override fun erase(id: String) = AppGraph.downloads.delete(id)
                 override suspend fun fetchCatalogue() { AppGraph.updateCatalogue() }
             },
-            AppGraph.library,
+            AppGraph.library, shares.shares.map { it.places },
         )
     }
+
+    /** How much of each lesson the person knows. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val shares by lazy {
+        val none = WordList("", null)
+        WordShares(
+            File(AppGraph.app.noBackupFilesDir, "lesson_words"),
+            AppGraph.published.flatMapLatest { p ->
+                p?.db?.catalog()?.version()?.map { withContext(Dispatchers.IO) { p.db.catalog().meta(CatalogStore.WORDS)?.ifEmpty { null }?.let { WordList(it, WordFinder(RoomLexicon(p.db))) } ?: none } } ?: flowOf(none)
+            },
+            userDb.flatMapLatest { it?.user()?.words() ?: flowOf(emptyList()) }.map { rows -> rows.filter { it.state == "known" }.mapTo(HashSet()) { it.lemma } },
+            { AppGraph.published.value?.db?.catalog()?.scholars()?.first().orEmpty().flatMapTo(HashSet()) { s -> s.nameAr?.let(SubtitleWords::words).orEmpty().map { ArabicForm.of(it.text) } } },
+            AppGraph.io,
+        )
+    }
+
+    /** « Le fil d'aujourd'hui » */
+    val days by lazy { DayThreads(AppGraph.settingsStore, learner.now, shares.shares) }
 }
 
 /** Null: nothing is read (a test of the navigation alone). The screens then show that they wait. */

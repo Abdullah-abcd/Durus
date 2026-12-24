@@ -86,6 +86,8 @@ class Learner(
     /** [LibraryRepository.changePlan] in the app; null: straight in `user.db`. */
     private val plan: (suspend (at: Long, picture: VideoRefRow?, how: (List<PlanItem>) -> List<PlanItem>) -> Outcome<Unit>)? = null,
     titles: Titles? = null,
+    /** [Shares.places] */
+    eases: Flow<Map<String, Int>> = flowOf(emptyMap()),
 ) {
     val language = MutableStateFlow("fr")
     /** The same as in Explorer; a test without them: the language of the screens. */
@@ -151,8 +153,8 @@ class Learner(
     fun retry() { _broken.value = false; tries.value++ }
 
     private val live: Flow<Learning> = combine(
-        combine(person, shelf, ::Pair), combine(store.choices, store.newPerDay, ::Pair), downloads, combine(online, language, ::Pair), days,
-    ) { (p, s), (c, words), d, (net, lang), day -> Learning(p, s, c, d, net, lang, day, clock, zone(), words).also { it.queue; it.path } }
+        combine(person, shelf, ::Pair), combine(store.choices, store.newPerDay, eases.distinctUntilChanged(), ::Triple), downloads, combine(online, language, ::Pair), days,
+    ) { (p, s), (c, words, easy), d, (net, lang), day -> Learning(p, s, c, d, net, lang, day, clock, zone(), words, easePlaces = easy).also { it.queue; it.path } }
 
     /** Null while the phone reads. */
     val now: StateFlow<Learning?> = tries
@@ -267,8 +269,8 @@ class Learner(
         private const val KEEP_MS = 5_000L
         private const val DAY_CHECK_MS = 60_000L
 
-        fun real(scope: CoroutineScope, user: Flow<UserData?>, published: Flow<PublishedCatalogue?>, store: ChoiceStore, downloads: Flow<List<Download>>, online: Flow<Boolean>, outside: Outside, library: LibraryRepository) = Learner(
-            scope, user.map { it?.db }, published.map { it?.db }, { published.first()?.store?.search(it).orEmpty() }, store, downloads, online, outside, plan = library::changePlan, titles = AppTitles.titles,
+        fun real(scope: CoroutineScope, user: Flow<UserData?>, published: Flow<PublishedCatalogue?>, store: ChoiceStore, downloads: Flow<List<Download>>, online: Flow<Boolean>, outside: Outside, library: LibraryRepository, eases: Flow<Map<String, Int>>) = Learner(
+            scope, user.map { it?.db }, published.map { it?.db }, { published.first()?.store?.search(it).orEmpty() }, store, downloads, online, outside, plan = library::changePlan, titles = AppTitles.titles, eases = eases,
         )
     }
 }
