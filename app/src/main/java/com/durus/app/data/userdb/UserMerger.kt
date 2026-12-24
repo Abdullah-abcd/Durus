@@ -66,7 +66,7 @@ internal class UserMerger(private val db: UserDb) {
             cardIds[card.id] = old?.id ?: user.insertCard(card.copy(id = 0))
             // The copy that was reviewed last knows best when the word comes back.
             if (old != null && card.isNewerThan(old)) {
-                user.putCard(card.copy(id = old.id, guid = old.guid, lemma = old.lemma, imagePath = card.imagePath ?: old.imagePath, audioPath = card.audioPath ?: old.audioPath))
+                user.putCard(card.copy(id = old.id, guid = old.guid, lemma = old.lemma, imagePath = card.imagePath ?: old.imagePath, audioPath = card.audioPath ?: old.audioPath, fault = card.fault ?: old.fault))
             }
         }
         for (r in b.reviews) {

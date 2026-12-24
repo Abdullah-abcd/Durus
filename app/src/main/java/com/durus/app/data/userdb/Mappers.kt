@@ -6,6 +6,7 @@ import com.durus.core.cards.CardState
 import com.durus.core.cards.Memory
 import com.durus.core.cards.Rating
 import com.durus.core.cards.ReviewLog
+import com.durus.core.cards.SentenceFault
 import com.durus.core.plan.PlanItem
 import com.durus.core.plan.PlanRule
 import com.durus.core.plan.PlanState
@@ -52,12 +53,13 @@ fun CardRow.toCard() = Card(
     sentenceAr, sentenceTr, videoId, startMs, endMs, imagePath, audioPath,
     CardState.entries.firstOrNull { it.name.lowercase() == state } ?: CardState.SUSPENDED,
     if (stability != null && difficulty != null) Memory(stability, difficulty) else null, dueAt, lastReviewAt, reps, lapses, createdAt,
+    SentenceFault.entries.firstOrNull { it.name.lowercase() == fault },
 )
 
 /** [id]: the one of the line it comes from, 0 for a new card. */
 fun Card.toRow(id: Long = 0) = CardRow(
     id, guid, lemma, surface, senseEn, senseFr, senseState.name.lowercase(), sentenceAr, sentenceTr, videoId, startMs, endMs, imagePath,
-    audioPath, state.name.lowercase(), memory?.stability, memory?.difficulty, dueAt, lastReviewAt, reps, lapses, createdAt,
+    audioPath, state.name.lowercase(), memory?.stability, memory?.difficulty, dueAt, lastReviewAt, reps, lapses, createdAt, fault?.name?.lowercase(),
 )
 
 fun ReviewLogRow.toLog(guid: String): ReviewLog? = Rating.entries.firstOrNull { it.value == rating }?.let {

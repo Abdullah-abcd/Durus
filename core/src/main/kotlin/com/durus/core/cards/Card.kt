@@ -1,7 +1,9 @@
 package com.durus.core.cards
 
+import com.durus.core.words.ArabicForm
 import com.durus.core.words.Sentence
 import com.durus.core.words.SenseState
+import com.durus.core.words.SubtitleWords
 import com.durus.core.words.WordLookup
 import java.util.UUID
 
@@ -38,6 +40,9 @@ data class Card(
 
     val face: CardFace get() = if (fault != null || sentenceAr.isBlank()) CardFace.WORD_ONLY else CardFace.SENTENCE
 
+    /** The whole sentence was kept, not one of its words: nothing is underlined, and the answer is the translation. */
+    val isPhrase: Boolean get() = lemma.startsWith(PHRASE)
+
     fun setAside(fault: SentenceFault): Card = copy(fault = fault)
     fun restoreSentence(): Card = copy(fault = null)
 
@@ -45,6 +50,33 @@ data class Card(
     fun known(): Card = copy(state = CardState.KNOWN)
 
     companion object {
+        /** No word of a subtitle can start like this: [com.durus.core.words.ArabicForm] keeps only letters. */
+        private const val PHRASE = "phrase:"
+
+        fun phraseKey(sentence: String): String = PHRASE + SubtitleWords.words(sentence).joinToString(" ") { ArabicForm.of(it.text) }
+
+        /** « Garder la phrase ». [translation] is in French when [french], else in English. Without it, no card: nothing to answer. */
+        fun ofSentence(sentence: Sentence, videoId: String, now: Long, translation: String, french: Boolean): Card? {
+            val key = phraseKey(sentence.text)
+            if (translation.isBlank() || key == PHRASE) return null
+            return Card(
+                guid = guidOf(key),
+                lemma = key,
+                surface = sentence.text,
+                senseEn = translation.takeIf { !french },
+                senseFr = translation.takeIf { french },
+                // Never OK: nobody has checked this translation.
+                senseState = SenseState.POSSIBLE,
+                sentenceAr = sentence.text,
+                sentenceTr = translation,
+                videoId = videoId,
+                startMs = sentence.soundStartMs,
+                endMs = sentence.soundEndMs,
+                dueAt = now,
+                createdAt = now,
+            )
+        }
+
         /** Same word, same identifier, on every phone and after every import. */
         fun guidOf(lemma: String): String = UUID.nameUUIDFromBytes("durus:$lemma".toByteArray()).toString()
 
