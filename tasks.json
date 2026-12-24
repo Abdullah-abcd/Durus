@@ -136,6 +136,96 @@
      "doing"
     ]
    ]
+  },
+  {
+   "id": "T-008",
+   "title": "Refonte 1 : audit de la fiabilité, de la vidéo et de la vitesse (chaque défaut avec sa preuve dans le code)",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-24T01:04:05+00:00",
+   "updatedAt": "2026-12-24T01:04:05+00:00",
+   "history": [
+    [
+     "2026-12-24T01:04:05+00:00",
+     "doing"
+    ]
+   ]
+  },
+  {
+   "id": "T-009",
+   "title": "Refonte 2 : contenu : quelles données par vidéo (visage du savant, sous-titres, niveau, sujet) et comment les obtenir",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-24T01:04:05+00:00",
+   "updatedAt": "2026-12-24T01:04:05+00:00",
+   "history": [
+    [
+     "2026-12-24T01:04:05+00:00",
+     "doing"
+    ]
+   ]
+  },
+  {
+   "id": "T-010",
+   "title": "Refonte 3 : étude des meilleures applications (apprendre, vidéo, flashcards, liens de livres)",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-24T01:04:05+00:00",
+   "updatedAt": "2026-12-24T01:04:05+00:00",
+   "history": [
+    [
+     "2026-12-24T01:04:05+00:00",
+     "doing"
+    ]
+   ]
+  },
+  {
+   "id": "T-011",
+   "title": "Refonte 4 : Fable : architecture et expérience complètes",
+   "status": "todo",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-24T01:04:05+00:00",
+   "updatedAt": "2026-12-24T01:04:05+00:00",
+   "history": [
+    [
+     "2026-12-24T01:04:05+00:00",
+     "todo"
+    ]
+   ]
+  },
+  {
+   "id": "T-012",
+   "title": "Refonte 5 : Fable : maquette cliquable de toute l'application, dans le QG",
+   "status": "todo",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-24T01:04:05+00:00",
+   "updatedAt": "2026-12-24T01:04:05+00:00",
+   "history": [
+    [
+     "2026-12-24T01:04:05+00:00",
+     "todo"
+    ]
+   ]
+  },
+  {
+   "id": "T-013",
+   "title": "Refonte 6 : construire par lots testés",
+   "status": "todo",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-24T01:04:05+00:00",
+   "updatedAt": "2026-12-24T01:04:05+00:00",
+   "history": [
+    [
+     "2026-12-24T01:04:05+00:00",
+     "todo"
+    ]
+   ]
   }
  ]
 }
