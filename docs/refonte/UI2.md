@@ -40,6 +40,8 @@ Dessin : `maquette/app.css`, `EXPERIENCE.md` §9, `EXPERIENCE-2.md` §0. L'ancie
 Hérite de `Ui2Test` : `show(langue, largeur, hauteur, fontScale, dark, reduced) { … }`, `checkTouchTargets()`, `checkNoCutText()`, `back()`, `killAndReturn()`. Captures : `captureScreenRoboImage`, dans `app/build/outputs/roborazzi` (écrites à chaque passage, sans comparaison automatique) ; compare-les à la maquette.
 `gradle :app:testReleaseUnitTest --tests 'com.durus.app.ui2.*' -PghRepo=…`
 
+**Sur un téléphone virtuel** (T-030) : `tests/phone/nouvelle.py`, tâche `nouvelle` de `essai-telephone.yml`, rapport dans `nouvelle/` de la branche `test-report` (commence par `LISEZ-MOI.txt`). Il allume l'interface par le vrai geste (7 appuis sur la version), rien n'est ajouté à l'app. Sans catalogue publié, il dépose 36 vraies leçons de `echantillon.csv` et une leçon « téléchargée » silencieuse. Un écran change ? Change l'étape qui le parcourt, puis `python3 tests/phone/test_nouvelle.py` (20 s, sans téléphone). « Non vérifié » n'est jamais « bon ».
+
 ## Écrans réels (T-025) : Aujourd'hui, Lecteur, Bienvenue, Mon fil, Réglages
 
 - `ui2/data/Learner` est la porte entre ces écrans et les données ; `ChoiceStore` garde les choix (un texte JSON « ui2_choices » dans SettingsStore).
