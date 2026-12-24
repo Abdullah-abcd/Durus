@@ -11,6 +11,7 @@ import org.schabi.newpipe.extractor.localization.Localization
 class DurusApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        if (BuildConfig.STRICT) com.durus.app.core.StrictChecks.install()
         com.durus.app.core.CrashReporter.install(this)
         NewPipe.init(Http.Downloader, Localization("en", "GB"), ContentCountry("GB"))
         AppGraph.init(this)

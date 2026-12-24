@@ -28,10 +28,8 @@ import com.durus.app.player.engine.NewPipeEngine
 import com.durus.app.player.engine.ReceivedBytes
 import com.durus.app.player.engine.StreamEngine
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -189,7 +187,7 @@ object Playback {
     private val library get() = AppGraph.library
     private val settings get() = AppGraph.settings
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + BackgroundErrors.handler)
+    private val scope = BackgroundErrors.scope(Dispatchers.Main.immediate)
     private var pending: (() -> Unit)? = null
     private var loadJob: Job? = null
     private var tickJob: Job? = null

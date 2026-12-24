@@ -18,9 +18,7 @@ import com.durus.app.data.source.NewPipeSource
 import com.durus.app.data.source.RssSource
 import com.durus.app.data.source.SponsorBlockSource
 import com.durus.app.data.source.WhitelistSource
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 
 /** Creates and holds the single instance of everything (simple manual dependency injection). */
 object AppGraph {
@@ -35,7 +33,7 @@ object AppGraph {
     lateinit var scholars: com.durus.app.data.source.ScholarDirectory private set
 
     /** Background scope for repositories (database and network work). */
-    val io = CoroutineScope(SupervisorJob() + Dispatchers.IO + BackgroundErrors.handler)
+    val io = BackgroundErrors.scope(Dispatchers.IO)
 
     lateinit var app: Context private set
 

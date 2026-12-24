@@ -1,0 +1,238 @@
+name: Release
+
+# The only way to publish. How to use it, and how to go back: docs/refonte/PUBLIER.md.
+#   essai   : build -> all the tests on the very APK that is published -> GitHub "prerelease".
+#             The family's phones read releases/latest, where GitHub never puts a prerelease.
+#   famille : the same tested APK, not rebuilt, becomes "latest". By hand only.
+# Every 6 hours: a new YouTube engine (NewPipe Extractor) goes through the same gate, to the trial channel only.
+on:
+  workflow_dispatch:
+    inputs:
+      canal:
+        description: "essai: publier une version d'essai. famille: donner a tous une version d'essai deja publiee."
+        type: choice
+        options: [essai, famille]
+        default: essai
+      version:
+        description: "famille seulement: numero de la version d'essai (ex. 1012)"
+        type: string
+      depuis:
+        description: "essai seulement, pour revenir en arriere: ancienne version (ex. v1009). Vide = main"
+        type: string
+  schedule:
+    - cron: "17 */6 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  # Apart, so that a 6-hour check waiting its turn never cancels a "famille" that waits too.
+  group: release-${{ inputs.canal == 'famille' && 'famille' || 'essai' }}
+  cancel-in-progress: false
+
+env:
+  # The certificate that signed 1.0.87 and all before (public, not a secret). Another one: no phone could update.
+  CERTIFICAT: f396263575d43b0320492ef2d94960b0263364f11a333e7541161a189c7d8c2c
+
+# Every job that starts a chain wants the branch main: a "Run workflow" on another branch, where the
+# tests may have been changed, does nothing.
+jobs:
+  preparer:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.canal == 'essai'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # branch engine/<version>
+    outputs:
+      sha: ${{ steps.choix.outputs.sha }}
+      code: ${{ steps.choix.outputs.code }}
+      moteur: ${{ steps.choix.outputs.moteur }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, fetch-depth: 0 }
+      - name: Choisir le code a publier (sha vide = rien a faire)
+        id: choix
+        env:
+          DEPUIS: ${{ inputs.depuis }}
+        run: |
+          # build.yml published v1 to v87 with its own counter: start far above it.
+          echo "code=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
+          fini() { echo "sha=$1" >> "$GITHUB_OUTPUT"; echo "moteur=${2:-}" >> "$GITHUB_OUTPUT"; exit 0; }
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [ "$GITHUB_EVENT_NAME" != schedule ]; then
+            [ -n "$DEPUIS" ] || fini "$(git rev-parse HEAD)"
+            sha=$(git rev-parse --verify --quiet --end-of-options "$DEPUIS^{commit}") || { echo "::error::Version inconnue : $DEPUIS"; exit 1; }
+            # An older database format would refuse to open the one already on the phones.
+            base() { git show "$1:app/src/main/java/com/durus/app/data/db/Database.kt" | grep -oP 'const val VERSION = \K\d+'; }
+            if [ "$(base "$sha")" -lt "$(base HEAD)" ]; then
+              echo "::error::$DEPUIS a une base de donnees plus ancienne : retour impossible sans perte."; exit 1
+            fi
+            # The old code as a new commit after main, with the workflows of today: GitHub refuses that a workflow
+            # publishes a commit whose workflow files are not those of main.
+            git read-tree "$sha"
+            git rm -rfq --cached --ignore-unmatch .github
+            git read-tree --prefix=.github/ HEAD:.github
+            retour=$(git commit-tree "$(git write-tree)" -p HEAD -m "Retour au code de $DEPUIS [skip ci]")
+            git push -qf origin "$retour:refs/heads/retour/$((1000 + GITHUB_RUN_NUMBER))"
+            fini "$retour"
+          fi
+
+          latest=$(git ls-remote --tags https://github.com/TeamNewPipe/NewPipeExtractor \
+            | awk -F/ '{print $3}' | grep -E '^v[0-9]+(\.[0-9]+)*$' | sort -V | tail -1)
+          current=$(grep -oP 'NewPipeExtractor:\K[^"]+' app/build.gradle.kts)
+          echo "moteur : $current, dernier : $latest"
+          newest=$(printf '%s\n' "$current" "$latest" | sort -V | tail -1)
+          if [ "$newest" = "$current" ]; then fini ""; fi
+          # The branch says that this engine was already tried: at most one try a day.
+          if tried=$(git log -1 --format=%ct "origin/engine/$latest" 2>/dev/null) && [ $(($(date +%s) - tried)) -lt 86400 ]; then
+            echo "deja essaye il y a moins d'un jour"; fini ""
+          fi
+          sed -i "s/NewPipeExtractor:$current/NewPipeExtractor:$latest/" app/build.gradle.kts
+          git commit -qam "Automatic update: engine $latest [skip ci]"
+          git push -qf origin "HEAD:refs/heads/engine/$latest"
+          fini "$(git rev-parse HEAD)" "$latest"
+
+  compiler:
+    needs: preparer
+    if: needs.preparer.outputs.sha != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      sha256: ${{ steps.apk.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ needs.preparer.outputs.sha }}" }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.14.3" }
+      - name: Verifier la cle
+        env:
+          DURUS_KEY_PASSWORD: ${{ secrets.DURUS_KEY_PASSWORD }}
+        run: |
+          # Without the right key the build would be signed with a test key, and no phone would accept the update.
+          [ -n "$DURUS_KEY_PASSWORD" ] || { echo "::error::Missing secret DURUS_KEY_PASSWORD (Settings > Secrets and variables > Actions)."; exit 1; }
+          keytool -list -keystore app/durus.jks -alias durus -storepass:env DURUS_KEY_PASSWORD > /dev/null
+      - name: Essais JVM et APK signe
+        id: apk
+        env:
+          DURUS_KEY_PASSWORD: ${{ secrets.DURUS_KEY_PASSWORD }}
+          CODE: ${{ needs.preparer.outputs.code }}
+        run: |
+          set -o pipefail
+          gradle test -x testDebugUnitTest :app:assembleRelease --stacktrace -PversionCode="$CODE" -PghRepo="$GITHUB_REPOSITORY" 2>&1 | tee build.log
+          mkdir -p /tmp/apk && cp app/build/outputs/apk/release/app-release.apk "/tmp/apk/durus-1.0.$CODE.apk"
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "/tmp/apk/durus-1.0.$CODE.apk" | tee /tmp/cert.txt
+          grep -q "SHA-256 digest: $CERTIFICAT" /tmp/cert.txt || { echo "::error::APK non signe avec la cle de Durus"; exit 1; }
+          echo "sha256=$(sha256sum "/tmp/apk/durus-1.0.$CODE.apk" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with: { name: apk-publie, path: /tmp/apk, retention-days: 14 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: journal, path: build.log, retention-days: 14 }
+
+  telephone:
+    needs: [preparer, compiler]
+    permissions:
+      contents: write # branch test-report
+    uses: ./.github/workflows/essai-telephone.yml
+    with:
+      ref: ${{ needs.preparer.outputs.sha }}
+      apk: apk-publie
+
+  mise-a-jour:
+    needs: [preparer, compiler]
+    permissions:
+      contents: write # branch maj-report
+    uses: ./.github/workflows/essai-maj.yml
+    with:
+      ref: ${{ needs.preparer.outputs.sha }}
+      codes: '["apres"]'
+
+  # A new test joins the gate here: add its job to this "needs". One that fails or is skipped publishes nothing.
+  publier-essai:
+    needs: [preparer, compiler, telephone, mise-a-jour]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: apk-publie, path: apk }
+      - name: Publier dans le canal d'essai
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CODE: ${{ needs.preparer.outputs.code }}
+          SHA: ${{ needs.preparer.outputs.sha }}
+          MOTEUR: ${{ needs.preparer.outputs.moteur }}
+          SHA256: ${{ needs.compiler.outputs.sha256 }}
+        run: |
+          cd apk
+          echo "$SHA256  durus-1.0.$CODE.apk" | tee "durus-1.0.$CODE.apk.sha256" | sha256sum -c
+          gh release create "v$CODE" "durus-1.0.$CODE.apk" "durus-1.0.$CODE.apk.sha256" --target "$SHA" \
+            --prerelease --latest=false --title "Durus 1.0.$CODE (essai)" \
+            --notes "Version d'essai${MOTEUR:+, moteur YouTube $MOTEUR}. Tous les essais ont reussi."
+          # The one mistake that must never last: a trial version offered to the family.
+          if [ "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = "v$CODE" ]; then
+            gh release delete "v$CODE" --yes; echo "::error::GitHub a mis l'essai en 'latest' : version retiree."; exit 1
+          fi
+
+  garder-moteur:
+    needs: [preparer, publier-essai]
+    if: needs.preparer.outputs.moteur != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, fetch-depth: 0 }
+      - name: Mettre le moteur essaye dans main (ne publie rien)
+        env:
+          SHA: ${{ needs.preparer.outputs.sha }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git cherry-pick "$SHA"
+          git push -q origin HEAD:main
+
+  publier-famille:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.canal == 'famille'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Donner a la famille l'APK deja essaye
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          non() { echo "::error::$1"; exit 1; }
+          CODE=${VERSION#v}; [[ "$CODE" =~ ^[0-9]+$ ]] || non "Donne le numero de la version d'essai, par exemple 1012."
+          R=$(gh api "repos/$GH_REPO/releases/tags/v$CODE") || non "La version v$CODE n'existe pas."
+          # Only publier-essai (above, after all the tests) makes such a prerelease.
+          [ "$(jq -r '"\(.prerelease) \(.draft) \(.author.login)"' <<<"$R")" = "true false github-actions[bot]" ] || non "v$CODE n'est pas une version d'essai publiee par ce travail."
+          famille=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
+          [ "$CODE" -gt "${famille#v}" ] || non "v$CODE est plus ancienne que $famille : aucun telephone ne l'installerait."
+          gh release download "v$CODE" --pattern "durus-1.0.$CODE.apk*"
+          sha256sum -c "durus-1.0.$CODE.apk.sha256" || non "L'APK n'est plus celui qui a ete essaye."
+          gh release edit "v$CODE" --prerelease=false --latest --title "Durus 1.0.$CODE"
+          echo "Famille : $famille -> v$CODE" >> "$GITHUB_STEP_SUMMARY"
+
+  rapport:
+    needs: [preparer, compiler, telephone, mise-a-jour, publier-essai]
+    if: always() && needs.preparer.outputs.sha != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # branch ci-report
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: { name: journal, path: /tmp/journal }
+      - run: >-
+          scripts/ci_report.sh "release v${{ needs.preparer.outputs.code }} sha=${{ needs.preparer.outputs.sha }}
+          compiler=${{ needs.compiler.result }} telephone=${{ needs.telephone.result }}
+          mise-a-jour=${{ needs.mise-a-jour.result }} publier=${{ needs.publier-essai.result }}" /tmp/journal/build.log

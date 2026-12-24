@@ -4,10 +4,8 @@ import android.net.Uri
 import com.durus.app.core.AppGraph
 import com.durus.app.core.Http
 import com.durus.app.data.source.SubtitleSource
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,7 +32,7 @@ object Captions {
 
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state.asStateFlow()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + com.durus.app.core.BackgroundErrors.handler)
+    private val scope = com.durus.app.core.BackgroundErrors.scope(Dispatchers.IO)
     private var job: Job? = null
 
     /** Called when the video changes or subtitles are turned on. */

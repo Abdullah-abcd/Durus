@@ -61,7 +61,7 @@ object Telemetry {
             .build()
         Http.client.newCall(request).execute().use {
             when {
-                it.isSuccessful -> ReportQueue.Outcome.SENT
+                it.isSuccessful -> if (queue.isReceipt(it.body?.string().orEmpty())) ReportQueue.Outcome.SENT else ReportQueue.Outcome.LATER
                 it.code == 429 || it.code == 408 || it.code >= 500 -> ReportQueue.Outcome.LATER
                 else -> ReportQueue.Outcome.REFUSED
             }

@@ -49,7 +49,25 @@ class StorageTest {
         q.add("diag", "bad"); q.add("diag", "good")
         val sent = ArrayList<String>()
         q.flush { _, t -> if (t == "bad") ReportQueue.Outcome.REFUSED else { sent += t; ReportQueue.Outcome.SENT } }
-        assertEquals(listOf("good"), sent); assertEquals(0, q.size())
+        assertEquals(listOf("good"), sent)
+        assertEquals(1, q.size()) // removed only once received
+    }
+
+    @Test fun aCrashIsWrittenWhileTheNetworkIsSlow() {
+        val q = ReportQueue(tmp.newFolder()); q.add("diag", "slow")
+        val sending = java.util.concurrent.CountDownLatch(1); val end = java.util.concurrent.CountDownLatch(1)
+        val t = Thread { q.flush { _, _ -> sending.countDown(); end.await(); ReportQueue.Outcome.SENT } }.apply { start() }
+        sending.await()
+        val writer = Thread { q.add("crash", "now") }.apply { start(); join(5_000) }
+        assertFalse(writer.isAlive); end.countDown(); t.join()
+        val left = ArrayList<String>(); q.flush { _, x -> left += x; ReportQueue.Outcome.SENT }
+        assertEquals(listOf("now"), left)
+    }
+
+    @Test fun onlyTheRealServerCountsAsReceived() {
+        val q = ReportQueue(tmp.newFolder())
+        assertTrue(q.isReceipt("""{"id":"x","time":1,"event":"message","topic":"t","message":"hi"}"""))
+        assertFalse(q.isReceipt("<html>Wi-Fi login</html>")); assertFalse(q.isReceipt(""))
     }
 
     @Test fun tooManyReportsKeepTheCrash() {

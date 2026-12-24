@@ -388,7 +388,7 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - `app/src/main/java/com/durus/app/` — `data/` (Feed, Store, Whitelist, Models), `player/`
   (Playback queue, PlaybackService, StreamResolver, YoutubeHttpDataSource), `ui/` (screens),
   `update/Updater.kt`, `net/Http.kt`.
-- `.github/workflows/build.yml` — build, engine auto-upgrade, release, build report.
+- `.github/workflows/build.yml` — tests, build, build report; publishes nothing. `release.yml` — the only one that publishes (docs/refonte/PUBLIER.md).
 
 
 ## Done in v57 (published; v56 failed on icon imports)
@@ -511,3 +511,13 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
   once its session was abandoned. An install still running after 90 s is left alone (up to 10 min more).
 - Trial: `.github/workflows/essai-maj.yml` + `tests/phone/essai_maj.py` (fake release server), report on branch `maj-report`.
 - Not checked: a real phone, a brand's own install screen (Xiaomi, Samsung), Play Protect, a slow install.
+
+## Rebuild, step B0 (T-015, branch lot-b0, not merged, not published)
+- AGP 8.13.2, compileSdk 36, Media3 1.11.2, Compose BOM 2026.06.01 (last one for compileSdk 36), Room 2.8.5, KSP 2.3.16,
+  DataStore 1.2.1, Navigation 3 1.2.2 (Room, DataStore, Navigation: present, not used yet). Module `:testing` (empty for now).
+- Errors: `BackgroundErrors.scope()` is the only way to create a scope; `ArchitectureTest` (app tests, instead of detekt) refuses new
+  `runCatching` / `catch (e: Exception)` in coroutine code (old ones listed in `swallowed-errors.txt`).
+- Outbox = `ReportQueue`: a report is removed only when ntfy's own answer comes back; a refused one stays (20 at most).
+- StrictMode: trial builds only (`-Pstrict=true`), log only; `penaltyDeath` at B16, when the old screens are gone.
+- Publishing: `release.yml` by hand from main (trial, then family). Rules and scripts checked by `tests/essai_publication.py`.
+- Not checked: a real phone, the virtual phones with these versions, release.yml on GitHub itself.

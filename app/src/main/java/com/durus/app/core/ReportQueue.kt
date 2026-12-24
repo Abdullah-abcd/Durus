@@ -2,9 +2,15 @@ package com.durus.app.core
 
 import java.io.File
 
-/** Reports waiting on the phone until they really left: no network, or the app closed, loses nothing. */
+/**
+ * The outbox: reports wait on the phone and are removed only once received. No network, a refusal, or the
+ * app closed loses nothing; only more than [max] waiting reports push the least useful ones out.
+ */
 class ReportQueue(private val dir: File, private val max: Int = 20) {
-    enum class Outcome { SENT, /** Will never be accepted: forget it. */ REFUSED, /** No network, busy: keep it. */ LATER }
+    enum class Outcome { SENT, /** Not accepted: keep it, but try the next one. */ REFUSED, /** No network, busy: keep it. */ LATER }
+
+    /** Not the lock of the files: a crash can be written while a slow network sends the others. */
+    private val sending = Any()
 
     /** False if it could not be written (full phone). */
     @Synchronized
@@ -27,20 +33,29 @@ class ReportQueue(private val dir: File, private val max: Int = 20) {
     }
 
     /** Sends the oldest first; stops at the first one that must wait. True when nothing is left. */
-    @Synchronized
-    fun flush(send: (kind: String, text: String) -> Outcome): Boolean {
+    fun flush(send: (kind: String, text: String) -> Outcome): Boolean = synchronized(sending) {
         for (f in files()) {
-            val text = try { f.readText() } catch (e: java.io.IOException) { f.delete(); continue }
-            if (send(kindOf(f), text) == Outcome.LATER) return false
-            f.delete()
+            // Unreadable now (or just pushed out by a newer one): not lost for all that.
+            val text = try { f.readText() } catch (e: java.io.IOException) { continue }
+            when (send(kindOf(f), text)) {
+                Outcome.SENT -> f.delete()
+                Outcome.REFUSED -> Unit
+                Outcome.LATER -> return false
+            }
         }
-        return true
+        files().isEmpty()
     }
+
+    /** ntfy's own answer. The sign-in page of a hotel's Wi-Fi also says "200 OK", and has received nothing. */
+    fun isReceipt(answer: String): Boolean = RECEIPT.containsMatchIn(answer)
 
     fun size() = files().size
 
     private fun kindOf(f: File) = f.name.substringAfter('-').removeSuffix(".txt")
     private fun files(): List<File> = dir.listFiles { f -> f.name.endsWith(".txt") }?.sortedBy { it.name }.orEmpty()
 
-    private companion object { val KEEP = setOf("crash", "anr", "report") }
+    private companion object {
+        val KEEP = setOf("crash", "anr", "report")
+        val RECEIPT = Regex(""""event"\s*:\s*"message"""")
+    }
 }
