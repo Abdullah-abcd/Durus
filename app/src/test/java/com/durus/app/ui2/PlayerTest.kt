@@ -149,6 +149,44 @@ class PlayerTest : ScreenTest() {
         assertEquals(listOf("keep t3", "open t4", "plan"), said)
     }
 
+    @Test fun `a passage is kept - the lesson waits, then goes on`() {
+        val stage = androidx.compose.runtime.mutableStateOf(ui()); val asked = ArrayList<Pair<Long, String?>>(); var closed: () -> Unit = {}; var toggles = 0
+        show {
+            InShell(player = {
+                PlayerContent(
+                    stage.value, MutableStateFlow(Place(63_000, 552_000)),
+                    PlayerActions(PictureActions(toggle = { toggles++; stage.value = if (stage.value.stage == Stage.PLAYING) stage.value.copy(stage = Stage.PAUSED) else stage.value.copy(stage = Stage.PLAYING) })),
+                    subtitles = { m, onWord -> com.durus.app.ui2.screen.SubtitleLine(com.durus.app.ui2.cards.CardRig.SAID, m, onWord) },
+                    passage = { at, word, onClosed -> closed = onClosed; LaunchedEffect(at, word) { asked += at to word } },
+                )
+            }) { }
+            LaunchedEffect(Unit) { shell.openPlayer() }
+        }
+        shoot("player-subtitles")
+        compose.onNodeWithText("Garder ce passage").performClick(); compose.waitForIdle()
+        assertEquals(Stage.PAUSED, stage.value.stage); assertEquals(listOf(63_000L to null), asked)
+        compose.runOnUiThread { closed() }; compose.waitForIdle(); assertEquals(Stage.PLAYING, stage.value.stage)
+        // Already stopped by the person: it stays stopped.
+        stage.value = stage.value.copy(stage = Stage.PAUSED); compose.waitForIdle(); toggles = 0
+        compose.onNodeWithText("Garder ce passage").performClick(); compose.waitForIdle(); compose.runOnUiThread { closed() }; compose.waitForIdle(); assertEquals(0, toggles)
+        // A word of the subtitles, touched over the film.
+        compose.onNodeWithText(com.durus.app.ui2.cards.CardRig.SAID).performTouchInput { down(androidx.compose.ui.geometry.Offset(width - 12f, height / 2f)); up() }; compose.waitForIdle()
+        assertEquals("اليوم", asked.last().second)
+    }
+
+    @Test fun `the word under the finger`() {
+        val line = "اليوم، نَقْرَأُ (book) بابا"
+        fun at(part: String) = com.durus.app.ui2.screen.wordAt(line, line.indexOf(part) + 1)
+        assertEquals("اليوم", at("اليوم")); assertEquals("نَقْرَأُ", at("نَقْرَأُ")); assertNull(at("book")); assertEquals("بابا", com.durus.app.ui2.screen.wordAt(line, line.length)); assertNull(com.durus.app.ui2.screen.wordAt("", 0))
+    }
+
+    @Test fun `opened from the draw - the way back, also when the lesson plays`() {
+        val said = ArrayList<String>()
+        show { Page(ui().copy(fromDraw = true), PlayerActions(toDraw = { said += "draw" }, toPlan = { said += "plan" })) }
+        for (b in listOf("Revenir au tirage", "Revenir à mon plan")) { compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(b)); compose.onNodeWithText(b).performClick() }
+        assertEquals(listOf("draw", "plan"), said)
+    }
+
     @Test fun `back closes the player first`() {
         show { Page(ui()) }; assertTrue(shell.playerOpen); back(); assertFalse(shell.playerOpen)
     }
@@ -173,6 +211,9 @@ class PlayerTest : ScreenTest() {
         val p = Person(World.person.progress, World.person.journal, World.person.plan, cards = (1..5).map { World.card(it, "v6") })
         picture("ended", ui(l = World.learning(p, choices = Choices(chain = 3)), state = ended))
     }
+    @Test fun `picture, ended, from the draw`() = picture("ended-draw", ui(state = ended).copy(fromDraw = true))
+    @Test fun `picture, ended, from the draw, 200 percent`() = picture("ended-draw-200", ui(state = ended).copy(fromDraw = true), w = 320, h = 640, font = 2f, pages = 4)
+    @Test fun `picture, ended, from the draw, Arabic, dark`() = picture("ended-draw-ar", ui(l = World.learning(language = "ar"), state = ended).copy(fromDraw = true), language = "ar", dark = true)
     @Test fun `picture, next lesson of the book`() { val l = World.learning(); picture("countdown", ui("t3", l) { ended(it).copy(upNext = next(l, it)) }, pages = 1) }
     @Test fun `picture, next lesson, 200 percent, Arabic`() { val l = World.learning(language = "ar"); picture("countdown-200", ui("t3", l) { ended(it).copy(upNext = next(l, it)) }, "ar", 320, 640, 2f, pages = 2) }
     @Test fun `picture, small window`() { show(width = 240, height = 135) { Page(ui(), bare = true, full = true) }; shoot("player-window"); checkNoCutText() }

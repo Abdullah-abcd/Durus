@@ -115,7 +115,8 @@ fun settingsUi(c: Choices, theme: ThemeMode, today: LocalDate, working: Boolean)
 
 class SettingsActions(
     val language: (String) -> Unit = {}, val theme: (ThemeMode) -> Unit = {}, val text: (TextChoice) -> Unit = {}, val reminder: (Boolean) -> Unit = {}, val moment: (Moment) -> Unit = {},
-    val unblock: () -> Unit = {}, val shift: (Int) -> Unit = {}, val save: () -> Unit = {}, val restore: () -> Unit = {}, val subjects: () -> Unit = {}, val newPerDay: (Int) -> Unit = {}, val install: () -> Unit = {}, val leave: () -> Unit = {},
+    val unblock: () -> Unit = {}, val shift: (Int) -> Unit = {}, val save: () -> Unit = {}, val restore: () -> Unit = {}, val subjects: () -> Unit = {}, val leave: () -> Unit = {},
+    val newPerDay: (Int) -> Unit = {}, val install: () -> Unit = {},
 )
 
 class SettingsModel(private val learner: Learner, private val copies: Copies, theme: Flow<ThemeMode>) : ViewModel() {

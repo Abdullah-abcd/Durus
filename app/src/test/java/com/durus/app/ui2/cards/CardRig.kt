@@ -31,7 +31,7 @@ class CardRig(context: Context, given: UserDb? = null) : AutoCloseable {
     val clock = Clock { now }
     fun at(s: String) = LocalDateTime.parse(s).atZone(zone).toInstant().toEpochMilli()
 
-    val db = given ?: Room.inMemoryDatabaseBuilder(context, UserDb::class.java).allowMainThreadQueries().build()
+    val db = given ?: Room.inMemoryDatabaseBuilder(context, UserDb::class.java).build()
     val desk = CardDesk(db.user(), { null }, clock, { zone })
     val settings = java.util.concurrent.ConcurrentHashMap<String, String>()
     val online = MutableStateFlow(true)

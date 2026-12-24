@@ -57,6 +57,7 @@ class StudyWorld(dir: File, proofs: Boolean = true, val empty: Boolean = false, 
     val marks = MarksStore(settings, clock) { errors += it }
     private val files = FileProofs { n -> StudyWorld::class.java.getResource("/scholars/$n")?.readText() }
 
+    val places = java.util.concurrent.CopyOnWriteArrayList<Pair<com.durus.core.rec.OpenedFrom, com.durus.app.ui2.data.DrawPlace?>>()
     private val hands = object : Hands {
         override suspend fun keep(video: QueueItem, on: Boolean) = person.update { p ->
             p.copy(planned = if (on) p.planned + video.videoId else p.planned - video.videoId, kept = if (on) p.kept + (video.videoId to LocalDate.of(2026, 12, 24)) else p.kept - video.videoId)
@@ -64,7 +65,6 @@ class StudyWorld(dir: File, proofs: Boolean = true, val empty: Boolean = false, 
         override suspend fun hide(videoId: String, on: Boolean) = person.update { it.copy(hidden = if (on) it.hidden + videoId else it.hidden - videoId) }
         override suspend fun follow(row: SavedRow, on: Boolean) = person.update { it.copy(saved = if (on) it.saved + (row.key to row) else it.saved - row.key) }
         override suspend fun play(list: QueueContext, index: Int, from: com.durus.core.rec.OpenedFrom, draw: com.durus.app.ui2.data.DrawPlace?) { played += list to index; places += from to draw }
-        val places = java.util.concurrent.CopyOnWriteArrayList<Pair<com.durus.core.rec.OpenedFrom, com.durus.app.ui2.data.DrawPlace?>>()
     }
     val study = Study(scope, source, person, marks, Titles(MutableStateFlow("fr")), hands, if (proofs) ScholarProofs { files.page(it) } else NoProofs, clock, { ZoneId.of("UTC") }, { "fr" }, onError = { errors += it })
 

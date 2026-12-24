@@ -22,6 +22,7 @@ import com.durus.app.ui2.screen.SettingsContent
 import com.durus.app.ui2.screen.SettingsUi
 import com.durus.app.ui2.screen.WelcomeActions
 import com.durus.app.ui2.screen.WelcomeContent
+import com.durus.app.ui2.data.UpdateUi
 import com.durus.app.ui2.screen.WelcomeUi
 import com.durus.app.ui2.screen.settingsUi
 import com.durus.app.ui2.screen.welcomeUi
@@ -99,6 +100,25 @@ class WelcomeSettingsTest : ScreenTest() {
         compose.onNodeWithText("Android bloque Durus.").performScrollTo().performClick(); assertEquals(1, open)
     }
 
+    @Test fun `new words per day, 5, 10 or 15`() {
+        val said = ArrayList<Int>()
+        settings(set(), SettingsActions(newPerDay = { said += it })); to("Mots nouveaux par jour"); compose.onNodeWithText("10").assertIsSelected(); shoot("settings-new-words")
+        for (n in listOf("5", "15")) compose.onNodeWithText(n).performScrollTo().performClick()
+        assertEquals(listOf(5, 15), said)
+    }
+
+    @Test fun `an update - one touch, and how far it is`() {
+        var touched = 0
+        val state = androidx.compose.runtime.mutableStateOf<SettingsUi?>(set().copy(update = UpdateUi("0.57")))
+        show { InShell(Route.Settings) { if (it == Route.Settings) SettingsContent(state.value, SettingsActions(install = { touched++ })) } }
+        look("settings-update", 1); compose.onNodeWithText("Installer").performClick(); assertEquals(1, touched)
+        for ((i, u) in listOf(UpdateUi("0.57", -1f), UpdateUi("0.57", 0.4f), UpdateUi("0.57", 1f), UpdateUi("0.57", null, UpdateUi.Problem.FAILED), UpdateUi("0.57", null, UpdateUi.Problem.NOT_ALLOWED)).withIndex()) {
+            state.value = set().copy(update = u); compose.waitForIdle(); look("settings-update-$i", 1)
+        }
+    }
+    @Test fun `an update, 200 percent`() { settings(set().copy(update = UpdateUi("0.57", null, UpdateUi.Problem.NOT_ALLOWED)), w = 320, h = 640, font = 2f); look("settings-update-200", 2) }
+    @Test fun `an update, Arabic, dark`() { settings(set().copy(update = UpdateUi("0.57", 0.4f)), language = "ar", dark = true); look("settings-update-ar", 1) }
+
     @Test fun `one copy at a time`() { settings(set(working = true)); to("Enregistrer une copie"); compose.onNodeWithText("Enregistrer une copie").assertIsNotEnabled() }
 
     @Test fun `the day moved by hand is shown`() { val s = set(Choices(hijri = HijriCalendar.shift(World.today, 1))); assertEquals(1, s.shift); assertEquals(16, s.hijri!!.day) }
@@ -122,7 +142,6 @@ class WelcomeSettingsTest : ScreenTest() {
         }, com.durus.core.util.Clock { World.at(World.today) }, { World.zone })
     }
     @org.junit.After fun stop() = scope.cancel()
-    /** Followed from the start, as the screens do: DataStore can miss a write that falls on the very first reading. */
     private val written by lazy { store.choices.stateIn(scope, SharingStarted.Eagerly, null).also { runBlocking { withTimeout(10_000) { it.first { c -> c != null } } } } }
     private fun until(ok: (Choices) -> Boolean) = runBlocking { withTimeout(10_000) { written.filterNotNull().first(ok) } }
 

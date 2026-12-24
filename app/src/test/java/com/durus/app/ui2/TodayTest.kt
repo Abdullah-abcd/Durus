@@ -106,6 +106,11 @@ class TodayTest : ScreenTest() {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Autre chose")); swipe(); compose.onNodeWithText("Autre chose").performClick(); compose.waitForIdle(); assertEquals(Route.Explore, shell.current)
     }
 
+    @Test fun `an update waits - a dot on the wheel, heard too`() {
+        show { InShell { TodayContent(ui(), TodayActions(), update = true) } }; look("today-update", 1)
+        compose.onNodeWithContentDescription("Réglages, mise à jour", substring = true).assertExists()
+    }
+
     @Test fun `the date opens its sheet, one touch changes the day`() {
         var shift: Int? = null
         show { InShell { TodayContent(ui(), TodayActions(shift = { shift = it })) } }

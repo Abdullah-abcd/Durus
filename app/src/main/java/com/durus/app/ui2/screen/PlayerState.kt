@@ -188,9 +188,4 @@ class PlayerModel(private val learner: Learner, private val study: Study) : View
     fun retry() { Playback.state.value.context?.let { Playback.play(it, it.index) } }
     fun again() { Playback.player?.run { seekTo(0); play() } }
     fun official() = AppGraph.player.choose(Exit.Embed)
-    /** « Revenir au tirage »: Explorer opens on the card that was touched. */
-    fun toDraw() { study.backToDraw.value = learner.now.value?.choices?.draw }
-    /** The plan again: the lessons that follow one another are counted from zero. */
-    fun toPlan() = learner.change { it.copy(chain = 0, draw = null) }
-    fun wordsLater() = learner.change { it.copy(wordsLater = learner.today().toEpochDay()) }
 }

@@ -63,8 +63,9 @@ class Whole(context: Context) : AutoCloseable {
     val learner = Learner(
         scope, MutableStateFlow(data.db), MutableStateFlow(catalogue), { emptyList() }, choices, MutableStateFlow(emptyList()), MutableStateFlow(true), outside, clock, { World.zone }, { throw it }, library::changePlan,
     )
+    val marks = MarksStore(settings, clock) { errors += it }
     val study = Study(
-        scope, MutableStateFlow(PublishedLessons(catalogue, 1, { clock.now() / 1000 })), personOf(data.db, World.zone), MarksStore(settings, clock) { errors += it },
+        scope, MutableStateFlow(PublishedLessons(catalogue, 1, { clock.now() / 1000 })), personOf(data.db, World.zone), marks, com.durus.app.ui2.data.Titles(MutableStateFlow("fr")),
         hands = PersonHands({ learner }, { data.db.user() }, { library }, { null }), clock = clock, zone = { World.zone }, language = { "fr" }, onError = { errors += it },
     )
     val film = playback.map { it to PlayerView() }

@@ -41,5 +41,5 @@
     <string name="ui2_play_your_plan">Your plan</string>
     <string name="ui2_play_plan_go">Resume my plan</string>
     <string name="ui2_play_to_plan">Back to my plan</string>
-    <string name="ui2_play_to_draw">Back to the draw</string>
+    <string name="ui2_play_to_draw">Back to the selection</string>
 </resources>

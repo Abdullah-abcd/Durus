@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -217,8 +219,11 @@ class CardsModel(
 
     fun openLesson() { _state.value.card?.let { sound.stop(); kit.openLesson(it) } }
 
-    /** In order, and even if the screen is left. */
-    private fun write(work: suspend () -> Unit) { kit.writes.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { writing.withLock { outcome("cards_save") { work() }.orReport() } } }
+    /**
+     * In order, and even if the screen is left. It takes its turn at once, on the main thread, then really leaves it: started like
+     * that, the coroutine believes it is already on IO, and the database would be read here (refused by Room: the answer was lost).
+     */
+    private fun write(work: suspend () -> Unit) { kit.writes.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { writing.withLock { outcome("cards_save") { withContext(Dispatchers.Default) { work() } }.orReport() } } }
 
     /** To come back to the same card when Android has closed the app. */
     fun save(): String? = _state.value.let { s ->

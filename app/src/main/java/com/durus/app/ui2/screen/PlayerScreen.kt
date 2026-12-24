@@ -1,7 +1,9 @@
 package com.durus.app.ui2.screen
 
 import androidx.compose.runtime.rememberUpdatedState
+import com.durus.app.ui2.data.Learner
 import com.durus.app.ui2.data.LocalStudy
+import com.durus.app.ui2.data.Study
 import android.app.Activity
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
@@ -108,12 +110,11 @@ fun PlayerScreen(playing: MiniUi?) {
     BackHandler(asked) { Playback.setFullscreen(context, false) }
     val activity = context as? Activity
     val tomorrow = stringResource(R.string.ui2_day_planned).let { it.format(stringResource(R.string.ui2_day_tomorrow)) }
-    val downloading = stringResource(R.string.ui2_play_download_begins)
-    val gone = stringResource(R.string.ui2_day_removed); val kept = stringResource(R.string.ui2_day_kept)
     val video = state.video
     PlayerContent(
         state, model.place, full = full || bare, bare = bare,
-        actions = PlayerActions(
+        actions = playerActions(
+            state, learner, study,
             picture = PictureActions(
                 small = shell::closePlayer, toggle = Playback::togglePlay, seek = { Playback.player?.seekTo(it) },
                 jump = { s -> Playback.player?.let { p -> p.seekTo((p.currentPosition + s * 1_000L).coerceAtLeast(0)) } },
@@ -125,16 +126,31 @@ fun PlayerScreen(playing: MiniUi?) {
                 tomorrow = { video?.let { learner.schedule(it.id, state.today.plusDays(1)); Playback.player?.pause(); shell.closePlayer(); messages.show(tomorrow) } },
                 downloads = { learner.showDownloads.value = true; shell.open(Route.Thread) }, nextNow = Playback::playUpNextNow, stopNext = Playback::cancelUpNext,
             ),
-            open = { learner.play(it, OpenedFrom.RECOMMENDED, state.below.event) }, openPlan = { learner.play(it, OpenedFrom.PLAN) }, toPlan = { model.toPlan(); shell.open(Route.Today) },
-            toDraw = { model.toDraw(); shell.open(Route.Explore) },
-            keep = { v -> if (v.kept) { learner.remove(v.id); messages.show(gone) } else { learner.keep(v.id); messages.show(kept) } },
-            plan = PlanActions(learner::schedule, learner::later, learner::remove, learner::keep),
-            download = { video?.let { learner.download(it.id); messages.show(downloading) } },
-            share = { video?.let { shareVideo(context, it.id, it.title) } },
-            cards = { shell.open(Route.Cards(video?.id?.takeIf { state.lessonCards })) }, cardsLater = model::wordsLater, setSpeed = Playback::setSpeed,
+            setSpeed = Playback::setSpeed,
         ),
         picture = { RealPicture(state, it) }, subtitles = { m, onWord -> if (state.subtitles) Subtitles(m, onWord) },
         passage = { at, word, onClosed -> video?.let { AddCardSheet(it.id, at, onClosed, word) } },
+    )
+}
+
+/** Everything under the film: written through the one [Learner], as in all the other screens. */
+@Composable
+internal fun playerActions(state: PlayerUi, learner: Learner, study: Study, picture: PictureActions, setSpeed: (Float) -> Unit): PlayerActions {
+    val shell = LocalShell.current; val messages = LocalMessages.current; val context = LocalContext.current
+    val downloading = stringResource(R.string.ui2_play_download_begins); val gone = stringResource(R.string.ui2_day_removed); val kept = stringResource(R.string.ui2_day_kept)
+    val video = state.video
+    return PlayerActions(
+        picture,
+        open = { learner.play(it, OpenedFrom.RECOMMENDED, state.below.event) }, openPlan = { learner.play(it, OpenedFrom.PLAN) },
+        // The plan again: the lessons that follow one another are counted from zero.
+        toPlan = { learner.change { it.copy(chain = 0, draw = null) }; shell.open(Route.Today) },
+        // Explorer opens on the card that was touched.
+        toDraw = { study.backToDraw.value = learner.now.value?.choices?.draw; shell.open(Route.Explore) },
+        keep = { v -> if (v.kept) { learner.remove(v.id); messages.show(gone) } else { learner.keep(v.id); messages.show(kept) } },
+        plan = PlanActions(learner::schedule, learner::later, learner::remove, learner::keep),
+        download = { video?.let { learner.download(it.id); messages.show(downloading) } },
+        share = { video?.let { shareVideo(context, it.id, it.title) } },
+        cards = { shell.open(Route.Cards(video?.id?.takeIf { state.lessonCards })) }, cardsLater = { learner.change { it.copy(wordsLater = learner.today().toEpochDay()) } }, setSpeed = setSpeed,
     )
 }
 

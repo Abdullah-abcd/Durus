@@ -97,6 +97,19 @@ class ExploreTest : StudyTest() {
         assertEquals("the draw did not change", 1, marks().draws.size)
     }
 
+    @Test fun `back to the draw - on the card that was touched, in its subject`() {
+        open(); waitFor("À découvrir"); compose.onNodeWithText("Croyance").performClick(); waitFor("Tout voir"); waitUntil { marks().draws.any { it.subject == "aqida" } }
+        val id = marks().draws.single { it.subject == "aqida" }.videos.last().id
+        val title = runBlocking { world.lessons.titles(listOf(id)) }.values.single().french!!
+        scrollTo(title); compose.onAllNodesWithText(title).onFirst().performClick(); waitUntil { world.places.isNotEmpty() }
+        val place = com.durus.app.ui2.data.DrawPlace(id, "aqida")
+        assertEquals(com.durus.core.rec.OpenedFrom.ELSEWHERE to place, world.places.single())
+        back(); scrollTo("Tout"); compose.onAllNodesWithText("Tout").onFirst().performClick(); waitUntil { compose.onAllNodesWithText("Tout voir").fetchSemanticsNodes().isEmpty() }
+        world.study.backToDraw.value = place
+        waitUntil { world.study.backToDraw.value == null && compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty() }; shoot("explore-back-to-draw")
+        compose.onAllNodesWithText(title).onFirst().assertIsDisplayed()
+    }
+
     @Test fun `a subject - its draw, its dot goes out, tout voir`() {
         open(); waitFor("À découvrir"); shoot("explore-dots")
         compose.onNodeWithText("Croyance").performClick(); waitFor("Tout voir")
