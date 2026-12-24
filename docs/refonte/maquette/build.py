@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+"""Assemble index.html (un seul fichier autonome). Usage : python3 build.py <dossier src> <img.js> <dossier polices> <sortie>"""
+import sys,base64,re,os
+src,img,fonts,out=sys.argv[1:5]
+R=lambda p:open(p,encoding='utf-8').read()
+b64=lambda p:base64.b64encode(open(p,'rb').read()).decode()
+ff=''.join(f"@font-face{{font-family:'{n}';src:url(data:font/woff2;base64,{b64(os.path.join(fonts,f))}) format('woff2');font-weight:{w};font-display:block}}\n" for n,f,w in[('Figtree','figtree.woff2','300 900'),('Noto Naskh Arabic','naskh.woff2','400 700'),('Aref Ruqaa','ruqaa.woff2','700')])
+js=R(os.path.join(src,'app.js'))
+icons=dict(re.findall(r"^(\w+):'(.*)',?$",js.split('const ICONS={')[1].split('};')[0],re.M))
+h=R(os.path.join(src,'shell.html'))
+fl=R('/mnt/project-files/qg/morceaux/fleches.html')
+h=h.replace('/*FLECHES*/',fl).replace('/*FONTS*/',ff).replace('/*CSS*/',R(os.path.join(src,'app.css')))
+h=re.sub(r'/\*I:(\w+)\*/',lambda m:f'<svg class="i" viewBox="0 0 24 24" aria-hidden="true">{icons[m.group(1)]}</svg>',h)
+h=h.replace('/*IMG*/',R(img)).replace('/*DATA*/',R(os.path.join(src,'comp.js'))+R(os.path.join(src,'data.js'))).replace('/*APP*/',js)
+open(out,'w',encoding='utf-8').write(h)
+print(out,len(h.encode())//1024,'Ko')

@@ -1,0 +1,3418 @@
+From 6d351f52bcd89bafe629d65282f125cf4c1b578a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 03:12:24 +0000
+Subject: [PATCH] WIP B1: partial work, saved, not checked [skip ci]
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01X8SdubJoWRScHxvmyBVdeR
+---
+ .../kotlin/com/durus/core/gate/GateRules.kt   | 109 +++
+ .../kotlin/com/durus/core/gate/YoutubeGate.kt | 147 +++
+ .../kotlin/com/durus/core/player/Classify.kt  |  69 ++
+ .../com/durus/core/player/PlayerLoop.kt       | 206 +++++
+ .../com/durus/core/player/PlayerMachine.kt    | 836 ++++++++++++++++++
+ .../com/durus/core/player/PlayerMessages.kt   | 124 +++
+ .../com/durus/core/player/PlayerModel.kt      | 233 +++++
+ .../kotlin/com/durus/core/gate/GateTest.kt    | 165 ++++
+ .../com/durus/core/player/ClassifyTest.kt     |  65 ++
+ .../kotlin/com/durus/core/player/Fakes.kt     | 185 ++++
+ .../com/durus/core/player/PlayerFuzzTest.kt   | 197 +++++
+ .../durus/core/player/PlayerScenarioTest.kt   | 446 ++++++++++
+ .../core/player/PlayerTransitionsTest.kt      | 519 +++++++++++
+ 13 files changed, 3301 insertions(+)
+ create mode 100644 core/src/main/kotlin/com/durus/core/gate/GateRules.kt
+ create mode 100644 core/src/main/kotlin/com/durus/core/gate/YoutubeGate.kt
+ create mode 100644 core/src/main/kotlin/com/durus/core/player/Classify.kt
+ create mode 100644 core/src/main/kotlin/com/durus/core/player/PlayerLoop.kt
+ create mode 100644 core/src/main/kotlin/com/durus/core/player/PlayerMachine.kt
+ create mode 100644 core/src/main/kotlin/com/durus/core/player/PlayerMessages.kt
+ create mode 100644 core/src/main/kotlin/com/durus/core/player/PlayerModel.kt
+ create mode 100644 core/src/test/kotlin/com/durus/core/gate/GateTest.kt
+ create mode 100644 core/src/test/kotlin/com/durus/core/player/ClassifyTest.kt
+ create mode 100644 core/src/test/kotlin/com/durus/core/player/Fakes.kt
+ create mode 100644 core/src/test/kotlin/com/durus/core/player/PlayerFuzzTest.kt
+ create mode 100644 core/src/test/kotlin/com/durus/core/player/PlayerScenarioTest.kt
+ create mode 100644 core/src/test/kotlin/com/durus/core/player/PlayerTransitionsTest.kt
+
+diff --git a/core/src/main/kotlin/com/durus/core/gate/GateRules.kt b/core/src/main/kotlin/com/durus/core/gate/GateRules.kt
+new file mode 100644
+index 0000000..952b0c6
+--- /dev/null
++++ b/core/src/main/kotlin/com/durus/core/gate/GateRules.kt
+@@ -0,0 +1,109 @@
++package com.durus.core.gate
++
++import java.io.IOException
++import kotlinx.serialization.Serializable
++
++/*
++ * The only door to YouTube (docs/refonte/ARCHITECTURE.md §3.6). Pure rules; the thread-safe door is [YoutubeGate].
++ *
++ * Where the architecture contradicts itself or is silent, the choice that is safest for the user:
++ * - "P0: always" against "global cap of 60 per hour": a P0 following a tap always passes. An automatic P0 (next
++ *   lesson, retry) passes until P0 ALONE used 60 in the hour: background work can never starve the player, and a
++ *   retry loop cannot run away. P0 counts in the global cap, so it closes P1..P3 first.
++ * - "one attempt per tap" after a refusal: the tap is worth one attempt until YouTube refuses THAT attempt; one
++ *   attempt may be several HTTP requests, they share a [GateTicket].
++ * - A refusal during a pause starts the same pause again, without going up a step: tapping five times in a minute must
++ *   not cost an hour. The step goes up only for a refusal after the pause is over; a P0 success goes back to 15 min.
++ * - The phone's clock may jump: what is dated in the future is forgotten, and a pause never lasts more than 60 min.
++ */
++
++enum class GatePriority { Play, Aux, Preload, Background }
++
++/** One attempt to get the streams of one playback. */
++data class GateTicket(val playId: Long, val attempt: Int) : Comparable<GateTicket> {
++    override fun compareTo(other: GateTicket) = compareValuesBy(this, other, { it.playId }, { it.attempt })
++}
++
++/** The label every request to YouTube carries. [tapped] and [ticket] only matter for [GatePriority.Play]. */
++data class GateRequest(val priority: GatePriority, val ticket: GateTicket? = null, val tapped: Boolean = false)
++
++sealed interface GateDecision {
++    data object Granted : GateDecision
++    data class Denied(val why: DenyReason, val retryAt: Long) : GateDecision
++}
++
++enum class DenyReason {
++    /** YouTube refused this phone a short while ago. */
++    Closed,
++    Budget,
++    /** The person asked for another video since. */
++    Superseded,
++}
++
++/** Thrown inside an HTTP call, hence an IOException. */
++class GateDeniedException(val denied: GateDecision.Denied) : IOException("YouTube gate: ${denied.why}")
++
++@Serializable
++data class Grant(val at: Long, val priority: GatePriority)
++
++/** Kept on disk. [step] = index in [GateRules.PAUSES] of the last pause, -1 when the last P0 worked. */
++@Serializable
++data class GateState(val grants: List<Grant> = emptyList(), val closedUntil: Long = 0, val step: Int = -1)
++
++object GateRules {
++    const val MINUTE = 60_000L
++    const val HOUR = 60 * MINUTE
++    const val GLOBAL_PER_HOUR = 60
++    val PAUSES = listOf(15 * MINUTE, 30 * MINUTE, 60 * MINUTE)
++
++    data class Budget(val count: Int, val windowMs: Long)
++
++    fun budget(priority: GatePriority): Budget = when (priority) {
++        GatePriority.Play -> Budget(GLOBAL_PER_HOUR, HOUR) // automatic requests only
++        GatePriority.Aux -> Budget(6, MINUTE)
++        GatePriority.Preload -> Budget(10, 10 * MINUTE)
++        GatePriority.Background -> Budget(30, HOUR)
++    }
++
++    fun normalize(state: GateState, now: Long): GateState = state.copy(
++        grants = state.grants.filter { it.at <= now && now - it.at < HOUR },
++        closedUntil = if (state.closedUntil > now) minOf(state.closedUntil, now + PAUSES.last()) else 0,
++        step = state.step.coerceIn(-1, PAUSES.lastIndex),
++    )
++
++    /** One HTTP request. A granted one is counted in the returned state. */
++    fun admit(state: GateState, request: GateRequest, now: Long): Pair<GateState, GateDecision> {
++        val s = normalize(state, now)
++        val decision = decide(s, request, now)
++        return if (decision == GateDecision.Granted) s.copy(grants = s.grants + Grant(now, request.priority)) to decision
++        else s to decision
++    }
++
++    private fun decide(s: GateState, request: GateRequest, now: Long): GateDecision {
++        val play = request.priority == GatePriority.Play
++        if (play && request.tapped) return GateDecision.Granted
++        if (s.closedUntil > now) return GateDecision.Denied(DenyReason.Closed, s.closedUntil)
++        val own = budget(request.priority)
++        val freeAt = maxOf(
++            freeAt(s.grants.filter { it.priority == request.priority }, own, now),
++            if (play) now else freeAt(s.grants, Budget(GLOBAL_PER_HOUR, HOUR), now),
++        )
++        return if (freeAt <= now) GateDecision.Granted else GateDecision.Denied(DenyReason.Budget, freeAt)
++    }
++
++    /** When one more request fits in [budget]: now, or when enough of the old ones leave the window. */
++    private fun freeAt(grants: List<Grant>, budget: Budget, now: Long): Long {
++        val inside = grants.map { it.at }.filter { now - it < budget.windowMs }.sorted()
++        return if (inside.size < budget.count) now else inside[inside.size - budget.count] + budget.windowMs
++    }
++
++    fun refused(state: GateState, now: Long): GateState {
++        val s = normalize(state, now)
++        val step = if (s.closedUntil > now) s.step.coerceAtLeast(0) else minOf(s.step + 1, PAUSES.lastIndex)
++        return s.copy(step = step, closedUntil = maxOf(s.closedUntil, now + PAUSES[step]))
++    }
++
++    /** A P0 worked. A pause in progress still runs to its end: only the next one is short again. */
++    fun succeeded(state: GateState, now: Long): GateState =
++        normalize(state, now).let { if (it.closedUntil > now) it.copy(step = 0) else it.copy(step = -1) }
++}
+diff --git a/core/src/main/kotlin/com/durus/core/gate/YoutubeGate.kt b/core/src/main/kotlin/com/durus/core/gate/YoutubeGate.kt
+new file mode 100644
+index 0000000..2f03e0a
+--- /dev/null
++++ b/core/src/main/kotlin/com/durus/core/gate/YoutubeGate.kt
+@@ -0,0 +1,147 @@
++package com.durus.core.gate
++
++import com.durus.core.util.Clock
++import kotlin.coroutines.cancellation.CancellationException
++import kotlinx.coroutines.CompletableDeferred
++import kotlinx.coroutines.CoroutineStart
++import kotlinx.coroutines.Deferred
++import kotlinx.coroutines.async
++import kotlinx.coroutines.coroutineScope
++import kotlinx.coroutines.currentCoroutineContext
++import kotlinx.coroutines.ensureActive
++import kotlinx.coroutines.withTimeoutOrNull
++
++/** Where the gate survives a restart. [save] is called under a lock, from any thread: it must not block. */
++interface GateStore {
++    fun load(): GateState?
++    fun save(state: GateState)
++
++    class InMemory(private var state: GateState? = null) : GateStore {
++        override fun load() = state
++        override fun save(state: GateState) { this.state = state }
++    }
++}
++
++sealed interface GateResult<out T> {
++    data class Done<T>(val value: T) : GateResult<T>
++    /** A newer P0 took the place. */
++    data object Superseded : GateResult<Nothing>
++}
++
++/**
++ * Two doors, two jobs:
++ * - [admit] / [check]: EVERY HTTP request to YouTube (the OkHttp interceptor). The only place that counts and refuses,
++ *   so a lesson that is already on the phone never needs the gate to be open.
++ * - [run]: a whole piece of work. The video asked for starts at once and cancels the previous one; everything else
++ *   waits for it, then goes one at a time, the most important first.
++ */
++class YoutubeGate(private val clock: Clock, private val store: GateStore = GateStore.InMemory()) {
++    private val lock = Any()
++    private var state = store.load() ?: GateState()
++
++    // In memory only: after a restart the ids start where the player says, and must not be held against it.
++    private var newest: GateTicket? = null
++    private var refusedTicket: GateTicket? = null
++    private var admitted: GateTicket? = null
++
++    /** End of the pause after a refusal, or null when the gate is open. */
++    val closedUntil: Long? get() = synchronized(lock) { state.closedUntil.takeIf { it > clock.now() } }
++
++    fun admit(request: GateRequest): GateDecision = synchronized(lock) {
++        val now = clock.now()
++        val ticket = request.ticket
++        var label = request
++        if (request.priority == GatePriority.Play && ticket != null) {
++            val last = newest
++            if (last != null && ticket < last) return GateDecision.Denied(DenyReason.Superseded, now)
++            newest = ticket
++            if (ticket == refusedTicket) label = request.copy(tapped = false)
++        }
++        val (next, decision) = GateRules.admit(state, label, now)
++        update(next)
++        if (decision == GateDecision.Granted && request.priority == GatePriority.Play) admitted = ticket
++        decision
++    }
++
++    fun check(request: GateRequest) {
++        val decision = admit(request)
++        if (decision is GateDecision.Denied) throw GateDeniedException(decision)
++    }
++
++    /** YouTube said "robot" or 429. Returns the end of the pause. */
++    fun refused(ticket: GateTicket? = null): Long = synchronized(lock) {
++        if (ticket != null) refusedTicket = ticket
++        update(GateRules.refused(state, clock.now()))
++        state.closedUntil
++    }
++
++    /** The streams of [ticket] arrived. Ignored when they came from the phone itself: that proves nothing. */
++    fun succeeded(ticket: GateTicket) = synchronized(lock) {
++        if (admitted == ticket) update(GateRules.succeeded(state, clock.now()))
++    }
++
++    private fun update(next: GateState) {
++        if (next == state) return
++        state = next
++        store.save(next)
++    }
++
++    private class Playing(val work: Deferred<*>) { var superseded = false }
++    private class Waiter(val priority: GatePriority) { val go = CompletableDeferred<Unit>() }
++
++    private var playing: Playing? = null
++    private var busy = false
++    private val waiters = mutableListOf<Waiter>()
++
++    suspend fun <T> run(priority: GatePriority, block: suspend () -> T): GateResult<T> =
++        if (priority == GatePriority.Play) runPlay(block) else runInTurn(priority, block)
++
++    private suspend fun <T> runPlay(block: suspend () -> T): GateResult<T> = coroutineScope {
++        val work = async(start = CoroutineStart.LAZY) { block() }
++        val mine = Playing(work)
++        try {
++            val old = synchronized(lock) { playing.also { playing = mine; it?.superseded = true } }
++            if (old != null) {
++                old.work.cancel()
++                // One at a time, but a tap never waits long for old work that does not stop.
++                withTimeoutOrNull(OLD_WORK_MS) { old.work.join() }
++            }
++            GateResult.Done(work.await())
++        } catch (e: CancellationException) {
++            currentCoroutineContext().ensureActive()
++            if (synchronized(lock) { mine.superseded }) GateResult.Superseded else throw e
++        } finally {
++            work.cancel()
++            synchronized(lock) { if (playing === mine) playing = null }
++            pump()
++        }
++    }
++
++    private suspend fun <T> runInTurn(priority: GatePriority, block: suspend () -> T): GateResult<T> {
++        val me = Waiter(priority)
++        synchronized(lock) { waiters += me }
++        pump()
++        try {
++            me.go.await()
++            return GateResult.Done(block())
++        } finally {
++            synchronized(lock) { if (!waiters.remove(me)) busy = false }
++            pump()
++        }
++    }
++
++    private fun pump() {
++        val next = synchronized(lock) {
++            if (playing != null || busy) return
++            val first = waiters.minByOrNull { it.priority } ?: return // the oldest of the most important
++            waiters.remove(first)
++            busy = true
++            first
++        }
++        next.go.complete(Unit)
++    }
++
++    private companion object {
++        const val OLD_WORK_MS = 500L
++    }
++}
+diff --git a/core/src/main/kotlin/com/durus/core/player/Classify.kt b/core/src/main/kotlin/com/durus/core/player/Classify.kt
+new file mode 100644
+index 0000000..9b5c0cf
+--- /dev/null
++++ b/core/src/main/kotlin/com/durus/core/player/Classify.kt
+@@ -0,0 +1,69 @@
++package com.durus.core.player
++
++import com.durus.core.gate.DenyReason
++import com.durus.core.gate.GateDeniedException
++import java.io.FileNotFoundException
++import java.io.IOException
++
++/**
++ * [fromGate]: our own gate said no, YouTube was not asked, so nobody is punished for it.
++ * [retryAt]: not before that time.
++ */
++data class Classified(val cls: FailureClass, val fromGate: Boolean = false, val retryAt: Long? = null)
++
++/** What is known about a failure. [playerCode] = Media3 `PlaybackException.errorCode`; [host] = of the refused request. */
++data class ErrorSignal(
++    val error: Throwable? = null,
++    val message: String = "",
++    val httpStatus: Int? = null,
++    val host: String? = null,
++    val playerCode: Int? = null,
++    val fromFile: Boolean = false,
++)
++
++/**
++ * Class names are read as well as messages, because R8 may rename the classes: keep the names of NewPipe's exceptions
++ * in the R8 rules (lot B14). Order matters: "sign in" is said for robots, private videos and age limits alike.
++ */
++fun classify(signal: ErrorSignal): Classified {
++    val chain = generateSequence(signal.error) { it.cause }.take(8).toList()
++    chain.firstNotNullOfOrNull { it as? GateDeniedException }?.let { return ofGate(it) }
++
++    val names = chain.flatMap { e -> generateSequence<Class<*>>(e.javaClass) { it.superclass }.map { it.simpleName }.toList() }.toSet()
++    val text = (chain.mapNotNull { it.message } + signal.message).joinToString("\n").lowercase().replace('’', '\'')
++    fun named(vararg any: String) = any.any { it in names }
++    fun says(vararg any: String) = any.any { it in text }
++    val status = signal.httpStatus
++
++    val cls = when {
++        named("SignInConfirmNotBotException", "ReCaptchaException") || says("not a bot", "recaptcha") || status == 429 ->
++            FailureClass.Refused
++        named("PrivateContentException", "PaidContentException", "GeographicRestrictionException", "AccountTerminatedException",
++            "UnsupportedContentInCountryException", "YoutubeMusicPremiumContentException") ||
++            says("video is private", "private video", "video unavailable", "has been removed", "account has been terminated") ->
++            FailureClass.Gone
++        named("AgeRestrictedContentException") || says("confirm your age", "no playable stream") ->
++            FailureClass.NoStream
++        says("login_required") -> FailureClass.Refused
++        named("FileNotFoundException") || chain.any { it is FileNotFoundException } || says("enoent") -> FailureClass.LocalMissing
++        signal.fromFile && signal.playerCode in 2000..4999 -> FailureClass.LocalMissing
++        named("StuckPlayerException") || signal.playerCode == 1003 -> FailureClass.Stuck
++        status == 403 || status == 410 || status == 404 || status == 416 ->
++            if (signal.host == null || signal.host.endsWith("googlevideo.com")) FailureClass.ExpiredLink else FailureClass.Unknown
++        status == 408 || status in 500..599 -> FailureClass.Network
++        signal.playerCode in 3000..5999 || named("ParserException", "DecoderInitializationException", "MediaCodecDecoderException",
++            "UnrecognizedInputFormatException") -> FailureClass.Format
++        // Bad status, bad content type, no permission, read out of range: the link, not the network.
++        signal.playerCode in listOf(2003, 2004, 2006, 2008) -> FailureClass.ExpiredLink
++        signal.playerCode == 2005 -> FailureClass.LocalMissing
++        signal.playerCode in 2000..2999 || chain.any { it is IOException } || named("IOException") -> FailureClass.Network
++        else -> FailureClass.Unknown
++    }
++    return Classified(cls)
++}
++
++private fun ofGate(e: GateDeniedException): Classified = when (e.denied.why) {
++    DenyReason.Closed -> Classified(FailureClass.Refused, fromGate = true, retryAt = e.denied.retryAt)
++    // Nothing is broken: wait like for the network, and start alone when there is room again.
++    DenyReason.Budget, DenyReason.Superseded -> Classified(FailureClass.Network, fromGate = true, retryAt = e.denied.retryAt)
++}
+diff --git a/core/src/main/kotlin/com/durus/core/player/PlayerLoop.kt b/core/src/main/kotlin/com/durus/core/player/PlayerLoop.kt
+new file mode 100644
+index 0000000..0a70dcc
+--- /dev/null
++++ b/core/src/main/kotlin/com/durus/core/player/PlayerLoop.kt
+@@ -0,0 +1,206 @@
++package com.durus.core.player
++
++import com.durus.core.gate.GatePriority
++import com.durus.core.gate.GateRequest
++import com.durus.core.gate.GateResult
++import com.durus.core.gate.GateTicket
++import com.durus.core.gate.YoutubeGate
++import com.durus.core.util.Clock
++import com.durus.core.util.Failure
++import com.durus.core.util.Outcome
++import kotlin.coroutines.cancellation.CancellationException
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.Job
++import kotlinx.coroutines.TimeoutCancellationException
++import kotlinx.coroutines.channels.Channel
++import kotlinx.coroutines.delay
++import kotlinx.coroutines.flow.MutableStateFlow
++import kotlinx.coroutines.flow.StateFlow
++import kotlinx.coroutines.flow.asStateFlow
++import kotlinx.coroutines.launch
++import kotlinx.coroutines.withTimeoutOrNull
++
++/**
++ * Finds the streams of a video. Looks on the phone first (unless [resolve]'s `skipLocal`), and puts `gate` as the label of
++ * every request it sends to YouTube. Must not block the caller's thread, and should stop when cancelled.
++ */
++interface StreamEngine {
++    suspend fun resolve(videoId: String, mode: ResolveMode, skipLocal: Boolean, gate: GateRequest): Outcome<PlayableMedia>
++}
++
++data class SavedPosition(val posMs: Long, val done: Boolean)
++
++/** The single progress writer (§4.3). [load] must see everything given to [save] before it. */
++interface ProgressPort {
++    /** Never blocks: puts the line in the ordered queue. */
++    fun save(sample: Sample)
++    suspend fun load(videoId: String): SavedPosition?
++}
++
++/** Media3 or the official player. Called in order, on the thread of the loop. */
++fun interface DevicePort {
++    fun apply(effect: Effect.Device)
++}
++
++/** Screens, notifications, reports. Called on the thread of the loop. */
++fun interface AppPort {
++    fun apply(effect: Effect.App)
++}
++
++/**
++ * Runs [PlayerMachine]: one event after the other, effects in order, on the single thread of [scope]'s dispatcher (the main
++ * thread in the app, virtual time in the tests). Everything slow is a job whose answer comes back as an event.
++ */
++class PlayerLoop(
++    private val scope: CoroutineScope,
++    private val clock: Clock,
++    private val engine: StreamEngine,
++    private val gate: YoutubeGate,
++    private val progress: ProgressPort,
++    private val device: DevicePort,
++    private val app: AppPort,
++    initial: PlayerState = PlayerState(),
++    /** No error is silent: what a port threw. */
++    private val onError: (Failure) -> Unit,
++) {
++    private val events = Channel<Event>(Channel.UNLIMITED)
++    private val _state = MutableStateFlow(initial.copy(gateClosedUntil = gate.closedUntil ?: 0))
++    private val _view = MutableStateFlow(_state.value.view())
++    private val _position = MutableStateFlow<PositionSample?>(null)
++
++    val state: StateFlow<PlayerState> = _state.asStateFlow()
++    /** For the screens: does not move with the position. */
++    val view: StateFlow<PlayerView> = _view.asStateFlow()
++    val position: StateFlow<PositionSample?> = _position.asStateFlow()
++
++    /** Stale events ignored so far, for the reports. */
++    var dropped = 0L
++        private set
++
++    private val timers = mutableMapOf<TimerKind, Job>()
++    private var resolving: Job? = null
++    private var resolvingFor: GateTicket? = null
++    private var preparing: Job? = null
++    private var preparingFor: PlayId? = null
++
++    /** From any thread. */
++    fun send(event: Event) { events.trySend(event) }
++
++    fun start(): Job = scope.launch { for (event in events) handle(event) }
++
++    private fun handle(event: Event) {
++        val step = PlayerMachine.reduce(_state.value, event, clock.now())
++        if (step.dropped) { dropped++; return }
++        _state.value = step.state
++        _view.value = step.state.view()
++        _position.value = step.state.phase.play?.let {
++            val buffered = (event as? Event.PositionTick)?.takeIf { e -> e.playId == it.id }?.bufferedMs ?: it.posMs
++            PositionSample(it.id, it.posMs, maxOf(buffered, it.posMs), it.durMs)
++        }
++        stopUselessWork(step.state)
++        step.effects.forEach(::run)
++    }
++
++    /** An answer nobody waits for any more is a request to YouTube for nothing. */
++    private fun stopUselessWork(state: PlayerState) {
++        val wanted = (state.phase as? Phase.Resolving)?.play?.let { GateTicket(it.id.value, it.attempt) }
++        if (resolvingFor != wanted) { resolving?.cancel(); resolving = null; resolvingFor = null }
++        if (preparingFor != state.next?.id) { preparing?.cancel(); preparing = null; preparingFor = null }
++    }
++
++    private fun run(effect: Effect) {
++        when (effect) {
++            is Effect.LoadPosition -> loadPosition(effect)
++            is Effect.Resolve -> resolve(effect)
++            is Effect.PreResolve -> preResolve(effect)
++            is Effect.Schedule -> {
++                timers.remove(effect.kind)?.cancel()
++                timers[effect.kind] = scope.launch {
++                    delay(effect.delayMs)
++                    send(Event.TimerFired(effect.playId, effect.kind))
++                }
++            }
++            Effect.CancelTimers -> { timers.values.forEach { it.cancel() }; timers.clear() }
++            is Effect.SaveProgress -> guarded("progress") { progress.save(effect.sample) }
++            is Effect.GatePenalty ->
++                send(Event.GateClosed(gate.refused(effect.attempt?.let { GateTicket(effect.playId.value, it) })))
++            is Effect.Device -> if (!guarded("device") { device.apply(effect) } && effect is Effect.Prepare) {
++                // The player refused the order itself: treat it as a player failure, whose retries are bounded.
++                send(Event.PlayerError(effect.playId, effect.epoch, Classified(FailureClass.Unknown)))
++            }
++            is Effect.App -> guarded("app") { app.apply(effect) }
++        }
++    }
++
++    private fun loadPosition(effect: Effect.LoadPosition) {
++        scope.launch {
++            val saved = try {
++                withTimeoutOrNull(LOAD_POSITION_MS) { progress.load(effect.videoId) }
++            } catch (e: CancellationException) {
++                throw e
++            } catch (e: Exception) {
++                onError(Failure("progress", e.message ?: e.javaClass.simpleName, e))
++                null
++            }
++            send(Event.PositionLoaded(effect.playId, saved?.posMs, saved?.done ?: false))
++        }
++    }
++
++    private fun resolve(effect: Effect.Resolve) {
++        val ticket = GateTicket(effect.playId.value, effect.attempt)
++        resolvingFor = ticket
++        resolving = scope.launch {
++            val request = GateRequest(GatePriority.Play, ticket, effect.tapped)
++            when (val answer = ask(request, effect.videoId, effect.mode, effect.skipLocal)) {
++                null -> Unit // a newer request took its place
++                is Outcome.Ok -> {
++                    gate.succeeded(ticket)
++                    send(Event.Resolved(effect.playId, effect.attempt, answer.value))
++                }
++                is Outcome.Fail -> send(Event.ResolveFailed(effect.playId, effect.attempt, answer.cause.classified()))
++            }
++        }
++    }
++
++    private fun preResolve(effect: Effect.PreResolve) {
++        preparingFor = effect.playId
++        preparing = scope.launch {
++            when (val answer = ask(GateRequest(GatePriority.Aux), effect.videoId, ResolveMode.Normal, skipLocal = false)) {
++                null -> Unit
++                is Outcome.Ok -> send(Event.PreResolved(effect.playId, answer.value))
++                is Outcome.Fail -> send(Event.PreResolveFailed(effect.playId, answer.cause.classified()))
++            }
++        }
++    }
++
++    private suspend fun ask(request: GateRequest, videoId: String, mode: ResolveMode, skipLocal: Boolean): Outcome<PlayableMedia>? {
++        val result = gate.run(request.priority) {
++            try {
++                engine.resolve(videoId, mode, skipLocal, request)
++            } catch (e: TimeoutCancellationException) { // the engine's own delay, not our cancellation
++                Outcome.Fail(Failure("timeout", "engine", java.io.InterruptedIOException("engine timeout").apply { initCause(e) }))
++            } catch (e: CancellationException) {
++                throw e
++            } catch (e: Exception) {
++                Outcome.Fail(Failure("engine", e.message ?: e.javaClass.simpleName, e))
++            }
++        }
++        return (result as? GateResult.Done)?.value
++    }
++
++    private fun Failure.classified() = classify(ErrorSignal(error = error, message = message))
++
++    private inline fun guarded(kind: String, block: () -> Unit): Boolean = try {
++        block()
++        true
++    } catch (e: CancellationException) {
++        throw e
++    } catch (e: Exception) {
++        onError(Failure(kind, e.message ?: e.javaClass.simpleName, e))
++        false
++    }
++
++    private companion object {
++        const val LOAD_POSITION_MS = 3_000L
++    }
++}
+diff --git a/core/src/main/kotlin/com/durus/core/player/PlayerMachine.kt b/core/src/main/kotlin/com/durus/core/player/PlayerMachine.kt
+new file mode 100644
+index 0000000..2479596
+--- /dev/null
++++ b/core/src/main/kotlin/com/durus/core/player/PlayerMachine.kt
+@@ -0,0 +1,836 @@
++package com.durus.core.player
++
++import kotlin.math.max
++import kotlin.math.min
++
++/*
++ * The player as a pure function (docs/refonte/ARCHITECTURE.md §3). No clock, no Android, no thread: [PlayerLoop] runs it.
++ *
++ * Where the architecture contradicts itself or is silent, the choice that is safest for the user:
++ *  1. §3.3 blocks on EngineBroken / NoStream after a player failure, §1 and §3.5 promise the official player BEFORE any
++ *     message. On screen: official player first, once per playback. Otherwise (hidden, or it failed too): Blocked with
++ *     exits. A video that YouTube itself says is gone or has no stream is blocked at once, as in the table.
++ *  2. §3.4 appends the next lesson to the Media3 queue, which would start it without the cancellable countdown of §3.3.
++ *     It is always PREPARED 90 s before the end, but APPENDED only while nobody looks (background, small window), taken
++ *     back when the app returns to the screen, and appended at once when it leaves it.
++ *  3. "The old video goes on playing" while the new one resolves, yet events of another id change nothing: the old one
++ *     is kept aside as `outgoing`. Its ticks save its own place, its failures and its end never touch the new one, and
++ *     it is stopped as soon as the new one leaves `Resolving`, so two sounds never play at once.
++ *  4. The same PlayId is kept through retries (table: only Play creates one), so `attempt` tells the answers apart and
++ *     `epoch` the ticks from before a seek or a prepare.
++ *  5. "Position = saved - 3 s" and "the position never moves back alone": playback starts 3 s earlier, but what is saved
++ *     is the furthest point reached, so repeated pauses do not eat the lesson.
++ *  6. While the network is not validated, the retry timer runs but really tries only every 5 min: a 30 min tunnel must
++ *     not use up the YouTube budget, and a network that Android wrongly calls bad still gets its chance.
++ *  7. ResolveFailed(link, format, unknown), errors while paused, a lost service and a resolution that never answers
++ *     (25 s) are not in the table: they follow the same rules as the nearest line.
++ *  8. A finished lesson opened again starts at 0. It is "restarted" only after 10 s of playback following a tap:
++ *     opening it by mistake keeps it finished.
++ *  9. "3 new links a minute" bounds every automatic recovery, stalls included.
++ */
++
++data class Step(val state: PlayerState, val effects: List<Effect>, /** Stale: ignored, to be counted. */ val dropped: Boolean = false)
++
++object PlayerMachine {
++    const val REWIND_MS = 3_000L
++    const val SAVE_EVERY_MS = 10_000L
++    const val STALL_MS = 12_000L
++    const val HEALTHY_MS = 30_000L
++    const val NEXT_BEFORE_END_MS = 90_000L
++    const val COUNTDOWN_MS = 8_000L
++    const val SKIP_BLOCKED_MS = 4_000L
++    const val RESOLVE_TIMEOUT_MS = 25_000L
++    const val BLIND_RETRY_MS = 5 * 60_000L
++    const val RECOVERY_WINDOW_MS = 60_000L
++    const val MAX_RECOVERIES = 3
++    const val LINK_MARGIN_MS = 10 * 60_000L
++    /** This close to the end, a lesson counts as finished when it is opened again. */
++    const val END_MARGIN_MS = 5_000L
++    private val BACKOFF_MS = longArrayOf(1_000, 2_000, 4_000, 8_000, 16_000, 30_000)
++
++    fun backoff(n: Int): Long = BACKOFF_MS[n.coerceIn(0, BACKOFF_MS.lastIndex)]
++
++    fun reduce(state: PlayerState, event: Event, now: Long): Step {
++        if (!accepts(state, event)) return Step(state, emptyList(), dropped = true)
++        return Reduction(state, now).apply { on(event) }.let { Step(it.s, it.effects) }
++    }
++
++    /** The ONE place where stale events are sorted out (invariant I2). */
++    fun accepts(state: PlayerState, event: Event): Boolean {
++        val phase = state.phase
++        val play = phase.play
++        return when (event) {
++            is Event.Intent -> event.playId == null || event.playId == play?.id
++            is Event.Resolved -> phase is Phase.Resolving && event.playId == phase.play.id && event.attempt == phase.play.attempt
++            is Event.ResolveFailed -> phase is Phase.Resolving && event.playId == phase.play.id && event.attempt == phase.play.attempt
++            is Event.PreResolved -> event.playId == state.next?.id
++            is Event.PreResolveFailed -> event.playId == state.next?.id
++            is Event.PositionLoaded -> event.playId == play?.id || event.playId == state.next?.id
++            is Event.TimerFired -> event.playId == play?.id
++            is Event.Transitioned -> play?.prepared == true && state.next?.appended == true && event.playId == state.next.id
++            is Event.FromPlayer -> {
++                val target = listOfNotNull(play, (phase as? Phase.Resolving)?.outgoing).firstOrNull { it.id == event.playId }
++                when {
++                    target == null -> false
++                    event is Event.PositionTick || event is Event.PlayerEnded -> event.epoch == target.epoch
++                    event is Event.PlayerLost -> true
++                    else -> event.epoch >= target.preparedEpoch
++                }
++            }
++            is Event.Play, is Event.Restored, is Event.SetSpeed, is Event.SetMaxHeight, is Event.SetAudioLang,
++            is Event.DownloadsChanged, is Event.GateClosed, is Event.NetChanged, is Event.VisibilityChanged,
++            is Event.FocusChanged, Event.Noisy -> true
++        }
++    }
++
++    /** Links about to expire are not worth a start. */
++    fun isFresh(media: PlayableMedia, now: Long): Boolean = media.expiresAtMs?.let { it - LINK_MARGIN_MS > now } ?: true
++}
++
++/** One call of `reduce`: mutable inside, thrown away after. */
++private class Reduction(var s: PlayerState, private val now: Long) {
++    val effects = mutableListOf<Effect>()
++
++    private fun emit(effect: Effect) { effects += effect }
++
++    fun on(event: Event) {
++        when (event) {
++            is Event.Play -> onPlay(event)
++            is Event.Restored -> onRestored(event.session)
++            is Event.Toggle -> onToggle()
++            is Event.SeekTo -> onSeek(event.posMs)
++            is Event.Next -> s.upNext?.let { begin(it, s.index + 1, tapped = true) }
++            is Event.Prev -> s.queue.getOrNull(s.index - 1)?.let { begin(it, s.index - 1, tapped = true) }
++            is Event.Stop -> stop()
++            is Event.ExitChosen -> onExit(event.exit)
++            is Event.CancelCountdown -> cancelCountdown()
++            is Event.SetSpeed -> if (event.speed.isFinite() && event.speed > 0f) {
++                s = s.copy(speed = event.speed.coerceIn(0.25f, 4f))
++                emit(Effect.ApplySettings(s.speed, s.maxHeight))
++            }
++            is Event.SetMaxHeight -> {
++                s = s.copy(maxHeight = event.height)
++                emit(Effect.ApplySettings(s.speed, s.maxHeight))
++            }
++            is Event.SetAudioLang -> onAudioLang(event.lang)
++            is Event.DownloadsChanged -> { s = s.copy(hasDownloads = event.any); refreshExits() }
++            is Event.GateClosed -> { s = s.copy(gateClosedUntil = event.until); refreshExits() }
++            is Event.NetChanged -> onNet(event.net)
++            is Event.VisibilityChanged -> onVisibility(event.visibility)
++            is Event.FocusChanged -> if (event.hasFocus) onFocusBack() else interrupt(PauseBy.Focus)
++            Event.Noisy -> interrupt(PauseBy.Noisy)
++            is Event.PositionLoaded -> onPosition(event)
++            is Event.Resolved -> onResolved(event.media)
++            is Event.ResolveFailed -> onResolveFailed(event.failure)
++            is Event.PreResolved -> { s = s.copy(next = s.next?.copy(media = event.media)); appendIfHidden() }
++            is Event.PreResolveFailed -> onPreResolveFailed(event.failure)
++            is Event.TimerFired -> onTimer(event.kind)
++            is Event.Transitioned -> onTransitioned()
++            is Event.FromPlayer -> {
++                val outgoing = (s.phase as? Phase.Resolving)?.outgoing
++                if (outgoing?.id == event.playId) onOutgoing(outgoing, event) else onPlayer(event)
++            }
++        }
++    }
++
++    // ---- Starting -------------------------------------------------------------------------------------------------
++
++    private fun onPlay(e: Event.Play) {
++        val at = e.queue.indexOfFirst { it.videoId == e.video.videoId }
++        val queue = if (at >= 0) e.queue else listOf(e.video) + e.queue
++        dropNext() // it belonged to the old queue
++        s = s.copy(queue = queue, kind = e.kind)
++        begin(e.video, max(at, 0), tapped = true, startAt = e.startAtMs?.coerceAtLeast(0))
++    }
++
++    private fun begin(video: PlayableVideo, index: Int, tapped: Boolean, startAt: Long? = null) {
++        val outgoing = setAside(video)
++        val next = s.next
++        val reuse = next?.media?.takeIf {
++            startAt == null && next.posKnown && next.index == index && next.video.videoId == video.videoId &&
++                PlayerMachine.isFresh(it, now)
++        }
++        dropNext()
++        s = s.copy(index = index, wantPlay = true)
++        emit(Effect.CancelTimers)
++        if (reuse != null) {
++            prepare(ofNext(next, tapped).copy(media = reuse), outgoing)
++            return
++        }
++        val play = Playback(
++            id = newId(), video = video, tapped = tapped, durMs = video.durationSec.coerceAtLeast(0) * 1000L,
++            posMs = startAt ?: 0, reachedMs = startAt ?: 0, posKnown = startAt != null, rewind = startAt == null, savedAt = now,
++        )
++        if (startAt == null) emit(Effect.LoadPosition(play.id, video.videoId))
++        resolve(play, ResolveMode.Normal, outgoing)
++    }
++
++    /** What happens to the current video when another one is asked for: what plays goes on, the rest is closed. */
++    private fun setAside(new: PlayableVideo): Playback? = when (val p = s.phase) {
++        is Phase.Playing, is Phase.Buffering, is Phase.Paused -> p.play?.let { play ->
++            val saved = save(play, SaveCause.Pause)
++            when {
++                !saved.prepared -> null
++                // The same video twice: one writer at a time, or its place would jump around.
++                saved.video.videoId == new.videoId -> { emit(Effect.PlayerStop(saved.id)); null }
++                else -> saved
++            }
++        }
++        is Phase.Resolving -> p.outgoing?.let { old ->
++            if (old.video.videoId == new.videoId) { save(old, SaveCause.Pause); emit(Effect.PlayerStop(old.id)); null } else old
++        }
++        is Phase.Embed -> { save(p.play, SaveCause.Pause); emit(Effect.PlayerStop(p.play.id)); null }
++        is Phase.WaitingNetwork, is Phase.Blocked, is Phase.Ended, Phase.Idle -> null
++    }
++
++    private fun newId(): PlayId = PlayId(s.nextPlayId).also { s = s.copy(nextPlayId = s.nextPlayId + 1) }
++
++    private fun ofNext(next: NextUp, tapped: Boolean) = withPosition(
++        Playback(
++            id = next.id, video = next.video, tapped = tapped, media = next.media,
++            durMs = next.media?.durationMs?.takeIf { it > 0 } ?: (next.video.durationSec.coerceAtLeast(0) * 1000L), savedAt = now,
++        ),
++        next.savedMs, next.finished,
++    )
++
++    private fun withPosition(play: Playback, savedMs: Long, done: Boolean): Playback {
++        val saved = savedMs.coerceAtLeast(0)
++        val finished = done || (play.durMs > 0 && saved >= play.durMs - PlayerMachine.END_MARGIN_MS && saved > 0)
++        return if (finished) play.copy(posMs = 0, reachedMs = 0, posKnown = true, rewind = false, restart = play.tapped)
++        else play.copy(posMs = saved, reachedMs = saved, posKnown = true)
++    }
++
++    private fun resolve(play: Playback, mode: ResolveMode, outgoing: Playback? = null) {
++        val p = play.copy(attempt = play.attempt + 1, mode = mode, prepared = false, lastTryAt = now)
++        s = s.copy(phase = Phase.Resolving(p, outgoing))
++        emit(Effect.Resolve(p.id, p.attempt, p.video.videoId, mode, p.tapped, p.skipLocal))
++        emit(Effect.Schedule(p.id, TimerKind.ResolveTimeout, PlayerMachine.RESOLVE_TIMEOUT_MS))
++    }
++
++    private fun onResolved(media: PlayableMedia) {
++        val p = s.phase as Phase.Resolving
++        val play = p.play.copy(media = media, durMs = media.durationMs.takeIf { it > 0 } ?: p.play.durMs)
++        if (play.posKnown) prepare(play, p.outgoing) else s = s.copy(phase = p.copy(play = play, ready = media))
++    }
++
++    private fun onPosition(e: Event.PositionLoaded) {
++        val next = s.next
++        if (next?.id == e.playId) {
++            if (!next.posKnown) s = s.copy(next = next.copy(savedMs = e.savedMs ?: 0, finished = e.done, posKnown = true))
++            appendIfHidden()
++            return
++        }
++        val old = s.phase.play ?: return
++        if (old.posKnown) return // the person moved in the meantime
++        val play = withPosition(old, e.savedMs ?: 0, e.done)
++        when (val p = s.phase) {
++            is Phase.Resolving -> if (p.ready != null) prepare(play, p.outgoing) else setPlay(play)
++            is Phase.Embed -> showEmbed(play)
++            else -> setPlay(play)
++        }
++    }
++
++    /** Hands [play] to the device player, at its own place. */
++    private fun prepare(play: Playback, outgoing: Playback? = null) {
++        handOver(outgoing)
++        val media = play.media ?: return resolve(play, play.mode)
++        val start = if (play.rewind) max(0, play.reachedMs - PlayerMachine.REWIND_MS) else play.posMs
++        val epoch = play.epoch + 1
++        val p = play.copy(
++            posMs = start, rewind = false, epoch = epoch, preparedEpoch = epoch, prepared = true, tickAt = null,
++            savedAt = now, lastTryAt = now,
++        )
++        emit(Effect.CancelTimers)
++        emit(Effect.Prepare(p.id, epoch, p.video.videoId, media, start, s.wantPlay, s.audioLang))
++        s = s.copy(
++            next = s.next?.copy(appended = false), // Prepare empties the device's queue
++            phase = if (s.wantPlay) Phase.Buffering(p, since = now) else Phase.Paused(p, s.pausedBy),
++        )
++    }
++
++    /** Stops the previous video, its place saved. */
++    private fun handOver(outgoing: Playback?) {
++        if (outgoing == null) return
++        save(outgoing, SaveCause.Pause)
++        emit(Effect.PlayerStop(outgoing.id))
++    }
++
++    private fun onRestored(session: PlaybackSession) {
++        s = s.copy(nextPlayId = max(s.nextPlayId, session.lastPlayId + 1))
++        val video = session.queue.getOrNull(session.index)
++        if (s.phase != Phase.Idle || video == null) return // the person was faster
++        val speed = if (session.speed.isFinite() && session.speed > 0f) session.speed.coerceIn(0.25f, 4f) else 1f
++        s = s.copy(queue = session.queue, index = session.index, kind = session.kind, speed = speed, wantPlay = false)
++        // Nothing starts from here without a tap on Play.
++        val play = Playback(id = newId(), video = video, tapped = true, durMs = video.durationSec.coerceAtLeast(0) * 1000L, savedAt = now)
++        pausedAs(play, PauseBy.Restored)
++        emit(Effect.ApplySettings(s.speed, s.maxHeight))
++        emit(Effect.LoadPosition(play.id, video.videoId))
++    }
++
++    // ---- The person's gestures ------------------------------------------------------------------------------------
++
++    private fun onToggle() {
++        when (val p = s.phase) {
++            Phase.Idle -> Unit
++            is Phase.Paused -> resume(p.play, tapped = true)
++            is Phase.Resolving, is Phase.Buffering, is Phase.Playing, is Phase.WaitingNetwork, is Phase.Embed ->
++                if (s.wantPlay) interrupt(PauseBy.User) else onFocusBack(anyReason = true)
++            is Phase.Blocked -> retry(p.play)
++            is Phase.Ended -> {
++                emit(Effect.CancelTimers)
++                val from = p.play.copy(posMs = 0, reachedMs = 0, rewind = false, restart = false, tapped = true, embedTried = false)
++                s = s.copy(wantPlay = true)
++                restart(save(from, SaveCause.Restart))
++            }
++        }
++    }
++
++    /** From a known place: with what the phone already has when possible. */
++    private fun restart(play: Playback) {
++        val media = play.media
++        if (media != null && PlayerMachine.isFresh(media, now)) prepare(play) else resolve(play, play.mode)
++    }
++
++    private fun resume(play: Playback, tapped: Boolean) {
++        s = s.copy(wantPlay = true)
++        val p = play.copy(tapped = play.tapped || tapped)
++        if (!p.prepared) return restart(p)
++        emit(Effect.PlayerPlay(p.id))
++        s = s.copy(phase = Phase.Buffering(p.copy(tickAt = null), since = now))
++    }
++
++    /** Everything that silences the player: a tap, a call, headphones pulled out. */
++    private fun interrupt(by: PauseBy) {
++        if (!s.wantPlay) {
++            // Headphones pulled out during a call: the end of the call must not start the loudspeaker.
++            if (by != PauseBy.Focus) {
++                s = s.copy(pausedBy = by)
++                (s.phase as? Phase.Paused)?.let { if (it.by == PauseBy.Focus) s = s.copy(phase = it.copy(by = by)) }
++            }
++            return
++        }
++        when (val p = s.phase) {
++            is Phase.Playing, is Phase.Buffering -> {
++                s = s.copy(wantPlay = false)
++                val play = requireNotNull(p.play)
++                emit(Effect.PlayerPause(play.id))
++                pausedAs(save(play, SaveCause.Pause), by)
++            }
++            is Phase.Resolving -> {
++                s = s.copy(wantPlay = false, pausedBy = by)
++                p.outgoing?.let {
++                    emit(Effect.PlayerPause(it.id))
++                    s = s.copy(phase = p.copy(outgoing = save(it, SaveCause.Pause)))
++                }
++            }
++            is Phase.WaitingNetwork -> {
++                s = s.copy(wantPlay = false)
++                emit(Effect.CancelTimers)
++                pausedAs(p.play, by)
++            }
++            is Phase.Embed -> {
++                s = s.copy(wantPlay = false, pausedBy = by)
++                emit(Effect.PlayerPause(p.play.id))
++                setPlay(save(p.play, SaveCause.Pause))
++            }
++            is Phase.Ended -> cancelCountdown()
++            // Nothing sounds, but nothing must start alone either (next lesson after a blocked one).
++            is Phase.Blocked -> { s = s.copy(wantPlay = false, pausedBy = by); emit(Effect.CancelTimers) }
++            is Phase.Paused, Phase.Idle -> Unit
++        }
++    }
++
++    private fun onFocusBack(anyReason: Boolean = false) {
++        if (s.wantPlay || !(anyReason || s.pausedBy == PauseBy.Focus)) return
++        when (val p = s.phase) {
++            is Phase.Paused -> if (anyReason || p.by == PauseBy.Focus) resume(p.play, tapped = false)
++            is Phase.Resolving -> s = s.copy(wantPlay = true)
++            is Phase.Embed -> {
++                s = s.copy(wantPlay = true)
++                emit(Effect.PlayerPlay(p.play.id))
++            }
++            is Phase.Buffering, is Phase.Playing, is Phase.WaitingNetwork, is Phase.Blocked, is Phase.Ended, Phase.Idle -> Unit
++        }
++    }
++
++    private fun pausedAs(play: Playback, by: PauseBy) {
++        s = s.copy(pausedBy = by, phase = Phase.Paused(play.copy(tickAt = null), by))
++    }
++
++    private fun onSeek(posMs: Long) {
++        val old = s.phase.play ?: return
++        val to = max(0, posMs).let { if (old.durMs > 0) min(it, old.durMs) else it }
++        val inPlayer = old.prepared || s.phase is Phase.Embed
++        val play = save(
++            old.copy(
++                posMs = to, reachedMs = to, posKnown = true, rewind = false, tickAt = null,
++                epoch = if (inPlayer) old.epoch + 1 else old.epoch,
++            ),
++            SaveCause.Seek,
++        )
++        when (val p = s.phase) {
++            is Phase.Ended -> {
++                emit(Effect.CancelTimers)
++                s = s.copy(wantPlay = true)
++                if (play.prepared) {
++                    emit(Effect.PlayerSeek(play.id, play.epoch, to))
++                    emit(Effect.PlayerPlay(play.id))
++                    s = s.copy(phase = Phase.Buffering(play, since = now))
++                } else restart(play.copy(tapped = true, embedTried = false))
++            }
++            // The streams were only waiting for a place: here it is.
++            is Phase.Resolving -> if (p.ready != null) prepare(play, p.outgoing) else setPlay(play)
++            is Phase.Embed -> if (old.posKnown) {
++                setPlay(play)
++                emit(Effect.PlayerSeek(play.id, play.epoch, to))
++            } else showEmbed(play)
++            else -> {
++                if (play.prepared) emit(Effect.PlayerSeek(play.id, play.epoch, to))
++                setPlay(play)
++                (s.phase as? Phase.Buffering)?.let { s = s.copy(phase = it.copy(lastBytesAt = now, moves = 0)) }
++            }
++        }
++    }
++
++    private fun onAudioLang(lang: String?) {
++        if (lang == s.audioLang) return
++        s = s.copy(audioLang = lang)
++        val p = s.phase
++        val play = p.play ?: return
++        val known = lang == null || lang in play.media?.audioLangs.orEmpty()
++        if (known && play.prepared && (p is Phase.Playing || p is Phase.Buffering || p is Phase.Paused)) {
++            prepare(play.copy(rewind = false))
++        }
++    }
++
++    private fun stop() {
++        val play = s.phase.play ?: return
++        closePlayer()
++        dropNext()
++        emit(Effect.CancelTimers)
++        emit(Effect.PlayerStop(play.id))
++        s = s.copy(phase = Phase.Idle, queue = emptyList(), index = 0, wantPlay = false)
++    }
++
++    /** Saves what was playing before the screen moves on. */
++    private fun closePlayer() {
++        when (val p = s.phase) {
++            is Phase.Resolving -> handOver(p.outgoing)
++            is Phase.Playing, is Phase.Buffering, is Phase.Embed -> save(requireNotNull(p.play), SaveCause.Pause)
++            is Phase.Paused, is Phase.WaitingNetwork, is Phase.Blocked, is Phase.Ended, Phase.Idle -> Unit
++        }
++    }
++
++    private fun onExit(exit: Exit) {
++        val p = s.phase
++        val play = p.play ?: return
++        when (p) {
++            is Phase.Blocked -> if (p.exits.none { it.javaClass == exit.javaClass }) return
++            is Phase.Embed -> if (exit == Exit.Embed || (exit == Exit.Downloaded && !s.hasDownloads)) return
++            else -> return
++        }
++        when (exit) {
++            Exit.Embed -> { s = s.copy(wantPlay = true); embed(play) }
++            is Exit.Retry -> {
++                if (p is Phase.Embed) emit(Effect.PlayerStop(play.id))
++                retry(if (p is Phase.Embed) save(play, SaveCause.Pause) else play)
++            }
++            Exit.Downloaded -> { stop(); emit(Effect.OpenDownloads(play.id)) }
++            Exit.PlanTomorrow -> { stop(); emit(Effect.PlanForTomorrow(play.id, play.video.videoId)) }
++        }
++    }
++
++    /** A tap asks for one more honest attempt, all counters forgotten. */
++    private fun retry(play: Playback) {
++        emit(Effect.CancelTimers)
++        s = s.copy(wantPlay = true)
++        val clean = play.copy(tapped = true, recoveries = emptyList(), stalls = 0, netTries = 0, embedTried = false)
++        resolve(clean, ResolveMode.Fresh)
++    }
++
++    private fun cancelCountdown() {
++        val p = s.phase as? Phase.Ended ?: return
++        if (p.countdownEndsAt != null) emit(Effect.CancelTimers)
++        s = s.copy(wantPlay = false, pausedBy = PauseBy.User, phase = p.copy(countdownEndsAt = null))
++    }
++
++    // ---- The phone around the player ------------------------------------------------------------------------------
++
++    private fun onNet(net: NetState) {
++        s = s.copy(net = net)
++        if (!net.validated) return
++        if (s.next?.networkFailed == true) dropNext() // the next tick prepares it again
++        (s.phase as? Phase.WaitingNetwork)?.let { tryAgain(it.play) }
++    }
++
++    private fun onVisibility(visibility: Visibility) {
++        s = s.copy(visibility = visibility)
++        emit(Effect.EnableVideoTrack(visibility != Visibility.Background))
++        val p = s.phase
++        if (visibility == Visibility.Foreground) {
++            s.next?.takeIf { it.appended }?.let {
++                emit(Effect.RemoveAppended(it.id))
++                s = s.copy(next = it.copy(appended = false))
++            }
++            return
++        }
++        appendIfHidden()
++        if (visibility == Visibility.Background && p is Phase.Embed) interrupt(PauseBy.User) // it cannot play hidden
++        if (p is Phase.Ended && p.countdownEndsAt != null) startNext()
++    }
++
++    private fun onTimer(kind: TimerKind) {
++        val p = s.phase
++        when (kind) {
++            TimerKind.Retry -> if (p is Phase.WaitingNetwork) {
++                if (s.net.validated || now - p.play.lastTryAt >= PlayerMachine.BLIND_RETRY_MS) tryAgain(p.play)
++                else waitNetwork(p.play)
++            }
++            TimerKind.ResolveTimeout -> if (p is Phase.Resolving) {
++                if (p.ready != null) prepare(p.play.copy(posKnown = true, rewind = false), p.outgoing) // the database is stuck
++                else {
++                    emit(Effect.Report(p.play.id, "resolve_timeout"))
++                    onResolveFailed(Classified(FailureClass.Network))
++                }
++            }
++            TimerKind.SkipBlocked -> if (p is Phase.Blocked && s.wantPlay) startNext()
++            TimerKind.Countdown -> if (p is Phase.Ended && p.countdownEndsAt != null) startNext()
++        }
++    }
++
++    private fun startNext() {
++        s.upNext?.let { begin(it, s.index + 1, tapped = false) }
++    }
++
++    // ---- Failures -------------------------------------------------------------------------------------------------
++
++    private fun onResolveFailed(failure: Classified) {
++        val p = s.phase as Phase.Resolving
++        handOver(p.outgoing)
++        s = s.copy(phase = p.copy(outgoing = null))
++        emit(Effect.CancelTimers)
++        fail(p.play, failure, resolving = true)
++    }
++
++    /** The one table of answers to a failure, wherever it comes from. The player holds nothing usable any more. */
++    private fun fail(old: Playback, failure: Classified, resolving: Boolean) {
++        val play = old.copy(prepared = false)
++        when (failure.cls) {
++            FailureClass.Network -> waitNetwork(play, failure.retryAt)
++            FailureClass.Refused -> {
++                if (!failure.fromGate) emit(Effect.GatePenalty(play.id, play.attempt))
++                emit(Effect.Report(play.id, "refused"))
++                secondPath(play.copy(tapped = false), BlockReason.BotCheck)
++            }
++            FailureClass.Gone -> gone(play, BlockReason.Gone)
++            FailureClass.NoStream -> if (resolving) gone(play, BlockReason.NoStream) else simpler(play)
++            FailureClass.Format -> simpler(play)
++            FailureClass.LocalMissing -> newLinks(play.copy(skipLocal = true))
++            FailureClass.ExpiredLink, FailureClass.Unknown -> newLinks(play)
++            FailureClass.Stuck -> if (resolving) newLinks(play) else stalled(play)
++        }
++    }
++
++    private fun waitNetwork(play: Playback, notBefore: Long? = null) {
++        if (!s.wantPlay) return pausedAs(play, s.pausedBy)
++        val delay = max(PlayerMachine.backoff(play.netTries), (notBefore ?: 0) - now)
++        s = s.copy(phase = Phase.WaitingNetwork(play.copy(netTries = play.netTries + 1, tickAt = null), play.netTries, now + delay))
++        emit(Effect.Schedule(play.id, TimerKind.Retry, delay))
++    }
++
++    private fun tryAgain(play: Playback) {
++        emit(Effect.CancelTimers)
++        restart(play)
++    }
++
++    private fun newLinks(play: Playback) {
++        val recent = play.recoveries.filter { now - it in 0 until PlayerMachine.RECOVERY_WINDOW_MS }
++        if (recent.size >= PlayerMachine.MAX_RECOVERIES) {
++            emit(Effect.Report(play.id, "engine_broken"))
++            return secondPath(play, BlockReason.EngineBroken)
++        }
++        // A phone that needed a simpler format still needs it with new links.
++        val mode = if (play.mode == ResolveMode.Normal) ResolveMode.Fresh else play.mode
++        resolve(play.copy(recoveries = recent + now), mode)
++    }
++
++    private fun simpler(play: Playback) = when (play.mode) {
++        ResolveMode.Normal, ResolveMode.Fresh -> resolve(play, ResolveMode.Safe)
++        ResolveMode.Safe -> resolve(play, ResolveMode.AudioOnly)
++        ResolveMode.AudioOnly -> secondPath(play, BlockReason.NoStream)
++    }
++
++    private fun stalled(play: Playback) {
++        emit(Effect.Report(play.id, "stall"))
++        val p = play.copy(stalls = play.stalls + 1)
++        if (play.stalls == 0 && p.media != null) prepare(p.copy(rewind = false))
++        else {
++            emit(Effect.PlayerStop(p.id))
++            newLinks(p)
++        }
++    }
++
++    /** Before any message: the official player, when someone is looking and it was not tried yet. */
++    private fun secondPath(play: Playback, reason: BlockReason) {
++        if (s.visibility == Visibility.Foreground && !play.embedTried) embed(play) else block(play, reason)
++    }
++
++    private fun embed(play: Playback) {
++        emit(Effect.CancelTimers)
++        emit(Effect.PlayerStop(play.id))
++        dropNext()
++        val p = play.copy(embedTried = true, prepared = false)
++        if (p.posKnown) showEmbed(p) else s = s.copy(phase = Phase.Embed(p)) // shown when its place is known
++    }
++
++    private fun showEmbed(play: Playback) {
++        val start = if (play.rewind) max(0, play.reachedMs - PlayerMachine.REWIND_MS) else play.posMs
++        val epoch = play.epoch + 1
++        val p = play.copy(posMs = start, rewind = false, epoch = epoch, preparedEpoch = epoch, tickAt = null, savedAt = now)
++        s = s.copy(phase = Phase.Embed(p))
++        emit(Effect.ShowEmbed(p.id, epoch, p.video.videoId, start, s.wantPlay))
++    }
++
++    private fun gone(play: Playback, reason: BlockReason) {
++        emit(Effect.MarkUnplayable(play.id, play.video.videoId, reason))
++        block(play, reason)
++        if (s.wantPlay && s.upNext != null) emit(Effect.Schedule(play.id, TimerKind.SkipBlocked, PlayerMachine.SKIP_BLOCKED_MS))
++    }
++
++    private fun block(play: Playback, reason: BlockReason) {
++        val p = play.copy(prepared = false, tickAt = null)
++        s = s.copy(phase = Phase.Blocked(p, reason, exits(p, reason)))
++        if (s.visibility != Visibility.Foreground) emit(Effect.Notify(p.id, reason))
++    }
++
++    /** Never empty: a message always comes with a way out. */
++    private fun exits(play: Playback, reason: BlockReason): List<Exit> = buildList {
++        if (reason != BlockReason.Gone && !play.embedTried) add(Exit.Embed)
++        if (s.hasDownloads) add(Exit.Downloaded)
++        add(Exit.Retry(if (reason == BlockReason.BotCheck) max(now, s.gateClosedUntil) else now))
++        if (reason != BlockReason.Gone) add(Exit.PlanTomorrow)
++    }
++
++    private fun refreshExits() {
++        (s.phase as? Phase.Blocked)?.let { s = s.copy(phase = it.copy(exits = exits(it.play, it.reason))) }
++    }
++
++    // ---- What the device player says ------------------------------------------------------------------------------
++
++    /** The previous video while the new one resolves: it only looks after its own place. */
++    private fun onOutgoing(old: Playback, e: Event.FromPlayer) {
++        val p = s.phase as Phase.Resolving
++        val left: Playback? = when (e) {
++            is Event.PositionTick -> ticked(old, e, playing = s.wantPlay).let {
++                if (now - it.savedAt >= PlayerMachine.SAVE_EVERY_MS && s.wantPlay) save(it, SaveCause.Tick) else it
++            }
++            is Event.PlayerEnded -> { save(old, SaveCause.Done); null }
++            is Event.PlayerError, is Event.PlayerLost -> { save(old, SaveCause.Pause); null }
++            is Event.PlayerReady, is Event.PlayerBuffering, is Event.Transitioned -> old
++        }
++        s = s.copy(phase = p.copy(outgoing = left))
++    }
++
++    private fun onPlayer(e: Event.FromPlayer) {
++        val p = s.phase
++        when (e) {
++            is Event.PlayerReady -> {
++                p.play?.let { if (e.durationMs > 0) setPlay(it.copy(durMs = e.durationMs)) }
++                (s.phase as? Phase.Buffering)?.let { startPlaying(it.play) }
++            }
++            is Event.PlayerBuffering -> if (p is Phase.Playing) s = s.copy(phase = Phase.Buffering(p.play, since = now))
++            is Event.PositionTick -> when (p) {
++                is Phase.Playing -> onPlayingTick(p, e)
++                is Phase.Buffering -> onBufferingTick(p, e)
++                is Phase.Embed -> setPlay(saveRegularly(ticked(p.play, e, playing = s.wantPlay)))
++                is Phase.Paused -> if (p.play.prepared) setPlay(ticked(p.play, e, playing = false))
++                is Phase.Resolving, is Phase.WaitingNetwork, is Phase.Blocked, is Phase.Ended, Phase.Idle -> Unit
++            }
++            is Event.PlayerError -> onPlayerError(p, e.failure)
++            is Event.PlayerEnded -> if (p is Phase.Playing || p is Phase.Buffering || p is Phase.Embed || (p is Phase.Paused && p.play.prepared)) {
++                finish(requireNotNull(p.play))
++            }
++            is Event.PlayerLost -> onLost(p)
++            is Event.Transitioned -> Unit // handled before
++        }
++    }
++
++    private fun startPlaying(play: Playback) {
++        // The 10 s that restart a finished lesson are 10 s of playback, not of waiting.
++        val p = if (play.restart) play.copy(savedAt = now) else play
++        s = s.copy(phase = Phase.Playing(p, healthySince = now))
++    }
++
++    private fun onPlayingTick(p: Phase.Playing, e: Event.PositionTick) {
++        var play = saveRegularly(ticked(p.play, e, playing = true))
++        val since = min(p.healthySince, now)
++        if (now - since >= PlayerMachine.HEALTHY_MS) play = play.copy(stalls = 0, netTries = 0, recoveries = emptyList())
++        s = s.copy(phase = Phase.Playing(play, since))
++        prepareNext(play)
++    }
++
++    private fun onBufferingTick(p: Phase.Buffering, e: Event.PositionTick) {
++        val play = ticked(p.play, e, playing = true)
++        val moved = p.play.tickAt != null && play.posMs > p.play.posMs
++        // Two moves in a row: it plays, even if "ready" got lost.
++        if (moved && p.moves >= 1) {
++            startPlaying(play)
++            return prepareNext(play)
++        }
++        val alive = moved || p.lastBytes == null || e.bytes != p.lastBytes || p.lastBytesAt > now
++        // The first tick only tells where the count stands: the wait began with the phase.
++        val aliveAt = if (p.lastBytes == null && !moved && p.lastBytesAt <= now) p.lastBytesAt else if (alive) now else p.lastBytesAt
++        if (p.lastBytes == null || now - aliveAt < PlayerMachine.STALL_MS) {
++            s = s.copy(phase = p.copy(play = play, lastBytes = e.bytes, lastBytesAt = aliveAt, moves = if (moved) p.moves + 1 else 0))
++        } else if (s.net.validated) {
++            stalled(save(play, SaveCause.Pause))
++        } else {
++            emit(Effect.PlayerStop(play.id))
++            waitNetwork(save(play, SaveCause.Pause).copy(prepared = false))
++        }
++    }
++
++    /** The place only goes forward within an epoch; what was listened to is counted, jumps are not (§4.3). */
++    private fun ticked(play: Playback, e: Event.PositionTick, playing: Boolean): Playback {
++        val pos = max(play.posMs, e.posMs).let { if (play.durMs > 0) min(it, max(play.durMs, play.posMs)) else it }
++        val heard = if (playing && play.tickAt != null) {
++            (pos - play.posMs).toDouble().coerceIn(0.0, max(0L, now - play.tickAt) * s.speed * 1.1)
++        } else 0.0
++        return play.copy(
++            posMs = pos, reachedMs = max(play.reachedMs, pos), tickAt = now, listenedMs = play.listenedMs + heard,
++            savedAt = min(play.savedAt, now),
++        )
++    }
++
++    private fun saveRegularly(play: Playback): Playback =
++        if (now - play.savedAt >= PlayerMachine.SAVE_EVERY_MS) save(play, SaveCause.Tick) else play
++
++    private fun onPlayerError(p: Phase, failure: Classified) {
++        when (p) {
++            is Phase.Playing, is Phase.Buffering -> {
++                val play = save(requireNotNull(p.play), SaveCause.Pause)
++                emit(Effect.CancelTimers)
++                fail(play, failure, resolving = false)
++            }
++            // Nobody waits for the sound: Play will start again from here.
++            is Phase.Paused -> {
++                val expired = failure.cls != FailureClass.Network && failure.cls != FailureClass.Stuck
++                setPlay(p.play.copy(prepared = false, media = if (expired) null else p.play.media))
++            }
++            is Phase.Embed -> {
++                emit(Effect.Report(p.play.id, "embed_failed"))
++                emit(Effect.PlayerStop(p.play.id))
++                block(save(p.play, SaveCause.Pause), if (failure.cls == FailureClass.Gone) BlockReason.Gone else BlockReason.EngineBroken)
++            }
++            is Phase.Ended -> setPlay(p.play.copy(prepared = false))
++            is Phase.Resolving, is Phase.WaitingNetwork, is Phase.Blocked, Phase.Idle -> Unit
++        }
++    }
++
++    /** The service is gone. Never start again without being asked; the place comes from the state, never from the player. */
++    private fun onLost(p: Phase) {
++        s = s.copy(next = null) // no RemoveAppended: there is no player left to tell
++        fun emptied(play: Playback) = play.copy(prepared = false, media = null, rewind = true)
++        when (p) {
++            is Phase.Playing, is Phase.Buffering -> {
++                s = s.copy(wantPlay = false)
++                pausedAs(emptied(save(requireNotNull(p.play), SaveCause.Pause)), PauseBy.Restored)
++            }
++            is Phase.Paused -> if (p.play.prepared) setPlay(emptied(p.play))
++            is Phase.Ended -> setPlay(p.play.copy(prepared = false, media = null))
++            is Phase.Resolving, is Phase.WaitingNetwork, is Phase.Blocked, is Phase.Embed, Phase.Idle -> Unit
++        }
++    }
++
++    // ---- The end and what follows ---------------------------------------------------------------------------------
++
++    private fun finish(play: Playback) {
++        val done = save(play, SaveCause.Done)
++        val up = s.upNext
++        val countdown = up != null && s.wantPlay && s.kind == QueueKind.Book && s.visibility == Visibility.Foreground
++        emit(Effect.CancelTimers)
++        s = s.copy(phase = Phase.Ended(done, up, if (countdown) now + PlayerMachine.COUNTDOWN_MS else null))
++        when {
++            countdown -> emit(Effect.Schedule(play.id, TimerKind.Countdown, PlayerMachine.COUNTDOWN_MS))
++            up != null && s.wantPlay && s.visibility != Visibility.Foreground -> startNext()
++        }
++    }
++
++    private fun prepareNext(play: Playback) {
++        val up = s.upNext
++        if (up == null || play.durMs <= 0 || play.durMs - play.posMs > PlayerMachine.NEXT_BEFORE_END_MS) return
++        if (s.next == null) {
++            val next = NextUp(newId(), up, s.index + 1)
++            s = s.copy(next = next)
++            emit(Effect.LoadPosition(next.id, up.videoId))
++            emit(Effect.PreResolve(next.id, up.videoId))
++        } else appendIfHidden()
++    }
++
++    private fun appendIfHidden() {
++        val next = s.next ?: return
++        val media = next.media ?: return
++        val p = s.phase
++        val playing = (p is Phase.Playing || p is Phase.Buffering) && p.play?.prepared == true
++        if (next.appended || !next.posKnown || !playing || s.visibility == Visibility.Foreground) return
++        if (!PlayerMachine.isFresh(media, now)) return
++        val play = ofNext(next, tapped = false)
++        emit(Effect.Append(next.id, next.video.videoId, media, max(0, play.reachedMs - PlayerMachine.REWIND_MS)))
++        s = s.copy(next = next.copy(appended = true))
++    }
++
++    private fun onPreResolveFailed(failure: Classified) {
++        val next = s.next ?: return
++        if (failure.cls == FailureClass.Refused && !failure.fromGate) emit(Effect.GatePenalty(next.id, null))
++        s = s.copy(next = next.copy(networkFailed = failure.cls == FailureClass.Network))
++    }
++
++    private fun onTransitioned() {
++        val next = s.next ?: return
++        val old = s.phase.play ?: return
++        save(old, SaveCause.Done)
++        val play = ofNext(next, tapped = false).let {
++            it.copy(
++                posMs = max(0, it.reachedMs - PlayerMachine.REWIND_MS), rewind = false, prepared = true, epoch = 1, preparedEpoch = 1,
++                lastTryAt = now,
++            )
++        }
++        s = s.copy(
++            index = next.index, next = null,
++            phase = if (s.wantPlay) Phase.Playing(play, healthySince = now) else Phase.Paused(play, s.pausedBy),
++        )
++    }
++
++    private fun dropNext() {
++        s.next?.takeIf { it.appended }?.let { emit(Effect.RemoveAppended(it.id)) }
++        s = s.copy(next = null)
++    }
++
++    // ---- Small tools ----------------------------------------------------------------------------------------------
++
++    /** Nothing is ever saved before the real place is known: that is how a lesson used to go back to 0:00 (A3). */
++    private fun save(play: Playback, cause: SaveCause): Playback {
++        if (!play.posKnown) return play
++        val real = if (cause == SaveCause.Tick && play.restart) SaveCause.Restart else cause
++        val pos = if (cause == SaveCause.Done && play.durMs > 0) play.durMs else play.reachedMs
++        emit(Effect.SaveProgress(play.id, Sample(play.video.videoId, pos, play.durMs, real, play.listenedMs.toLong(), now)))
++        return play.copy(savedAt = now, listenedMs = 0.0, restart = play.restart && real != SaveCause.Restart)
++    }
++
++    private fun setPlay(play: Playback) {
++        s = s.copy(
++            phase = when (val p = s.phase) {
++                Phase.Idle -> p
++                is Phase.Resolving -> p.copy(play = play)
++                is Phase.Buffering -> p.copy(play = play)
++                is Phase.Playing -> p.copy(play = play)
++                is Phase.Paused -> p.copy(play = play)
++                is Phase.WaitingNetwork -> p.copy(play = play)
++                is Phase.Blocked -> p.copy(play = play)
++                is Phase.Embed -> p.copy(play = play)
++                is Phase.Ended -> p.copy(play = play)
++            },
++        )
++    }
++}
+diff --git a/core/src/main/kotlin/com/durus/core/player/PlayerMessages.kt b/core/src/main/kotlin/com/durus/core/player/PlayerMessages.kt
+new file mode 100644
+index 0000000..afbbe33
+--- /dev/null
++++ b/core/src/main/kotlin/com/durus/core/player/PlayerMessages.kt
+@@ -0,0 +1,124 @@
++package com.durus.core.player
++
++enum class TimerKind { Retry, ResolveTimeout, SkipBlocked, Countdown }
++
++sealed interface Event {
++    /** A tap on a video. [queue] contains [video]; when it does not, [video] is put first. */
++    data class Play(
++        val video: PlayableVideo,
++        val queue: List<PlayableVideo> = listOf(video),
++        val startAtMs: Long? = null,
++        val kind: QueueKind = QueueKind.Plain,
++    ) : Event
++    data class Restored(val session: PlaybackSession) : Event
++
++    /** The person's gestures. [playId] = the playback the screen showed; null = the current one (headset button). */
++    sealed interface Intent : Event { val playId: PlayId? }
++    data class Toggle(override val playId: PlayId? = null) : Intent
++    data class SeekTo(val posMs: Long, override val playId: PlayId? = null) : Intent
++    data class Next(override val playId: PlayId? = null) : Intent
++    data class Prev(override val playId: PlayId? = null) : Intent
++    data class Stop(override val playId: PlayId? = null) : Intent
++    data class ExitChosen(val exit: Exit, override val playId: PlayId? = null) : Intent
++    data class CancelCountdown(override val playId: PlayId? = null) : Intent
++
++    /** Settings and facts about the whole phone: no playback id. */
++    data class SetSpeed(val speed: Float) : Event
++    data class SetMaxHeight(val height: Int?) : Event
++    data class SetAudioLang(val lang: String?) : Event
++    data class DownloadsChanged(val any: Boolean) : Event
++    data class GateClosed(val until: Long) : Event
++    data class NetChanged(val net: NetState) : Event
++    data class VisibilityChanged(val visibility: Visibility) : Event
++    data class FocusChanged(val hasFocus: Boolean) : Event
++    data object Noisy : Event
++
++    /** [savedMs] null = never watched, or the database did not answer. */
++    data class PositionLoaded(val playId: PlayId, val savedMs: Long?, val done: Boolean) : Event
++    data class Resolved(val playId: PlayId, val attempt: Int, val media: PlayableMedia) : Event
++    data class ResolveFailed(val playId: PlayId, val attempt: Int, val failure: Classified) : Event
++    data class PreResolved(val playId: PlayId, val media: PlayableMedia) : Event
++    data class PreResolveFailed(val playId: PlayId, val failure: Classified) : Event
++    data class TimerFired(val playId: PlayId, val kind: TimerKind) : Event
++
++    /** From the device player (Media3 or the official one). [epoch] = the one of the last command it carried out. */
++    sealed interface FromPlayer : Event { val playId: PlayId; val epoch: Int }
++    /** Ready to play. Sent again after each `PlayerPlay` when the player is ready already. */
++    data class PlayerReady(override val playId: PlayId, override val epoch: Int, val durationMs: Long = 0) : FromPlayer
++    data class PlayerBuffering(override val playId: PlayId, override val epoch: Int) : FromPlayer
++    /** About every second, also while buffering. [bytes]: total read so far, whatever the source (file, cache, network). */
++    data class PositionTick(
++        override val playId: PlayId,
++        override val epoch: Int,
++        val posMs: Long,
++        val bufferedMs: Long = posMs,
++        val bytes: Long = 0,
++    ) : FromPlayer
++    data class PlayerError(override val playId: PlayId, override val epoch: Int, val failure: Classified) : FromPlayer
++    data class PlayerEnded(override val playId: PlayId, override val epoch: Int) : FromPlayer
++    /** Android destroyed the service: the player is empty. */
++    data class PlayerLost(override val playId: PlayId, override val epoch: Int) : FromPlayer
++    /** The device moved by itself to the appended item; [playId] is the one of the NEW item. */
++    data class Transitioned(override val playId: PlayId, override val epoch: Int = 1) : FromPlayer
++}
++
++sealed interface Effect {
++    val playId: PlayId? get() = null
++
++    /** Must read after every [SaveProgress] sent before it is written. */
++    data class LoadPosition(override val playId: PlayId, val videoId: String) : Effect
++    data class Resolve(
++        override val playId: PlayId,
++        val attempt: Int,
++        val videoId: String,
++        val mode: ResolveMode,
++        val tapped: Boolean,
++        /** The file on the phone is missing or broken: use the network. */
++        val skipLocal: Boolean,
++    ) : Effect
++    data class PreResolve(override val playId: PlayId, val videoId: String) : Effect
++    data class Schedule(override val playId: PlayId, val kind: TimerKind, val delayMs: Long) : Effect
++    data object CancelTimers : Effect
++    data class SaveProgress(override val playId: PlayId, val sample: Sample) : Effect
++    /** [attempt] null: the refusal came from the preparation of the next lesson. */
++    data class GatePenalty(override val playId: PlayId, val attempt: Int?) : Effect
++
++    /** For the device player, in this order. In [Phase.Embed], pause, play, seek and stop go to the official player. */
++    sealed interface Device : Effect
++    /** Replaces everything the player holds, appended item included. */
++    data class Prepare(
++        override val playId: PlayId,
++        val epoch: Int,
++        val videoId: String,
++        val media: PlayableMedia,
++        val startAtMs: Long,
++        val play: Boolean,
++        val audioLang: String?,
++    ) : Device
++    data class PlayerPlay(override val playId: PlayId) : Device
++    data class PlayerPause(override val playId: PlayId) : Device
++    data class PlayerSeek(override val playId: PlayId, val epoch: Int, val posMs: Long) : Device
++    data class PlayerStop(override val playId: PlayId) : Device
++    /** The item's events carry epoch 1. */
++    data class Append(override val playId: PlayId, val videoId: String, val media: PlayableMedia, val startAtMs: Long) : Device
++    data class RemoveAppended(override val playId: PlayId) : Device
++    data class EnableVideoTrack(val enabled: Boolean) : Device
++    data class ApplySettings(val speed: Float, val maxHeight: Int?) : Device
++
++    /** For the app around the player. */
++    sealed interface App : Effect
++    /** The official player disappears as soon as the state is no longer [Phase.Embed]. */
++    data class ShowEmbed(
++        override val playId: PlayId,
++        val epoch: Int,
++        val videoId: String,
++        val startAtMs: Long,
++        val play: Boolean,
++    ) : App
++    /** Blocked while nobody looks at the screen. */
++    data class Notify(override val playId: PlayId, val reason: BlockReason) : App
++    data class MarkUnplayable(override val playId: PlayId, val videoId: String, val reason: BlockReason) : App
++    data class OpenDownloads(override val playId: PlayId) : App
++    data class PlanForTomorrow(override val playId: PlayId, val videoId: String) : App
++    data class Report(override val playId: PlayId, val metric: String) : App
++}
+diff --git a/core/src/main/kotlin/com/durus/core/player/PlayerModel.kt b/core/src/main/kotlin/com/durus/core/player/PlayerModel.kt
+new file mode 100644
+index 0000000..36be056
+--- /dev/null
++++ b/core/src/main/kotlin/com/durus/core/player/PlayerModel.kt
+@@ -0,0 +1,233 @@
++package com.durus.core.player
++
++/**
++ * A video the player may play. Implemented by `AuthorizedVideo` (core/catalog, lot B2), whose constructor is private to
++ * the catalog: `PlayerController.play()` must accept only that type (invariant I5), never this interface.
++ */
++interface PlayableVideo {
++    val videoId: String
++    val channelId: String
++    val title: String
++    val durationSec: Int
++}
++
++/** What the engine found for one video. The media package (B2) implements it; the machine only needs this. */
++interface PlayableMedia {
++    /** From `expire=` in the links; null for files on the phone. */
++    val expiresAtMs: Long?
++    /** 0 when unknown (live). */
++    val durationMs: Long
++    val heights: List<Int>
++    val audioLangs: List<String>
++}
++
++/** Growing, never reused; the last one is kept on disk (`playback_session.last_play_id`). */
++@JvmInline
++value class PlayId(val value: Long) {
++    override fun toString() = value.toString()
++}
++
++/**
++ * Safe and AudioOnly never read the resolution cache either: they follow a failure.
++ * Normal: every height. Fresh: same, new links. Safe: H.264 at most 480p or a single stream.
++ */
++enum class ResolveMode { Normal, Fresh, Safe, AudioOnly }
++
++enum class FailureClass { Network, ExpiredLink, Format, Refused, Gone, NoStream, Stuck, LocalMissing, Unknown }
++
++enum class PauseBy { User, Focus, Noisy, Restored }
++
++enum class Visibility { Foreground, Background, Pip }
++
++/** Book: the lessons follow each other, so the end offers the next one with a countdown. */
++enum class QueueKind { Book, Plain }
++
++data class NetState(val validated: Boolean = true, val metered: Boolean = false)
++
++enum class BlockReason { BotCheck, EngineBroken, Gone, NoStream }
++
++sealed interface Exit {
++    data object Embed : Exit
++    data object Downloaded : Exit
++    data class Retry(val at: Long) : Exit
++    data object PlanTomorrow : Exit
++}
++
++enum class SaveCause { Tick, Pause, Seek, Restart, Done }
++
++/** One line for the single progress writer (§4.3). */
++data class Sample(
++    val videoId: String,
++    val posMs: Long,
++    val durMs: Long,
++    val cause: SaveCause,
++    val listenedMs: Long,
++    val at: Long,
++)
++
++/** What survives when Android kills the app. The position is not here: it lives only in `progress`. */
++data class PlaybackSession(
++    val queue: List<PlayableVideo>,
++    val index: Int,
++    val kind: QueueKind,
++    val lastPlayId: Long,
++    val speed: Float,
++)
++
++/** One playback, from the tap to the end. */
++data class Playback(
++    val id: PlayId,
++    val video: PlayableVideo,
++    /** The person's tap is still worth one request to a closed gate. */
++    val tapped: Boolean,
++    /** Number of the last `Resolve`: an answer to an older one is stale. */
++    val attempt: Int = 0,
++    val mode: ResolveMode = ResolveMode.Normal,
++    /** Kept while new links are being asked for, so that the quality and language menus never empty (A9). */
++    val media: PlayableMedia? = null,
++    /** The device player holds this media and can go on with a simple play. */
++    val prepared: Boolean = false,
++    val posMs: Long = 0,
++    /** Furthest point since the last seek: what is saved, so that starting 3 s earlier never moves the saved place back. */
++    val reachedMs: Long = 0,
++    /** false until the database answered: nothing is saved and nothing starts before. */
++    val posKnown: Boolean = false,
++    /** Start 3 s before [reachedMs] next time. */
++    val rewind: Boolean = true,
++    val durMs: Long = 0,
++    /** Grows at each prepare and seek; ticks of an older epoch describe a place we left. */
++    val epoch: Int = 0,
++    val preparedEpoch: Int = 0,
++    /** A finished lesson started again by the person: the first regular save restarts it. */
++    val restart: Boolean = false,
++    val savedAt: Long = 0,
++    val tickAt: Long? = null,
++    val listenedMs: Double = 0.0,
++    val netTries: Int = 0,
++    val lastTryAt: Long = 0,
++    val stalls: Int = 0,
++    /** Times of the automatic new links in the last minute. */
++    val recoveries: List<Long> = emptyList(),
++    val embedTried: Boolean = false,
++    val skipLocal: Boolean = false,
++)
++
++/** The next lesson, prepared before the end of the current one. */
++data class NextUp(
++    val id: PlayId,
++    val video: PlayableVideo,
++    val index: Int,
++    val media: PlayableMedia? = null,
++    val savedMs: Long = 0,
++    val finished: Boolean = false,
++    val posKnown: Boolean = false,
++    val appended: Boolean = false,
++    val networkFailed: Boolean = false,
++)
++
++sealed interface Phase {
++    val play: Playback? get() = null
++
++    data object Idle : Phase
++    /** [outgoing]: the previous video, which goes on playing. [ready]: streams that wait for the saved position. */
++    data class Resolving(
++        override val play: Playback,
++        val outgoing: Playback? = null,
++        val ready: PlayableMedia? = null,
++    ) : Phase
++    data class Buffering(
++        override val play: Playback,
++        val since: Long,
++        val lastBytes: Long? = null,
++        val lastBytesAt: Long = since,
++        val moves: Int = 0,
++    ) : Phase
++    data class Playing(override val play: Playback, val healthySince: Long) : Phase
++    data class Paused(override val play: Playback, val by: PauseBy) : Phase
++    data class WaitingNetwork(override val play: Playback, val n: Int, val retryAt: Long) : Phase
++    data class Blocked(override val play: Playback, val reason: BlockReason, val exits: List<Exit>) : Phase
++    data class Embed(override val play: Playback) : Phase
++    data class Ended(override val play: Playback, val upNext: PlayableVideo?, val countdownEndsAt: Long?) : Phase
++}
++
++data class PlayerState(
++    val phase: Phase = Phase.Idle,
++    val queue: List<PlayableVideo> = emptyList(),
++    val index: Int = 0,
++    val kind: QueueKind = QueueKind.Plain,
++    val next: NextUp? = null,
++    val wantPlay: Boolean = false,
++    val pausedBy: PauseBy = PauseBy.User,
++    val visibility: Visibility = Visibility.Foreground,
++    val net: NetState = NetState(),
++    val speed: Float = 1f,
++    val maxHeight: Int? = null,
++    val audioLang: String? = null,
++    val hasDownloads: Boolean = false,
++    val gateClosedUntil: Long = 0,
++    val nextPlayId: Long = 1,
++) {
++    val upNext: PlayableVideo? get() = queue.getOrNull(index + 1)
++
++    /** To write in `playback_session` whenever it changes. */
++    fun session(): PlaybackSession? =
++        if (phase == Phase.Idle) null else PlaybackSession(queue, index, kind, nextPlayId - 1, speed)
++}
++
++/** The position, apart from the rest: it moves all the time and must not redraw the screens (I10). */
++data class PositionSample(val playId: PlayId, val posMs: Long, val bufferedMs: Long, val durMs: Long)
++
++/** What the screens show. Two equal views = nothing to redraw. */
++data class PlayerView(
++    val status: Status = Status.Idle,
++    val playId: PlayId? = null,
++    val video: PlayableVideo? = null,
++    val wantPlay: Boolean = false,
++    val pausedBy: PauseBy? = null,
++    val retryAt: Long? = null,
++    val reason: BlockReason? = null,
++    val exits: List<Exit> = emptyList(),
++    val upNext: PlayableVideo? = null,
++    val countdownEndsAt: Long? = null,
++    val audioOnly: Boolean = false,
++    val heights: List<Int> = emptyList(),
++    val audioLangs: List<String> = emptyList(),
++    val speed: Float = 1f,
++    val maxHeight: Int? = null,
++    val audioLang: String? = null,
++) {
++    enum class Status { Idle, Resolving, Buffering, Playing, Paused, WaitingNetwork, Blocked, Embed, Ended }
++}
++
++fun PlayerState.view(): PlayerView {
++    val p = phase
++    val media = p.play?.media
++    return PlayerView(
++        status = when (p) {
++            Phase.Idle -> PlayerView.Status.Idle
++            is Phase.Resolving -> PlayerView.Status.Resolving
++            is Phase.Buffering -> PlayerView.Status.Buffering
++            is Phase.Playing -> PlayerView.Status.Playing
++            is Phase.Paused -> PlayerView.Status.Paused
++            is Phase.WaitingNetwork -> PlayerView.Status.WaitingNetwork
++            is Phase.Blocked -> PlayerView.Status.Blocked
++            is Phase.Embed -> PlayerView.Status.Embed
++            is Phase.Ended -> PlayerView.Status.Ended
++        },
++        playId = p.play?.id,
++        video = p.play?.video,
++        wantPlay = wantPlay,
++        pausedBy = (p as? Phase.Paused)?.by,
++        retryAt = (p as? Phase.WaitingNetwork)?.retryAt,
++        reason = (p as? Phase.Blocked)?.reason,
++        exits = (p as? Phase.Blocked)?.exits.orEmpty(),
++        upNext = if (p is Phase.Ended) p.upNext else upNext,
++        countdownEndsAt = (p as? Phase.Ended)?.countdownEndsAt,
++        audioOnly = p.play?.mode == ResolveMode.AudioOnly,
++        heights = media?.heights.orEmpty(),
++        audioLangs = media?.audioLangs.orEmpty(),
++        speed = speed,
++        maxHeight = maxHeight,
++        audioLang = audioLang,
++    )
++}
+diff --git a/core/src/test/kotlin/com/durus/core/gate/GateTest.kt b/core/src/test/kotlin/com/durus/core/gate/GateTest.kt
+new file mode 100644
+index 0000000..9f632b2
+--- /dev/null
++++ b/core/src/test/kotlin/com/durus/core/gate/GateTest.kt
+@@ -0,0 +1,165 @@
++package com.durus.core.gate
++
++import com.durus.core.util.Clock
++import kotlinx.coroutines.CompletableDeferred
++import kotlinx.coroutines.ExperimentalCoroutinesApi
++import kotlinx.coroutines.awaitCancellation
++import kotlinx.coroutines.delay
++import kotlinx.coroutines.launch
++import kotlinx.coroutines.test.currentTime
++import kotlinx.coroutines.test.runTest
++import kotlinx.serialization.encodeToString
++import kotlinx.serialization.json.Json
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertNull
++import org.junit.Assert.assertThrows
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++@OptIn(ExperimentalCoroutinesApi::class)
++class GateTest {
++    private val minute = 60_000L
++    private var now = 1_000_000_000L
++    private val store = GateStore.InMemory()
++    private val gate = YoutubeGate(Clock { now }, store)
++
++    private fun ask(p: GatePriority, ticket: GateTicket? = null, tapped: Boolean = false) = gate.admit(GateRequest(p, ticket, tapped))
++    private fun granted(p: GatePriority, times: Int) = (1..times).count { ask(p) == GateDecision.Granted }
++    private fun why(d: GateDecision) = (d as? GateDecision.Denied)?.why
++
++    // G1, the part that needs no phone: the budgets of §3.6.
++    @Test fun budgets() {
++        assertEquals(6, granted(GatePriority.Aux, 20))
++        assertEquals(10, granted(GatePriority.Preload, 20))
++        assertEquals(30, granted(GatePriority.Background, 50))
++        assertEquals(DenyReason.Budget, why(ask(GatePriority.Aux)))
++        now += minute
++        assertEquals(6, granted(GatePriority.Aux, 20))
++        now += 9 * minute
++        assertEquals("global: 60 in the hour", 60 - 52, granted(GatePriority.Preload, 20))
++    }
++
++    @Test fun globalCapNeverStopsATap() {
++        repeat(20) { granted(GatePriority.Aux, 6); granted(GatePriority.Preload, 10); granted(GatePriority.Background, 30); now += minute }
++        assertEquals(DenyReason.Budget, why(ask(GatePriority.Aux)))
++        assertEquals("background work never starves the player", GateDecision.Granted, ask(GatePriority.Play))
++        repeat(200) { assertEquals(GateDecision.Granted, ask(GatePriority.Play, GateTicket(it + 1L, 1), tapped = true)) }
++        assertEquals("a retry loop cannot run away", DenyReason.Budget, why(ask(GatePriority.Play)))
++    }
++
++    @Test fun retryAtIsWhenItReallyOpens() {
++        granted(GatePriority.Aux, 3); now += 10_000; granted(GatePriority.Aux, 3)
++        val denied = ask(GatePriority.Aux) as GateDecision.Denied
++        assertEquals(now + 50_000, denied.retryAt)
++        now = denied.retryAt - 1
++        assertTrue(ask(GatePriority.Aux) is GateDecision.Denied)
++        now++
++        assertEquals(GateDecision.Granted, ask(GatePriority.Aux))
++    }
++
++    @Test fun refusalCloses15Then30Then60() {
++        for (pause in listOf(15, 30, 60, 60)) {
++            assertEquals(now + pause * minute, gate.refused())
++            listOf(GatePriority.Aux, GatePriority.Preload, GatePriority.Background, GatePriority.Play)
++                .forEach { assertEquals(DenyReason.Closed, why(ask(it))) }
++            now += pause * minute - 1
++            assertEquals(DenyReason.Closed, why(ask(GatePriority.Aux)))
++            now++
++            assertEquals(GateDecision.Granted, ask(GatePriority.Aux))
++            assertNull(gate.closedUntil)
++        }
++    }
++
++    @Test fun oneAttemptPerTapWhileClosed() {
++        gate.refused()
++        val first = GateTicket(1, 1)
++        repeat(3) { assertEquals(GateDecision.Granted, ask(GatePriority.Play, first, tapped = true)) }
++        now += minute
++        assertEquals("same step, new 15 min", now + 15 * minute, gate.refused(first))
++        assertEquals(DenyReason.Closed, why(ask(GatePriority.Play, first, tapped = true)))
++        assertEquals(GateDecision.Granted, ask(GatePriority.Play, GateTicket(2, 1), tapped = true))
++        assertEquals("the person moved on", DenyReason.Superseded, why(ask(GatePriority.Play, first, tapped = true)))
++    }
++
++    @Test fun successGoesBackTo15Minutes() {
++        val t = GateTicket(1, 1)
++        gate.refused(); now += 15 * minute; gate.refused(); now += 30 * minute
++        gate.succeeded(t) // it came from the phone: proves nothing
++        assertEquals(1, store.load()!!.step)
++        ask(GatePriority.Play, t, tapped = true)
++        gate.succeeded(t)
++        assertEquals(now + 15 * minute, gate.refused())
++        ask(GatePriority.Play, GateTicket(2, 1), tapped = true)
++        val end = gate.closedUntil
++        gate.succeeded(GateTicket(2, 1))
++        assertEquals("the pause runs to its end", end, gate.closedUntil)
++        now = end!!
++        assertEquals("then a new refusal is the second step", now + 30 * minute, gate.refused())
++    }
++
++    @Test fun survivesARestartAndABadClock() {
++        gate.refused(GateTicket(900, 1))
++        granted(GatePriority.Play, 1)
++        val saved = Json.decodeFromString<GateState>(Json.encodeToString(store.load()!!))
++        val again = YoutubeGate(Clock { now }, GateStore.InMemory(saved))
++        assertEquals(gate.closedUntil, again.closedUntil)
++        assertEquals("small ids after a restart", GateDecision.Granted, again.admit(GateRequest(GatePriority.Play, GateTicket(1, 1), true)))
++        val wrong = GateState(List(60) { Grant(now + 86_400_000, GatePriority.Aux) }, closedUntil = now + 10 * 86_400_000, step = 9)
++        val fixed = GateRules.normalize(wrong, now)
++        assertEquals(GateState(emptyList(), now + 60 * minute, 2), fixed)
++    }
++
++    @Test fun checkThrows() {
++        gate.refused()
++        assertThrows(GateDeniedException::class.java) { gate.check(GateRequest(GatePriority.Aux)) }
++    }
++
++    @Test fun aNewTapCancelsTheOldWork() = runTest {
++        var cancelled = false
++        var first: GateResult<String>? = null
++        var second: GateResult<String>? = null
++        launch { first = gate.run(GatePriority.Play) { try { awaitCancellation() } finally { cancelled = true } } }
++        testScheduler.runCurrent()
++        launch { second = gate.run(GatePriority.Play) { delay(10); "b" } }
++        testScheduler.advanceUntilIdle()
++        assertTrue(cancelled)
++        assertEquals(GateResult.Superseded, first)
++        assertEquals(GateResult.Done("b"), second)
++    }
++
++    @Test fun aTapNeverWaitsLongForDeafWork() = runTest {
++        launch { gate.run(GatePriority.Play) { kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { delay(25_000) } } }
++        testScheduler.runCurrent()
++        var at = 0L
++        launch { gate.run(GatePriority.Play) { at = currentTime } }
++        testScheduler.advanceUntilIdle()
++        assertEquals(500, at)
++    }
++
++    @Test fun othersWaitForTheVideoThenGoByImportance() = runTest {
++        val order = mutableListOf<String>()
++        val video = CompletableDeferred<Unit>()
++        launch { gate.run(GatePriority.Play) { video.await(); order += "play" } }
++        testScheduler.runCurrent()
++        val left = launch { gate.run(GatePriority.Aux) { order += "cancelled" } }
++        for (p in listOf(GatePriority.Background, GatePriority.Preload, GatePriority.Aux)) {
++            launch { gate.run(p) { order += "$p"; delay(100); order += "/$p" } }
++        }
++        testScheduler.runCurrent()
++        assertEquals(emptyList<String>(), order)
++        left.cancel()
++        video.complete(Unit)
++        testScheduler.advanceUntilIdle()
++        assertEquals(listOf("play", "Aux", "/Aux", "Preload", "/Preload", "Background", "/Background"), order)
++    }
++
++    @Test fun aFailureOrACancellationFreesTheDoor() = runTest {
++        launch { runCatching { gate.run(GatePriority.Aux) { error("x") } } }
++        val job = launch { gate.run(GatePriority.Aux) { awaitCancellation() } }
++        launch { runCatching { gate.run(GatePriority.Play) { error("y") } } }
++        testScheduler.runCurrent()
++        job.cancel()
++        testScheduler.advanceUntilIdle()
++        assertEquals(GateResult.Done(1), gate.run(GatePriority.Background) { 1 })
++    }
++}
+diff --git a/core/src/test/kotlin/com/durus/core/player/ClassifyTest.kt b/core/src/test/kotlin/com/durus/core/player/ClassifyTest.kt
+new file mode 100644
+index 0000000..647a5e7
+--- /dev/null
++++ b/core/src/test/kotlin/com/durus/core/player/ClassifyTest.kt
+@@ -0,0 +1,65 @@
++package com.durus.core.player
++
++import com.durus.core.gate.DenyReason
++import com.durus.core.gate.GateDecision
++import com.durus.core.gate.GateDeniedException
++import org.junit.Assert.assertEquals
++import org.junit.Test
++
++class ClassifyTest {
++    // Named like NewPipe's and Media3's.
++    private open class ParsingException(m: String, c: Throwable? = null) : Exception(m, c)
++    private class SignInConfirmNotBotException(m: String) : ParsingException(m)
++    private class PrivateContentException : ParsingException("x")
++    private class AgeRestrictedContentException : ParsingException("x")
++    private class ParserException : java.io.IOException("x")
++    private class StuckPlayerException : IllegalStateException("x")
++
++    private fun cls(e: Throwable? = null, message: String = "", http: Int? = null, host: String? = null, code: Int? = null, file: Boolean = false) =
++        classify(ErrorSignal(e, message, http, host, code, file)).cls
++
++    /** Copied from `reports.jsonl` (branch inbox). */
++    @Test fun realReports() {
++        val robot = "YouTube probably temporarily blocked anonymous watch access with this IP , got error LOGIN_REQUIRED: " +
++            "\"Sign in to confirm that you're not a bot\""
++        assertEquals(FailureClass.Refused, cls(SignInConfirmNotBotException(robot)))
++        assertEquals("class renamed by R8", FailureClass.Refused, cls(RuntimeException("a", Exception(robot))))
++        assertEquals("typographic apostrophe", FailureClass.Refused, cls(message = "Sign in to confirm you’re not a bot"))
++        assertEquals(FailureClass.Refused, cls(message = "android: LOGIN_REQUIRED, no tracks\nios: LOGIN_REQUIRED, no tracks"))
++        assertEquals(FailureClass.Unknown, cls(ParsingException("JSON response is too short")))
++        assertEquals(FailureClass.Unknown, cls(message = "android: ERROR, no tracks"))
++        assertEquals(FailureClass.Network, cls(java.io.IOException()))
++    }
++
++    @Test fun others() {
++        assertEquals(FailureClass.Refused, cls(http = 429, host = "www.youtube.com"))
++        assertEquals(FailureClass.Refused, cls(http = 429, host = "rr1.googlevideo.com"))
++        listOf(403, 410, 404).forEach { assertEquals(FailureClass.ExpiredLink, cls(http = it, host = "rr1---sn.googlevideo.com", code = 2004)) }
++        assertEquals(FailureClass.Unknown, cls(http = 403, host = "www.youtube.com"))
++        assertEquals(FailureClass.Network, cls(http = 503, host = "rr1.googlevideo.com", code = 2004))
++        assertEquals(FailureClass.Network, cls(ParsingException("x", java.net.SocketTimeoutException("timeout"))))
++        assertEquals(FailureClass.Network, cls(java.net.UnknownHostException("youtubei.googleapis.com")))
++        assertEquals(FailureClass.Network, cls(code = 2001))
++        assertEquals(FailureClass.ExpiredLink, cls(code = 2008))
++        assertEquals(FailureClass.Gone, cls(PrivateContentException()))
++        assertEquals("sign in, but not a robot", FailureClass.Gone, cls(message = "LOGIN_REQUIRED: This is a private video. Please sign in"))
++        assertEquals(FailureClass.Gone, cls(message = "Video unavailable"))
++        assertEquals(FailureClass.NoStream, cls(AgeRestrictedContentException()))
++        assertEquals(FailureClass.NoStream, cls(message = "LOGIN_REQUIRED: Sign in to confirm your age"))
++        assertEquals(FailureClass.NoStream, cls(IllegalStateException("No playable stream for abc")))
++        assertEquals("not the network", FailureClass.Format, cls(ParserException()))
++        assertEquals(FailureClass.Format, cls(code = 4001))
++        assertEquals(FailureClass.Stuck, cls(StuckPlayerException()))
++        assertEquals(FailureClass.Stuck, cls(code = 1003))
++        assertEquals(FailureClass.LocalMissing, cls(java.io.FileNotFoundException("a.m4a: open failed: ENOENT")))
++        assertEquals(FailureClass.LocalMissing, cls(code = 3001, file = true))
++        assertEquals(FailureClass.LocalMissing, cls(code = 2005))
++        assertEquals(FailureClass.Unknown, cls())
++    }
++
++    @Test fun ourOwnGate() {
++        fun denied(why: DenyReason) = classify(ErrorSignal(ParsingException("x", GateDeniedException(GateDecision.Denied(why, 77)))))
++        assertEquals(Classified(FailureClass.Refused, fromGate = true, retryAt = 77), denied(DenyReason.Closed))
++        assertEquals(Classified(FailureClass.Network, fromGate = true, retryAt = 77), denied(DenyReason.Budget))
++    }
++}
+diff --git a/core/src/test/kotlin/com/durus/core/player/Fakes.kt b/core/src/test/kotlin/com/durus/core/player/Fakes.kt
+new file mode 100644
+index 0000000..5cb9c87
+--- /dev/null
++++ b/core/src/test/kotlin/com/durus/core/player/Fakes.kt
+@@ -0,0 +1,185 @@
++package com.durus.core.player
++
++import com.durus.core.gate.GateRequest
++import com.durus.core.gate.YoutubeGate
++import com.durus.core.util.Clock
++import com.durus.core.util.Failure
++import com.durus.core.util.Outcome
++import kotlinx.coroutines.ExperimentalCoroutinesApi
++import kotlinx.coroutines.delay
++import kotlinx.coroutines.launch
++import kotlinx.coroutines.test.TestScope
++import kotlinx.coroutines.test.currentTime
++
++const val T0 = 1_797_800_000_000L
++
++data class V(override val videoId: String, override val durationSec: Int = 3600) : PlayableVideo {
++    override val channelId = "UC1"
++    override val title = "Lesson $videoId"
++}
++
++data class M(
++    override val expiresAtMs: Long? = null,
++    override val durationMs: Long = 3_600_000,
++    override val heights: List<Int> = listOf(144, 360, 720),
++    override val audioLangs: List<String> = listOf("ar", "fr"),
++) : PlayableMedia
++
++fun failed(cls: FailureClass, fromGate: Boolean = false, retryAt: Long? = null) = Classified(cls, fromGate, retryAt)
++
++/** The SQL of §4.3, line by line. */
++class FakeProgress : ProgressPort {
++    data class Row(val posMs: Long, val done: Boolean)
++
++    val rows = mutableMapOf<String, Row>()
++    val samples = mutableListOf<Sample>()
++    var loadDelayMs = 5L
++    var broken = false
++
++    override fun save(sample: Sample) {
++        samples += sample
++        val old = rows[sample.videoId]
++        val near = sample.durMs > 0 && sample.posMs >= 0.9 * sample.durMs
++        rows[sample.videoId] = if (old == null) Row(sample.posMs, sample.cause != SaveCause.Restart && (near || sample.cause == SaveCause.Done))
++        else Row(
++            if (sample.cause == SaveCause.Seek || sample.cause == SaveCause.Restart || sample.posMs >= old.posMs - 10_000) sample.posMs else old.posMs,
++            if (sample.cause == SaveCause.Restart) false else old.done || near || sample.cause == SaveCause.Done,
++        )
++    }
++
++    override suspend fun load(videoId: String): SavedPosition? {
++        delay(loadDelayMs)
++        if (broken) error("database")
++        return rows[videoId]?.let { SavedPosition(it.posMs, it.done) }
++    }
++}
++
++/** YouTube as the engine sees it, behind the real gate. */
++class FakeEngine(private val gate: YoutubeGate) : StreamEngine {
++    data class Call(val videoId: String, val mode: ResolveMode, val request: GateRequest)
++
++    val calls = mutableListOf<Call>()
++    var delayMs = 1_000L
++    var requestsPerCall = 1
++    val local = mutableSetOf<String>()
++    var answer: (Call) -> Outcome<PlayableMedia> = { Outcome.Ok(M()) }
++
++    override suspend fun resolve(videoId: String, mode: ResolveMode, skipLocal: Boolean, gate: GateRequest): Outcome<PlayableMedia> {
++        if (videoId in local && !skipLocal) return Outcome.Ok(M())
++        repeat(requestsPerCall) { this.gate.check(gate) }
++        val call = Call(videoId, mode, gate)
++        calls += call
++        delay(delayMs)
++        return answer(call)
++    }
++}
++
++val robot = Outcome.Fail(Failure("resolve", "Sign in to confirm that you're not a bot"))
++val noNetwork = Outcome.Fail(Failure("resolve", "x", java.net.UnknownHostException("youtubei.googleapis.com")))
++
++/** A small Media3: plays what was read, one tick a second, and answers with the id and epoch of its last order. */
++@OptIn(ExperimentalCoroutinesApi::class)
++class FakeDevice(private val scope: TestScope, private val send: (Event) -> Unit) : DevicePort {
++    private data class Item(val id: PlayId, var epoch: Int, var pos: Long, val dur: Long)
++
++    val log = mutableListOf<Effect.Device>()
++    private var item: Item? = null
++    private var appended: Item? = null
++    private var play = false
++    private var ready = false
++    private var failedAt = false
++    private var buffered = 0L
++    private var bytes = 0L
++
++    /** Seconds of video read per second; 0 = the pipe is open but nothing comes. */
++    var flow = 5.0
++    /** The next read fails like this. */
++    var error: FailureClass? = null
++    var speed = 1.0
++    /** Media3 gives up a dead connection when its buffer is empty. */
++    var cut = false
++
++    val position get() = item?.pos
++    val sounding get() = item != null && play && ready && !failedAt
++
++    override fun apply(effect: Effect.Device) {
++        log += effect
++        when (effect) {
++            is Effect.Prepare -> {
++                item = Item(effect.playId, effect.epoch, effect.startAtMs, effect.media.durationMs)
++                appended = null; play = effect.play; ready = false; failedAt = false; buffered = 0
++            }
++            is Effect.PlayerPlay -> { play = true; item?.let { if (ready) send(Event.PlayerReady(it.id, it.epoch)) } }
++            is Effect.PlayerPause -> play = false
++            is Effect.PlayerSeek -> item?.let { it.epoch = effect.epoch; it.pos = effect.posMs; buffered = 0; ready = false; send(Event.PlayerBuffering(it.id, it.epoch)) }
++            is Effect.PlayerStop -> if (item?.id == effect.playId) { item = null; ready = false }
++            is Effect.Append -> appended = Item(effect.playId, 1, effect.startAtMs, effect.media.durationMs)
++            is Effect.RemoveAppended -> appended = null
++            is Effect.EnableVideoTrack, is Effect.ApplySettings -> Unit
++        }
++    }
++
++    fun start() = scope.backgroundScope.launch { while (true) { delay(1_000); second() } }
++
++    /** Android destroys the service. */
++    fun destroy() { item?.let { val gone = it; item = null; ready = false; send(Event.PlayerLost(gone.id, gone.epoch)) } }
++
++    private fun fail(cls: FailureClass) { failedAt = true; ready = false; item?.let { send(Event.PlayerError(it.id, it.epoch, Classified(cls))) } }
++
++    private fun second() {
++        val now = item ?: return
++        if (failedAt) return
++        error?.let { error = null; return fail(it) }
++        if (cut && buffered <= 0) return fail(FailureClass.Network)
++        if (!cut && flow > 0 && now.pos + buffered < now.dur) {
++            buffered = minOf(buffered + (flow * 1000).toLong(), 50_000, now.dur - now.pos)
++            bytes += (flow * 50_000).toLong()
++        }
++        if (!ready && buffered >= 1_000) { ready = true; send(Event.PlayerReady(now.id, now.epoch, now.dur)) }
++        else if (ready && play) {
++            val step = minOf((1000 * speed).toLong(), buffered)
++            now.pos += step; buffered -= step
++            if (now.pos >= now.dur) {
++                val next = appended
++                send(Event.PositionTick(now.id, now.epoch, now.pos, now.pos, bytes))
++                if (next != null) { item = next; appended = null; buffered = 5_000; send(Event.Transitioned(next.id)) }
++                else { ready = false; failedAt = true; send(Event.PlayerEnded(now.id, now.epoch)) }
++                return
++            }
++            if (buffered <= 0) { ready = false; send(Event.PlayerBuffering(now.id, now.epoch)) }
++        }
++        send(Event.PositionTick(now.id, now.epoch, now.pos, now.pos + buffered, bytes))
++    }
++}
++
++/** The whole player in virtual time. */
++@OptIn(ExperimentalCoroutinesApi::class)
++class Rig(val scope: TestScope, initial: PlayerState = PlayerState(), val progress: FakeProgress = FakeProgress()) {
++    val clock = Clock { T0 + scope.currentTime }
++    val gate = YoutubeGate(clock)
++    val engine = FakeEngine(gate)
++    val app = mutableListOf<Effect.App>()
++    val errors = mutableListOf<Failure>()
++    val device = FakeDevice(scope) { loop.send(it) }
++    val phases = mutableListOf<Phase>()
++    val loop: PlayerLoop = PlayerLoop(
++        scope.backgroundScope, clock, engine, gate, progress, device, { app += it }, initial, { errors += it },
++    )
++
++    init {
++        loop.start()
++        device.start()
++        scope.backgroundScope.launch { loop.state.collect { phases += it.phase } }
++    }
++
++    val state get() = loop.state.value
++    val phase get() = state.phase
++    val play get() = requireNotNull(phase.play)
++
++    fun send(event: Event) { loop.send(event); scope.testScheduler.runCurrent() }
++    fun elapse(ms: Long) { scope.testScheduler.advanceTimeBy(ms); scope.testScheduler.runCurrent() }
++    fun waitFor(what: String, limitMs: Long = 60_000, test: () -> Boolean) {
++        var left = limitMs
++        while (!test()) { check(left > 0) { "never: $what, in $phase" }; elapse(100); left -= 100 }
++    }
++}
+diff --git a/core/src/test/kotlin/com/durus/core/player/PlayerFuzzTest.kt b/core/src/test/kotlin/com/durus/core/player/PlayerFuzzTest.kt
+new file mode 100644
+index 0000000..2f3f7bd
+--- /dev/null
++++ b/core/src/test/kotlin/com/durus/core/player/PlayerFuzzTest.kt
+@@ -0,0 +1,197 @@
++package com.durus.core.player
++
++import kotlin.random.Random
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++/** M10: 10 000 random sequences, fixed seed. What must hold after EVERY event, whatever the order. */
++class PlayerFuzzTest {
++    private val videos = (1..5).map { V("v$it", if (it == 5) 0 else 100 * it) }
++
++    private class World {
++        var state = PlayerState()
++        var now = T0
++        val db = FakeProgress()
++        val timers = mutableMapOf<TimerKind, PlayId>()
++        val ids = mutableSetOf<PlayId>()
++        val sounding = mutableSetOf<PlayId>()
++        val newLinks = mutableListOf<Long>()
++        val seen = mutableSetOf<Pair<String, String>>()
++    }
++
++    private fun live(s: PlayerState) = listOfNotNull(s.phase.play?.id, (s.phase as? Phase.Resolving)?.outgoing?.id, s.next?.id)
++
++    private fun event(w: World, r: Random): Event {
++        val s = w.state
++        val play = s.phase.play
++        val out = (s.phase as? Phase.Resolving)?.outgoing
++        val about = if (out != null && r.nextInt(3) == 0) out else play
++        // One in eight comes from another playback.
++        val stale = r.nextInt(8) == 0
++        val id = if (stale || about == null) PlayId(r.nextLong(1, s.nextPlayId + 2)) else about.id
++        val epoch = if (r.nextInt(8) == 0) r.nextInt(5) else about?.epoch ?: 0
++        val attempt = if (r.nextInt(8) == 0) r.nextInt(4) else play?.attempt ?: 0
++        val nextId = if (stale) id else s.next?.id ?: id
++        val failure = Classified(FailureClass.entries.random(r), r.nextInt(4) == 0, if (r.nextInt(4) == 0) w.now + r.nextLong(100_000) else null)
++        val media = M(if (r.nextInt(3) == 0) w.now + r.nextLong(2_000_000) else null, if (r.nextInt(5) == 0) 0 else 100_000L * r.nextInt(1, 5))
++        val intentId = if (r.nextBoolean()) null else id
++        val pos = about?.let { it.posMs + if (r.nextInt(6) == 0) r.nextLong(-50_000, 50_000) else r.nextLong(0, 12_000) } ?: r.nextLong(400_000)
++        return when (r.nextInt(38)) {
++            0 -> Event.Play(videos.random(r), videos.shuffled(r).take(r.nextInt(1, 6)), if (r.nextInt(4) == 0) r.nextLong(-5, 300_000) else null, QueueKind.entries.random(r))
++            1, 2 -> Event.Toggle(intentId)
++            3 -> Event.SeekTo(r.nextLong(-1_000, 500_000), intentId)
++            4 -> Event.Next(intentId)
++            5 -> Event.Prev(intentId)
++            6 -> if (r.nextInt(4) == 0) Event.Stop(intentId) else Event.CancelCountdown(intentId)
++            7 -> Event.ExitChosen(listOf(Exit.Embed, Exit.Downloaded, Exit.Retry(0), Exit.PlanTomorrow).random(r), intentId)
++            8 -> Event.SetSpeed(listOf(0f, 0.5f, 1f, 2f, Float.NaN, -1f).random(r))
++            9 -> Event.SetMaxHeight(listOf(null, 360).random(r))
++            10 -> Event.SetAudioLang(listOf(null, "ar", "fr", "zz").random(r))
++            11 -> if (r.nextBoolean()) Event.DownloadsChanged(r.nextBoolean()) else Event.GateClosed(w.now + r.nextLong(900_000))
++            12 -> Event.NetChanged(NetState(r.nextBoolean()))
++            13 -> Event.VisibilityChanged(Visibility.entries.random(r))
++            14 -> Event.FocusChanged(r.nextBoolean())
++            15 -> Event.Noisy
++            16 -> Event.Restored(PlaybackSession(videos, r.nextInt(-1, 7), QueueKind.Book, r.nextLong(200), 1f))
++            17, 18 -> Event.PositionLoaded(if (r.nextBoolean()) nextId else id, listOf(null, r.nextLong(400_000)).random(r), r.nextInt(4) == 0)
++            19, 20, 21 -> Event.Resolved(play?.id ?: id, attempt, media)
++            22 -> Event.ResolveFailed(play?.id ?: id, attempt, failure)
++            23 -> Event.PreResolved(nextId, media)
++            24 -> Event.PreResolveFailed(nextId, failure)
++            25 -> (w.timers.entries.randomOrNull(r)?.let { Event.TimerFired(it.value, it.key) } ?: Event.TimerFired(id, TimerKind.entries.random(r)))
++            26, 27, 28 -> Event.PlayerReady(id, epoch, if (r.nextInt(5) == 0) 200_000 else 0)
++            29 -> Event.PlayerBuffering(id, epoch)
++            30 -> Event.PlayerError(id, epoch, failure)
++            31 -> Event.PlayerEnded(id, epoch)
++            32 -> Event.PlayerLost(id, epoch)
++            33 -> Event.Transitioned(nextId)
++            else -> Event.PositionTick(id, epoch, pos, pos, r.nextLong(3))
++        }
++    }
++
++    private fun check(w: World, before: PlayerState, e: Event, step: Step) {
++        val after = step.state
++        val alive = live(after)
++        val known = live(before) + alive
++        if (step.dropped) {
++            assertTrue(after === before && step.effects.isEmpty())
++            return
++        }
++        w.seen += before.phase.javaClass.simpleName to e.javaClass.simpleName
++
++        // Ids only grow and are never used twice.
++        val fresh = alive - live(before).toSet()
++        fresh.forEach { assertTrue("id $it used twice", w.ids.add(it)) }
++
++        // What starts something is about what is wanted NOW; what closes something is about what was there.
++        for (x in step.effects) when (x) {
++            is Effect.Resolve, is Effect.Prepare, is Effect.ShowEmbed, is Effect.PlayerPlay, is Effect.PlayerSeek, is Effect.Schedule ->
++                assertEquals("stale $x", after.phase.play?.id, x.playId)
++            is Effect.PreResolve, is Effect.Append -> assertEquals("stale $x", after.next?.id, x.playId)
++            is Effect.LoadPosition -> assertTrue("stale $x", x.playId in alive)
++            else -> x.playId?.let { assertTrue("stale $x", it in known) }
++        }
++
++        // The place never moves back alone.
++        val asked = e is Event.SeekTo || (e is Event.Toggle && before.phase is Phase.Ended)
++        val was = before.phase.play
++        val isNow = after.phase.play
++        if (!asked && was != null && isNow != null && was.id == isNow.id && was.posKnown) {
++            assertTrue("reached ${was.reachedMs} -> ${isNow.reachedMs} by $e", isNow.reachedMs >= was.reachedMs)
++            step.effects.filterIsInstance<Effect.Prepare>().forEach { assertTrue(it.startAtMs >= was.reachedMs - 2 * PlayerMachine.REWIND_MS) }
++        }
++        for (x in step.effects.filterIsInstance<Effect.SaveProgress>()) {
++            val sample = x.sample
++            val old = w.db.rows[sample.videoId]
++            w.db.save(sample)
++            val new = w.db.rows.getValue(sample.videoId)
++            if (sample.cause != SaveCause.Restart) assertTrue("finished stays finished", new.done || old?.done != true)
++            val same = listOfNotNull(was, (before.phase as? Phase.Resolving)?.outgoing).firstOrNull { it.id == x.playId }
++            if (same != null && !asked && same.posKnown) assertTrue("saved back: $sample after ${same.reachedMs}", sample.posMs >= same.reachedMs.coerceAtMost(if (sample.cause == SaveCause.Done && sample.durMs > 0) sample.durMs else Long.MAX_VALUE))
++            assertTrue(sample.posMs >= 0 && sample.listenedMs >= 0)
++            assertTrue("a next lesson never writes before the end of the current one", same != null || x.playId == isNow?.id)
++        }
++
++        // Timers and sound, as a real phone would have them.
++        if (e is Event.TimerFired) w.timers.remove(e.kind)
++        if (e is Event.PlayerError || e is Event.PlayerEnded || e is Event.PlayerLost) w.sounding.remove(e.playId)
++        if (e is Event.Transitioned) { w.sounding.clear(); if (before.wantPlay) w.sounding += e.playId }
++        for (x in step.effects) when (x) {
++            Effect.CancelTimers -> w.timers.clear()
++            is Effect.Schedule -> { assertTrue(x.delayMs >= 0); w.timers[x.kind] = x.playId }
++            is Effect.Prepare -> { w.sounding.clear(); if (x.play) w.sounding += x.playId }
++            is Effect.ShowEmbed -> if (x.play) w.sounding += x.playId
++            is Effect.PlayerPlay -> w.sounding += x.playId
++            is Effect.PlayerPause -> w.sounding -= x.playId
++            is Effect.PlayerStop -> w.sounding -= x.playId
++            else -> Unit
++        }
++        assertTrue("two sounds: ${w.sounding}", w.sounding.size <= 1)
++        when (val p = after.phase) {
++            Phase.Idle, is Phase.Paused, is Phase.Blocked, is Phase.WaitingNetwork, is Phase.Ended ->
++                assertTrue("sound in $p after $e", w.sounding.isEmpty())
++            is Phase.Playing, is Phase.Buffering -> assertTrue("silence in $p", after.wantPlay && p.play!!.prepared)
++            is Phase.Resolving, is Phase.Embed -> if (!after.wantPlay) assertTrue("sound while paused", w.sounding.isEmpty())
++        }
++
++        // Never stuck, never mute.
++        when (val p = after.phase) {
++            is Phase.Resolving -> assertEquals("nobody wakes $p after $e", p.play.id, w.timers[TimerKind.ResolveTimeout])
++            is Phase.WaitingNetwork -> assertTrue(after.wantPlay && w.timers[TimerKind.Retry] == p.play.id)
++            is Phase.Blocked -> assertTrue(p.exits.isNotEmpty())
++            is Phase.Ended -> if (p.countdownEndsAt != null) assertEquals(p.play.id, w.timers[TimerKind.Countdown])
++            else -> Unit
++        }
++        if (after.visibility == Visibility.Foreground) assertTrue("appended on screen", after.next?.appended != true)
++        assertTrue(after.phase is Phase.Idle || after.phase.play!!.recoveries.size <= PlayerMachine.MAX_RECOVERIES)
++    }
++
++    @Test fun m10_tenThousandSequences() {
++        val seen = mutableSetOf<Pair<String, String>>()
++        var events = 0
++        repeat(10_000) { n ->
++            val r = Random(20_261_224L + n)
++            val w = World()
++            val trace = ArrayDeque<Event>()
++            try {
++                repeat(r.nextInt(20, 120)) {
++                    // Mostly seconds, sometimes minutes, rarely a clock set back.
++                    w.now += when (r.nextInt(40)) { 0 -> r.nextLong(400_000); 1 -> -r.nextLong(5_000); else -> r.nextLong(4_000) }
++                    val e = if (it == 0) Event.Play(videos[0], videos) else event(w, r)
++                    trace += e
++                    val before = w.state
++                    val step = PlayerMachine.reduce(before, e, w.now)
++                    check(w, before, e, step)
++                    w.state = step.state
++                    events++
++                }
++                // Whatever happened, a tap on a video plays it.
++                fun send(e: Event) { trace += e; val b = w.state; val st = PlayerMachine.reduce(b, e, w.now); check(w, b, e, st); w.state = st.state }
++                send(Event.Play(videos[1], videos))
++                val id = w.state.phase.play!!.id
++                send(Event.PositionLoaded(id, 1_000, false))
++                send(Event.Resolved(id, w.state.phase.play!!.attempt, M()))
++                send(Event.PlayerReady(id, w.state.phase.play!!.epoch))
++                assertTrue("${w.state.phase}", w.state.phase is Phase.Playing)
++            } catch (t: Throwable) {
++                throw AssertionError("sequence $n, last events:\n" + trace.takeLast(12).joinToString("\n"), t)
++            }
++            seen += w.seen
++        }
++        println("M10: $events events, ${seen.size} (state, event) pairs")
++        // The random walk really goes everywhere.
++        val states = listOf("Idle", "Resolving", "Buffering", "Playing", "Paused", "WaitingNetwork", "Blocked", "Embed", "Ended")
++        assertEquals(states.toSet(), seen.map { it.first }.toSet())
++        assertTrue("${seen.size}", seen.size > 180)
++    }
++
++    @Test fun sameInputsSameOutput() {
++        fun run(): PlayerState {
++            val w = World(); val r = Random(7)
++            repeat(500) { w.now += r.nextLong(3_000); w.state = PlayerMachine.reduce(w.state, event(w, r), w.now).state }
++            return w.state
++        }
++        assertEquals(run(), run())
++    }
++}
+diff --git a/core/src/test/kotlin/com/durus/core/player/PlayerScenarioTest.kt b/core/src/test/kotlin/com/durus/core/player/PlayerScenarioTest.kt
+new file mode 100644
+index 0000000..3ad5361
+--- /dev/null
++++ b/core/src/test/kotlin/com/durus/core/player/PlayerScenarioTest.kt
+@@ -0,0 +1,446 @@
++package com.durus.core.player
++
++import com.durus.core.gate.GateDecision
++import com.durus.core.gate.GatePriority
++import com.durus.core.gate.GateRequest
++import com.durus.core.util.Outcome
++import kotlin.random.Random
++import kotlinx.coroutines.ExperimentalCoroutinesApi
++import kotlinx.coroutines.test.runTest
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertNotNull
++import org.junit.Assert.assertNull
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++/** M1 to M9 of docs/refonte/ARCHITECTURE.md §9, on the real loop, the real gate and a small fake Media3. */
++@OptIn(ExperimentalCoroutinesApi::class)
++class PlayerScenarioTest {
++    private val a = V("a")
++    private val b = V("b")
++    private val c = V("c")
++
++    private fun scenario(initial: PlayerState = PlayerState(), test: Rig.() -> Unit) = runTest { Rig(this, initial).test() }
++
++    private fun Rig.playing(video: V = a, queue: List<V> = listOf(a, b, c), kind: QueueKind = QueueKind.Plain) {
++        send(Event.Play(video, queue, kind = kind))
++        waitFor("playing") { phase is Phase.Playing }
++    }
++
++    private inline fun <reified T : Effect.Device> Rig.sent() = device.log.filterIsInstance<T>()
++
++    @Test fun m1_oldPlaybackNeverTouchesTheNewOne() = scenario {
++        playing()
++        elapse(20_000)
++        engine.delayMs = 5_000
++        send(Event.Play(b, listOf(a, b, c)))
++        val resolving = phase as Phase.Resolving
++        assertEquals("a", resolving.outgoing?.video?.videoId)
++        assertTrue("a goes on while b resolves", device.sounding)
++        device.error = FailureClass.ExpiredLink // a's link dies during that time
++        elapse(2_000)
++        val now = phase as Phase.Resolving
++        assertNull(now.outgoing)
++        assertEquals("only its own place arrived meanwhile", resolving.play.copy(posKnown = true), now.play)
++        waitFor("b") { phase is Phase.Playing }
++        assertEquals("b", play.video.videoId)
++        val before = state
++        val old = PlayId(1)
++        listOf(
++            Event.PositionTick(old, 1, 999_000), Event.PlayerError(old, 9, failed(FailureClass.Gone)), Event.PlayerEnded(old, 1),
++            Event.Resolved(old, 1, M()), Event.ResolveFailed(old, 1, failed(FailureClass.Refused)), Event.Toggle(old), Event.SeekTo(0, old),
++            Event.TimerFired(old, TimerKind.Retry), Event.PlayerLost(old, 1), Event.PositionLoaded(old, 5, true), Event.Transitioned(old),
++        ).forEach {
++            val step = PlayerMachine.reduce(before, it, clock.now())
++            assertTrue("$it", step.dropped && step.effects.isEmpty() && step.state === before)
++            send(it)
++        }
++        assertEquals(before, state)
++        assertEquals(11, loop.dropped)
++    }
++
++    @Test fun m2_noByteFor12SecondsStartsAgainAlone() = scenario {
++        playing()
++        elapse(60_000)
++        device.flow = 0.0 // the connection stays open, nothing comes
++        waitFor("buffering", 80_000) { phase is Phase.Buffering }
++        val at = play.posMs
++        val prepares = sent<Effect.Prepare>().size
++        elapse(11_000)
++        assertEquals("not too early", prepares, sent<Effect.Prepare>().size)
++        elapse(3_000)
++        assertEquals("first the same links", prepares + 1, sent<Effect.Prepare>().size)
++        assertEquals(at, sent<Effect.Prepare>().last().startAtMs)
++        assertEquals(1, engine.calls.size)
++        elapse(14_000)
++        assertEquals("then new links", ResolveMode.Fresh, engine.calls.last().mode)
++        device.flow = 5.0
++        waitFor("playing") { phase is Phase.Playing }
++        assertEquals(at, sent<Effect.Prepare>().last().startAtMs)
++    }
++
++    @Test fun m3_tunnelOf30Minutes() = scenario {
++        playing()
++        elapse(120_000)
++        device.cut = true
++        engine.answer = { noNetwork }
++        send(Event.NetChanged(NetState(validated = false)))
++        waitFor("waiting", 90_000) { phase is Phase.WaitingNetwork }
++        val at = play.posMs
++        val asked = engine.calls.size
++        repeat(30) {
++            elapse(60_000)
++            assertTrue("never gives up: $phase", phase is Phase.WaitingNetwork || phase is Phase.Buffering || phase is Phase.Resolving)
++        }
++        assertTrue("the tunnel does not eat the YouTube budget", engine.calls.size - asked <= 6)
++        device.cut = false
++        engine.answer = { Outcome.Ok(M()) }
++        send(Event.NetChanged(NetState(validated = true)))
++        waitFor("playing alone", 5_000) { phase is Phase.Playing }
++        assertEquals(at, sent<Effect.Prepare>().last().startAtMs)
++        assertTrue(app.none { it is Effect.ShowEmbed || it is Effect.Notify })
++    }
++
++    @Test fun m3_wrongVerdictOfAndroidStillGetsAChance() = scenario {
++        playing()
++        device.error = FailureClass.Network
++        send(Event.NetChanged(NetState(validated = false))) // and it will never change again
++        waitFor("waiting") { phase is Phase.WaitingNetwork }
++        waitFor("playing", 6 * 60_000) { phase is Phase.Playing }
++    }
++
++    @Test fun m4_countersGoBackToZeroAfter30HealthySeconds() = scenario {
++        val long = V("long", 4 * 3600)
++        engine.answer = { Outcome.Ok(M(durationMs = 4 * 3_600_000L)) }
++        playing(long, listOf(long))
++        repeat(5) {
++            elapse(36 * 60_000)
++            device.error = FailureClass.ExpiredLink
++            waitFor("new links") { phase is Phase.Resolving }
++            waitFor("playing") { phase is Phase.Playing }
++            elapse(31_000)
++            assertEquals(emptyList<Long>(), play.recoveries)
++            assertEquals(0, play.stalls)
++            assertEquals(0, play.netTries)
++        }
++        assertTrue(phases.none { it is Phase.Blocked || it is Phase.Embed })
++    }
++
++    @Test fun m4_aLinkThatAlwaysDiesStopsQuickly() = scenario {
++        send(Event.VisibilityChanged(Visibility.Background))
++        engine.answer = { Outcome.Ok(M()) }
++        playing()
++        repeat(4) {
++            waitFor("prepared") { phase is Phase.Buffering || phase is Phase.Playing || phase is Phase.Blocked }
++            device.error = FailureClass.ExpiredLink
++            elapse(2_500)
++        }
++        val blocked = phase as Phase.Blocked
++        assertEquals(BlockReason.EngineBroken, blocked.reason)
++        assertTrue(Exit.Embed in blocked.exits)
++        assertEquals("1 + 3 new links", 4, engine.calls.size)
++    }
++
++    @Test fun m5_serviceDestroyedDuringPause() = scenario {
++        progress.rows["a"] = FakeProgress.Row(48 * 60_000, false)
++        playing()
++        assertEquals(48 * 60_000 - 3_000L, sent<Effect.Prepare>().single().startAtMs)
++        elapse(60_000)
++        send(Event.Toggle())
++        val saved = progress.rows.getValue("a").posMs
++        assertTrue(saved > 48 * 60_000)
++        device.destroy()
++        elapse(20 * 60_000)
++        assertTrue(phase is Phase.Paused)
++        send(Event.Toggle())
++        waitFor("playing") { phase is Phase.Playing }
++        assertEquals(saved - 3_000, sent<Effect.Prepare>().last().startAtMs)
++        assertTrue(progress.samples.none { it.posMs < 48 * 60_000 })
++    }
++
++    @Test fun m5_appKilledThenRestored() = scenario {
++        progress.rows["b"] = FakeProgress.Row(600_000, false)
++        send(Event.Restored(PlaybackSession(listOf(a, b, c), 1, QueueKind.Book, lastPlayId = 41, speed = 1.5f)))
++        elapse(1_000)
++        assertEquals(PauseBy.Restored, (phase as Phase.Paused).by)
++        assertEquals(PlayId(42), play.id)
++        assertEquals(600_000, play.posMs)
++        assertEquals("nothing is asked before the tap", 0, engine.calls.size)
++        send(Event.Toggle())
++        waitFor("playing") { phase is Phase.Playing }
++        assertEquals(597_000, sent<Effect.Prepare>().single().startAtMs)
++    }
++
++    @Test fun m5_repeatedLossesDoNotEatTheLesson() = scenario {
++        progress.rows["a"] = FakeProgress.Row(600_000, false)
++        repeat(20) {
++            if (it == 0) playing() else { send(Event.Toggle()); waitFor("playing") { phase is Phase.Playing } }
++            send(Event.Toggle())
++            device.destroy()
++            elapse(1_000)
++        }
++        assertEquals(600_000, progress.rows.getValue("a").posMs)
++    }
++
++    @Test fun m5_brokenDatabaseStillPlaysAndErasesNothing() = scenario {
++        progress.rows["a"] = FakeProgress.Row(600_000, false)
++        progress.broken = true
++        playing()
++        elapse(60_000)
++        assertEquals(600_000, progress.rows.getValue("a").posMs)
++        assertEquals("database", errors.single().message)
++    }
++
++    @Test fun m6_playOnSlowNetworkLoadsNothingAgain() = scenario {
++        device.flow = 0.05 // about 50 kb/s: 20 s for the first second of video
++        send(Event.Play(a))
++        waitFor("buffering") { phase is Phase.Buffering }
++        repeat(6) { elapse(2_500); send(Event.Toggle()) }
++        assertTrue(state.wantPlay)
++        waitFor("playing") { phase is Phase.Playing }
++        assertEquals(1, engine.calls.size)
++        assertEquals(1, sent<Effect.Prepare>().size)
++    }
++
++    @Test fun m6_menusStayFullAfterTwoHours() = scenario {
++        val long = V("long", 3 * 3600)
++        engine.answer = { Outcome.Ok(M(durationMs = 3 * 3_600_000L, expiresAtMs = T0 + 3_600_000)) }
++        playing(long, listOf(long))
++        elapse(2 * 3_600_000)
++        assertEquals(listOf(144, 360, 720), loop.view.value.heights)
++        assertEquals(listOf("ar", "fr"), loop.view.value.audioLangs)
++        device.error = FailureClass.ExpiredLink
++        waitFor("resolving") { phase is Phase.Resolving }
++        assertEquals("also while new links are asked for", listOf(144, 360, 720), loop.view.value.heights)
++    }
++
++    @Test fun m7_finishedIsWrittenOnceAndStays() = scenario {
++        progress.rows["a"] = FakeProgress.Row(3_500_000, false)
++        playing(a, listOf(a))
++        waitFor("ended", 200_000) { phase is Phase.Ended }
++        elapse(10 * 60_000)
++        assertEquals(1, progress.samples.count { it.cause == SaveCause.Done })
++        assertEquals(SaveCause.Done, progress.samples.last().cause)
++        assertEquals(FakeProgress.Row(3_600_000, true), progress.rows["a"])
++        // Opened by mistake: still finished. Really watched again: started again.
++        send(Event.Play(a))
++        waitFor("playing") { phase is Phase.Playing }
++        assertEquals(0, sent<Effect.Prepare>().last().startAtMs)
++        elapse(4_000)
++        send(Event.Toggle())
++        assertEquals(FakeProgress.Row(3_600_000, true), progress.rows["a"])
++        send(Event.Toggle())
++        elapse(15_000)
++        assertFalse(progress.rows.getValue("a").done)
++    }
++
++    @Test fun m8_refusalClosesTheGateAndShowsTheOfficialPlayerFirst() = scenario {
++        engine.answer = { robot }
++        progress.rows["a"] = FakeProgress.Row(100_000, false)
++        send(Event.Play(a, listOf(a, b)))
++        waitFor("embed") { phase is Phase.Embed }
++        assertTrue("no message before", phases.none { it is Phase.Blocked } && app.none { it is Effect.Notify })
++        assertEquals(97_000, app.filterIsInstance<Effect.ShowEmbed>().single().startAtMs)
++        listOf(GatePriority.Aux, GatePriority.Preload, GatePriority.Background).forEach {
++            assertTrue("$it", gate.admit(GateRequest(it)) is GateDecision.Denied)
++        }
++        assertEquals(T0 + 1_000 + 15 * 60_000, state.gateClosedUntil)
++        // The official player fails too: now a message, with ways out.
++        send(Event.PlayerError(play.id, play.epoch, failed(FailureClass.Unknown)))
++        val blocked = phase as Phase.Blocked
++        assertTrue(Exit.Embed !in blocked.exits && blocked.exits.any { it is Exit.Retry })
++        // One attempt per tap, even with the gate closed.
++        val asked = engine.calls.size
++        engine.answer = { Outcome.Ok(M()) }
++        send(Event.ExitChosen(blocked.exits.first { it is Exit.Retry }))
++        waitFor("playing") { phase is Phase.Playing }
++        assertEquals(asked + 1, engine.calls.size)
++    }
++
++    @Test fun m8_hiddenRefusalNotifiesAndDoesNotInsist() = scenario {
++        send(Event.VisibilityChanged(Visibility.Background))
++        engine.answer = { robot }
++        send(Event.Play(a, listOf(a, b)))
++        waitFor("blocked") { phase is Phase.Blocked }
++        assertEquals(BlockReason.BotCheck, (phase as Phase.Blocked).reason)
++        assertEquals(1, app.count { it is Effect.Notify })
++        assertEquals(Exit.Retry(state.gateClosedUntil), (phase as Phase.Blocked).exits.first { it is Exit.Retry })
++        elapse(3_600_000)
++        assertEquals(1, engine.calls.size)
++    }
++
++    @Test fun m8_closedGateDoesNotStopLessonsOnThePhone() = scenario {
++        gate.refused()
++        engine.local += "b"
++        send(Event.VisibilityChanged(Visibility.Background))
++        progress.rows["a"] = FakeProgress.Row(3_500_000, false)
++        playing()
++        waitFor("b", 200_000) { phase is Phase.Playing && play.video.videoId == "b" }
++        assertEquals(1, engine.calls.size)
++    }
++
++    @Test fun m9_hiddenTheNextOneFollowsInsideTheDevice() = scenario {
++        progress.rows["a"] = FakeProgress.Row(3_400_000, false)
++        progress.rows["b"] = FakeProgress.Row(50_000, false)
++        send(Event.VisibilityChanged(Visibility.Background))
++        playing(kind = QueueKind.Book)
++        waitFor("prepared", 200_000) { engine.calls.any { it.videoId == "b" } }
++        assertTrue("90 s before the end: ${play.posMs}", play.posMs in 3_509_000L..3_512_000L)
++        assertEquals(GatePriority.Aux, engine.calls.last().request.priority)
++        elapse(3_000)
++        val append = sent<Effect.Append>().single()
++        assertEquals("b" to 47_000L, append.videoId to append.startAtMs)
++        waitFor("b", 100_000) { play.video.videoId == "b" }
++        assertTrue(phase is Phase.Playing)
++        assertTrue(phases.none { it is Phase.Ended })
++        assertEquals("no new prepare: the sound never stops", 1, sent<Effect.Prepare>().size)
++        assertTrue(progress.rows.getValue("a").done)
++        val done = progress.samples.indexOfFirst { it.cause == SaveCause.Done }
++        assertTrue(progress.samples.take(done).none { it.videoId == "b" })
++        assertTrue(progress.samples.drop(done + 1).none { it.videoId == "a" })
++        assertEquals(1, state.index)
++    }
++
++    @Test fun m9_onScreenABookCountsDown8Seconds() = scenario {
++        progress.rows["a"] = FakeProgress.Row(3_500_000, false)
++        playing(kind = QueueKind.Book)
++        waitFor("ended", 200_000) { phase is Phase.Ended }
++        assertEquals(0, sent<Effect.Append>().size)
++        assertEquals(clock.now() + 8_000, (phase as Phase.Ended).countdownEndsAt!!)
++        elapse(7_900)
++        assertTrue(phase is Phase.Ended)
++        val calls = engine.calls.size
++        elapse(200)
++        assertTrue("prepared before: starts at once", phase is Phase.Buffering)
++        assertEquals("b", play.video.videoId)
++        assertEquals(calls, engine.calls.size)
++    }
++
++    @Test fun m9_onScreenAPlainListOnlyOffersTheNext() = scenario {
++        progress.rows["a"] = FakeProgress.Row(3_500_000, false)
++        playing()
++        waitFor("ended", 200_000) { phase is Phase.Ended }
++        assertEquals(b, (phase as Phase.Ended).upNext)
++        elapse(600_000)
++        assertTrue(phase is Phase.Ended)
++        send(Event.Next())
++        waitFor("b") { phase is Phase.Playing && play.video.videoId == "b" }
++    }
++
++    @Test fun m9_screenTurnedOffDuringTheCountdown() = scenario {
++        progress.rows["a"] = FakeProgress.Row(3_500_000, false)
++        playing(kind = QueueKind.Book)
++        waitFor("ended", 200_000) { phase is Phase.Ended }
++        send(Event.VisibilityChanged(Visibility.Background))
++        assertEquals("b", play.video.videoId)
++        assertTrue(phase !is Phase.Ended)
++    }
++
++    @Test fun m9_screenOnAndOffInTheLast90Seconds() = scenario {
++        progress.rows["a"] = FakeProgress.Row(3_550_000, false)
++        playing(kind = QueueKind.Book)
++        elapse(10_000)
++        assertEquals(0, sent<Effect.Append>().size)
++        send(Event.VisibilityChanged(Visibility.Background))
++        assertEquals(1, sent<Effect.Append>().size)
++        send(Event.VisibilityChanged(Visibility.Foreground))
++        assertEquals(1, sent<Effect.RemoveAppended>().size)
++        waitFor("ended", 100_000) { phase is Phase.Ended }
++        assertNotNull((phase as Phase.Ended).countdownEndsAt)
++    }
++
++    @Test fun m9_oneHourOfBackgroundLessons() = scenario {
++        val book = (1..12).map { V("l$it", 300) }
++        engine.answer = { Outcome.Ok(M(durationMs = 300_000)) }
++        send(Event.VisibilityChanged(Visibility.Background))
++        send(Event.Play(book[0], book, kind = QueueKind.Book))
++        elapse(12 * 301_000L + 60_000)
++        assertEquals(12, progress.rows.values.count { it.done })
++        assertTrue(phase is Phase.Ended)
++        assertEquals(12, engine.calls.size)
++        assertEquals(1, sent<Effect.Prepare>().size)
++        val heard = progress.samples.sumOf { it.listenedMs }
++        assertTrue("listened: $heard", heard in 3_550_000L..3_601_000L)
++    }
++
++    @Test fun lastTapWinsAndCancelsTheOthers() = scenario {
++        engine.delayMs = 3_000
++        listOf(a, b, c).forEach { send(Event.Play(it)); elapse(500) }
++        waitFor("playing") { phase is Phase.Playing }
++        assertEquals("c", play.video.videoId)
++        assertEquals(listOf("c"), sent<Effect.Prepare>().map { it.videoId })
++    }
++
++    @Test fun anEngineThatNeverAnswersOrThrows() = scenario {
++        engine.delayMs = 10 * 3_600_000
++        send(Event.Play(a))
++        elapse(25_100)
++        assertTrue(phase is Phase.WaitingNetwork)
++        engine.delayMs = 10
++        engine.answer = { error("JSON response is too short") }
++        waitFor("official player") { phase is Phase.Embed }
++        assertEquals("1 timeout, 1 retry, 3 new links", 5, engine.calls.size)
++    }
++
++    @Test fun aPlayerThatRefusesOrdersIsBounded() = runTest {
++        val clock = com.durus.core.util.Clock { T0 }
++        val gate = com.durus.core.gate.YoutubeGate(clock)
++        val engine = FakeEngine(gate)
++        val errors = mutableListOf<com.durus.core.util.Failure>()
++        val loop = PlayerLoop(backgroundScope, clock, engine, gate, FakeProgress(), { if (it is Effect.Prepare) error("no codec") }, {}, onError = { errors += it })
++        loop.start()
++        loop.send(Event.Play(a))
++        testScheduler.advanceTimeBy(20_000)
++        assertTrue("${loop.state.value.phase}", loop.state.value.phase is Phase.Embed)
++        assertEquals(4, errors.size)
++    }
++
++    /** 300 stormy half-hours; when the storm is over, one tap at most and it plays. */
++    @Test fun stormsAlwaysEndInPlayback() {
++        repeat(300) { seed ->
++            runTest {
++                val random = Random(seed)
++                val rig = Rig(this)
++                val book = (1..6).map { V("s$it", 600) }
++                with(rig) {
++                    engine.answer = { call ->
++                        when (random.nextInt(10)) {
++                            0 -> robot
++                            1, 2 -> noNetwork
++                            3 -> error("weird")
++                            else -> Outcome.Ok(M(durationMs = 600_000, expiresAtMs = if (call.request.tapped) null else clock.now() + 7_200_000))
++                        }
++                    }
++                    send(Event.Play(book[0], book, kind = QueueKind.Book))
++                    repeat(60) {
++                        when (random.nextInt(12)) {
++                            0 -> device.error = FailureClass.entries.random(random)
++                            1 -> device.flow = 0.0
++                            2, 3 -> { device.flow = 5.0; device.cut = false }
++                            4 -> device.cut = true
++                            5 -> send(Event.NetChanged(NetState(random.nextBoolean())))
++                            6 -> send(Event.VisibilityChanged(Visibility.entries.random(random)))
++                            7 -> send(Event.Toggle())
++                            8 -> device.destroy()
++                            9 -> send(Event.Play(book.random(random), book, kind = QueueKind.Book))
++                            10 -> send(Event.SeekTo(random.nextLong(600_000)))
++                            else -> send(Event.FocusChanged(random.nextBoolean()))
++                        }
++                        elapse(random.nextLong(60_000))
++                        val p = phase
++                        if (p !is Phase.Playing && p !is Phase.Buffering && p !is Phase.Resolving) {
++                            assertFalse("seed $seed: sound in $p", device.sounding)
++                        }
++                    }
++                    engine.answer = { Outcome.Ok(M(durationMs = 600_000)) }
++                    device.flow = 5.0; device.cut = false; device.error = null
++                    send(Event.NetChanged(NetState(true)))
++                    send(Event.VisibilityChanged(Visibility.Foreground))
++                    send(Event.Play(book[2], book, startAtMs = 0))
++                    waitFor("seed $seed", 60_000) { phase is Phase.Playing && play.video == book[2] && device.sounding }
++                }
++            }
++        }
++    }
++}
+diff --git a/core/src/test/kotlin/com/durus/core/player/PlayerTransitionsTest.kt b/core/src/test/kotlin/com/durus/core/player/PlayerTransitionsTest.kt
+new file mode 100644
+index 0000000..599f755
+--- /dev/null
++++ b/core/src/test/kotlin/com/durus/core/player/PlayerTransitionsTest.kt
+@@ -0,0 +1,519 @@
++package com.durus.core.player
++
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertNull
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++/** Every line of the table of docs/refonte/ARCHITECTURE.md §3.3, then the cases the table does not name. */
++class PlayerTransitionsTest {
++    private val a = V("a")
++    private val b = V("b")
++    private val media = M()
++
++    /** One playback driven by hand. */
++    private inner class Hand(var s: PlayerState = PlayerState()) {
++        var now = T0
++        var out: List<Effect> = emptyList()
++        val p get() = s.phase.play!!
++        val id get() = p.id
++
++        fun send(e: Event): List<Effect> {
++            val step = PlayerMachine.reduce(s, e, now)
++            assertFalse("dropped $e", step.dropped)
++            s = step.state; out = step.effects
++            return out
++        }
++        fun dropped(e: Event) = PlayerMachine.reduce(s, e, now).dropped
++        fun fail(cls: FailureClass, gate: Boolean = false, at: Long? = null) = send(Event.ResolveFailed(id, p.attempt, failed(cls, gate, at)))
++        fun error(cls: FailureClass) = send(Event.PlayerError(id, p.epoch, failed(cls)))
++        fun resolved(m: PlayableMedia = media) = send(Event.Resolved(id, p.attempt, m))
++        fun ready() = send(Event.PlayerReady(id, p.epoch))
++        fun tick(pos: Long, bytes: Long = pos) = send(Event.PositionTick(id, p.epoch, pos, pos, bytes))
++        fun timer(kind: TimerKind) = send(Event.TimerFired(id, kind))
++        fun position(ms: Long?, done: Boolean = false) = send(Event.PositionLoaded(id, ms, done))
++
++        fun resolving(queue: List<PlayableVideo> = listOf(a, b), kind: QueueKind = QueueKind.Plain) = apply {
++            send(Event.Play(a, queue, kind = kind)); position(60_000)
++        }
++        fun buffering(queue: List<PlayableVideo> = listOf(a, b), kind: QueueKind = QueueKind.Plain) = apply { resolving(queue, kind); resolved() }
++        fun playing(queue: List<PlayableVideo> = listOf(a, b), kind: QueueKind = QueueKind.Plain) = apply { buffering(queue, kind); ready() }
++        fun hidden() = apply { send(Event.VisibilityChanged(Visibility.Background)) }
++        inline fun <reified T : Effect> one(): T = out.filterIsInstance<T>().single()
++        inline fun <reified T : Effect> none() = assertTrue("$out", out.none { it is T })
++    }
++
++    private fun hand(test: Hand.() -> Unit) = Hand().test()
++    private inline fun <reified T : Phase> Hand.at(): T = (s.phase as? T) ?: throw AssertionError("in ${s.phase}")
++
++    // ---- The table ----
++
++    @Test fun play() = hand {
++        send(Event.Play(a, listOf(a, b)))
++        at<Phase.Resolving>()
++        val work = out.filter { it is Effect.LoadPosition || it is Effect.Resolve }
++        assertEquals(listOf(Effect.LoadPosition(id, "a"), Effect.Resolve(id, 1, "a", ResolveMode.Normal, tapped = true, skipLocal = false)), work)
++        playing()
++        val old = id
++        send(Event.Play(b, listOf(a, b)))
++        assertEquals(old, at<Phase.Resolving>().outgoing?.id)
++        assertTrue(id.value > old.value)
++        none<Effect.PlayerStop>(); none<Effect.PlayerPause>()
++    }
++
++    @Test fun resolved() = hand {
++        playing()
++        val old = id
++        send(Event.Play(b, listOf(a, b)))
++        position(100_000)
++        resolved()
++        at<Phase.Buffering>()
++        val device = out.filterIsInstance<Effect.Device>()
++        assertEquals(listOf(Effect.PlayerStop(old), Effect.Prepare(id, 1, "b", media, 97_000, true, null)), device)
++        val short = Hand()
++        short.send(Event.Play(a)); short.position(2_000); short.resolved()
++        assertEquals("never below zero", 0, short.one<Effect.Prepare>().startAtMs)
++    }
++
++    @Test fun streamsWaitForThePlace() = hand {
++        send(Event.Play(a))
++        resolved()
++        at<Phase.Resolving>(); none<Effect.Prepare>()
++        position(50_000)
++        assertEquals(47_000, one<Effect.Prepare>().startAtMs)
++    }
++
++    @Test fun resolveFailedNetwork() = hand {
++        resolving(); fail(FailureClass.Network)
++        assertEquals(now + 1_000, at<Phase.WaitingNetwork>().retryAt)
++        assertEquals(Effect.Schedule(id, TimerKind.Retry, 1_000), one<Effect.Schedule>())
++    }
++
++    @Test fun resolveFailedRefused() = hand {
++        resolving(); fail(FailureClass.Refused)
++        at<Phase.Embed>()
++        assertEquals(Effect.GatePenalty(id, 1), one<Effect.GatePenalty>())
++        assertEquals(57_000, one<Effect.ShowEmbed>().startAtMs)
++        for (v in listOf(Visibility.Background, Visibility.Pip)) hand {
++            resolving(); send(Event.VisibilityChanged(v)); fail(FailureClass.Refused)
++            assertEquals(BlockReason.BotCheck, at<Phase.Blocked>().reason)
++            one<Effect.GatePenalty>(); one<Effect.Notify>()
++        }
++        hand {
++            resolving(); fail(FailureClass.Refused, gate = true)
++            at<Phase.Embed>(); none<Effect.GatePenalty>() // YouTube was not asked
++        }
++    }
++
++    @Test fun resolveFailedGoneOrNoStream() {
++        for ((cls, reason) in listOf(FailureClass.Gone to BlockReason.Gone, FailureClass.NoStream to BlockReason.NoStream)) hand {
++            resolving(); fail(cls)
++            assertEquals(reason, at<Phase.Blocked>().reason)
++            assertEquals("a", one<Effect.MarkUnplayable>().videoId)
++            assertEquals(4_000, one<Effect.Schedule>().delayMs)
++            timer(TimerKind.SkipBlocked)
++            assertEquals("b", p.video.videoId)
++            fail(cls)
++            none<Effect.Schedule>() // end of the queue
++        }
++    }
++
++    @Test fun bufferingReady() = hand {
++        buffering(); now += 700; ready()
++        assertEquals(now, at<Phase.Playing>().healthySince)
++        assertTrue(out.isEmpty())
++    }
++
++    @Test fun bufferingWithoutBytes() = hand {
++        buffering()
++        tick(57_000, 10); now += 11_999; tick(57_000, 10)
++        none<Effect.Prepare>()
++        now += 1; tick(57_000, 10)
++        assertEquals(57_000, one<Effect.Prepare>().startAtMs)
++        at<Phase.Buffering>()
++        tick(57_000, 0); now += 12_000; tick(57_000, 0)
++        assertEquals(ResolveMode.Fresh, one<Effect.Resolve>().mode)
++        resolved()
++        assertEquals("same place", 57_000, one<Effect.Prepare>().startAtMs)
++    }
++
++    @Test fun bufferingSlowlyIsLeftAlone() = hand {
++        buffering()
++        repeat(100) { now += 5_000; tick(57_000, it.toLong()); assertTrue(out.isEmpty()) }
++        at<Phase.Buffering>()
++    }
++
++    @Test fun bufferingWithoutBytesNorNetwork() = hand {
++        buffering(); send(Event.NetChanged(NetState(false)))
++        tick(57_000, 1); now += 12_000; tick(57_000, 1)
++        at<Phase.WaitingNetwork>(); one<Effect.PlayerStop>()
++    }
++
++    @Test fun bufferingThatMovesIsPlaying() = hand {
++        buffering()
++        listOf(57_000L, 58_000, 59_000).forEach { now += 1_000; tick(it, 5) }
++        at<Phase.Playing>()
++    }
++
++    @Test fun playingTick() = hand {
++        playing(); error(FailureClass.Network); timer(TimerKind.Retry); ready()
++        assertEquals(1, p.netTries)
++        var pos = p.posMs
++        repeat(9) { now += 1_000; pos += 1_000; tick(pos); none<Effect.SaveProgress>() }
++        now += 1_000; tick(pos + 1_000)
++        val sample = one<Effect.SaveProgress>().sample
++        assertEquals(SaveCause.Tick, sample.cause)
++        assertEquals("the first tick only sets the mark", 9_000, sample.listenedMs)
++        now += 20_000; tick(pos + 21_000)
++        assertEquals(0, p.netTries)
++        // 90 s before the end.
++        now += 1; tick(3_509_999); none<Effect.PreResolve>()
++        now += 1; tick(3_510_000)
++        val next = one<Effect.PreResolve>()
++        assertEquals("b", next.videoId)
++        send(Event.PositionLoaded(next.playId, 20_000, false))
++        send(Event.PreResolved(next.playId, media))
++        none<Effect.Append>() // on screen: the countdown decides
++        hidden()
++        assertEquals(Effect.Append(next.playId, "b", media, 17_000), one<Effect.Append>())
++        now += 1; tick(3_511_000); none<Effect.Append>(); none<Effect.PreResolve>()
++    }
++
++    @Test fun playerErrorNetwork() {
++        for (start in listOf<Hand.() -> Unit>({ playing() }, { buffering() })) hand {
++            start(); tick(70_000); error(FailureClass.Network)
++            assertEquals(70_000, at<Phase.WaitingNetwork>().play.posMs)
++            assertEquals(70_000, one<Effect.SaveProgress>().sample.posMs)
++            assertEquals(TimerKind.Retry, one<Effect.Schedule>().kind)
++        }
++    }
++
++    @Test fun playerErrorExpiredLink() {
++        for (cls in listOf(FailureClass.ExpiredLink, FailureClass.Unknown)) for (screen in listOf(true, false)) hand {
++            playing(); tick(70_000)
++            if (!screen) hidden()
++            repeat(3) {
++                error(cls)
++                assertEquals(ResolveMode.Fresh, one<Effect.Resolve>().mode)
++                resolved()
++                assertEquals("same place", 70_000, one<Effect.Prepare>().startAtMs)
++                ready(); now += 15_000
++            }
++            error(cls)
++            if (screen) at<Phase.Embed>() else assertEquals(BlockReason.EngineBroken, at<Phase.Blocked>().reason)
++        }
++        hand {
++            playing()
++            repeat(10) { error(FailureClass.ExpiredLink); resolved(); ready(); now += 21_000 } // 3 a minute, no more
++            at<Phase.Playing>()
++        }
++    }
++
++    @Test fun playerErrorFormat() {
++        for (screen in listOf(true, false)) hand {
++            playing()
++            if (!screen) hidden()
++            for (mode in listOf(ResolveMode.Safe, ResolveMode.AudioOnly)) {
++                error(FailureClass.Format)
++                assertEquals(mode, one<Effect.Resolve>().mode)
++                resolved(); ready()
++            }
++            assertTrue(s.view().audioOnly)
++            error(FailureClass.Format)
++            if (screen) at<Phase.Embed>() else assertEquals(BlockReason.NoStream, at<Phase.Blocked>().reason)
++        }
++        hand {
++            playing(); error(FailureClass.Format); resolved(); ready(); error(FailureClass.ExpiredLink)
++            assertEquals("a phone that needs simple formats keeps them", ResolveMode.Safe, one<Effect.Resolve>().mode)
++        }
++    }
++
++    @Test fun playerErrorStuck() = hand {
++        playing(); tick(70_000); error(FailureClass.Stuck)
++        at<Phase.Buffering>()
++        assertEquals(70_000, one<Effect.Prepare>().startAtMs)
++        error(FailureClass.Stuck)
++        assertEquals("not for ever", ResolveMode.Fresh, one<Effect.Resolve>().mode)
++    }
++
++    @Test fun waitingNetwork() {
++        for (back in listOf<Hand.() -> Unit>({ send(Event.NetChanged(NetState(true))) }, { timer(TimerKind.Retry) })) {
++            hand { resolving(); fail(FailureClass.Network); back(); at<Phase.Resolving>() }
++            hand { playing(); error(FailureClass.Network); back(); at<Phase.Buffering>(); one<Effect.Prepare>() }
++        }
++        hand { // the links died while waiting
++            resolving(); resolved(M(expiresAtMs = now + 700_000)); ready(); error(FailureClass.Network); now += 200_000
++            timer(TimerKind.Retry); at<Phase.Resolving>()
++        }
++        hand {
++            resolving()
++            val waits = (1..8).map { fail(FailureClass.Network); val d = one<Effect.Schedule>().delayMs; timer(TimerKind.Retry); d }
++            assertEquals(listOf<Long>(1, 2, 4, 8, 16, 30, 30, 30).map { it * 1_000 }, waits)
++        }
++        hand { // our own budget: not before the hour it gives
++            resolving(); fail(FailureClass.Network, gate = true, at = now + 100_000)
++            assertEquals(100_000, one<Effect.Schedule>().delayMs)
++        }
++    }
++
++    @Test fun playingInterrupted() {
++        for ((e, by) in listOf(Event.Toggle() to PauseBy.User, Event.FocusChanged(false) to PauseBy.Focus, Event.Noisy to PauseBy.Noisy)) hand {
++            playing(); tick(70_000); send(e)
++            assertEquals(by, at<Phase.Paused>().by)
++            one<Effect.PlayerPause>()
++            assertEquals(SaveCause.Pause to 70_000L, one<Effect.SaveProgress>().sample.let { it.cause to it.posMs })
++            send(Event.FocusChanged(true))
++            if (by == PauseBy.Focus) at<Phase.Buffering>() else at<Phase.Paused>()
++        }
++    }
++
++    @Test fun pausedToggle() {
++        hand {
++            playing(); send(Event.Toggle()); send(Event.Toggle())
++            at<Phase.Buffering>(); assertEquals(listOf<Effect>(Effect.PlayerPlay(id)), out)
++        }
++        hand {
++            playing(); tick(70_000); send(Event.Toggle()); send(Event.PlayerLost(id, p.epoch)); send(Event.Toggle())
++            at<Phase.Resolving>(); resolved()
++            assertEquals(67_000, one<Effect.Prepare>().startAtMs)
++        }
++    }
++
++    private fun Hand.appendB() {
++        hidden(); tick(3_520_000)
++        val id = one<Effect.PreResolve>().playId
++        send(Event.PositionLoaded(id, null, false)); send(Event.PreResolved(id, media)); one<Effect.Append>()
++    }
++
++    @Test fun transitioned() = hand {
++        playing(); appendB()
++        val old = id
++        send(Event.Transitioned(s.next!!.id))
++        assertEquals(now, at<Phase.Playing>().healthySince)
++        assertEquals("b", p.video.videoId)
++        val first = out.first() as Effect.SaveProgress
++        assertEquals(old to SaveCause.Done, first.playId to first.sample.cause)
++        assertEquals(1, out.size)
++        assertTrue("its ticks are heard", !dropped(Event.PositionTick(id, 1, 1_000)))
++        assertTrue(dropped(Event.PlayerEnded(old, 1)))
++    }
++
++    @Test fun ended() {
++        hand {
++            playing(kind = QueueKind.Book); send(Event.PlayerEnded(id, p.epoch))
++            assertEquals(now + 8_000, at<Phase.Ended>().countdownEndsAt)
++            assertEquals(SaveCause.Done to 3_600_000L, one<Effect.SaveProgress>().sample.let { it.cause to it.posMs })
++            timer(TimerKind.Countdown)
++            assertEquals("b", at<Phase.Resolving>().play.video.videoId)
++            assertFalse("nobody tapped", one<Effect.Resolve>().tapped)
++        }
++        hand {
++            playing(); send(Event.PlayerEnded(id, p.epoch))
++            assertNull(at<Phase.Ended>().countdownEndsAt); none<Effect.Schedule>()
++        }
++        hand { playing(); hidden(); send(Event.PlayerEnded(id, p.epoch)); assertEquals("b", at<Phase.Resolving>().play.video.videoId) }
++        hand { playing(listOf(a), QueueKind.Book); send(Event.PlayerEnded(id, p.epoch)); assertNull(at<Phase.Ended>().upNext) }
++    }
++
++    @Test fun exits() {
++        fun blocked() = Hand().apply { send(Event.DownloadsChanged(true)); resolving(); hidden(); fail(FailureClass.Refused) }
++        blocked().apply {
++            assertEquals(listOf(Exit.Embed, Exit.Downloaded, Exit.Retry(now), Exit.PlanTomorrow), at<Phase.Blocked>().exits)
++            send(Event.GateClosed(now + 900_000))
++            assertTrue(Exit.Retry(now + 900_000) in at<Phase.Blocked>().exits)
++        }
++        blocked().apply { send(Event.ExitChosen(Exit.Embed)); at<Phase.Embed>(); one<Effect.ShowEmbed>() }
++        blocked().apply { send(Event.ExitChosen(Exit.Retry(0))); at<Phase.Resolving>(); assertTrue(one<Effect.Resolve>().tapped) }
++        blocked().apply { send(Event.Toggle()); at<Phase.Resolving>(); assertTrue(one<Effect.Resolve>().tapped) }
++        blocked().apply { send(Event.ExitChosen(Exit.Downloaded)); at<Phase.Idle>(); one<Effect.OpenDownloads>() }
++        blocked().apply { send(Event.ExitChosen(Exit.PlanTomorrow)); at<Phase.Idle>(); assertEquals("a", one<Effect.PlanForTomorrow>().videoId) }
++        hand {
++            resolving(); fail(FailureClass.Refused); tick(80_000)
++            send(Event.ExitChosen(Exit.Retry(0)))
++            at<Phase.Resolving>(); one<Effect.PlayerStop>()
++            assertEquals(80_000, one<Effect.SaveProgress>().sample.posMs)
++        }
++        hand { resolving(); fail(FailureClass.Gone); send(Event.ExitChosen(Exit.PlanTomorrow)); at<Phase.Blocked>() } // not offered
++    }
++
++    @Test fun visibilityEverywhere() {
++        val all = listOf<Hand.() -> Unit>(
++            {}, { resolving() }, { buffering() }, { playing() }, { playing(); send(Event.Toggle()) }, { resolving(); fail(FailureClass.Network) },
++            { resolving(); fail(FailureClass.Gone) }, { playing(); send(Event.PlayerEnded(id, p.epoch)) },
++        )
++        for (start in all) hand {
++            start()
++            val before = s.phase
++            for ((v, video) in listOf(Visibility.Background to false, Visibility.Pip to true, Visibility.Foreground to true)) {
++                send(Event.VisibilityChanged(v))
++                assertEquals(before, s.phase)
++                assertEquals(listOf<Effect>(Effect.EnableVideoTrack(video)), out)
++            }
++        }
++        hand { // the official player cannot play hidden
++            resolving(); fail(FailureClass.Refused); tick(65_000); hidden()
++            at<Phase.Embed>(); assertFalse(s.wantPlay); one<Effect.PlayerPause>()
++            send(Event.VisibilityChanged(Visibility.Foreground)); send(Event.Toggle()); one<Effect.PlayerPlay>()
++        }
++    }
++
++    // ---- What the table does not name ----
++
++    @Test fun resolveTimeout() = hand {
++        send(Event.Play(a)); assertEquals(25_000, one<Effect.Schedule>().delayMs); timer(TimerKind.ResolveTimeout); at<Phase.WaitingNetwork>()
++        val stuck = Hand()
++        stuck.send(Event.Play(a)); stuck.resolved(); stuck.timer(TimerKind.ResolveTimeout)
++        assertEquals(0, stuck.one<Effect.Prepare>().startAtMs)
++    }
++
++    @Test fun pauseWhileResolving() = hand {
++        playing(); val old = id
++        send(Event.Play(b, listOf(a, b))); send(Event.Toggle())
++        assertEquals(old, one<Effect.PlayerPause>().playId)
++        position(0); resolved()
++        at<Phase.Paused>(); assertFalse(one<Effect.Prepare>().play)
++        send(Event.Toggle()); one<Effect.PlayerPlay>()
++        val net = Hand(); net.resolving(); net.send(Event.Toggle()); net.fail(FailureClass.Network)
++        net.at<Phase.Paused>(); net.none<Effect.Schedule>()
++        val again = Hand(); again.resolving(); again.send(Event.Toggle()); again.send(Event.Toggle()); assertTrue(again.s.wantPlay)
++    }
++
++    @Test fun pauseWhileWaiting() = hand {
++        playing(); error(FailureClass.Network); send(Event.Toggle())
++        at<Phase.Paused>(); assertTrue(Effect.CancelTimers in out)
++        send(Event.NetChanged(NetState(true))); at<Phase.Paused>()
++        send(Event.Toggle()); one<Effect.Prepare>()
++    }
++
++    @Test fun headphonesPulledOutDuringACall() = hand {
++        playing(); send(Event.FocusChanged(false)); send(Event.Noisy); send(Event.FocusChanged(true))
++        assertEquals(PauseBy.Noisy, at<Phase.Paused>().by)
++    }
++
++    @Test fun aCallDuringTheCountdown() = hand {
++        playing(kind = QueueKind.Book); send(Event.PlayerEnded(id, p.epoch)); send(Event.FocusChanged(false))
++        assertNull(at<Phase.Ended>().countdownEndsAt); assertTrue(Effect.CancelTimers in out)
++        hidden(); at<Phase.Ended>()
++    }
++
++    @Test fun countdownCancelled() = hand {
++        playing(kind = QueueKind.Book); send(Event.PlayerEnded(id, p.epoch)); send(Event.CancelCountdown(id))
++        assertNull(at<Phase.Ended>().countdownEndsAt)
++    }
++
++    @Test fun seek() = hand {
++        playing(); tick(70_000)
++        val before = p.epoch
++        send(Event.SeekTo(10_000))
++        assertEquals(Effect.PlayerSeek(id, before + 1, 10_000), one<Effect.PlayerSeek>())
++        assertEquals(SaveCause.Seek to 10_000L, one<Effect.SaveProgress>().sample.let { it.cause to it.posMs })
++        assertTrue("a tick from before the seek", dropped(Event.PositionTick(id, before, 71_000)))
++        now += 1_000; tick(11_000); assertEquals(11_000, p.posMs)
++        send(Event.SeekTo(-5)); assertEquals(0, p.posMs)
++        send(Event.SeekTo(9_999_999)); assertEquals(3_600_000, p.posMs)
++        send(Event.PlayerEnded(id, p.epoch)); send(Event.SeekTo(5_000))
++        at<Phase.Buffering>(); one<Effect.PlayerPlay>()
++    }
++
++    @Test fun seekBeforeThePlaceIsKnown() = hand {
++        send(Event.Play(a)); send(Event.SeekTo(5_000)); position(900_000); resolved()
++        assertEquals(5_000, one<Effect.Prepare>().startAtMs)
++    }
++
++    @Test fun replayAfterTheEnd() = hand {
++        playing(listOf(a)); send(Event.PlayerEnded(id, p.epoch)); send(Event.Toggle())
++        at<Phase.Buffering>(); assertEquals(0, one<Effect.Prepare>().startAtMs)
++        assertEquals(SaveCause.Restart, one<Effect.SaveProgress>().sample.cause)
++    }
++
++    @Test fun nextPrevAndTheEndsOfTheQueue() = hand {
++        playing(); send(Event.Prev()); at<Phase.Playing>()
++        send(Event.Next()); assertEquals("b", p.video.videoId)
++        send(Event.Next()); assertEquals("b", p.video.videoId)
++        send(Event.Prev()); assertEquals("a", p.video.videoId); assertEquals(0, s.index)
++    }
++
++    @Test fun videoOutsideItsQueue() = hand { send(Event.Play(V("x"), listOf(a, b))); assertEquals(listOf("x", "a", "b"), s.queue.map { it.videoId }) }
++
++    @Test fun startAt() = hand {
++        send(Event.Play(a, startAtMs = 30_000)); none<Effect.LoadPosition>(); resolved()
++        assertEquals("exactly there", 30_000, one<Effect.Prepare>().startAtMs)
++    }
++
++    @Test fun theSameVideoTwice() = hand {
++        playing(); tick(70_000); send(Event.Play(a))
++        assertNull("one writer at a time", at<Phase.Resolving>().outgoing)
++        assertTrue(out.indexOfFirst { it is Effect.SaveProgress } < out.indexOfFirst { it is Effect.LoadPosition })
++    }
++
++    @Test fun stop() = hand {
++        playing(); tick(70_000); send(Event.Stop())
++        at<Phase.Idle>(); one<Effect.PlayerStop>(); assertEquals(70_000, one<Effect.SaveProgress>().sample.posMs)
++        assertNull(s.session())
++    }
++
++    @Test fun missingFileOnThePhone() = hand {
++        playing(); error(FailureClass.LocalMissing)
++        assertTrue(one<Effect.Resolve>().let { it.skipLocal && it.mode == ResolveMode.Fresh })
++    }
++
++    @Test fun errorWhilePaused() = hand {
++        playing(); send(Event.Toggle()); error(FailureClass.ExpiredLink); at<Phase.Paused>(); assertTrue(out.isEmpty())
++        send(Event.Toggle()); at<Phase.Resolving>()
++        resolved(); ready(); send(Event.Toggle()); error(FailureClass.Network); send(Event.Toggle()); one<Effect.Prepare>()
++    }
++
++    @Test fun serviceLostWhilePlaying() = hand {
++        playing(); tick(70_000); send(Event.PlayerLost(id, p.epoch))
++        assertEquals(PauseBy.Restored, at<Phase.Paused>().by); assertFalse(s.wantPlay)
++        assertEquals(70_000, one<Effect.SaveProgress>().sample.posMs)
++    }
++
++    @Test fun languageAndQuality() = hand {
++        playing(); tick(70_000)
++        send(Event.SetAudioLang("fr"))
++        assertEquals("fr" to 70_000L, one<Effect.Prepare>().let { it.audioLang to it.startAtMs })
++        send(Event.SetAudioLang("zz")); none<Effect.Prepare>()
++        send(Event.SetMaxHeight(360)); assertEquals(Effect.ApplySettings(1f, 360), one<Effect.ApplySettings>())
++        send(Event.SetSpeed(2f)); assertEquals(2f, s.speed)
++        send(Event.SetSpeed(0f)); send(Event.SetSpeed(Float.NaN)); assertEquals(2f, s.speed)
++    }
++
++    @Test fun nextRefusedClosesTheGate() = hand {
++        playing(); tick(3_520_000)
++        val next = one<Effect.PreResolve>().playId
++        send(Event.PreResolveFailed(next, failed(FailureClass.Refused)))
++        assertEquals(Effect.GatePenalty(next, null), one<Effect.GatePenalty>())
++        now += 1_000; tick(3_521_000); none<Effect.PreResolve>()
++    }
++
++    @Test fun nextIsTriedAgainWhenTheNetworkIsBack() = hand {
++        playing(); tick(3_520_000)
++        send(Event.PreResolveFailed(s.next!!.id, failed(FailureClass.Network)))
++        now += 1_000; tick(3_521_000); none<Effect.PreResolve>()
++        send(Event.NetChanged(NetState(true))); now += 1_000; tick(3_522_000); one<Effect.PreResolve>()
++    }
++
++    @Test fun afterANewPrepareTheNextIsAppendedAgain() = hand {
++        playing(); appendB(); error(FailureClass.Stuck); ready(); now += 1_000; tick(3_521_000); one<Effect.Append>()
++    }
++
++    @Test fun anotherChoiceTakesTheAppendedOneBack() = hand {
++        playing(listOf(a, b, V("c"))); appendB()
++        val next = s.next!!.id
++        send(Event.Play(V("z")))
++        assertEquals(next, one<Effect.RemoveAppended>().playId)
++        assertTrue(dropped(Event.Transitioned(next)))
++    }
++
++    @Test fun session() = hand {
++        playing(kind = QueueKind.Book); send(Event.SetSpeed(1.5f))
++        val kept = s.session()!!
++        assertEquals(PlaybackSession(listOf(a, b), 0, QueueKind.Book, id.value, 1.5f), kept)
++        val again = Hand(); again.send(Event.Restored(kept))
++        assertTrue(again.id.value > id.value)
++        again.send(Event.Restored(kept.copy(index = 1))); assertEquals("a", again.p.video.videoId) // already busy
++        val bad = Hand(); bad.send(Event.Restored(kept.copy(index = 9))); bad.at<Phase.Idle>()
++    }
++}
+-- 
+2.43.0
+

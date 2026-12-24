@@ -1,0 +1,3184 @@
+From 2f077f7733a9404f6209358e9f6144c549bedf75 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 03:12:25 +0000
+Subject: [PATCH] WIP B2: partial work, saved, not checked [skip ci]
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01X8SdubJoWRScHxvmyBVdeR
+---
+ .../com/durus/core/catalog/BookDictionary.kt  | 204 +++++++++
+ .../kotlin/com/durus/core/catalog/Catalog.kt  |  89 ++++
+ .../durus/core/catalog/CatalogValidator.kt    | 419 ++++++++++++++++++
+ .../main/kotlin/com/durus/core/catalog/Cli.kt | 120 +++++
+ .../com/durus/core/catalog/Integrity.kt       |  24 +
+ .../kotlin/com/durus/core/catalog/Models.kt   | 284 ++++++++++++
+ .../kotlin/com/durus/core/catalog/Subjects.kt |  58 +++
+ .../com/durus/core/catalog/TitleClassifier.kt | 201 +++++++++
+ .../durus/core/media/DashManifestBuilder.kt   |  61 +++
+ .../kotlin/com/durus/core/media/Tracks.kt     | 109 +++++
+ .../kotlin/com/durus/core/text/TextNorm.kt    |  94 ++++
+ .../com/durus/core/catalog/CatalogFixture.kt  | 103 +++++
+ .../com/durus/core/catalog/CatalogTest.kt     |  65 +++
+ .../core/catalog/CatalogValidatorTest.kt      | 225 ++++++++++
+ .../kotlin/com/durus/core/catalog/CliTest.kt  |  53 +++
+ .../durus/core/catalog/TitleClassifierTest.kt | 154 +++++++
+ .../kotlin/com/durus/core/media/MediaTest.kt  | 111 +++++
+ .../com/durus/core/text/TextNormTest.kt       |  53 +++
+ core/src/test/resources/compilations-app.json | 382 ++++++++++++++++
+ core/src/test/resources/titles-control.tsv    | 202 +++++++++
+ 20 files changed, 3011 insertions(+)
+ create mode 100644 core/src/main/kotlin/com/durus/core/catalog/BookDictionary.kt
+ create mode 100644 core/src/main/kotlin/com/durus/core/catalog/Catalog.kt
+ create mode 100644 core/src/main/kotlin/com/durus/core/catalog/CatalogValidator.kt
+ create mode 100644 core/src/main/kotlin/com/durus/core/catalog/Cli.kt
+ create mode 100644 core/src/main/kotlin/com/durus/core/catalog/Integrity.kt
+ create mode 100644 core/src/main/kotlin/com/durus/core/catalog/Models.kt
+ create mode 100644 core/src/main/kotlin/com/durus/core/catalog/Subjects.kt
+ create mode 100644 core/src/main/kotlin/com/durus/core/catalog/TitleClassifier.kt
+ create mode 100644 core/src/main/kotlin/com/durus/core/media/DashManifestBuilder.kt
+ create mode 100644 core/src/main/kotlin/com/durus/core/media/Tracks.kt
+ create mode 100644 core/src/main/kotlin/com/durus/core/text/TextNorm.kt
+ create mode 100644 core/src/test/kotlin/com/durus/core/catalog/CatalogFixture.kt
+ create mode 100644 core/src/test/kotlin/com/durus/core/catalog/CatalogTest.kt
+ create mode 100644 core/src/test/kotlin/com/durus/core/catalog/CatalogValidatorTest.kt
+ create mode 100644 core/src/test/kotlin/com/durus/core/catalog/CliTest.kt
+ create mode 100644 core/src/test/kotlin/com/durus/core/catalog/TitleClassifierTest.kt
+ create mode 100644 core/src/test/kotlin/com/durus/core/media/MediaTest.kt
+ create mode 100644 core/src/test/kotlin/com/durus/core/text/TextNormTest.kt
+ create mode 100644 core/src/test/resources/compilations-app.json
+ create mode 100644 core/src/test/resources/titles-control.tsv
+
+diff --git a/core/src/main/kotlin/com/durus/core/catalog/BookDictionary.kt b/core/src/main/kotlin/com/durus/core/catalog/BookDictionary.kt
+new file mode 100644
+index 0000000..9849f32
+--- /dev/null
++++ b/core/src/main/kotlin/com/durus/core/catalog/BookDictionary.kt
+@@ -0,0 +1,204 @@
++package com.durus.core.catalog
++
++import com.durus.core.text.TextNorm
++
++/**
++ * A book taught by the scholars. [level] (1 beginner, 2 intermediate, 3 advanced) is filled only for the books whose
++ * level was already reviewed in the app; null means "not confirmed" and nothing is shown.
++ */
++class KnownBook internal constructor(
++    val id: String,
++    val titleAr: String,
++    val titleLatin: String,
++    val subject: String,
++    val level: Int?,
++    /** What titles call it. The title of the book is left out when these words are ordinary ones ("the good word"). */
++    names: List<String>,
++    /** An ordinary word or another title may look like this name: it counts only in a title that announces a lesson. */
++    internal val needsContext: Boolean,
++    /** Also the name of a chapter or of the explained text: any other book named in the title wins. */
++    internal val yields: Boolean,
++) {
++    internal val keys: List<List<String>> = names.map(TextNorm::keys).filter { it.isNotEmpty() }.distinct()
++}
++
++/** Recognises the book a title is about. Names are compared after [TextNorm.keys]: spelling and vowels do not matter. */
++object BookDictionary {
++    val books: List<KnownBook> = buildList {
++        fun book(id: String, ar: String, latin: String, subject: String, vararg names: String, level: Int? = null, context: Boolean = false, yields: Boolean = false, ordinary: Boolean = false) =
++            add(KnownBook(id, ar, latin, subject, level, if (ordinary) names.toList() else names.toList() + ar + latin, context, yields))
++
++        // Creed
++        book("thalatha", "الأصول الثلاثة", "Al-Usul ath-Thalatha", "aqida", "ثلاثة الأصول", "الثلاثة الأصول", "Thalathat al-Usul", "Three Fundamental Principles", level = 1)
++        book("qawaid", "القواعد الأربع", "Al-Qawa'id al-Arba'", "aqida", "القواعد الأربعة", "Four Principles", level = 1)
++        book("nawaqid", "نواقض الإسلام", "Nawaqid al-Islam", "aqida", "النواقض العشرة", "Nullifiers of Islam", level = 1)
++        book("tawhid", "كتاب التوحيد", "Kitab at-Tawhid", "aqida", "Kitaab at-Tawheed", "Book of Tawhid", level = 2, yields = true)
++        book("tawhid_khuzayma", "كتاب التوحيد لابن خزيمة", "Kitab at-Tawhid (Ibn Khuzayma)", "aqida", "التوحيد لابن خزيمة")
++        book("sunna_muzani", "شرح السنة للمزني", "Sharh as-Sunna (al-Muzani)", "aqida", "كتاب السنة للمزني")
++        book("kashf", "كشف الشبهات", "Kashf ash-Shubuhat", "aqida", level = 2)
++        book("wasitiyya", "العقيدة الواسطية", "Al-'Aqida al-Wasitiyya", "aqida", "الواسطية", "Wasitiyya", level = 2)
++        book("sunna_ahmad", "أصول السنة", "Usul as-Sunna", "aqida", level = 2)
++        book("barbahari", "شرح السنة للبربهاري", "Sharh as-Sunna (al-Barbahari)", "aqida", "شرح السنة للإمام البربهاري", "كتاب البربهاري", "شرح البربهاري", level = 3)
++        book("fath_majid", "فتح المجيد", "Fath al-Majid", "aqida", "Fath al-Majeed")
++        book("qurra", "قرة عيون الموحدين", "Qurrat 'Uyun al-Muwahhidin", "aqida")
++        book("qawl_mufid", "القول المفيد", "Al-Qawl al-Mufid", "aqida", context = true)
++        book("qawl_sadid", "القول السديد", "Al-Qawl as-Sadid", "aqida", context = true)
++        book("tahawiyya", "العقيدة الطحاوية", "Al-'Aqida at-Tahawiyya", "aqida", "الطحاوية", "Tahawiyya")
++        book("hamawiyya", "الفتوى الحموية", "Al-Fatwa al-Hamawiyya", "aqida", "الحموية", "Hamawiyya")
++        book("tadmuriyya", "الرسالة التدمرية", "At-Tadmuriyya", "aqida", "التدمرية")
++        book("lumah", "لمعة الاعتقاد", "Lum'at al-I'tiqad", "aqida")
++        book("maarij", "معارج القبول", "Ma'arij al-Qabul", "aqida")
++        book("sullam", "سلم الوصول", "Sullam al-Wusul", "aqida", yields = true)
++        book("nuniyya", "نونية ابن القيم", "An-Nuniyya", "aqida", "النونية", "الكافية الشافية")
++        book("qawaid_muthla", "القواعد المثلى", "Al-Qawa'id al-Muthla", "aqida")
++        book("jahiliyya", "مسائل الجاهلية", "Masa'il al-Jahiliyya", "aqida")
++        book("usul_iman", "أصول الإيمان", "Usul al-Iman", "aqida", context = true)
++        book("fadl_islam", "فضل الإسلام", "Fadl al-Islam", "aqida", context = true)
++        book("ubudiyya", "رسالة العبودية", "Al-'Ubudiyya", "aqida", "كتاب العبودية", "شرح العبودية")
++        book("furqan", "الفرقان بين أولياء الرحمن وأولياء الشيطان", "Al-Furqan bayna Awliya ar-Rahman", "aqida", "الفرقان بين")
++        book("safariniyya", "العقيدة السفارينية", "As-Saffariniyya", "aqida", "السفارينية")
++        book("haiyya", "حائية ابن أبي داود", "Al-Ha'iyya", "aqida", "الحائية")
++        book("lamiyya", "لامية شيخ الإسلام", "Lamiyyat Shaykh al-Islam", "aqida", "لامية ابن تيمية", "اللامية المنسوبة")
++        book("sharia_ajurri", "الشريعة للآجري", "Ash-Shari'a (al-Ajurri)", "aqida", "كتاب الشريعة")
++        book("iman_awsat", "الإيمان الأوسط", "Al-Iman al-Awsat", "aqida")
++        book("iqtida", "اقتضاء الصراط المستقيم", "Iqtida as-Sirat al-Mustaqim", "aqida")
++        book("minhaj_sunna", "منهاج السنة النبوية", "Minhaj as-Sunna", "aqida", "كتاب منهاج السنة", "شرح منهاج السنة")
++        book("tathir", "تطهير الاعتقاد", "Tathir al-I'tiqad", "aqida")
++        book("usul_azima", "أصول عظيمة من قواعد الإسلام", "Usul 'Azima min Qawa'id al-Islam", "aqida")
++        book("usul_sitta", "الأصول الستة", "Al-Usul as-Sitta", "aqida", "شرح الأصول الستة", "رسالة الأصول الستة", "متن الأصول الستة", ordinary = true)
++        book("durus_muhimma", "الدروس المهمة لعامة الأمة", "Ad-Durus al-Muhimma", "aqida", "الدروس المهمة")
++
++        // Hadith
++        book("arbain", "الأربعون النووية", "Al-Arba'un an-Nawawiyya", "hadith", "الأربعين النووية", "الأربعين للنووي", "الأربعين حديثا النووية", "Arbain Nawawi", "Forty Hadith", level = 1)
++        book("umdah", "عمدة الأحكام", "'Umdat al-Ahkam", "hadith", level = 2)
++        book("bulugh", "بلوغ المرام", "Bulugh al-Maram", "hadith", level = 3)
++        book("riyad", "رياض الصالحين", "Riyad as-Salihin", "hadith", "Riyadh as-Saliheen", level = 2)
++        book("bukhari", "صحيح البخاري", "Sahih al-Bukhari", "hadith", "صحيح الإمام البخاري", "الجامع الصحيح للبخاري")
++        book("muslim", "صحيح مسلم", "Sahih Muslim", "hadith", "صحيح الإمام مسلم")
++        book("abu_dawud", "سنن أبي داود", "Sunan Abi Dawud", "hadith", "سنن أبي داوود", "سنن أبو داود", "سنن الإمام أبي داود", "Sunan Abu Dawud", "Sunan Abu Dawood")
++        book("tirmidhi", "سنن الترمذي", "Sunan at-Tirmidhi", "hadith", "جامع الترمذي", "سنن الإمام الترمذي", "جامع الإمام الترمذي", "شرح الترمذي", "Jami' at-Tirmidhi")
++        book("nasai", "سنن النسائي", "Sunan an-Nasa'i", "hadith", "سنن الإمام النسائي", "السنن الصغرى للنسائي")
++        book("ibn_majah", "سنن ابن ماجه", "Sunan Ibn Majah", "hadith", "سنن الإمام ابن ماجه")
++        book("darimi", "سنن الدارمي", "Sunan ad-Darimi", "hadith")
++        book("musnad", "مسند الإمام أحمد", "Musnad Ahmad", "hadith", "مسند أحمد")
++        book("muwatta", "الموطأ", "Al-Muwatta", "hadith", "موطأ مالك", "Muwatta Malik")
++        book("muharrar", "المحرر في الحديث", "Al-Muharrar", "hadith", "المحرر لابن عبد الهادي", "كتاب المحرر")
++        book("nayl", "نيل الأوطار", "Nayl al-Awtar", "hadith")
++        book("muntaqa", "منتقى الأخبار", "Muntaqa al-Akhbar", "hadith", "المنتقى من أخبار المصطفى")
++        book("subul", "سبل السلام", "Subul as-Salam", "hadith", "كتاب سبل السلام", "شرح سبل السلام", "سبل السلام شرح", "سبل السلام للصنعاني", ordinary = true)
++        book("fath_bari", "فتح الباري", "Fath al-Bari", "hadith")
++        book("targhib", "الترغيب والترهيب", "At-Targhib wa at-Tarhib", "hadith", "At-Targhib wat-Tarhib")
++        book("adab_mufrad", "الأدب المفرد", "Al-Adab al-Mufrad", "hadith")
++        book("lulu", "اللؤلؤ والمرجان", "Al-Lu'lu wa al-Marjan", "hadith")
++        book("shamail", "الشمائل المحمدية", "Ash-Shama'il al-Muhammadiyya", "hadith", "شمائل الترمذي", "شمائل النبي")
++        book("jami_ulum", "جامع العلوم والحكم", "Jami' al-'Ulum wa al-Hikam", "hadith", "Jami al-Ulum wal-Hikam")
++        book("mishkat", "مشكاة المصابيح", "Mishkat al-Masabih", "hadith")
++        book("silsila_sahiha", "السلسلة الصحيحة", "As-Silsila as-Sahiha", "hadith", "سلسلة الصحيحة", "سلسلة الأحاديث الصحيحة")
++        book("silsila_daifa", "السلسلة الضعيفة", "As-Silsila ad-Da'ifa", "hadith", "سلسلة الأحاديث الضعيفة")
++        book("arbain_sughra", "الأربعون الصغرى للبيهقي", "Al-Arba'un as-Sughra", "hadith", "الأربعين الصغرى")
++        book("bahjat", "بهجة قلوب الأبرار", "Bahjat Qulub al-Abrar", "hadith")
++        book("nukhba", "نخبة الفكر", "Nukhbat al-Fikar", "hadith", "نزهة النظر")
++        book("bayquniyya", "المنظومة البيقونية", "Al-Bayquniyya", "hadith", "البيقونية")
++        book("mawqiza", "الموقظة", "Al-Muqiza", "hadith", context = true)
++        book("baith", "الباعث الحثيث", "Al-Ba'ith al-Hathith", "hadith", "اختصار علوم الحديث")
++        book("ilal", "علل الترمذي", "'Ilal at-Tirmidhi", "hadith", "شرح العلل", "العلل الصغير")
++
++        // Fiqh and its principles
++        book("adab_mashy", "آداب المشي إلى الصلاة", "Adab al-Mashy ila as-Salah", "prayer", level = 1)
++        book("shurut_salah", "شروط الصلاة وأركانها وواجباتها", "Shurut as-Salah", "prayer", "شروط الصلاة وأركانها")
++        book("manasik", "مناسك الحج والعمرة", "Manasik al-Hajj wa al-'Umra", "hajj", level = 1, context = true)
++        book("tahqiq_idah", "التحقيق والإيضاح", "At-Tahqiq wa al-Idah", "hajj")
++        book("zad", "زاد المستقنع", "Zad al-Mustaqni'", "fiqh", yields = true)
++        book("mumti", "الشرح الممتع", "Ash-Sharh al-Mumti'", "fiqh")
++        book("rawd", "الروض المربع", "Ar-Rawd al-Murbi'", "fiqh")
++        book("umdat_fiqh", "عمدة الفقه", "'Umdat al-Fiqh", "fiqh")
++        book("manhaj_salikin", "منهج السالكين", "Manhaj as-Salikin", "fiqh")
++        book("dalil", "دليل الطالب", "Dalil at-Talib", "fiqh")
++        book("manar_sabil", "منار السبيل", "Manar as-Sabil", "fiqh")
++        book("khiraqi", "مختصر الخرقي", "Mukhtasar al-Khiraqi", "fiqh")
++        book("mulakhkhas", "الملخص الفقهي", "Al-Mulakhkhas al-Fiqhi", "fiqh")
++        book("tashil", "التسهيل في الفقه", "At-Tashil", "fiqh", "كتاب التسهيل", "شرح التسهيل")
++        book("muqni", "المقنع", "Al-Muqni'", "fiqh", context = true)
++        book("kafi", "الكافي", "Al-Kafi", "fiqh", context = true)
++        book("mughni", "المغني", "Al-Mughni", "fiqh", context = true)
++        book("bidayat_abid", "بداية العابد", "Bidayat al-'Abid", "fiqh")
++        book("bidayat_mujtahid", "بداية المجتهد", "Bidayat al-Mujtahid", "fiqh")
++        book("akhsar", "أخصر المختصرات", "Akhsar al-Mukhtasarat", "fiqh")
++        book("kashshaf", "كشاف القناع", "Kashshaf al-Qina'", "fiqh")
++        book("muntaha", "منتهى الإرادات", "Muntaha al-Iradat", "fiqh")
++        book("abu_shuja", "متن أبي شجاع", "Matn Abi Shuja'", "fiqh", "الغاية والتقريب")
++        book("durar_bahiyya", "الدرر البهية", "Ad-Durar al-Bahiyya", "fiqh", "الدراري المضية")
++        book("siyasa", "السياسة الشرعية", "As-Siyasa ash-Shar'iyya", "fiqh", context = true)
++        book("rahbiyya", "المنظومة الرحبية", "Ar-Rahbiyya", "fiqh", "الرحبية")
++        book("waraqat", "الورقات", "Al-Waraqat", "fiqh", context = true)
++        book("ishara", "الإشارة في أصول الفقه", "Al-Ishara fi Usul al-Fiqh", "fiqh")
++        book("rawdat_nazir", "روضة الناظر", "Rawdat an-Nazir", "fiqh")
++        book("usul_min_ilm", "الأصول من علم الأصول", "Al-Usul min 'Ilm al-Usul", "fiqh")
++        book("qawaid_fiqhiyya", "منظومة القواعد الفقهية", "Al-Qawa'id al-Fiqhiyya", "fiqh", "القواعد الفقهية", context = true)
++        book("qawaid_ibn_rajab", "قواعد ابن رجب", "Qawa'id Ibn Rajab", "fiqh", "القواعد لابن رجب")
++        book("ilam", "إعلام الموقعين", "I'lam al-Muwaqqi'in", "fiqh")
++
++        // Qur'an
++        book("ibn_kathir", "تفسير ابن كثير", "Tafsir Ibn Kathir", "tafsir", "تفسير الحافظ ابن كثير", "تفسير القرآن العظيم لابن كثير")
++        book("saadi", "تفسير السعدي", "Tafsir as-Sa'di", "tafsir", "تيسير الكريم الرحمن", "تفسير الشيخ السعدي")
++        book("tabari", "تفسير الطبري", "Tafsir at-Tabari", "tafsir")
++        book("baghawi", "تفسير البغوي", "Tafsir al-Baghawi", "tafsir")
++        book("qurtubi", "تفسير القرطبي", "Tafsir al-Qurtubi", "tafsir")
++        book("adwa", "أضواء البيان", "Adwa al-Bayan", "tafsir", "Adhwa al-Bayan")
++        book("jalalayn", "تفسير الجلالين", "Tafsir al-Jalalayn", "tafsir", "الجلالين")
++        book("ahkam_quran", "أحكام القرآن لابن العربي", "Ahkam al-Qur'an", "tafsir", "كتاب أحكام القرآن", "شرح أحكام القرآن", "تفسير أحكام القرآن")
++        book("muqaddimat_tafsir", "مقدمة التفسير", "Muqaddimat at-Tafsir", "tafsir", "مقدمة في أصول التفسير", "مقدمة أصول التفسير", "أصول في التفسير")
++        book("tuhfat_atfal", "تحفة الأطفال", "Tuhfat al-Atfal", "tajwid")
++        book("jazariyya", "المقدمة الجزرية", "Al-Jazariyya", "tajwid", "الجزرية")
++        book("shatibiyya", "الشاطبية", "Ash-Shatibiyya", "tajwid", "حرز الأماني", context = true)
++
++        // Arabic
++        book("ajurrumiyya", "الآجرومية", "Al-Ajurrumiyya", "arabic", "الأجرومية", "Ajrumiyya", level = 1)
++        book("alfiyya", "ألفية ابن مالك", "Alfiyyat Ibn Malik", "arabic", "ابن عقيل على الألفية", "شرح ابن عقيل")
++        book("qatr", "قطر الندى", "Qatr an-Nada", "arabic")
++        book("mulha", "ملحة الإعراب", "Mulhat al-I'rab", "arabic")
++        book("qawaid_irab", "قواعد الإعراب", "Qawa'id al-I'rab", "arabic")
++        book("yatima", "المنظومة اليتيمة في النحو", "Al-Yatima", "arabic", "منظومة اليتيمة", "الدرة اليتيمة")
++
++        // Character, life of the Prophet, hearts
++        book("ramadan_majalis", "مجالس شهر رمضان", "Majalis Shahr Ramadan", "fasting", level = 1)
++        book("zad_maad", "زاد المعاد", "Zad al-Ma'ad", "sira")
++        book("tahdhib_sira", "تهذيب السيرة", "Tahdhib as-Sira", "sira", "مختصر السيرة", "سيرة ابن هشام")
++        book("durra_sira", "الدرة المضية في سيرة النبي", "Ad-Durra al-Mudiyya fi as-Sira", "sira", "الدرة المضية في السيرة")
++        book("fusul", "الفصول في سيرة الرسول", "Al-Fusul fi Sirat ar-Rasul", "sira", "الفصول في السيرة", "الفصول في اختصار سيرة")
++        book("hilya", "حلية طالب العلم", "Hilyat Talib al-'Ilm", "reminders")
++        book("wabil", "الوابل الصيب", "Al-Wabil as-Sayyib", "reminders")
++        book("jawab_kafi", "الجواب الكافي", "Al-Jawab al-Kafi", "reminders", "الداء والدواء", context = true)
++        book("madarij", "مدارج السالكين", "Madarij as-Salikin", "reminders")
++        book("ighatha", "إغاثة اللهفان", "Ighathat al-Lahfan", "reminders")
++        book("kabair", "كتاب الكبائر", "Kitab al-Kaba'ir", "reminders")
++        book("adab_shariyya", "الآداب الشرعية", "Al-Adab ash-Shar'iyya", "reminders", context = true)
++        book("mandhumat_adab", "منظومة الآداب", "Manzumat al-Adab", "reminders", "غذاء الألباب")
++        book("kalim_tayyib", "الكلم الطيب", "Al-Kalim at-Tayyib", "reminders", "كتاب الكلم الطيب", "شرح الكلم الطيب", "صحيح الكلم الطيب", ordinary = true)
++        book("jami_bayan_ilm", "جامع بيان العلم وفضله", "Jami' Bayan al-'Ilm", "reminders", "جامع بيان العلم")
++        book("majmu_fatawa", "مجموع الفتاوى لابن تيمية", "Majmu' al-Fatawa", "fiqh", "مجموع فتاوى ابن تيمية", "مجموع فتاوى شيخ الإسلام")
++        book("majmu_fawaid", "مجموع الفوائد للسعدي", "Majmu' al-Fawa'id", "reminders", "كتاب مجموع الفوائد")
++    }
++
++    private val byId = books.associateBy { it.id }
++
++    /** First word of a name → names starting with it: a title is read once, whatever the size of the dictionary. */
++    private val byFirstWord: Map<String, List<Pair<List<String>, KnownBook>>> =
++        books.flatMap { b -> b.keys.map { it to b } }.groupBy { it.first.first() }
++
++    operator fun get(id: String): KnownBook? = byId[id]
++
++    internal class Mention(val book: KnownBook, val from: Int, val until: Int)
++
++    /** Book the title is about. [lesson]: the title announces a lesson ("explanation of", "lesson 4", "2 of 30"). */
++    internal fun find(keys: List<String>, lesson: Boolean): Mention? {
++        val all = keys.indices.flatMap { i ->
++            byFirstWord[keys[i]].orEmpty()
++                .filter { (name, _) -> i + name.size <= keys.size && keys.subList(i, i + name.size) == name }
++                .map { (name, book) -> Mention(book, i, i + name.size) }
++        }
++        val whole = all.filter { m -> all.none { it.from <= m.from && it.until >= m.until && it.until - it.from > m.until - m.from } }
++        val usable = whole.filter { lesson || !it.book.needsContext }
++        return usable.firstOrNull { !it.book.yields } ?: usable.firstOrNull()
++    }
++}
+diff --git a/core/src/main/kotlin/com/durus/core/catalog/Catalog.kt b/core/src/main/kotlin/com/durus/core/catalog/Catalog.kt
+new file mode 100644
+index 0000000..2b5f622
+--- /dev/null
++++ b/core/src/main/kotlin/com/durus/core/catalog/Catalog.kt
+@@ -0,0 +1,89 @@
++package com.durus.core.catalog
++
++import com.durus.core.util.Failure
++import com.durus.core.util.Outcome
++
++/** Permission to play something. The player accepts nothing else, and only [Catalog] can give one (invariant I5). */
++sealed interface Authorized {
++    val videoId: String
++    val title: String
++    /** Seconds; null when not confirmed. */
++    val durationSec: Int?
++}
++
++/** A video of a channel of the white list. */
++sealed interface AuthorizedVideo : Authorized {
++    val channelId: String
++}
++
++/** One extract of a compilation, from [startSec] to [endSec]. Its video may be outside the white list: it plays only here. */
++sealed interface AuthorizedSegment : Authorized {
++    val compilationId: String
++    /** Place in the compilation, from 0. */
++    val index: Int
++    val startSec: Int
++    val endSec: Int
++}
++
++// Private to this file and behind sealed interfaces: no other code, even in this module, can make one.
++private data class ListedVideo(
++    override val videoId: String, override val channelId: String, override val title: String, override val durationSec: Int?,
++) : AuthorizedVideo
++
++private data class ListedSegment(
++    override val compilationId: String, override val index: Int, override val videoId: String,
++    override val startSec: Int, override val endSec: Int, override val title: String, override val durationSec: Int?,
++) : AuthorizedSegment
++
++/** The catalogue in use: `catalog.db` on the phone, [MemoryCatalog] elsewhere. It holds only what the validator accepted. */
++interface CatalogSource {
++    suspend fun channel(id: String): Channel?
++    /** A video of a channel's file or of `common`; never one of `extra_videos`. */
++    suspend fun video(id: String): Video?
++    suspend fun compilation(id: String): Compilation?
++    suspend fun extraVideo(id: String): Video?
++}
++
++class Catalog(private val source: CatalogSource) {
++    /** The only way to an [AuthorizedVideo]: the video and its channel must both be in the catalogue. */
++    suspend fun authorize(videoId: String): Outcome<AuthorizedVideo> {
++        val video = source.video(videoId)?.takeIf { it.id == videoId } ?: return refused("$videoId is not in the catalogue")
++        val channel = video.channel?.let { source.channel(it) } ?: return refused("the channel of $videoId is not in the white list")
++        return Outcome.Ok(ListedVideo(video.id, channel.id, video.title, video.duration))
++    }
++
++    /** Extract number [index] of a compilation, whose videos were checked when it was published. */
++    suspend fun authorize(compilationId: String, index: Int): Outcome<AuthorizedSegment> {
++        val compilation = source.compilation(compilationId) ?: return refused("no compilation $compilationId")
++        val s = compilation.segments.getOrNull(index) ?: return refused("compilation $compilationId has no extract $index")
++        val video = source.video(s.v) ?: source.extraVideo(s.v)
++        val title = s.label ?: s.labelFr ?: video?.title ?: compilation.title ?: compilation.titleFr ?: ""
++        return Outcome.Ok(ListedSegment(compilation.id, index, s.v, s.s, s.e, title, video?.duration))
++    }
++
++    private fun refused(why: String) = Outcome.Fail(Failure(NOT_ALLOWED, why))
++
++    companion object {
++        /** [Failure.kind] of a refusal: the screen says that the video is not in the list. */
++        const val NOT_ALLOWED = "not_allowed"
++    }
++}
++
++/** A whole catalogue in memory, for the server and the tests. Give [add] to the validator as `onChannel`. */
++class MemoryCatalog : CatalogSource {
++    private val videos = HashMap<String, Video>()
++    private var accepted: Validation.Accepted? = null
++
++    fun add(@Suppress("UNUSED_PARAMETER") channelId: String, list: List<Video>) { list.associateByTo(videos) { it.id } }
++
++    /** Nothing can be played before this. */
++    fun open(catalog: Validation.Accepted) {
++        catalog.common.videos.forEach { videos.putIfAbsent(it.id, it) }
++        accepted = catalog
++    }
++
++    override suspend fun channel(id: String) = accepted?.common?.channels?.firstOrNull { it.id == id }
++    override suspend fun video(id: String) = accepted?.let { videos[id] }
++    override suspend fun compilation(id: String) = accepted?.compilations?.compilations?.firstOrNull { it.id == id }
++    override suspend fun extraVideo(id: String) = accepted?.compilations?.extraVideos?.firstOrNull { it.id == id }
++}
+diff --git a/core/src/main/kotlin/com/durus/core/catalog/CatalogValidator.kt b/core/src/main/kotlin/com/durus/core/catalog/CatalogValidator.kt
+new file mode 100644
+index 0000000..3e11629
+--- /dev/null
++++ b/core/src/main/kotlin/com/durus/core/catalog/CatalogValidator.kt
+@@ -0,0 +1,419 @@
++package com.durus.core.catalog
++
++import kotlinx.serialization.DeserializationStrategy
++import kotlinx.serialization.SerializationException
++import java.io.ByteArrayOutputStream
++import java.io.File
++import java.io.IOException
++import java.security.PublicKey
++import java.util.zip.GZIPInputStream
++
++/** Where the files of one version of the catalogue are. A file that is not there gives null. */
++interface CatalogFiles {
++    /** At most [limit] + 1 bytes are read: a huge file is recognised without filling the memory. */
++    fun read(path: String, limit: Int): ByteArray?
++}
++
++class DirectoryFiles(private val dir: File) : CatalogFiles {
++    override fun read(path: String, limit: Int): ByteArray? {
++        val file = File(dir, path)
++        if (!file.isFile) return null
++        return file.inputStream().use { it.readAtMost(limit + 1) }
++    }
++}
++
++/** Limits that a new version must respect. The server may be stricter through `catalog/rules.json`. */
++data class CatalogLimits(
++    val minChannels: Int = 200,
++    /** Largest part of the channels, or of a channel's videos, that may disappear in one publication. */
++    val maxDrop: Double = 0.20,
++    /** The same for all the videos together and for the scholars. */
++    val maxTotalDrop: Double = 0.10,
++)
++
++data class Problem(val code: String, val detail: String) {
++    override fun toString() = "$code: $detail"
++}
++
++sealed interface Validation {
++    /** Nothing of this version may be used; the previous one stays. */
++    data class Refused(val problems: List<Problem>) : Validation
++
++    /** Only the validator makes one: holding it is the proof that the files were checked. */
++    sealed interface Accepted : Validation {
++        val manifest: Manifest
++        val common: CommonFile
++        val scholars: ScholarsFile
++        val books: BooksFile
++        val compilations: CompilationsFile?
++        val words: WordsFile?
++        val engine: EngineFile?
++        val updates: UpdatesFile?
++
++        /** Files named by the manifest that are not here yet (never on the server). */
++        val missing: List<String>
++    }
++}
++
++private class AcceptedCatalog(
++    override val manifest: Manifest, override val common: CommonFile, override val scholars: ScholarsFile, override val books: BooksFile,
++    override val compilations: CompilationsFile?, override val words: WordsFile?, override val engine: EngineFile?,
++    override val updates: UpdatesFile?, override val missing: List<String>,
++) : Validation.Accepted
++
++/**
++ * Checks a version of the catalogue before anything of it is used (§5.3): the same code runs on the server before
++ * publication and on the phone before the switch. A phone cannot skip the signature: [onPhone] asks for the key.
++ *
++ * The videos of each channel are handed to `onChannel` file by file, so that a phone never holds 400 000 of them.
++ * They are only provisional until the result is [Validation.Accepted]: write them in a transaction, undo it on a refusal.
++ */
++class CatalogValidator(private val limits: CatalogLimits = CatalogLimits()) {
++
++    /** Every file of the manifest must be there. [key] is null before the manifest is signed. */
++    fun onServer(files: CatalogFiles, previous: Manifest?, key: PublicKey? = null, onChannel: (String, List<Video>) -> Unit = { _, _ -> }): Validation =
++        Run(files, previous, key, appVersion = null, onChannel).result()
++
++    /** Files not downloaded yet are listed in [Validation.Accepted.missing]; `common`, `scholars` and `books` are required. */
++    fun onPhone(files: CatalogFiles, previous: Manifest?, key: PublicKey, appVersion: Int, onChannel: (String, List<Video>) -> Unit = { _, _ -> }): Validation =
++        Run(files, previous, key, appVersion, onChannel).result()
++
++    private inner class Run(
++        val files: CatalogFiles, val previous: Manifest?, val key: PublicKey?, val appVersion: Int?, val onChannel: (String, List<Video>) -> Unit,
++    ) {
++        val onServer = appVersion == null
++        val problems = LinkedHashSet<Problem>()
++        val missing = ArrayList<String>()
++
++        fun bad(code: String, detail: String) { if (problems.size < MAX_PROBLEMS) problems += Problem(code, detail) }
++        fun check(ok: Boolean, code: String, detail: () -> String) { if (!ok) bad(code, detail()) }
++
++        fun result(): Validation {
++            val manifest = manifest() ?: return refused()
++            checkManifest(manifest)
++            // Files of a manifest that is not trusted are not even opened.
++            if (problems.isNotEmpty()) return refused()
++
++            val f = manifest.files
++            val common = load(f.common, CommonFile.serializer(), COMMON_LIMIT, required = true)
++            val scholars = load(f.scholars, ScholarsFile.serializer(), FILE_LIMIT, required = true)
++            val books = load(f.books, BooksFile.serializer(), FILE_LIMIT, required = true)
++            val compilations = f.compilations?.let { load(it, CompilationsFile.serializer()) }
++            val words = f.words?.let { load(it, WordsFile.serializer()) }
++            val engine = f.engine?.let { load(it, EngineFile.serializer()) }
++            val updates = f.updates?.let { load(it, UpdatesFile.serializer()) }
++            if (common == null || scholars == null || books == null) return refused()
++
++            listOf(common.schema to f.common, scholars.schema to f.scholars, books.schema to f.books, compilations?.schema to f.compilations,
++                words?.schema to f.words, engine?.schema to f.engine).forEach { (schema, ref) -> if (schema != null) schema(schema, ref!!.path) }
++            Contents(manifest, common, scholars, books, compilations).check()
++            words?.let { checkWords(it, manifest) }
++            updates?.let(::checkUpdates)
++
++            return if (problems.isEmpty()) AcceptedCatalog(manifest, common, scholars, books, compilations, words, engine, updates, missing) else refused()
++        }
++
++        fun refused() = Validation.Refused(problems.toList())
++
++        // ---- manifest ----
++
++        fun manifest(): Manifest? {
++            val bytes = readOrReport("manifest.json", MANIFEST_LIMIT) ?: return null.also { bad("missing", "manifest.json") }
++            if (key != null) {
++                val sig = readOrReport("manifest.sig", 10_000) ?: return null.also { bad("signature", "manifest.sig is missing") }
++                if (!Integrity.signed(bytes, sig, key)) return null.also { bad("signature", "manifest.json was not signed with the expected key") }
++            }
++            return decode(bytes, Manifest.serializer(), "manifest.json")
++        }
++
++        fun checkManifest(m: Manifest) {
++            schema(m.schema, "manifest.json")
++            check(m.version > 0, "format") { "version ${m.version}" }
++            if (appVersion != null) check(m.minApp <= appVersion, "app_too_old") { "needs app ${m.minApp}, this is $appVersion" }
++
++            val f = m.files
++            val refs = listOfNotNull(f.common, f.scholars, f.books, f.compilations, f.words, f.engine, f.updates) + f.scholar.values + f.channel.values
++            refs.forEach { ref ->
++                check(PATH.matches(ref.path), "format") { "path ${ref.path}" }
++                check(SHA.matches(ref.sha256), "format") { "sha256 of ${ref.path}" }
++                check(ref.path.substringAfterLast('/').removeSuffix(".json.gz").substringAfterLast('.') == ref.sha256.take(8), "hash") { "${ref.path} is not named after its hash" }
++                check(ref.bytes in 1..FILE_LIMIT, "too_big") { "${ref.path}: ${ref.bytes} bytes" }
++            }
++            check(refs.map { it.path }.toSet().size == refs.size, "format") { "two entries share a file" }
++            check(f.common.bytes <= COMMON_LIMIT, "too_big") { "${f.common.path}: ${f.common.bytes} bytes" }
++            f.channel.keys.forEach { check(CHANNEL.matches(it), "format") { "channel $it" } }
++            f.scholar.keys.forEach { check(SCHOLAR.matches(it), "format") { "scholar $it" } }
++            f.channel.forEach { (id, ref) -> check(ref.n != null && ref.n >= 0, "format") { "channel $id has no number of videos" } }
++
++            val c = m.counts
++            check(c.channels == f.channel.size, "count") { "${c.channels} channels announced, ${f.channel.size} files" }
++            check(c.videos.toLong() == f.channel.values.sumOf { (it.n ?: 0).toLong() }, "count") { "${c.videos} videos announced, ${f.channel.values.sumOf { it.n ?: 0 }} in the files" }
++            check(c.channels >= limits.minChannels, "too_few") { "${c.channels} channels, at least ${limits.minChannels} expected" }
++            check(c.videos > 0 && c.scholars > 0, "too_few") { "${c.videos} videos, ${c.scholars} scholars" }
++            m.removed.forEach { check(it.channel !in f.channel, "removed") { "${it.channel} is removed and still published" } }
++            previous?.let { checkDrop(m, it) }
++        }
++
++        fun checkDrop(m: Manifest, old: Manifest) {
++            check(m.version > old.version, "old_version") { "version ${m.version}, already at ${old.version}" }
++            fun kept(what: String, now: Int, before: Int, drop: Double) =
++                check(now >= before * (1 - drop) - 1e-9, "drop") { "$what: $before → $now" }
++            kept("channels", m.counts.channels, old.counts.channels, limits.maxDrop)
++            kept("videos", m.counts.videos, old.counts.videos, limits.maxTotalDrop)
++            kept("scholars", m.counts.scholars, old.counts.scholars, limits.maxTotalDrop)
++            val removed = m.removed.map { it.channel }.toSet()
++            old.files.channel.forEach { (id, ref) -> if (id !in removed) kept("channel $id", m.files.channel[id]?.n ?: 0, ref.n ?: 0, limits.maxDrop) }
++        }
++
++        // ---- reading ----
++
++        fun readOrReport(path: String, limit: Int): ByteArray? = try {
++            files.read(path, limit)?.takeIf { bytes -> (bytes.size <= limit).also { if (!it) bad("too_big", path) } }
++        } catch (e: IOException) {
++            null.also { bad("unreadable", "$path: ${e.message}") }
++        }
++
++        fun <T> load(ref: FileRef, type: DeserializationStrategy<T>, limit: Int = FILE_LIMIT, required: Boolean = onServer): T? {
++            val before = problems.size
++            val bytes = readOrReport(ref.path, limit)
++            if (bytes == null) {
++                if (problems.size == before) if (required) bad("missing", ref.path) else missing += ref.path
++                return null
++            }
++            if (Integrity.sha256(bytes) != ref.sha256 || bytes.size.toLong() != ref.bytes) return null.also { bad("hash", "${ref.path} is not the file that was signed") }
++            val text = try {
++                GZIPInputStream(bytes.inputStream()).use { it.readAtMost(UNPACKED_LIMIT + 1) }
++            } catch (e: IOException) {
++                return null.also { bad("format", "${ref.path}: ${e.message}") }
++            }
++            if (text.size > UNPACKED_LIMIT) return null.also { bad("too_big", "${ref.path} once unpacked") }
++            return decode(text, type, ref.path)
++        }
++
++        fun <T> decode(bytes: ByteArray, type: DeserializationStrategy<T>, name: String): T? = try {
++            CatalogJson.format.decodeFromString(type, bytes.decodeToString(throwOnInvalidSequence = true))
++        } catch (e: SerializationException) {
++            null.also { bad("format", "$name: ${e.message?.lineSequence()?.first()}") }
++        } catch (e: CharacterCodingException) {
++            null.also { bad("format", "$name is not UTF-8") }
++        }
++
++        fun schema(found: Int, name: String) = check(found == CatalogJson.SCHEMA, "schema") { "$name: schema $found, ${CatalogJson.SCHEMA} expected" }
++
++        // ---- contents ----
++
++        inner class Contents(val m: Manifest, val common: CommonFile, val scholars: ScholarsFile, val books: BooksFile, val compilations: CompilationsFile?) {
++            val channelIds = common.channels.map { it.id }.toSet()
++            val scholarIds = scholars.scholars.map { it.id }.toSet()
++            val bookIds = books.books.map { it.id }.toSet()
++            val subjectIds = common.subjects.map { it.id }.toSet()
++            val extra = compilations?.extraVideos.orEmpty().associateBy { it.id }
++
++            /** Videos that something points to → who; what is left at the end does not exist. */
++            val wanted = HashMap<String, String>()
++            /** Duration of the wanted videos found (0: not confirmed). */
++            val found = HashMap<String, Int>()
++            /** Lessons that must be in the channel of their series. */
++            val bySeries = common.series.groupBy { it.channel }
++
++            fun check() {
++                unique("channel", common.channels.map { it.id }); unique("scholar", scholars.scholars.map { it.id })
++                unique("book", books.books.map { it.id }); unique("subject", common.subjects.map { it.id })
++                unique("series", common.series.map { it.id }); unique("video of common", common.videos.map { it.id })
++                compilations?.let { file -> unique("compilation", file.compilations.map { it.id }); unique("extra video", file.extraVideos.map { it.id }) }
++
++                checkCounts(); checkCommon(); checkScholars(); checkBooks()
++                compilations?.let(::checkCompilations)
++                m.files.channel.forEach { (id, ref) -> readChannel(id, ref) }
++                checkWanted()
++            }
++
++            fun unique(what: String, ids: List<String>) = ids.groupingBy { it }.eachCount().forEach { (id, n) -> check(n == 1, "duplicate") { "$what $id: $n times" } }
++            fun ref(ok: Boolean, from: String, to: String) = check(ok, "reference") { "$from → $to does not exist" }
++            fun https(url: String?, from: String) = check(url == null || url.startsWith("https://"), "format") { "$from: $url" }
++            fun want(id: String, from: String) {
++                check(VIDEO.matches(id), "format") { "$from: video $id" }
++                check(id !in extra, "outside_list") { "$from uses $id, allowed only in its compilation" }
++                wanted.putIfAbsent(id, from)
++            }
++
++            fun checkCounts() {
++                fun same(what: String, announced: Int, real: Int) = check(announced == real, "count") { "$announced $what announced, $real found" }
++                same("scholars", m.counts.scholars, scholars.scholars.size)
++                same("series", m.counts.series, common.series.size)
++                compilations?.let { same("compilations", m.counts.compilations, it.compilations.size) }
++                val withoutFile = channelIds - m.files.channel.keys
++                val withoutEntry = m.files.channel.keys - channelIds
++                check(withoutFile.isEmpty(), "reference") { "channels without a file: ${withoutFile.take(3)}" }
++                check(withoutEntry.isEmpty(), "reference") { "channel files outside the list: ${withoutEntry.take(3)}" }
++            }
++
++            fun checkCommon() {
++                common.subjects.forEach { s ->
++                    check(SLUG.matches(s.id), "format") { "subject ${s.id}" }
++                    s.near.forEach { ref(it in subjectIds, "subject ${s.id}", "subject $it") }
++                }
++                common.channels.forEach { c ->
++                    check(CHANNEL.matches(c.id), "format") { "channel ${c.id}" }
++                    check(c.name.isNotBlank(), "format") { "channel ${c.id} has no name" }
++                    https(c.avatar, "channel ${c.id}")
++                    (c.scholars + listOfNotNull(c.scholar)).forEach { ref(it in scholarIds, "channel ${c.id}", "scholar $it") }
++                }
++                common.series.forEach { s ->
++                    check(s.id == "${s.channel}:${s.book}" || s.id.startsWith("${s.channel}:${s.book}:"), "format") { "series ${s.id}" }
++                    ref(s.book in bookIds, "series ${s.id}", "book ${s.book}")
++                    ref(s.channel in channelIds, "series ${s.id}", "channel ${s.channel}")
++                    s.scholar?.let { ref(it in scholarIds, "series ${s.id}", "scholar $it") }
++                    check(s.items.any { it != null }, "format") { "series ${s.id} is empty" }
++                    val items = s.items.filterNotNull()
++                    check(items.toSet().size == items.size, "duplicate") { "series ${s.id} has the same video twice" }
++                    items.forEach { want(it, "series ${s.id}") }
++                }
++                common.picks.forEach { (subject, ids) ->
++                    ref(subject in subjectIds, "picks", "subject $subject")
++                    ids.forEach { want(it, "picks of $subject") }
++                }
++                common.welcome?.let { want(it, "welcome") }
++                common.videos.forEach { v ->
++                    val c = v.channel
++                    if (c == null) bad("format", "video ${v.id} of common has no channel") else ref(c in channelIds, "video ${v.id}", "channel $c")
++                    want(v.id, "common")
++                    checkVideo(v)
++                }
++            }
++
++            fun checkVideo(v: Video) {
++                check(VIDEO.matches(v.id), "format") { "video ${v.id}" }
++                check(v.title.isNotBlank(), "format") { "video ${v.id} has no title" }
++                check(v.duration == null || v.duration >= 0, "format") { "video ${v.id}: duration ${v.duration}" }
++                check(v.kindCode == null || v.kind != null, "format") { "video ${v.id}: kind ${v.kindCode}" }
++                check(v.image == null || v.image in IMAGES, "format") { "video ${v.id}: image ${v.image}" }
++                check(v.lesson == null || v.lesson > 0, "format") { "video ${v.id}: lesson ${v.lesson}" }
++                check(v.level == null || v.level in 1..3, "format") { "video ${v.id}: level ${v.level}" }
++                check(v.duplicateGroup == null || VIDEO.matches(v.duplicateGroup), "format") { "video ${v.id}: group ${v.duplicateGroup}" }
++                v.book?.let { ref(it in bookIds, "video ${v.id}", "book $it") }
++                v.subjects.forEach { ref(it in subjectIds, "video ${v.id}", "subject $it") }
++            }
++
++            fun checkScholars() {
++                scholars.scholars.forEach { s ->
++                    check(SCHOLAR.matches(s.id), "format") { "scholar ${s.id}" }
++                    https(s.photo?.url, "scholar ${s.id}")
++                    s.teachers.forEach { ref(it in scholarIds, "scholar ${s.id}", "teacher $it") }
++                    s.channels.forEach { ref(it in channelIds, "scholar ${s.id}", "channel $it") }
++                    val levels = scholars.levelsShown
++                    check(levels == null || s.level in levels, "outside_list") { "scholar ${s.id}: level ${s.level} is not shown" }
++                }
++                m.files.scholar.forEach { (id, file) ->
++                    ref(id in scholarIds, "manifest", "scholar $id")
++                    val page = load(file, ScholarFile.serializer()) ?: return@forEach
++                    schema(page.schema, file.path)
++                    check(page.id == id, "format") { "${file.path} is about ${page.id}" }
++                    page.proofs.forEach { p ->
++                        p.by?.let { ref(it in scholarIds, "proof of $id", "scholar $it") }
++                    }
++                }
++            }
++
++            fun checkBooks() = books.books.forEach { b ->
++                check(SLUG.matches(b.id), "format") { "book ${b.id}" }
++                check(b.level == null || b.level in 1..3, "format") { "book ${b.id}: level ${b.level}" }
++                b.author?.let { ref(it in scholarIds, "book ${b.id}", "scholar $it") }
++                b.subject?.let { ref(it in subjectIds, "book ${b.id}", "subject $it") }
++                b.links.forEach { https(it.url, "book ${b.id}") }
++            }
++
++            fun checkCompilations(file: CompilationsFile) {
++                val removed = m.removed.map { it.channel }.toSet()
++                val used = HashSet<String>()
++                file.compilations.forEach { c ->
++                    check(SLUG.matches(c.id), "format") { "compilation ${c.id}" }
++                    check(listOf(c.title, c.titleFr, c.titleEn, c.titleAr).any { !it.isNullOrBlank() }, "format") { "compilation ${c.id} has no title" }
++                    ref(c.subject in subjectIds, "compilation ${c.id}", "subject ${c.subject}")
++                    check(c.segments.isNotEmpty(), "format") { "compilation ${c.id} is empty" }
++                    c.segments.forEach { s ->
++                        check(s.s in 0 until s.e, "segment") { "compilation ${c.id}, ${s.v}: ${s.s} → ${s.e}" }
++                        used += s.v
++                        if (s.v !in extra) want(s.v, "compilation ${c.id}")
++                    }
++                }
++                file.extraVideos.forEach { v ->
++                    checkVideo(v)
++                    check(v.id in used, "outside_list") { "extra video ${v.id} is in no compilation" }
++                    check(v.channel == null || v.channel !in removed, "removed") { "extra video ${v.id} comes from a removed channel" }
++                }
++            }
++
++            fun readChannel(id: String, ref: FileRef) {
++                val file = load(ref, ChannelFile.serializer()) ?: return
++                schema(file.schema, ref.path)
++                check(file.channel == id, "format") { "${ref.path} is about ${file.channel}" }
++                check(file.videos.size == ref.n, "count") { "channel $id: ${ref.n} videos announced, ${file.videos.size} found" }
++                val ids = HashSet<String>(file.videos.size * 2)
++                file.videos.forEach { v ->
++                    check(ids.add(v.id), "duplicate") { "video ${v.id} twice in channel $id" }
++                    check(v.channel == null || v.channel == id, "format") { "video ${v.id} of $id says ${v.channel}" }
++                    check(v.id !in extra, "outside_list") { "extra video ${v.id} is in the white list" }
++                    checkVideo(v)
++                    if (v.id in wanted) found[v.id] = v.duration ?: 0
++                }
++                bySeries[id].orEmpty().forEach { s -> s.items.filterNotNull().forEach { ref(it in ids, "series ${s.id}", "video $it in its channel") } }
++                onChannel(id, file.videos.map { if (it.channel == null) it.copy(channel = id) else it })
++            }
++
++            fun checkWanted() {
++                // On a phone some channels are not downloaded yet: the server has checked these references.
++                if (missing.none { it.startsWith("ch/") }) wanted.forEach { (id, from) -> ref(id in found, from, "video $id") }
++                compilations?.compilations.orEmpty().forEach { c ->
++                    c.segments.forEach { s ->
++                        val duration = (if (s.v in extra) extra[s.v]?.duration else found[s.v]) ?: 0
++                        check(duration == 0 || s.e <= duration, "segment") { "compilation ${c.id}, ${s.v}: ends at ${s.e}, the video lasts $duration" }
++                    }
++                }
++            }
++        }
++
++        fun checkWords(w: WordsFile, m: Manifest) {
++            check(m.counts.lemmas == w.lemmas.size, "count") { "${m.counts.lemmas} lemmas announced, ${w.lemmas.size} found" }
++            if (w.licence == null) check(w.lemmas.none { it.en != null || it.fr != null }, "licence") { "meanings published without a licence" }
++            val lemmas = w.lemmas.map { it.l }.toSet()
++            w.forms.values.filter { it !in lemmas }.take(3).forEach { bad("reference", "words → lemma $it does not exist") }
++        }
++
++        fun checkUpdates(u: UpdatesFile) = listOfNotNull(u.trial, u.stable).forEach { r ->
++            check(r.url.startsWith("https://"), "format") { "update ${r.code}: ${r.url}" }
++            check(SHA.matches(r.sha256), "format") { "update ${r.code}: sha256" }
++            check(r.rollout == null || r.rollout in 0..100, "format") { "update ${r.code}: rollout ${r.rollout}" }
++            check(r.code !in u.blocked, "removed") { "update ${r.code} is blocked and still offered" }
++        }
++    }
++
++    private companion object {
++        const val MB = 1024 * 1024
++        const val MANIFEST_LIMIT = 5 * MB
++        const val COMMON_LIMIT = 2 * MB
++        const val FILE_LIMIT = 5 * MB
++        /** Titles shrink about 5 times; a file that unpacks to more than this is not ours. */
++        const val UNPACKED_LIMIT = 64 * MB
++        const val MAX_PROBLEMS = 50
++
++        val VIDEO = Regex("[A-Za-z0-9_-]{11}")
++        val CHANNEL = Regex("UC[A-Za-z0-9_-]{22}")
++        val SCHOLAR = Regex("S\\d{3,6}")
++        val SLUG = Regex("[a-z0-9][a-z0-9_-]{0,63}")
++        val SHA = Regex("[0-9a-f]{64}")
++        val PATH = Regex("(?:s/|ch/)?[A-Za-z0-9_-]+\\.[0-9a-f]{8}\\.json\\.gz")
++        val IMAGES = setOf("V", "P", "F", "T", "?")
++    }
++}
++
++private fun java.io.InputStream.readAtMost(max: Int): ByteArray {
++    val out = ByteArrayOutputStream()
++    val buffer = ByteArray(64 * 1024)
++    while (out.size() < max) {
++        val n = read(buffer, 0, minOf(buffer.size, max - out.size()))
++        if (n < 0) break
++        out.write(buffer, 0, n)
++    }
++    return out.toByteArray()
++}
+diff --git a/core/src/main/kotlin/com/durus/core/catalog/Cli.kt b/core/src/main/kotlin/com/durus/core/catalog/Cli.kt
+new file mode 100644
+index 0000000..e4dd7ac
+--- /dev/null
++++ b/core/src/main/kotlin/com/durus/core/catalog/Cli.kt
+@@ -0,0 +1,120 @@
++package com.durus.core.catalog
++
++import com.durus.core.catalog.Validation.Accepted
++import com.durus.core.catalog.Validation.Refused
++import kotlinx.serialization.EncodeDefault
++import kotlinx.serialization.ExperimentalSerializationApi
++import kotlinx.serialization.Serializable
++import kotlinx.serialization.SerializationException
++import java.io.File
++import java.io.IOException
++import java.io.PrintStream
++import java.security.cert.CertificateException
++import java.security.cert.CertificateFactory
++import kotlin.system.exitProcess
++
++private const val USAGE = """Usage:
++  validate <folder> [--previous <manifest.json>] [--cert <certificate.pem>] [--min-channels <n>] [--max-drop <0.2>]
++      Checks a catalogue ready to publish. Without --cert the signature is NOT checked.
++      Exit code: 0 accepted, 1 refused, 2 wrong command.
++  classify <file> [--json]
++      One title per line, or "title<TAB>channel name". Prints: kind, book, lesson, subjects, title."""
++
++fun main(args: Array<String>) {
++    val out = PrintStream(System.out, true, "UTF-8")
++    exitProcess(Cli(out).run(args.toList()))
++}
++
++internal class Cli(private val out: PrintStream) {
++    private class WrongUse(message: String) : Exception(message)
++
++    fun run(args: List<String>): Int = try {
++        when (args.firstOrNull()) {
++            "validate" -> validate(args.drop(1))
++            "classify" -> classify(args.drop(1))
++            else -> throw WrongUse("unknown command")
++        }
++    } catch (e: WrongUse) {
++        out.println("${e.message}\n$USAGE"); 2
++    } catch (e: IOException) {
++        out.println("cannot read: ${e.message}"); 2
++    }
++
++    /** Gradle runs this from `core/`: a path typed from the root of the project is found too. */
++    private fun file(path: String): File = listOf(File(path), File("..", path)).firstOrNull { it.exists() } ?: throw WrongUse("$path does not exist")
++
++    /** [flags] take no value, [options] take one. */
++    private fun parse(args: List<String>, options: Set<String>, flags: Set<String>): Pair<String, Map<String, String>> {
++        val found = HashMap<String, String>()
++        val rest = ArrayList<String>()
++        val it = args.iterator()
++        while (it.hasNext()) {
++            val a = it.next()
++            when {
++                a in flags -> found[a] = ""
++                a in options -> found[a] = if (it.hasNext()) it.next() else throw WrongUse("$a needs a value")
++                a.startsWith("--") -> throw WrongUse("unknown option $a")
++                else -> rest += a
++            }
++        }
++        return (rest.singleOrNull() ?: throw WrongUse("one path expected")) to found
++    }
++
++    private fun validate(args: List<String>): Int {
++        val (path, options) = parse(args, setOf("--previous", "--cert", "--min-channels", "--max-drop"), emptySet())
++        val previous = options["--previous"]?.let {
++            try {
++                CatalogJson.format.decodeFromString(Manifest.serializer(), file(it).readText())
++            } catch (e: SerializationException) {
++                throw WrongUse("--previous is not a manifest: ${e.message}")
++            }
++        }
++        val key = options["--cert"]?.let { cert ->
++            try {
++                file(cert).inputStream().use { CertificateFactory.getInstance("X.509").generateCertificate(it) }.publicKey
++            } catch (e: CertificateException) {
++                throw WrongUse("--cert is not a certificate: ${e.message}")
++            }
++        }
++        val base = CatalogLimits()
++        val limits = base.copy(
++            minChannels = options["--min-channels"]?.let { it.toIntOrNull() ?: throw WrongUse("--min-channels $it") } ?: base.minChannels,
++            maxDrop = options["--max-drop"]?.let { v -> v.toDoubleOrNull()?.takeIf { it in 0.0..1.0 } ?: throw WrongUse("--max-drop $v") } ?: base.maxDrop,
++        )
++        return when (val result = CatalogValidator(limits).onServer(DirectoryFiles(file(path)), previous, key)) {
++            is Accepted -> with(result.manifest) {
++                out.println("OK version $version: ${counts.channels} channels, ${counts.videos} videos, ${counts.scholars} scholars, ${counts.series} series, ${counts.compilations} compilations")
++                out.println(if (key == null) "signature: NOT checked" else "signature: valid")
++                if (previous == null) out.println("no previous version given: drops NOT checked")
++                0
++            }
++            is Refused -> {
++                out.println("REFUSED: ${result.problems.size} problem(s)")
++                result.problems.forEach { out.println("  $it") }
++                1
++            }
++        }
++    }
++
++    /** Fields named as in the catalogue. */
++    @OptIn(ExperimentalSerializationApi::class)
++    @Serializable
++    private class Line(val t: String, val k: String, val b: String?, val n: Int?, val s: List<String>, val sure: Boolean, @EncodeDefault val r: Int = TitleClassifier.RULES)
++
++    private fun classify(args: List<String>): Int {
++        val (path, options) = parse(args, emptySet(), setOf("--json"))
++        file(path).useLines { lines ->
++            lines.filter { it.isNotBlank() }.forEach { line ->
++                val title = line.substringBefore('\t')
++                val channel = line.substringAfter('\t', "").ifBlank { null }
++                val i = TitleClassifier.classify(title, channel)
++                if ("--json" in options) {
++                    out.println(CatalogJson.format.encodeToString(Line.serializer(), Line(title, i.kind.code, i.book?.id, i.lesson, i.subjects, i.sure)))
++                } else {
++                    out.println(listOf(i.kind.code + if (i.sure) "" else "?", i.book?.id ?: "-", i.lesson ?: "-", i.subjects.joinToString(",").ifEmpty { "-" }, title).joinToString("\t"))
++                }
++            }
++        }
++        return 0
++    }
++}
+diff --git a/core/src/main/kotlin/com/durus/core/catalog/Integrity.kt b/core/src/main/kotlin/com/durus/core/catalog/Integrity.kt
+new file mode 100644
+index 0000000..6cacebc
+--- /dev/null
++++ b/core/src/main/kotlin/com/durus/core/catalog/Integrity.kt
+@@ -0,0 +1,24 @@
++package com.durus.core.catalog
++
++import java.security.GeneralSecurityException
++import java.security.MessageDigest
++import java.security.PublicKey
++import java.security.Signature
++import java.util.Base64
++
++object Integrity {
++    private const val ALGORITHM = "SHA256withRSA"
++
++    fun sha256(bytes: ByteArray): String =
++        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(java.util.Locale.ROOT, it) }
++
++    /** Is [signature] (`manifest.sig`: base64, line breaks allowed) the one of these exact bytes, made with the key of [key]? */
++    fun signed(manifest: ByteArray, signature: ByteArray, key: PublicKey): Boolean = try {
++        val raw = Base64.getDecoder().decode(String(signature, Charsets.US_ASCII).filterNot { it.isWhitespace() })
++        Signature.getInstance(ALGORITHM).run { initVerify(key); update(manifest); verify(raw) }
++    } catch (e: IllegalArgumentException) {
++        false // not base64
++    } catch (e: GeneralSecurityException) {
++        false // wrong length, wrong kind of key
++    }
++}
+diff --git a/core/src/main/kotlin/com/durus/core/catalog/Models.kt b/core/src/main/kotlin/com/durus/core/catalog/Models.kt
+new file mode 100644
+index 0000000..2619620
+--- /dev/null
++++ b/core/src/main/kotlin/com/durus/core/catalog/Models.kt
+@@ -0,0 +1,284 @@
++package com.durus.core.catalog
++
++import kotlinx.serialization.SerialName
++import kotlinx.serialization.Serializable
++import kotlinx.serialization.json.Json
++import kotlinx.serialization.json.JsonObject
++
++/**
++ * The files of the catalogue (docs/refonte/ARCHITECTURE.md §5.2). A field that is absent is null and means
++ * "not confirmed": screens show nothing in its place. Unknown fields are ignored, so an older app reads a newer file.
++ */
++object CatalogJson {
++    const val SCHEMA = 1
++
++    val format = Json { ignoreUnknownKeys = true; explicitNulls = false }
++}
++
++// ---- manifest ---------------------------------------------------------------------------------------------------
++
++@Serializable
++data class Manifest(
++    val schema: Int,
++    /** Grows with each publication. */
++    val version: Long,
++    @SerialName("generated_at") val generatedAt: String,
++    /** Smallest versionCode able to read these files. */
++    @SerialName("min_app") val minApp: Int,
++    val rules: Int,
++    val counts: Counts,
++    val files: ManifestFiles,
++    val removed: List<RemovedChannel> = emptyList(),
++)
++
++@Serializable
++data class Counts(
++    val channels: Int, val videos: Int, val scholars: Int,
++    val series: Int = 0, val compilations: Int = 0, val lemmas: Int = 0,
++)
++
++@Serializable
++data class ManifestFiles(
++    val common: FileRef,
++    val scholars: FileRef,
++    val books: FileRef,
++    val compilations: FileRef? = null,
++    val words: FileRef? = null,
++    val engine: FileRef? = null,
++    val updates: FileRef? = null,
++    /** Scholar id → the biography and proofs. */
++    val scholar: Map<String, FileRef> = emptyMap(),
++    /** Channel id → its videos. */
++    val channel: Map<String, FileRef> = emptyMap(),
++)
++
++/** [sha256] and [bytes] are those of the compressed file, as downloaded. [n]: videos inside (channels only). */
++@Serializable
++data class FileRef(val path: String, val sha256: String, val bytes: Long, val n: Int? = null)
++
++@Serializable
++data class RemovedChannel(val channel: String, val reason: String? = null)
++
++// ---- videos -----------------------------------------------------------------------------------------------------
++
++@Serializable
++data class Video(
++    val id: String,
++    /** Absent inside a channel's own file. */
++    @SerialName("c") val channel: String? = null,
++    @SerialName("t") val title: String,
++    @SerialName("tf") val titleFr: String? = null,
++    /** Seconds. */
++    @SerialName("d") val duration: Int? = null,
++    /** Seconds since 1970. */
++    @SerialName("p") val published: Long? = null,
++    @SerialName("k") val kindCode: String? = null,
++    @SerialName("v") val image: String? = null,
++    @SerialName("b") val book: String? = null,
++    @SerialName("n") val lesson: Int? = null,
++    @SerialName("s") val subjects: List<String> = emptyList(),
++    @SerialName("l") val level: Int? = null,
++    @SerialName("g") val duplicateGroup: String? = null,
++    @SerialName("tr") val translatedTo: List<String> = emptyList(),
++    @SerialName("h") val humanSubtitles: Int? = null,
++    @SerialName("r") val rules: Int? = null,
++) {
++    val kind: VideoKind? get() = VideoKind.of(kindCode)
++}
++
++@Serializable
++data class ChannelFile(val schema: Int, val channel: String, val videos: List<Video>)
++
++// ---- common -----------------------------------------------------------------------------------------------------
++
++@Serializable
++data class CommonFile(
++    val schema: Int,
++    val subjects: List<Subject>,
++    val channels: List<Channel>,
++    val series: List<Series> = emptyList(),
++    /** Subject id → videos chosen for it. */
++    val picks: Map<String, List<String>> = emptyMap(),
++    val welcome: String? = null,
++    val videos: List<Video> = emptyList(),
++)
++
++@Serializable
++data class Subject(val id: String, val fr: String, val en: String, val ar: String, val near: List<String> = emptyList())
++
++@Serializable
++data class Channel(
++    val id: String,
++    val name: String,
++    @SerialName("name_tr") val nameTranslated: String? = null,
++    val avatar: String? = null,
++    val official: Boolean? = null,
++    /** The scholar the channel is dedicated to. */
++    val scholar: String? = null,
++    val scholars: List<String> = emptyList(),
++    val category: String? = null,
++    val langs: List<String> = emptyList(),
++    val n: Int? = null,
++)
++
++/** [items]: lesson 1, 2, 3…; null where a lesson is missing. */
++@Serializable
++data class Series(
++    val id: String, val book: String, val channel: String,
++    val scholar: String? = null, val playlist: String? = null, val title: String? = null,
++    val items: List<String?>,
++)
++
++// ---- scholars ---------------------------------------------------------------------------------------------------
++
++@Serializable
++data class ScholarsFile(
++    val schema: Int,
++    @SerialName("levels_shown") val levelsShown: List<String>? = null,
++    val scholars: List<Scholar>,
++)
++
++@Serializable
++data class Scholar(
++    val id: String,
++    @SerialName("name_fr") val nameFr: String? = null,
++    @SerialName("name_en") val nameEn: String? = null,
++    @SerialName("name_ar") val nameAr: String? = null,
++    val birth: Int? = null,
++    val death: Int? = null,
++    val country: String? = null,
++    val level: String? = null,
++    val photo: Photo? = null,
++    val specialties: List<String> = emptyList(),
++    val teachers: List<String> = emptyList(),
++    val channels: List<String> = emptyList(),
++) {
++    /** A photo without a known licence is never shown. */
++    val shownPhoto: Photo? get() = photo?.takeIf { !it.licence.isNullOrBlank() && !it.url.isNullOrBlank() }
++
++    /** Whether the word "verified" may be shown. */
++    val verified: Boolean get() = !level.isNullOrBlank() && level != "D" && level != "en_cours"
++}
++
++@Serializable
++data class Photo(val url: String? = null, val source: String? = null, val licence: String? = null)
++
++@Serializable
++data class ScholarFile(val schema: Int, val id: String, val bio: LocalText? = null, val proofs: List<Proof> = emptyList()) {
++    /** Only what was checked at its source may be shown. */
++    val shownProofs: List<Proof> get() = proofs.filter { it.checked == true }
++}
++
++@Serializable
++data class LocalText(val fr: String? = null, val en: String? = null, val ar: String? = null)
++
++@Serializable
++data class Proof(
++    @SerialName("quote_ar") val quoteAr: String? = null,
++    @SerialName("quote_fr") val quoteFr: String? = null,
++    val by: String? = null, val source: String? = null, val page: String? = null, val url: String? = null,
++    val checked: Boolean? = null, val kind: String? = null, val date: String? = null,
++)
++
++// ---- books ------------------------------------------------------------------------------------------------------
++
++@Serializable
++data class BooksFile(val schema: Int, val books: List<Book>)
++
++@Serializable
++data class Book(
++    val id: String,
++    @SerialName("title_ar") val titleAr: String? = null,
++    @SerialName("title_fr") val titleFr: String? = null,
++    @SerialName("title_en") val titleEn: String? = null,
++    val author: String? = null, val subject: String? = null, val level: Int? = null, val isbn: String? = null,
++    val links: List<ShopLink> = emptyList(),
++)
++
++@Serializable
++data class ShopLink(val shop: String, val url: String, @SerialName("checked_at") val checkedAt: String? = null)
++
++// ---- compilations -----------------------------------------------------------------------------------------------
++
++@Serializable
++data class CompilationsFile(
++    val schema: Int,
++    val compilations: List<Compilation>,
++    /** Videos outside the white list, playable only inside the compilations above. */
++    @SerialName("extra_videos") val extraVideos: List<Video> = emptyList(),
++)
++
++@Serializable
++data class Compilation(
++    val id: String,
++    val title: String? = null,
++    @SerialName("title_fr") val titleFr: String? = null,
++    @SerialName("title_en") val titleEn: String? = null,
++    @SerialName("title_ar") val titleAr: String? = null,
++    val subject: String,
++    val keywords: List<String> = emptyList(),
++    val segments: List<Segment>,
++)
++
++/** From [s] to [e], in seconds. */
++@Serializable
++data class Segment(
++    val v: String, val s: Int, val e: Int,
++    val label: String? = null,
++    @SerialName("label_fr") val labelFr: String? = null,
++    @SerialName("channel_id") val channel: String? = null,
++    val scholar: String? = null,
++    /** How the extract was verified ("ecoute"). */
++    val checked: String? = null,
++)
++
++/** The reviewed compilations as they are prepared by hand (`compilations-app.json`), before publication. */
++@Serializable
++data class PreparedCompilations(val version: Int, val items: List<Compilation>) {
++    /** [details]: titles and durations of the videos outside the white list; without them the validator refuses the file. */
++    fun toFile(details: List<Video>): CompilationsFile {
++        val used = items.flatMap { c -> c.segments.map { it.v } }.toSet()
++        return CompilationsFile(
++            CatalogJson.SCHEMA,
++            items.map { it.copy(title = it.title ?: it.titleFr, subject = it.subject.lowercase()) },
++            details.filter { it.id in used },
++        )
++    }
++
++    /** Extracts whose channel is not in the white list: each needs an entry in `extra_videos`. */
++    fun outside(whitelist: Set<String>): Set<String> =
++        items.flatMap { it.segments }.filter { it.channel !in whitelist }.map { it.v }.toSet()
++}
++
++// ---- words, engine, updates --------------------------------------------------------------------------------------
++
++@Serializable
++data class WordsFile(
++    val schema: Int, val pack: String, val licence: String? = null, val senses: List<String> = emptyList(),
++    val lemmas: List<Lemma> = emptyList(), val forms: Map<String, String> = emptyMap(),
++)
++
++@Serializable
++data class Lemma(
++    val l: String, val rank: Int? = null, val root: String? = null, val cls: String? = null,
++    val en: String? = null, val fr: String? = null, val st: String? = null,
++)
++
++@Serializable
++data class EngineFile(
++    val schema: Int, val clients: List<JsonObject> = emptyList(), val order: List<String> = emptyList(),
++    val flags: EngineFlags = EngineFlags(),
++)
++
++@Serializable
++data class EngineFlags(
++    @SerialName("embed_first") val embedFirst: Boolean? = null,
++    val preload: Boolean? = null,
++    @SerialName("max_height") val maxHeight: Int? = null,
++)
++
++@Serializable
++data class UpdatesFile(val trial: Release? = null, val stable: Release? = null, val blocked: List<Int> = emptyList())
++
++@Serializable
++data class Release(val code: Int, val url: String, val sha256: String, val rollout: Int? = null)
+diff --git a/core/src/main/kotlin/com/durus/core/catalog/Subjects.kt b/core/src/main/kotlin/com/durus/core/catalog/Subjects.kt
+new file mode 100644
+index 0000000..2620484
+--- /dev/null
++++ b/core/src/main/kotlin/com/durus/core/catalog/Subjects.kt
+@@ -0,0 +1,58 @@
++package com.durus.core.catalog
++
++import com.durus.core.text.TextNorm
++
++/**
++ * Subjects of a lesson, from the words of its title. Ids are those of the app's topics, in lower case.
++ * A single word may carry several subjects; [detect] puts the precise ones first.
++ */
++object Subjects {
++    val ids = listOf(
++        "aqida", "fiqh", "tafsir", "hadith", "sira", "manhaj", "reminders", "arabic", "tajwid", "hifz", "recitation",
++        "biographies", "history", "prayer", "fasting", "family", "money", "hajj", "hereafter", "women", "youth",
++    )
++
++    const val RECITATION = "recitation"
++    private const val MAX = 3
++
++    /** Most precise first: this order breaks ties. */
++    private val words: List<Pair<String, List<String>>> = listOf(
++        "tajwid" to listOf("تجويد", "مخارج الحروف", "tajwid", "tajweed"),
++        "hifz" to listOf("حفظ القرآن", "تحفيظ", "تثبيت الحفظ", "حافظ القرآن", "hifz", "memorization", "memorizing"),
++        "arabic" to listOf("النحو", "الصرف", "اللغة العربية", "الإعراب", "البلاغة", "arabic grammar", "arabic language"),
++        "fasting" to listOf("الصيام", "الصوم", "صيام", "صوم", "الصائم", "للصائم", "صائم", "المفطرات", "الاعتكاف", "ليلة القدر", "العشر الأواخر", "رمضان", "الإفطار", "السحور", "عاشوراء", "ramadan", "fasting", "fast", "itikaf"),
++        "hajj" to listOf("الحج", "الحاج", "الحجاج", "العمرة", "المعتمر", "المناسك", "الطواف", "السعي بين", "الإحرام", "للإحرام", "عرفة", "الأضحية", "يضحي", "المتمتع", "عشر ذي الحجة", "hajj", "umrah", "tawaf", "ihram"),
++        "prayer" to listOf("الصلاة", "صلاة", "الصلوات", "الصلاتين", "أصلي", "يصلي", "المصلي", "المصلين", "الوضوء", "المسح على", "التيمم", "الأذان", "المؤذن", "الإمام في الصلاة", "المأموم", "السجود", "سجود السهو", "الركوع", "التشهد", "الوتر", "قيام الليل", "التراويح", "المساجد", "الاستخارة", "prayer", "prayers", "salah", "salat", "adhan", "wudu", "ablution"),
++        "money" to listOf("الزكاة", "زكاة", "البيع", "بيع", "البيوع", "الشراء", "التجارة", "الربا", "الدين على", "المال", "أموال", "البنوك", "البنك", "القرض", "القروض", "الراتب", "الشركاء", "الشريك", "الإجارة", "صندوق", "التأمين", "zakat", "riba", "selling", "business", "usury"),
++        "family" to listOf("الزواج", "زواج", "النكاح", "الزوج", "الزوجة", "زوجها", "زوجته", "لزوجته", "الزوجين", "الطلاق", "الخلع", "العدة", "الأسرة", "الأولاد", "الأبناء", "أبنائنا", "الوالدين", "الآباء", "للآباء", "الحمل", "الرضاع", "الأرحام", "صلة الرحم", "marriage", "divorce", "wife", "husband", "children", "parents"),
++        "women" to listOf("المرأة", "النساء", "الحجاب", "النقاب", "الحيض", "الحائض", "النفاس", "المحرم للمرأة", "women", "woman", "hijab", "menstrual", "niqab"),
++        "youth" to listOf("الشباب", "للشباب", "الشاب", "youth"),
++        "hereafter" to listOf("الموت", "ستموت", "القبر", "القبور", "البرزخ", "الآخرة", "الجنة", "النار", "يوم القيامة", "القيامة", "الساعة", "الدجال", "الحساب والجزاء", "death", "grave", "paradise", "hellfire", "hereafter", "day of judgment", "day of resurrection"),
++        "biographies" to listOf("قصص الأنبياء", "الصحابة", "الصحابي", "التابعين", "سير أعلام", "من حياة", "ترجمة الإمام", "ترجمة الشيخ", "مناقب", "أبو بكر الصديق", "عمر بن الخطاب", "عثمان بن عفان", "علي بن أبي طالب", "قصة موسى", "قصة يوسف", "قصة إبراهيم", "prophets", "companions", "story of"),
++        "history" to listOf("التاريخ الإسلامي", "تاريخ الإسلام", "الخلفاء الراشدين", "الفتوحات", "الدولة الأموية", "الدولة العباسية", "islamic history"),
++        "sira" to listOf("السيرة النبوية", "سيرة النبي", "سيرة الرسول", "السيرة", "غزوة", "غزوات", "الهجرة النبوية", "sira", "seerah"),
++        "tafsir" to listOf("تفسير", "tafsir", "tafseer", "interpretation of surah", "قوله تعالى", "بقوله تعالى", "قول الله تعالى"),
++        "hadith" to listOf("حديث", "الحديث", "الأحاديث", "أحاديث", "مصطلح الحديث", "مصطلح أهل", "hadith"),
++        "manhaj" to listOf("المنهج", "منهج السلف", "السلف", "السلفية", "سلفي", "البدعة", "بدعة", "البدع", "بدعية", "مبتدعا", "المبتدع", "المبتدعة", "الخوارج", "الإخوان المسلمين", "جماعة التبليغ", "الجماعات", "التفجيرات", "الخروج على", "ولي الأمر", "المخالفين", "السبئي", "السرورية", "الجرح والتعديل", "manhaj", "salafiyyah", "innovator", "innovation"),
++        "aqida" to listOf("العقيدة", "عقيدة", "التوحيد", "توحيد", "الأسماء والصفات", "أسماء الله", "صفات الله", "الشرك", "شرك", "الكفر", "التكفير", "الإيمان", "إيمان", "القدر خيره", "القضاء والقدر", "الإرجاء", "المرجئة", "الأشاعرة", "الشيعة", "الرافضة", "rafida", "monotheism", "الصوفية", "الإلحاد", "الولاء والبراء", "السحر", "الكهان", "الكاهن", "الرقية", "التمائم", "الملائكة", "رؤية الله", "رؤية المؤمنين لله", "النذر", "نذر", "بالنذر", "الغيبيات", "التوسل", "tawhid", "aqida", "aqeedah", "creed", "shirk", "magic", "soothsayer", "faith"),
++        "reminders" to listOf("موعظة", "مواعظ", "الرقائق", "تذكير", "كلمة مؤثرة", "نصيحة", "وصية", "وصايا", "التوبة", "الذنوب", "المعاصي", "معصية", "معصيتي", "الأخلاق", "الآداب", "أدب", "الغيبة", "الصبر", "الشكر", "الإخلاص", "التقوى", "الخشوع", "خشية الله", "الخوف والرجاء", "الدعاء", "دعاء", "الأدعية", "الأذكار", "أذكار", "الذكر", "ذكر الله", "ذكر يمنع", "الصدقة", "طلب العلم", "طالب العلم", "العلم وأهله", "القلب", "القلوب", "الدنيا", "الظلم", "محبة الخير", "reminder", "remembrance", "remembrances", "supplication", "repentance", "patience", "heart"),
++        "fiqh" to listOf("الفقه", "فقه", "الفقهية", "أحكام", "حكم", "فتوى", "فتاوى", "نور على الدرب", "الطهارة", "النجاسة", "الغسل", "الاستنجاء", "المواريث", "الميراث", "الفرائض", "المناسخة", "الجنائز", "الذبيحة", "الأطعمة", "الحدود", "القصاص", "الجهاد", "المذاهب", "الإجماع", "القياس", "يجوز", "يشرع", "المشروع", "يصح", "يجب", "يستحب", "تستحب", "يحرم", "الواجب على", "fiqh", "ruling", "rulings", "permissible", "obligatory", "allowed to"),
++    )
++
++    /** Weak signs of the law: they count only when nothing more precise was found, or next to an act of worship. */
++    private val lawFor = setOf("prayer", "fasting", "hajj", "money", "family", "women")
++
++    private val index: Map<String, List<Triple<List<String>, String, Int>>> = words
++        .flatMapIndexed { rank, (id, list) -> list.map { Triple(TextNorm.keys(it), id, rank) } }
++        .groupBy { it.first.first() }
++
++    /** [keys] of a lesson title from which dates, honorifics and names of surahs were removed. */
++    internal fun detect(keys: List<String>, book: KnownBook?): List<String> {
++        val found = keys.indices.flatMap { i ->
++            index[keys[i]].orEmpty().filter { (w, _, _) -> i + w.size <= keys.size && keys.subList(i, i + w.size) == w }
++        }.sortedBy { it.third }.map { it.second }.distinct()
++        val precise = found.filter { it != "fiqh" }
++        val law = if ("fiqh" in found && (precise.isEmpty() || precise.any { it in lawFor })) listOf("fiqh") else emptyList()
++        return (listOfNotNull(book?.subject) + precise.take(MAX - 1) + law).distinct().take(MAX)
++    }
++}
+diff --git a/core/src/main/kotlin/com/durus/core/catalog/TitleClassifier.kt b/core/src/main/kotlin/com/durus/core/catalog/TitleClassifier.kt
+new file mode 100644
+index 0000000..ed6add4
+--- /dev/null
++++ b/core/src/main/kotlin/com/durus/core/catalog/TitleClassifier.kt
+@@ -0,0 +1,201 @@
++package com.durus.core.catalog
++
++import com.durus.core.text.TextNorm
++
++/** What a video is. [code] is the "k" field of the catalogue. */
++enum class VideoKind(val code: String) {
++    LESSON("c"), RECITATION("r"), KHUTBA("p");
++
++    companion object {
++        fun of(code: String?): VideoKind? = entries.firstOrNull { it.code == code }
++    }
++}
++
++/**
++ * [sure] is false when nothing in the title tells what the video is: [kind] is then only the most likely.
++ * [lesson] is null when the title gives no readable number.
++ */
++data class TitleInfo(val kind: VideoKind, val sure: Boolean, val book: KnownBook?, val lesson: Int?, val subjects: List<String>)
++
++/** Sorts a video by its title alone, by rules. Raise [RULES] whenever a rule or the dictionary changes: the server then sorts again. */
++object TitleClassifier {
++    const val RULES = 1
++
++    /** [channelName] only settles titles that say nothing ("الشيخ ماهر المعيقلي" on a channel of recitations). */
++    fun classify(title: String, channelName: String? = null): TitleInfo {
++        val folded = TextNorm.fold(title)
++        val text = clean(folded)
++        val (kind, sure) = kind(folded, text, channelName)
++        if (kind == VideoKind.RECITATION) return TitleInfo(kind, sure, null, null, listOf(Subjects.RECITATION))
++        val number = LessonNumber.find(text)
++        val keys = TextNorm.keys(text)
++        val mention = BookDictionary.find(keys, lesson = number.announced || bookContext.containsMatchIn(plain(text)))
++        val around = if (mention == null) keys else keys.subList(0, mention.from) + keys.subList(mention.until, keys.size)
++        val lesson = number.value?.takeIf { mention != null || number.announced }
++        return TitleInfo(kind, sure, mention?.book, lesson, Subjects.detect(withoutSurahs(around), mention?.book))
++    }
++
++    // ---- kind -------------------------------------------------------------------------------------------------
++
++    private val verse = Regex("﴿[^﴾]*﴾?")
++    private const val DAY = "(?:يوم )?(?:ال)?(?:جمعه|سبت|احد|اثنين|ثلاثاء|اربعاء|خميس)"
++
++    private val lessonSign = words(
++        "شرح|بشرح|درس|الدرس|دروس|محاضره|المحاضره|فتوي|فتاوي|الفتاوي|تفسير|التفسير|حكم|ماحكم|احكام|سوال|السوال|اسيله|هل|ما معني|ما هي|ما هو|معني|" +
++            "حديث|احاديث|كتاب|باب|التعليق|تعليق|فوايد|فايده|موعظه|قصه|لماذا|كيف|كيفيه|متي|بماذا|ماذا|لم|نصيحه|فضل|فضايل|اهميه|الفرق|شبهه|" +
++            "المجلس|مجالس|تحذير|التحذير|تدبر|وقفات|وقفه|تاملات|لطايف|هدايات|الوصايا|وصايا|قواعد|مساله|برنامج|لقاء|كلمه (?:توجيهيه|موثره|عن|في|حول|بعنوان)|وصيه|خطا|اخطاء|بدعه|" +
++            "explanation|tafsir|tafseer|interpretation|lesson|lessons|ruling|rulings|virtue|virtues|question|questions|meaning|benefits|" +
++            "explication|cours|lecon|jugement|question|pourquoi|comment",
++    )
++    /** Only as first words: a translated verse contains them too. */
++    private val asked = Regex("^(?:\\d+ )?(?:why|how|what|is|who|when|should|can|does|do|must)(?= )")
++    private val khutba = words("خطبه|خطبتي|خطبتا|الخطبه|خطب|khutbah|khutba|khutab|friday sermon")
++    private val question = words("هل|حكم|ماحكم|ما|كيف|متي|لماذا|اداب|اهميه|شرح|كتاب|when|why|is|what|ruling")
++    private val recited = words(
++        "تلاوه|تلاوات|لتلاوات|لتلاوه|بتلاوه|تلاوته|التلاوه|سوره|لسوره|سور|لسور|لسورتي|سورتي|سورتا|السوره|ايات|ما ?تيسر|ماتيسر|عشاييه|فجريه|فجريات|مغربيه|المصحف|مصحف|ختمه|الختمه|القاري|للقاري|بصوت|" +
++            "ترتيل|تراتيل|يرتل|مرتل|المرتل|دعاء القنوت|القنوت|تكبيرات|التهجد|الشفع والوتر|خواتيم|" +
++            "recitation|murattal|surah|surat|sourate|quran recitation|salaah|qiraat|taraweeh recitation",
++    )
++    /** A prayer that was filmed (its imam, its day, its night), not a lesson about prayer. */
++    private val prayer = Regex(
++        "(?:^| )صلاه (?:ال)?(?:فجر|مغرب|عشاء|تراويح|تهجد|قيام|جمعه|عيد|كسوف|خسوف|استسقاء)(?: [^ ]+)?(?: [^ ]+)? (?:من|في|ليله|الشيخ|للشيخ|لفضيله|لمعالي|اليوم|$DAY|\\d+)(?= |$)" +
++            "|(?:^| )(?:فجر|مغرب|عشاء|ليله|تراويح|تهجد|قيام) (?:$DAY|ليله|\\d+)(?= |$)" +
++            "|^صلاه (?:ال)?(?:فجر|مغرب|عشاء|تراويح|تهجد|قيام|جمعه)(?= |$)" +
++            "|(?:^| )من (?:تهجد|تراويح|صلوات) " +
++            "|(?:^| )(?:asr|fajr|isha|maghrib|dhuhr|zuhr|taraweeh) (?:salaah|salah|prayer)(?= |$)",
++    )
++    private val recitationChannel = words("تلاوات|تلاوه|القران الكريم|القران|المصحف|القاري|recitation|quran|quraan|elquraan|recitations")
++    private val bookContext = words("شرح|كتاب|الكتاب|متن|التعليق|تعليق|قراءه|الدرس|درس|دروس|المجلس|باب|من كتاب|explanation|book|sharh|lesson|commentary")
++
++    private fun words(alternatives: String) = Regex("(?:^| )(?:$alternatives)(?= |$)")
++    private fun plain(folded: String) = notWord.replace(folded, " ").trim()
++    private val notWord = Regex("[^\\p{L}\\p{N}]+")
++
++    private fun kind(folded: String, cleaned: String, channelName: String?): Pair<VideoKind, Boolean> {
++        // Words of a verse say nothing about the video; numbers of dates help to see a filmed prayer.
++        val said = plain(verse.replace(folded, " "))
++        val about = plain(cleaned.replace(verse, " "))
++        val isRecited = recited.containsMatchIn(said) || prayer.containsMatchIn(said)
++        return when {
++            khutba.containsMatchIn(said) && !question.containsMatchIn(about) -> VideoKind.KHUTBA to true
++            lessonSign.containsMatchIn(about) || asked.containsMatchIn(about) -> VideoKind.LESSON to true
++            isRecited -> VideoKind.RECITATION to true
++            folded.startsWith('﴿') -> VideoKind.RECITATION to true
++            channelName != null && recitationChannel.containsMatchIn(TextNorm.normalize(channelName)) -> VideoKind.RECITATION to false
++            else -> VideoKind.LESSON to false
++        }
++    }
++
++    // ---- cleaning ---------------------------------------------------------------------------------------------
++
++    private const val MONTH = "(?:محرم|المحرم|صفر|(?:ال)?ربيع (?:الاول|الاخر|الثاني|اول|ثاني)|(?:ال)?جماد[يه]? (?:الاولي|الاول|الاخره|الاخر|الثانيه|الثاني|اول|اخر|ثاني)|" +
++        "رجب|شعبان|رمضان|شوال|ذو القعده|ذي القعده|ذو الحجه|ذي الحجه|muharram|safar|rabi [^ ]+|jumada [^ ]+|rajab|sha ?ban|ramadan|shawwal|dh?ual-hijjah|dhu al-[^ ]+)"
++    private const val YEAR = "(?:1[34]\\d\\d|19\\d\\d|20\\d\\d)"
++    private val dates = listOf(
++        Regex("(?<!\\d)\\d{1,2} ?[-/. ] ?\\d{1,2} ?[-/. ] ?$YEAR(?!\\d)(?: ?(?:ه|م)(?!\\p{L}))?"),
++        Regex("(?<!\\d)$YEAR ?[-/. ] ?\\d{1,2} ?[-/. ] ?\\d{1,2}(?!\\d)(?: ?(?:ه|م)(?!\\p{L}))?"),
++        Regex("(?:ليله )?(?<!\\d)\\d{1,2} ?[-/]? ?#?(?:من )?(?:شهر )?$MONTH(?!\\p{L})(?: ?[-/]? ?$YEAR)?(?: ?ه(?!\\p{L}))?"),
++        Regex("(?<!\\p{L})$MONTH[ (]+$YEAR\\)?(?: ?ه(?!\\p{L}))?"),
++        Regex("(?:عام |سنه |لعام )?(?<!\\d)$YEAR ?(?:ه|هـ|م|ah|h)(?!\\p{L})"),
++        Regex("(?:عام |سنه |لعام )$YEAR(?!\\d)"),
++    )
++    /** Politeness and titles of the speaker, whose words ("صلى", "الإسلام", "العلامة") are not about the subject. */
++    private val honorifics = Regex(
++        "صلي الله عليه (?:وعلي اله )?وسلم|عليه الصلاه والسلام|عليه السلام|رضي الله عنه[ما]?|رحمه الله(?: تعالي)?|حفظه الله(?: ورعاه)?|غفر الله (?:لنا وله|له)|وفقه الله|عز وجل|" +
++            "شيخ الاسلام(?! ابن)|موقع التوحيد|كبار العلماء|مشروع كبار العلماء|senior scholars(?: project)?|may allah have mercy on him|peace be upon him",
++    )
++
++    private val numberBetweenBars = Regex("_(?=\\d)|(?<=\\d)_")
++
++    private fun clean(folded: String): String {
++        var s = numberBetweenBars.replace(folded, "|").replace('_', ' ').replace('#', ' ').replace(Regex(" +"), " ")
++        dates.forEach { s = it.replace(s, " ") }
++        return honorifics.replace(s, " ")
++    }
++
++    private val surahWords = setOf("سوره", "سورتي", "سور", "surah", "surat", "sura")
++
++    /** "سورة القيامة" is not about the Last Day: the word after "surah" is a name. */
++    private fun withoutSurahs(keys: List<String>): List<String> =
++        keys.filterIndexed { i, _ -> i == 0 || keys[i - 1] !in surahWords }
++}
++
++/** The number of the lesson in a folded title without dates. */
++internal object LessonNumber {
++    /** [announced]: the title says it is a lesson ("الدرس الثاني", "3 of 20"), even without naming a book. */
++    class Found(val value: Int?, val announced: Boolean)
++
++    private const val N = "(\\d{1,4})(?!\\d)"
++    private const val WORD = "(?:الدرس|درس|الحلقه|حلقه|المجلس|مجلس|المحاضره|محاضره|الشريط|شريط|اللقاء|lesson|lecture|part|session|episode|cours|lecon|partie)"
++
++    private val afterWord = Regex("(?<!\\p{L})$WORD[^\\p{L}\\d]{0,4}(?:رقم)?[^\\p{L}\\d]{0,4}$N")
++    private val outOf = Regex("(?<!\\d)$N ?(?:من|of|sur|/) ?\\d{1,4}(?!\\d)")
++    private val braces = Regex("\\{\\{ ?$N ?\\}\\}")
++    /** "9-25": lesson 9 of 25. */
++    private val outOfDash = Regex("(?<=\\p{L} )$N ?- ?(\\d{1,3})(?= ?(?:- ?)?(?:[^\\d\\s-]|\$))")
++    private val lonely = listOf(
++        Regex("[(\\[«{] ?$N ?[)\\]»}]"),
++        Regex("^[^\\p{L}\\d]*$N ?(?:[-|.:)/\\\\]|\$)"),
++        Regex("[|/\\\\–—-] ?$N ?(?:[|/\\\\–—-]|\$)"),
++        Regex("(?<=\\p{L}) $N ?(?:[|/\\\\–—-]|\$)"),
++        Regex("^[^\\p{L}\\d]*$N (?=شرح|التعليق|قراءه|تفسير|explanation)"),
++        Regex("[)\\]] ?$N ?(?:[|/\\\\–—-]|\$)"),
++        Regex("(?<=\\p{L}) $N (?=كتاب|باب|الجزء|الشيخ|للشيخ|لفضيله)"),
++        Regex("(?<!\\p{L})الجزء ?$N"),
++    )
++    /** Numbers of verses, nights, hadiths or pages are not lessons. */
++    private val notLesson = Regex(
++        "(?<!\\p{L})(?:حديث|الحديث|الاحاديث|احاديث|الايه|ايه|الايات|ايات|ليله|عام|سنه|ص|صفحه|سوره \\p{L}+|hadith|verse|verses|page) ?(?:رقم )?[(\\[]? ?\\d+(?: ?(?:-|–|الي|و|,|،) ?\\d+)*",
++    )
++
++    fun find(title: String): Found {
++        val text = notLesson.replace(title, " ")
++        val word = afterWord.find(text)
++        if (word != null) return Found(number(word), true)
++        ordinal(text, lessonOrdinal)?.let { return Found(it, true) }
++        outOf.find(text)?.takeIf { it.groupValues[1].toInt() > 0 && !Regex("(?:الي|من|الايه) ?$").containsMatchIn(text.substring(0, it.range.first)) }
++            ?.let { return Found(number(it), true) }
++        braces.find(text)?.let { return Found(number(it), false) }
++        outOfDash.find(text)?.takeIf { it.groupValues[1].toInt() <= it.groupValues[2].toInt() }?.let { return Found(number(it), false) }
++        for (pattern in lonely) pattern.findAll(text).firstNotNullOfOrNull(::number)?.let { return Found(it, false) }
++        return Found(ordinal(text, partOrdinal), false)
++    }
++
++    /** Years left alone in a title are not lessons. */
++    private fun number(m: MatchResult): Int? = m.groupValues[1].toInt().takeIf { it in 1..1299 }
++
++    private val units = mapOf(
++        "الاول" to 1, "الاولي" to 1, "الثاني" to 2, "الثانيه" to 2, "الثالث" to 3, "الثالثه" to 3, "الرابع" to 4, "الرابعه" to 4,
++        "الخامس" to 5, "الخامسه" to 5, "السادس" to 6, "السادسه" to 6, "السابع" to 7, "السابعه" to 7, "الثامن" to 8, "الثامنه" to 8,
++        "التاسع" to 9, "التاسعه" to 9, "العاشر" to 10, "العاشره" to 10, "الحادي" to 1, "الحاديه" to 1,
++    )
++    private val tens = mapOf(
++        "العشرون" to 20, "العشرين" to 20, "الثلاثون" to 30, "الثلاثين" to 30, "الاربعون" to 40, "الاربعين" to 40, "الخمسون" to 50, "الخمسين" to 50,
++        "الستون" to 60, "الستين" to 60, "السبعون" to 70, "السبعين" to 70, "الثمانون" to 80, "الثمانين" to 80, "التسعون" to 90, "التسعين" to 90,
++    )
++    private val hundreds = mapOf("الماءه" to 100, "المايه" to 100, "الميه" to 100, "المايتين" to 200, "الميتين" to 200)
++    private val lessonOrdinal = Regex("(?<!\\p{L})$WORD ((?:\\p{L}+ ?){1,5})")
++    /** "Part two" is often a part of one lesson: any number of the title comes first. */
++    private val partOrdinal = Regex("(?<!\\p{L})الجزء ((?:\\p{L}+ ?){1,5})")
++
++    /** "الدرس الخامس والثلاثون" = 35, "المجلس السادس عشر" = 16. */
++    private fun ordinal(text: String, start: Regex): Int? {
++        for (m in start.findAll(text)) {
++            var total = 0
++            var seen = false
++            for (w in m.groupValues[1].trim().split(' ')) {
++                val bare = if (w.length > 4 && w.startsWith("وال")) w.substring(1) else w
++                val value = when {
++                    bare == "عشر" || bare == "عشره" -> if (seen && total % 100 in 1..9) 10 else null
++                    bare == "بعد" && seen -> 0
++                    seen && bare == w && bare in units -> null // "الدرس الثاني الثالث": two numbers, the first counts
++                    else -> units[bare] ?: tens[bare] ?: hundreds[bare]
++                } ?: break
++                total += value
++                seen = true
++            }
++            if (seen && total > 0) return total
++        }
++        return null
++    }
++}
+diff --git a/core/src/main/kotlin/com/durus/core/media/DashManifestBuilder.kt b/core/src/main/kotlin/com/durus/core/media/DashManifestBuilder.kt
+new file mode 100644
+index 0000000..00aafb6
+--- /dev/null
++++ b/core/src/main/kotlin/com/durus/core/media/DashManifestBuilder.kt
+@@ -0,0 +1,61 @@
++package com.durus.core.media
++
++import java.util.Locale
++
++/**
++ * One DASH manifest for a whole video: the player moves between the qualities by itself (§3.4). Each stream is a single
++ * file read by byte ranges. The id of a Representation is its itag, which is the second half of the cache key
++ * ("videoId/itag"): links change and expire, this does not.
++ */
++object DashManifestBuilder {
++    /** [video] comes from [TrackPicker.pickVideo]; empty for sound alone. */
++    fun build(video: List<VideoTrack>, audio: AudioTrack?, durationMs: Long): String {
++        require(video.isNotEmpty() || audio != null) { "nothing to play" }
++        require(durationMs > 0) { "a DASH manifest needs the duration" }
++        (video + listOfNotNull(audio)).forEach { require(it.adaptive) { "itag ${it.itag} has no byte ranges" } }
++        require(video.map { it.codec.substringBefore('.') to it.mime }.toSet().size <= 1) { "the qualities must share one codec" }
++        require((video + listOfNotNull(audio)).map { it.itag }.toSet().size == video.size + (if (audio == null) 0 else 1)) { "the same itag twice" }
++
++        return buildString {
++            append("""<?xml version="1.0" encoding="UTF-8"?>""").append('\n')
++            append("""<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" profiles="urn:mpeg:dash:profile:isoff-on-demand:2011" type="static" """)
++            append("""minBufferTime="PT1.500S" mediaPresentationDuration="${seconds(durationMs)}">""").append('\n')
++            append("""<Period id="0" start="PT0S" duration="${seconds(durationMs)}">""").append('\n')
++            if (video.isNotEmpty()) {
++                append("""<AdaptationSet id="0" contentType="video" mimeType="${xml(video[0].mime)}" subsegmentAlignment="true" subsegmentStartsWithSAP="1">""").append('\n')
++                video.sortedBy { it.bitrate }.forEach { v ->
++                    representation(v, """ width="${v.width}" height="${v.height}"""" + (v.fps?.takeIf { it > 0 }?.let { """ frameRate="$it"""" } ?: ""), "")
++                }
++                append("</AdaptationSet>\n")
++            }
++            if (audio != null) {
++                val lang = audio.language?.let { """ lang="${xml(it)}"""" } ?: ""
++                append("""<AdaptationSet id="1" contentType="audio" mimeType="${xml(audio.mime)}"$lang subsegmentAlignment="true" subsegmentStartsWithSAP="1">""").append('\n')
++                append("""<Role schemeIdUri="urn:mpeg:dash:role:2011" value="main"/>""").append('\n')
++                representation(
++                    audio, audio.sampleRate?.let { """ audioSamplingRate="$it"""" } ?: "",
++                    audio.channels?.let { """<AudioChannelConfiguration schemeIdUri="urn:mpeg:dash:23003:3:audio_channel_configuration:2011" value="$it"/>""" + "\n" } ?: "",
++                )
++                append("</AdaptationSet>\n")
++            }
++            append("</Period>\n</MPD>\n")
++        }
++    }
++
++    private fun StringBuilder.representation(t: Track, attributes: String, before: String) {
++        append("""<Representation id="${t.itag}" codecs="${xml(t.codec)}" bandwidth="${t.bitrate}"$attributes>""").append('\n').append(before)
++        append("<BaseURL>${xml(t.url)}</BaseURL>\n")
++        append("""<SegmentBase indexRange="${t.index}"><Initialization range="${t.init}"/></SegmentBase>""").append('\n')
++        append("</Representation>\n")
++    }
++
++    /** Always a dot, whatever the language of the phone. */
++    private fun seconds(ms: Long) = String.format(Locale.ROOT, "PT%d.%03dS", ms / 1000, ms % 1000)
++
++    private fun xml(s: String) = buildString(s.length) {
++        for (c in s) when (c) {
++            '&' -> append("&amp;"); '<' -> append("&lt;"); '>' -> append("&gt;"); '"' -> append("&quot;")
++            else -> append(c)
++        }
++    }
++}
+diff --git a/core/src/main/kotlin/com/durus/core/media/Tracks.kt b/core/src/main/kotlin/com/durus/core/media/Tracks.kt
+new file mode 100644
+index 0000000..ddaef4c
+--- /dev/null
++++ b/core/src/main/kotlin/com/durus/core/media/Tracks.kt
+@@ -0,0 +1,109 @@
++package com.durus.core.media
++
++/** First and last byte, both included. */
++data class ByteRange(val first: Long, val last: Long) {
++    override fun toString() = "$first-$last"
++}
++
++/** One stream as the engine describes it. Without [init] and [index] it cannot go in an adaptive manifest. */
++sealed interface Track {
++    val itag: Int
++    val url: String
++    /** RFC 6381, such as "avc1.4d401f" or "mp4a.40.2". */
++    val codec: String
++    /** Container, such as "video/mp4" or "audio/webm". */
++    val mime: String
++    /** Bits per second. */
++    val bitrate: Int
++    val init: ByteRange?
++    val index: ByteRange?
++
++    val adaptive: Boolean get() = init != null && index != null && url.isNotEmpty() && codec.isNotEmpty() && bitrate > 0
++}
++
++data class VideoTrack(
++    override val itag: Int, override val url: String, override val codec: String, override val mime: String, override val bitrate: Int,
++    val width: Int, val height: Int, val fps: Int? = null,
++    override val init: ByteRange? = null, override val index: ByteRange? = null,
++) : Track {
++    /** What people call "720p": the short side, also for an upright video. */
++    val quality: Int get() = minOf(width, height).takeIf { it > 0 } ?: height
++}
++
++enum class Voice { ORIGINAL, DUBBED, DESCRIPTIVE, SECONDARY }
++
++data class AudioTrack(
++    override val itag: Int, override val url: String, override val codec: String, override val mime: String, override val bitrate: Int,
++    val sampleRate: Int? = null, val channels: Int? = null,
++    /** Language of the sound ("ar"), null when YouTube says nothing. */
++    val language: String? = null,
++    /** Null when YouTube says nothing. */
++    val voice: Voice? = null,
++    /** Name given by YouTube, such as "Arabic original". */
++    val name: String? = null,
++    /** Volume evened out by YouTube: never preferred to the plain sound. */
++    val evened: Boolean = false,
++    override val init: ByteRange? = null, override val index: ByteRange? = null,
++) : Track
++
++/** Which streams to take. The same choice serves listening and downloads. */
++object TrackPicker {
++    private const val MAX_RUNGS = 5
++    private const val LOWEST = 144
++
++    private fun family(codec: String): Int = when {
++        codec.startsWith("avc1") || codec.startsWith("avc3") -> 0 // H.264: every phone decodes it in hardware
++        codec.startsWith("vp9") || codec.startsWith("vp09") -> 1
++        codec.startsWith("av01") -> 3
++        else -> 2
++    }
++
++    /**
++     * The qualities among which the player will move by itself, lowest first: one codec only, H.264 if there is any,
++     * at most [maxQuality] ("480" for 480p). When all are above, the lowest is kept rather than no image.
++     */
++    fun pickVideo(tracks: List<VideoTrack>, maxQuality: Int, h264Only: Boolean = false): List<VideoTrack> {
++        val usable = tracks.filter { it.adaptive && it.quality > 0 && (!h264Only || family(it.codec) == 0) }
++        val best = usable.minOfOrNull { family(it.codec) } ?: return emptyList()
++        val rungs = usable.filter { family(it.codec) == best && it.mime == usable.first { t -> family(t.codec) == best }.mime }
++            .groupBy { it.quality }.toSortedMap().values
++            // The same quality twice: 30 images per second are enough for a lesson.
++            .map { same -> same.minWith(compareBy<VideoTrack> { (it.fps ?: 30) > 30 }.thenByDescending { it.bitrate }.thenBy { it.itag }) }
++        val allowed = rungs.filter { it.quality <= maxQuality }.ifEmpty { rungs.take(1) }
++        return allowed.filter { it.quality >= LOWEST }.ifEmpty { allowed }.takeLast(MAX_RUNGS)
++    }
++
++    /**
++     * The voice of the scholar himself. A dubbed voice is taken only when [language] asks for it, or when there is
++     * nothing else. AAC first, which every player and every phone reads, then the best sound.
++     */
++    fun pickAudio(tracks: List<AudioTrack>, language: String? = null): AudioTrack? = tracks.filter { it.url.isNotEmpty() }.minWithOrNull(
++        compareBy<AudioTrack> { voice(it, language) }
++            .thenBy { !it.adaptive }
++            .thenBy { it.evened }
++            .thenBy { !it.codec.startsWith("mp4a") }
++            .thenByDescending { it.bitrate }
++            .thenBy { it.itag },
++    )
++
++    private fun isOriginal(t: AudioTrack) = t.voice == Voice.ORIGINAL || t.voice == null && t.name?.contains("original", ignoreCase = true) == true
++
++    /** Lower is better. A language that does not exist falls back on the original voice. */
++    private fun voice(t: AudioTrack, language: String?): Int {
++        val usual = when {
++            isOriginal(t) -> 1
++            t.voice == null && t.language == null -> 2
++            t.voice == null -> 3
++            t.voice == Voice.DUBBED -> 4
++            else -> 5
++        }
++        val asked = language != null && t.language != null && t.voice != Voice.DESCRIPTIVE && base(t.language) == base(language)
++        return if (asked) 0 else usual
++    }
++
++    private fun base(language: String) = language.lowercase().substringBefore('-').substringBefore('_')
++
++    /** Voices offered for the menu, the original first; one entry for each language. */
++    fun voices(tracks: List<AudioTrack>): List<AudioTrack> = tracks.filter { it.voice != Voice.DESCRIPTIVE && (it.language != null || it.voice != null) }
++        .sortedBy { !isOriginal(it) }.distinctBy { it.language?.let(::base) }
++}
+diff --git a/core/src/main/kotlin/com/durus/core/text/TextNorm.kt b/core/src/main/kotlin/com/durus/core/text/TextNorm.kt
+new file mode 100644
+index 0000000..70e5ef1
+--- /dev/null
++++ b/core/src/main/kotlin/com/durus/core/text/TextNorm.kt
+@@ -0,0 +1,94 @@
++package com.durus.core.text
++
++import java.text.Normalizer
++
++/** Makes Arabic and Latin text comparable. Every function is pure; the results are for comparing, never for display. */
++object TextNorm {
++    private val nonWord = Regex("[^\\p{L}\\p{N}]+")
++    private val spaces = Regex("\\s+")
++    private const val ELIDING = "ldjnscmt"
++
++    /** Lower case, one form for each letter and digit, no vowels nor accents. Punctuation stays ("(درس ٢٣)" → "(درس 23)"). */
++    fun fold(text: String): String {
++        // The honorific ligature (U+FDFA) would otherwise unfold into four words.
++        val decomposed = Normalizer.normalize(text.replace('\uFDFA', ' ').lowercase(), Normalizer.Form.NFKD)
++        val sb = StringBuilder(decomposed.length)
++        for (i in decomposed.indices) {
++            val c = decomposed[i]
++            when (Character.getType(c).toByte()) {
++                Character.NON_SPACING_MARK, Character.ENCLOSING_MARK, Character.FORMAT -> continue // vowels, accents, invisible direction marks
++                Character.DECIMAL_DIGIT_NUMBER -> { sb.append(Character.digit(c, 10)); continue }
++                else -> Unit
++            }
++            when (c) {
++                'ٱ' -> sb.append('ا')
++                'ة' -> sb.append('ه')
++                'ى', 'ی' -> sb.append('ي')
++                'ک' -> sb.append('ك')
++                'ـ', 'ʿ', 'ʾ', 'ʻ', 'ʼ' -> Unit // tatweel and transliteration signs are inside words
++                'œ' -> sb.append("oe")
++                'æ' -> sb.append("ae")
++                '\'', '’', '‘', '`' -> if (splitsWord(decomposed, i)) sb.append(' ')
++                else -> sb.append(c)
++            }
++        }
++        return spaces.replace(sb, " ").trim()
++    }
++
++    /** "l'islam" is two words, "Qur'an" is one. */
++    private fun splitsWord(s: String, i: Int): Boolean {
++        if (i == 0 || i == s.lastIndex || !s[i - 1].isLetter() || !s[i + 1].isLetter()) return true
++        var start = i
++        while (start > 0 && s[start - 1].isLetter()) start--
++        val before = s.substring(start, i)
++        return before.length == 1 && before[0] in ELIDING || before.endsWith("qu")
++    }
++
++    /** [fold] with only letters, digits and single spaces. */
++    fun normalize(text: String): String = nonWord.replace(fold(text), " ").trim()
++
++    fun tokens(text: String): List<String> = normalize(text).split(' ').filter { it.isNotEmpty() }
++
++    private val allah = Regex("[وبفتك]?الله(م)?")
++    private val keepWhole = setOf("التي", "الذي", "الذين", "الان", "والد", "والده", "والدي", "والدين", "والدها")
++    private val articles = listOf("وال", "بال", "فال", "كال", "ال", "لل")
++
++    /** Arabic article removed, so that "الزواج", "للزواج" and "زواج" match. */
++    fun stem(token: String): String {
++        if (token in keepWhole || allah.matches(token)) return token
++        val article = articles.firstOrNull { token.startsWith(it) && token.length - it.length >= 2 } ?: return token
++        return token.substring(article.length)
++    }
++
++    private val latinArticles = setOf("al", "as", "ash", "an", "ar", "at", "ad", "az", "adh", "ath", "el")
++    private val doubled = Regex("(.)\\1")
++
++    /** One spelling for the many transliterations: "Tadmuriyyah" and "at-Tadmouriya" give the same key. */
++    private fun latinKey(token: String): String = doubled.replace(
++        token.replace("ee", "i").replace("oo", "u").replace("ou", "u").replace("dh", "d").replace("th", "t"), "$1",
++    ).let { if (it.length > 3 && it.endsWith("ah")) it.dropLast(1) else it }
++
++    /** The words of a text reduced to what identifies them, in order: the form in which names of books are compared. */
++    fun keys(text: String): List<String> = tokens(text).mapNotNull {
++        when {
++            it[0] in 'a'..'z' -> if (it in latinArticles) null else latinKey(it)
++            else -> stem(it)
++        }
++    }
++
++    /** True if a and b differ by at most one letter (typing mistake). */
++    fun closeEnough(a: String, b: String): Boolean {
++        if (a == b) return true
++        if (a.length < 4 || b.length < 4 || kotlin.math.abs(a.length - b.length) > 1) return false
++        var i = 0
++        var j = 0
++        var edits = 0
++        while (i < a.length && j < b.length) {
++            if (a[i] == b[j]) { i++; j++; continue }
++            if (++edits > 1) return false
++            if (a.length >= b.length) i++
++            if (a.length <= b.length) j++
++        }
++        return edits + (a.length - i) + (b.length - j) <= 1
++    }
++}
+diff --git a/core/src/test/kotlin/com/durus/core/catalog/CatalogFixture.kt b/core/src/test/kotlin/com/durus/core/catalog/CatalogFixture.kt
+new file mode 100644
+index 0000000..3e85dc9
+--- /dev/null
++++ b/core/src/test/kotlin/com/durus/core/catalog/CatalogFixture.kt
+@@ -0,0 +1,103 @@
++package com.durus.core.catalog
++
++import kotlinx.serialization.SerializationStrategy
++import java.io.ByteArrayOutputStream
++import java.security.KeyPair
++import java.security.KeyPairGenerator
++import java.security.Signature
++import java.util.Base64
++import java.util.zip.GZIPOutputStream
++
++internal fun gzip(bytes: ByteArray): ByteArray = ByteArrayOutputStream().also { o -> GZIPOutputStream(o).use { it.write(bytes) } }.toByteArray()
++
++internal fun channelId(i: Int) = "UC" + "channel%015d".format(i)
++internal fun videoId(channel: Int, i: Int) = "v%04d_%05d".format(channel, i)
++
++internal val keys: KeyPair by lazy { KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair() }
++internal val otherKeys: KeyPair by lazy { KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair() }
++
++/** A small catalogue that is right; each test breaks one thing. */
++internal data class Fixture(
++    val version: Long = 20261224,
++    val channels: Int = 10,
++    val videosPerChannel: Int = 10,
++    val perChannel: Map<Int, Int> = emptyMap(),
++    val scholars: Int = 10,
++    val removed: List<RemovedChannel> = emptyList(),
++    val minApp: Int = 90,
++    val compilations: CompilationsFile? = CompilationsFile(
++        1, listOf(Compilation("prayer-1", titleFr = "La prière", subject = "prayer", segments = listOf(Segment(videoId(1, 0), 10, 60), Segment(EXTRA, 5, 50, label = "un extrait")))),
++        listOf(Video(EXTRA, channel = channelId(999), title = "hors liste", duration = 100)),
++    ),
++    val words: WordsFile? = WordsFile(1, "essai", "CC0", listOf("en"), listOf(Lemma("علم", en = "knowledge")), mapOf("العلم" to "علم")),
++    val editCommon: (CommonFile) -> CommonFile = { it },
++    val editChannel: (ChannelFile) -> ChannelFile = { it },
++    val editManifest: (Manifest) -> Manifest = { it },
++) {
++    fun count(channel: Int) = perChannel[channel] ?: videosPerChannel
++
++    fun files(sign: KeyPair? = keys): MemoryFiles {
++        val out = MemoryFiles()
++        fun <T> put(name: String, type: SerializationStrategy<T>, value: T, n: Int? = null): FileRef {
++            val bytes = gzip(CatalogJson.format.encodeToString(type, value).toByteArray())
++            val sha = Integrity.sha256(bytes)
++            val path = "$name.${sha.take(8)}.json.gz"
++            out.content[path] = bytes
++            return FileRef(path, sha, bytes.size.toLong(), n)
++        }
++        val ids = 1..channels
++        val common = editCommon(
++            CommonFile(
++                1, listOf(Subject("prayer", "Prière", "Prayer", "الصلاة", listOf("aqida")), Subject("aqida", "Croyance", "Creed", "العقيدة")),
++                ids.map { Channel(channelId(it), "قناة $it", scholar = "S001", scholars = listOf("S001")) },
++                listOf(Series("${channelId(1)}:tawhid", "tawhid", channelId(1), items = listOf(videoId(1, 0), null, videoId(1, 1)))),
++                mapOf("aqida" to listOf(videoId(2, 0))), videoId(1, 0),
++                listOf(Video(videoId(1, 2), channelId(1), "درس", duration = 300, kindCode = "c", subjects = listOf("prayer"))),
++            ),
++        )
++        val files = ManifestFiles(
++            put("common", CommonFile.serializer(), common),
++            put("scholars", ScholarsFile.serializer(), ScholarsFile(1, scholars = (1..scholars).map { Scholar("S%03d".format(it), nameFr = "Savant $it") })),
++            put("books", BooksFile.serializer(), BooksFile(1, listOf(Book("tawhid", subject = "aqida", level = 2)))),
++            compilations?.let { put("compilations", CompilationsFile.serializer(), it) },
++            words?.let { put("words", WordsFile.serializer(), it) },
++            scholar = mapOf("S001" to put("s/S001", ScholarFile.serializer(), ScholarFile(1, "S001"))),
++            channel = ids.associate { c ->
++                channelId(c) to put(
++                    "ch/${channelId(c)}", ChannelFile.serializer(),
++                    editChannel(ChannelFile(1, channelId(c), (0 until count(c)).map { Video(videoId(c, it), title = "درس $it", duration = 300) })), count(c),
++                )
++            },
++        )
++        val manifest = editManifest(
++            Manifest(
++                1, version, "2026-12-24T03:23:00Z", minApp, 1,
++                Counts(channels, ids.sumOf(::count), scholars, common.series.size, compilations?.compilations?.size ?: 0, words?.lemmas?.size ?: 0), files, removed,
++            ),
++        )
++        val bytes = CatalogJson.format.encodeToString(Manifest.serializer(), manifest).toByteArray()
++        out.content["manifest.json"] = bytes
++        if (sign != null) out.sign(sign)
++        return out
++    }
++
++    fun manifest(): Manifest = CatalogJson.format.decodeFromString(Manifest.serializer(), files(null).content.getValue("manifest.json").decodeToString())
++
++    companion object {
++        const val EXTRA = "extra_video"
++        val limits = CatalogLimits(minChannels = 5)
++    }
++}
++
++internal class MemoryFiles(val content: MutableMap<String, ByteArray> = LinkedHashMap()) : CatalogFiles {
++    val opened = ArrayList<String>()
++
++    override fun read(path: String, limit: Int): ByteArray? = content[path].also { opened += path }
++
++    fun sign(with: KeyPair) {
++        val sig = Signature.getInstance("SHA256withRSA").run { initSign(with.private); update(content.getValue("manifest.json")); sign() }
++        content["manifest.sig"] = Base64.getMimeEncoder().encode(sig) // several lines, as openssl and base64 write it
++    }
++
++    fun find(prefix: String) = content.keys.first { it.startsWith(prefix) }
++}
+diff --git a/core/src/test/kotlin/com/durus/core/catalog/CatalogTest.kt b/core/src/test/kotlin/com/durus/core/catalog/CatalogTest.kt
+new file mode 100644
+index 0000000..5e8e4b3
+--- /dev/null
++++ b/core/src/test/kotlin/com/durus/core/catalog/CatalogTest.kt
+@@ -0,0 +1,65 @@
++package com.durus.core.catalog
++
++import com.durus.core.catalog.Fixture.Companion.EXTRA
++import com.durus.core.util.Outcome
++import kotlinx.coroutines.test.runTest
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import java.lang.reflect.Modifier
++
++/** D7 of docs/refonte/ARCHITECTURE.md §9: outside the white list, nothing can be played. */
++class CatalogTest {
++    private fun open(): Catalog {
++        val memory = MemoryCatalog()
++        val v = CatalogValidator(Fixture.limits).onServer(Fixture().files(null), null, onChannel = memory::add)
++        memory.open(v as Validation.Accepted)
++        return Catalog(memory)
++    }
++
++    private fun assertRefused(o: Outcome<*>) = assertEquals(Catalog.NOT_ALLOWED, (o as Outcome.Fail).cause.kind)
++
++    @Test fun aListedVideoIsAuthorized() = runTest {
++        val v = (open().authorize(videoId(3, 4)) as Outcome.Ok).value
++        assertEquals(listOf(videoId(3, 4), channelId(3), "درس 4", 300), listOf(v.videoId, v.channelId, v.title, v.durationSec))
++    }
++
++    @Test fun anythingElseIsRefused() = runTest {
++        val c = open()
++        listOf("dQw4w9WgXcQ", "", " " + videoId(1, 0), videoId(1, 0).uppercase(), "https://youtu.be/" + videoId(1, 0)).forEach { assertRefused(c.authorize(it)) }
++    }
++
++    @Test fun anExtraVideoPlaysOnlyInItsCompilation() = runTest {
++        val c = open()
++        assertRefused(c.authorize(EXTRA))
++        val s = (c.authorize("prayer-1", 1) as Outcome.Ok).value
++        assertEquals(listOf(EXTRA, 5, 50, "un extrait", 100), listOf(s.videoId, s.startSec, s.endSec, s.title, s.durationSec))
++        assertEquals(videoId(1, 0), (c.authorize("prayer-1", 0) as Outcome.Ok).value.videoId)
++        assertRefused(c.authorize("prayer-1", 2))
++        assertRefused(c.authorize("prayer-1", -1))
++        assertRefused(c.authorize("autre", 0))
++    }
++
++    @Test fun aVideoWhoseChannelLeftTheListIsRefused() = runTest {
++        val source = object : CatalogSource {
++            override suspend fun channel(id: String): Channel? = null
++            override suspend fun video(id: String) = Video(id, channelId(1), "restée en base")
++            override suspend fun compilation(id: String): Compilation? = null
++            override suspend fun extraVideo(id: String): Video? = null
++        }
++        assertRefused(Catalog(source).authorize(videoId(1, 0)))
++    }
++
++    @Test fun nothingBeforeValidation() = runTest {
++        val memory = MemoryCatalog().apply { add(channelId(1), listOf(Video(videoId(1, 0), channelId(1), "x"))) }
++        assertRefused(Catalog(memory).authorize(videoId(1, 0)))
++    }
++
++    /** Kotlin cannot limit a constructor to a package: sealed interfaces with classes private to their file do better. */
++    @Test fun permissionsCannotBeMadeElsewhere() {
++        listOf(AuthorizedVideo::class.java, AuthorizedSegment::class.java, Validation.Accepted::class.java).forEach { type ->
++            assertTrue(type.isInterface && type.isSealed)
++            type.permittedSubclasses.forEach { assertTrue("$it is visible", !Modifier.isPublic(it.modifiers)) }
++        }
++    }
++}
+diff --git a/core/src/test/kotlin/com/durus/core/catalog/CatalogValidatorTest.kt b/core/src/test/kotlin/com/durus/core/catalog/CatalogValidatorTest.kt
+new file mode 100644
+index 0000000..586233c
+--- /dev/null
++++ b/core/src/test/kotlin/com/durus/core/catalog/CatalogValidatorTest.kt
+@@ -0,0 +1,225 @@
++package com.durus.core.catalog
++
++import com.durus.core.catalog.Fixture.Companion.EXTRA
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++/** D5 of docs/refonte/ARCHITECTURE.md §9: a bad catalogue is refused, so the previous one stays. */
++class CatalogValidatorTest {
++    private val validator = CatalogValidator(Fixture.limits)
++
++    private fun phone(files: MemoryFiles, previous: Manifest? = null, app: Int = 90) = validator.onPhone(files, previous, keys.public, app)
++    private fun server(f: Fixture, previous: Manifest? = null) = validator.onServer(f.files(null), previous)
++
++    private fun assertRefused(code: String, v: Validation, detail: String = "") {
++        assertTrue("accepted instead of $code", v is Validation.Refused)
++        val problems = (v as Validation.Refused).problems
++        assertTrue("$code expected: $problems", problems.any { it.code == code && detail in it.detail })
++    }
++
++    private fun assertAccepted(v: Validation): Validation.Accepted {
++        assertTrue((v as? Validation.Refused)?.problems.toString(), v is Validation.Accepted)
++        return v as Validation.Accepted
++    }
++
++    @Test fun aGoodCatalogueIsAccepted() {
++        val seen = HashMap<String, Int>()
++        val v = validator.onPhone(Fixture().files(), Fixture(version = 20261223).manifest(), keys.public, 90) { c, videos ->
++            seen[c] = videos.size
++            assertTrue(videos.all { it.channel == c })
++        }
++        assertEquals(emptyList<String>(), assertAccepted(v).missing)
++        assertEquals((1..10).associate { channelId(it) to 10 }, seen)
++        assertAccepted(server(Fixture()))
++    }
++
++    // ---- the five cases of D5 ----
++
++    @Test fun anEmptyCatalogue() {
++        assertRefused("too_few", server(Fixture(channels = 0, compilations = null)))
++        assertRefused("too_few", server(Fixture(videosPerChannel = 0, compilations = null)))
++        assertRefused("too_few", CatalogValidator().onServer(Fixture(channels = 199).files(null), null))
++    }
++
++    @Test fun oneFifthOfTheChannelsMayGoButNoMore() {
++        val before = Fixture(version = 1, channels = 100).manifest()
++        // With "removed" and full channels, only the number of channels is in question.
++        fun after(n: Int) = Fixture(version = 2, channels = n, videosPerChannel = 1000 / n + 1, removed = (n + 1..100).map { RemovedChannel(channelId(it)) })
++        assertRefused("drop", server(after(79), before), "channels: 100 → 79")
++        assertAccepted(server(after(80), before))
++    }
++
++    @Test fun badSignature() {
++        assertRefused("signature", phone(Fixture().files(otherKeys)))
++        assertRefused("signature", phone(Fixture().files(null)))
++        assertRefused("signature", phone(Fixture().files().apply { content["manifest.sig"] = "pas du base64 !".toByteArray() }))
++        assertRefused("signature", phone(Fixture().files().apply { content["manifest.sig"] = ByteArray(0) }))
++        val changed = Fixture().files().apply { content["manifest.json"] = content.getValue("manifest.json") + ' '.code.toByte() }
++        assertRefused("signature", phone(changed))
++        assertEquals("nothing else is opened", listOf("manifest.json", "manifest.sig"), changed.opened)
++    }
++
++    @Test fun badHash() {
++        listOf("common", "scholars", "books", "compilations", "words", "ch/", "s/").forEach { prefix ->
++            val files = Fixture().files()
++            val path = files.find(prefix)
++            files.content[path] = files.content.getValue(path).also { it[it.size / 2] = (it[it.size / 2] + 1).toByte() }
++            assertRefused("hash", phone(files), path)
++        }
++    }
++
++    @Test fun oldManifest() {
++        val now = Fixture(version = 20261224).manifest()
++        assertRefused("old_version", phone(Fixture(version = 20261223).files(), now))
++        assertRefused("old_version", phone(Fixture(version = 20261224).files(), now))
++    }
++
++    // ---- other drops ----
++
++    @Test fun videosAndScholarsMayLoseATenth() {
++        val before = Fixture(version = 1, scholars = 10).manifest()
++        assertAccepted(server(Fixture(version = 2, scholars = 9, videosPerChannel = 9), before))
++        assertRefused("drop", server(Fixture(version = 2, scholars = 8), before), "scholars")
++        assertRefused("drop", server(Fixture(version = 2, perChannel = (1..6).associateWith { 8 }), before), "videos")
++    }
++
++    @Test fun aChannelThatEmptiesIsRefusedUnlessAnnounced() {
++        val before = Fixture(version = 1, channels = 20).manifest()
++        assertAccepted(server(Fixture(version = 2, channels = 20, perChannel = mapOf(5 to 8)), before))
++        assertRefused("drop", server(Fixture(version = 2, channels = 20, perChannel = mapOf(5 to 7)), before), channelId(5))
++        assertRefused("drop", server(Fixture(version = 2, channels = 19), before), channelId(20))
++        assertAccepted(server(Fixture(version = 2, channels = 19, removed = listOf(RemovedChannel(channelId(20), "homonyme"))), before))
++    }
++
++    @Test fun aRemovedChannelCannotStay() = assertRefused("removed", server(Fixture(removed = listOf(RemovedChannel(channelId(3))))))
++
++    // ---- format and references ----
++
++    @Test fun newerFormatOrTooOldApp() {
++        assertRefused("schema", server(Fixture(editManifest = { it.copy(schema = 2) })))
++        assertRefused("schema", server(Fixture(editCommon = { it.copy(schema = 2) })))
++        assertRefused("app_too_old", phone(Fixture(minApp = 91).files(), app = 90))
++    }
++
++    @Test fun brokenFiles() {
++        fun with(bytes: ByteArray) = Fixture().files(null).let { f ->
++            val sha = Integrity.sha256(bytes)
++            val path = "common.${sha.take(8)}.json.gz"
++            f.content[path] = bytes
++            val m = CatalogJson.format.decodeFromString(Manifest.serializer(), f.content.getValue("manifest.json").decodeToString())
++            f.content["manifest.json"] = CatalogJson.format.encodeToString(Manifest.serializer(), m.copy(files = m.files.copy(common = FileRef(path, sha, bytes.size.toLong())))).toByteArray()
++            validator.onServer(f, null)
++        }
++        assertRefused("format", with("pas du gzip".toByteArray()))
++        assertRefused("format", with(gzip("{\"schema\":1".toByteArray())))
++        assertRefused("format", with(gzip("{\"schema\":1}".toByteArray())))
++        assertRefused("format", with(gzip(byteArrayOf(0x22, 0xC3.toByte(), 0x28, 0x22))))
++        assertRefused("too_big", with(gzip(ByteArray(65 * 1024 * 1024))), "unpacked")
++        assertRefused("too_big", with(ByteArray(2 * 1024 * 1024 + 1)))
++        assertRefused("format", validator.onServer(MemoryFiles(mutableMapOf("manifest.json" to "[]".toByteArray())), null))
++        assertRefused("missing", validator.onServer(MemoryFiles(), null))
++    }
++
++    @Test fun aPathCannotLeaveTheFolder() {
++        listOf("../../data/user.db", "/etc/passwd", "ch/../../x.00000000.json.gz").forEach { path ->
++            val f = Fixture(editManifest = { it.copy(files = it.files.copy(common = it.files.common.copy(path = path))) }).files(null)
++            assertRefused("format", validator.onServer(f, null), path)
++            assertFalse(path in f.opened)
++        }
++    }
++
++    @Test fun referencesMustExist() {
++        fun common(edit: (CommonFile) -> CommonFile) = server(Fixture(editCommon = edit))
++        assertRefused("reference", common { it.copy(welcome = "absent_vid0") }, "welcome")
++        assertRefused("reference", common { it.copy(picks = mapOf("nope" to emptyList())) }, "nope")
++        assertRefused("reference", common { it.copy(picks = mapOf("aqida" to listOf("absent_vid0"))) }, "absent_vid0")
++        assertRefused("reference", common { c -> c.copy(channels = c.channels.map { it.copy(scholar = "S999") }) }, "S999")
++        assertRefused("reference", common { c -> c.copy(channels = c.channels.drop(1)) }, "channel")
++        assertRefused("reference", common { c -> c.copy(series = c.series.map { it.copy(items = listOf(videoId(2, 0))) }) }, "in its channel")
++        assertRefused("reference", common { c -> c.copy(videos = c.videos.map { it.copy(channel = channelId(77)) }) }, channelId(77))
++        assertRefused("reference", server(Fixture(editChannel = { f -> f.copy(videos = f.videos.map { it.copy(book = "inconnu") }) })), "inconnu")
++        assertRefused("duplicate", server(Fixture(editChannel = { f -> f.copy(videos = f.videos.drop(1) + f.videos.last()) })))
++        assertRefused("format", server(Fixture(editChannel = { f -> f.copy(videos = f.videos.map { it.copy(id = it.id + "x") }) })))
++        assertRefused("count", server(Fixture(editChannel = { f -> f.copy(videos = f.videos.drop(1)) })))
++    }
++
++    @Test fun compilations() {
++        val good = Fixture().compilations!!
++        fun with(edit: (CompilationsFile) -> CompilationsFile) = server(Fixture(compilations = edit(good)))
++        fun segment(s: Segment) = with { f -> f.copy(compilations = f.compilations.map { it.copy(segments = it.segments + s) }) }
++        assertRefused("segment", segment(Segment(videoId(1, 0), 60, 60)))
++        assertRefused("segment", segment(Segment(videoId(1, 0), -1, 60)))
++        assertRefused("segment", segment(Segment(videoId(1, 0), 10, 301)), "lasts 300")
++        assertRefused("segment", segment(Segment(EXTRA, 10, 101)), "lasts 100")
++        assertAccepted(segment(Segment(videoId(1, 0), 10, 300)))
++        assertRefused("reference", segment(Segment("horsliste00", 1, 2)), "horsliste00")
++        assertRefused("outside_list", with { f -> f.copy(extraVideos = f.extraVideos + Video("jamais_vue0", title = "x")) })
++        assertRefused("removed", server(Fixture(removed = listOf(RemovedChannel(channelId(999))))), EXTRA)
++    }
++
++    @Test fun anExtraVideoIsNowhereElse() {
++        assertRefused("outside_list", server(Fixture(editCommon = { it.copy(picks = mapOf("aqida" to listOf(EXTRA))) })))
++        assertRefused("outside_list", server(Fixture(editCommon = { it.copy(welcome = EXTRA) })))
++        assertRefused("outside_list", server(Fixture(editChannel = { f -> f.copy(videos = f.videos.dropLast(1) + Video(EXTRA, title = "x")) })))
++    }
++
++    @Test fun meaningsNeedALicence() {
++        val w = Fixture().words!!
++        assertRefused("licence", server(Fixture(words = w.copy(licence = null))))
++        assertAccepted(server(Fixture(words = w.copy(licence = null, senses = emptyList(), lemmas = listOf(Lemma("علم", st = "none"))))))
++    }
++
++    // ---- phone on mobile data ----
++
++    @Test fun aPhoneMayHaveOnlyAPartOfTheFiles() {
++        val files = Fixture().files()
++        files.content.keys.removeAll { it.startsWith("ch/") || it.startsWith("s/") || it.startsWith("words") }
++        assertEquals(12, assertAccepted(phone(files)).missing.size)
++        assertRefused("missing", validator.onServer(files, null))
++        listOf("common", "scholars", "books").forEach { name ->
++            val f = Fixture().files()
++            f.content.remove(f.find(name))
++            assertRefused("missing", phone(f), name)
++        }
++    }
++
++    // ---- reading ----
++
++    @Test fun unknownFieldsAreIgnoredAndAbsentOnesStayUnconfirmed() {
++        val s = CatalogJson.format.decodeFromString(Scholar.serializer(), """{"id":"S001","name_fr":"X","futur":{"a":1},"photo":{"url":"https://x/y.jpg"},"level":"en_cours"}""")
++        assertEquals(null, s.birth)
++        assertEquals("no licence, no photo", null, s.shownPhoto)
++        assertFalse(s.verified)
++        val page = CatalogJson.format.decodeFromString(ScholarFile.serializer(), """{"schema":1,"id":"S001","proofs":[{"quote_ar":"أ"},{"quote_ar":"ب","checked":true}]}""")
++        assertEquals(listOf("ب"), page.shownProofs.map { it.quoteAr })
++    }
++
++    /** The example of ARCHITECTURE.md §5.2, as written there. */
++    @Test fun theDocumentedVideoIsRead() {
++        val v = CatalogJson.format.decodeFromString(
++            Video.serializer(),
++            """{"id":"AAAAAAAAAAA","c":"UC1","t":"شرح كتاب التوحيد 12","tf":"…","d":3120,"p":1766534400,"k":"c","v":"V","b":"tawhid","n":12,"s":["aqida"],"l":1,"g":"a1B2c3D4e5F","tr":["fr"],"h":0,"r":3}""",
++        )
++        assertEquals(VideoKind.LESSON, v.kind)
++        assertEquals(listOf("tawhid", 12, 3120, 1766534400L), listOf(v.book, v.lesson, v.duration, v.published))
++        val mine = TitleClassifier.classify(v.title)
++        assertEquals(listOf(v.book, v.lesson, v.subjects), listOf(mine.book?.id, mine.lesson, mine.subjects))
++    }
++
++    /** The reviewed compilations, exactly as they are prepared. */
++    @Test fun preparedCompilationsBecomeAPublishableFile() {
++        val prepared = CatalogJson.format.decodeFromString(PreparedCompilations.serializer(), javaClass.getResource("/compilations-app.json")!!.readText())
++        assertEquals(6, prepared.items.size)
++        val segments = prepared.items.flatMap { it.segments }
++        assertEquals(29, segments.size)
++        val details = segments.map { it.v }.distinct().map { Video(it, title = "?") }
++        val subjects = { c: CommonFile -> c.copy(subjects = Subjects.ids.map { Subject(it, it, it, it) }) }
++        val file = prepared.toFile(details)
++        assertEquals(setOf("arabic", "prayer", "fasting"), file.compilations.map { it.subject }.toSet())
++        assertAccepted(server(Fixture(compilations = file, editCommon = subjects)))
++        assertRefused("reference", server(Fixture(compilations = prepared.toFile(emptyList()), editCommon = subjects)))
++        assertEquals(segments.map { it.v }.toSet(), prepared.outside(emptySet()))
++    }
++}
+diff --git a/core/src/test/kotlin/com/durus/core/catalog/CliTest.kt b/core/src/test/kotlin/com/durus/core/catalog/CliTest.kt
+new file mode 100644
+index 0000000..b592980
+--- /dev/null
++++ b/core/src/test/kotlin/com/durus/core/catalog/CliTest.kt
+@@ -0,0 +1,53 @@
++package com.durus.core.catalog
++
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
++import org.junit.Rule
++import org.junit.Test
++import org.junit.rules.TemporaryFolder
++import java.io.ByteArrayOutputStream
++import java.io.File
++import java.io.PrintStream
++
++class CliTest {
++    @get:Rule val folder = TemporaryFolder()
++
++    private fun run(vararg args: String): Pair<Int, String> {
++        val out = ByteArrayOutputStream()
++        val code = Cli(PrintStream(out, true, "UTF-8")).run(args.toList())
++        return code to out.toString("UTF-8")
++    }
++
++    private fun write(files: MemoryFiles, name: String): String {
++        val dir = folder.newFolder(name)
++        files.content.forEach { (path, bytes) -> File(dir, path).apply { parentFile.mkdirs() }.writeBytes(bytes) }
++        return dir.path
++    }
++
++    @Test fun validate() {
++        val dir = write(Fixture().files(null), "good")
++        val (code, text) = run("validate", dir, "--min-channels", "5")
++        assertEquals(text, 0, code)
++        assertTrue(text, "OK version 20261224: 10 channels, 100 videos" in text && "signature: NOT checked" in text)
++
++        assertEquals("the default minimum is 200", 1, run("validate", dir).first)
++        val (again, why) = run("validate", dir, "--min-channels", "5", "--previous", "$dir/manifest.json")
++        assertEquals(1, again)
++        assertTrue(why, "old_version" in why)
++    }
++
++    @Test fun wrongCommands() {
++        val dir = folder.root.path
++        listOf(listOf(), listOf("x"), listOf("validate"), listOf("validate", "/absent"), listOf("validate", dir, "--previous"), listOf("validate", dir, "--what"),
++            listOf("validate", dir, "--max-drop", "2"), listOf("classify"), listOf("classify", dir)).forEach { assertEquals("$it", 2, run(*it.toTypedArray()).first) }
++        assertEquals("an empty folder is refused, not a crash", 1, run("validate", dir).first)
++    }
++
++    @Test fun classify() {
++        val file = folder.newFile().apply { writeText("شرح كتاب التوحيد 12\n\nعبد الرحمن السديس\tتلاوات الشيخ\n") }
++        val (code, text) = run("classify", file.path)
++        assertEquals(0, code)
++        assertEquals(listOf("c\ttawhid\t12\taqida\tشرح كتاب التوحيد 12", "r?\t-\t-\trecitation\tعبد الرحمن السديس"), text.trim().lines())
++        assertEquals("""{"t":"شرح كتاب التوحيد 12","k":"c","b":"tawhid","n":12,"s":["aqida"],"sure":true,"r":1}""", run("classify", file.path, "--json").second.lines().first())
++    }
++}
+diff --git a/core/src/test/kotlin/com/durus/core/catalog/TitleClassifierTest.kt b/core/src/test/kotlin/com/durus/core/catalog/TitleClassifierTest.kt
+new file mode 100644
+index 0000000..01ec401
+--- /dev/null
++++ b/core/src/test/kotlin/com/durus/core/catalog/TitleClassifierTest.kt
+@@ -0,0 +1,154 @@
++package com.durus.core.catalog
++
++import com.durus.core.catalog.VideoKind.KHUTBA
++import com.durus.core.catalog.VideoKind.LESSON
++import com.durus.core.catalog.VideoKind.RECITATION
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertNull
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import java.io.File
++
++class TitleClassifierTest {
++    private fun of(title: String, channel: String? = null) = TitleClassifier.classify(title, channel)
++    private fun assertBook(id: String?, lesson: Int?, title: String) = of(title).let { assertEquals(title, id to lesson, it.book?.id to it.lesson) }
++
++    @Test fun recitationOrLesson() {
++        assertEquals(RECITATION, of("سورة القيامة بصوت ماهر المعيقلي").kind)
++        assertEquals(LESSON, of("تفسير سورة القيامة لفضيلة الشيخ محمد بن صالح العثيمين").kind)
++        assertEquals(LESSON, of("بماذا ختم الله سورة الزخرف؟").kind)
++        assertEquals(LESSON, of("موعظة من سورة العنكبوت").kind)
++        assertEquals(RECITATION, of("صلاة الفجر | ١ شوال ١٤٤٤ لفضيلة الشيخ د. صالح بن حميد من سورتي النور و الأحزاب").kind)
++        assertEquals(LESSON, of("صلاة الاستسقاء تعريفها وحكمها ومكانها").kind)
++        assertEquals(LESSON, of("هل يشرع صلاة العشاء خلف إمام يصلي التراويح؟").kind)
++        assertEquals(LESSON, of("كلمة توجيهية عن الليلة – ليلة 27 من رجب ؟").kind)
++        assertEquals(KHUTBA, of("خطبة الجمعة 23/6/1434").kind)
++    }
++
++    @Test fun surahSharhIsNotAnExplanation() = assertEquals(RECITATION, of("سورتي الضحى والشرح | صلاة الجمعة 1 شوال 1447هـ").kind)
++
++    @Test fun aVerseAloneIsARecitationWhateverItsWords() = assertEquals(RECITATION, of("﴿وَهُدًى وَمَوْعِظَةٌ لِّلْمُتَّقِينَ﴾").kind)
++
++    @Test fun theChannelSettlesOnlyWhatTheTitleDoesNotSay() {
++        assertFalse(of("عبد الرحمن السديس").sure)
++        assertEquals(RECITATION, of("عبد الرحمن السديس", "تلاوات الشيخ عبد الرحمن السديس").kind)
++        assertEquals(LESSON, of("شرح كتاب التوحيد 3", "تلاوات الشيخ").kind)
++    }
++
++    @Test fun aRecitationHasNoOtherSubject() {
++        assertEquals(listOf("recitation"), of("سورة الحج بصوت الشيخ ياسر الدوسري رمضان 1446").subjects)
++        assertFalse("hereafter" in of("تفسير سورة القيامة").subjects)
++    }
++
++    @Test fun booksWhateverTheSpelling() {
++        assertBook("tawhid", 12, "شرح كتاب التوحيد 12")
++        assertBook("nayl", 61, "شرح نيل الاوطار / كتاب الصلاة/  الشيخ صالح بن حميد/  61")
++        assertBook("muwatta", 132, "موطأ الإمام مالك {{132}} سماحة الشيخ العلامة عبد المحسن بن حمد العباد البدر")
++        assertBook("riyad", 114, "114 | The Book of Forbidden Actions | Riyadh as-Salihin | Sheikh Dr. Sami Al-Suqair | 6 Rajab 144...")
++        assertBook("qurra", 5, "5 of 27 | Explanation of Qurrat 'Uyun al-Muwahhidin | Sheikh Muhammad Aman al-Jami")
++    }
++
++    @Test fun theRightBookAmongSeveral() {
++        assertBook("rawd", 17, "17- التعليق على الروض المربع شرح زاد المستقنع للبهوتي | الشيخ أ.د. خالد المشيقح")
++        assertBook("bukhari", 2, "شرح كتاب التوحيد من صحيح البخاري (الدرس 2)")
++        assertBook("tawhid_khuzayma", 5, "الدرس الخامس من شرح كتاب التوحيد لابن خزيمة || المحدث عبدالله السعد")
++        assertBook("fath_majid", 7, "شرح كتاب فتح المجيد | الحلقة السابعة |  الشيخ  صالح الفوزان")
++        assertBook("durra_sira", 6, "شرح كتاب الدرة المُضية في سيرة النبي صلى الله عليه وسلم للإمام عبد الغني المقدسي الدرس السادس")
++    }
++
++    @Test fun ordinaryWordsAreNotBooks() {
++        assertBook(null, null, "برنامج | الجواب الكافي | رمضان ( 1447 ) | لمعالي الشيخ أ.د. سعد بن ناصر الشثري")
++        assertNull(of("16 من 57- تفسير سورة فاطر / إليه يصعد الكلم الطيب والعمل الصالح يرفعه").book)
++        assertNull(of("075 - [خطبة في سبل السلام] من كتاب مجموع متفرق للشيخ السعدي - كبار العلماء").book)
++    }
++
++    @Test fun lessonNumbers() {
++        assertBook("tawhid", 35, "الدرس الخامس والثلاثون ــ شرح كتاب التوحيد لفضيلة الشيخ محمد بن صالح العثيمين")
++        assertBook("muharrar", 16, "التعليق على كتاب المحرر لابن عبد الهادي (الجزء السادس عشر) - الشيخ المحدث عبد الله السعد")
++        assertBook("rawd", 43, "شرح الروض المربع | الشيخ سامي الصقير | كتاب الطهارة |باب نواقض الوضوء|043")
++        assertBook("mulakhkhas", 93, "الملخص الفقهي  - كتاب البيوع (الحلقة رقم 93 من 220) لفضيلة الشيخ صالح الفوزان")
++        assertBook("shamail", 23, "دروس في الشمائل المحمدية 23-25 - الشيخ عرفات بن حسن المحمدي")
++        assertBook("zad_maad", 36, "تعليقات على شرح مختصر زاد المعاد_36_هديه ﷺ في صلاة الضحى_الشيخ د. علي بن يحيى الحدادي")
++        assertBook("muwatta", 6, "شرح الموطأ للإمام مالك 6  كتاب الصلاة   الجزء الثاني  الشيخ عبد الكريم الخضير")
++    }
++
++    @Test fun datesVersesAndYearsAreNotLessons() {
++        assertBook("ibn_majah", null, "شرح سنن ابن ماجه 24-4-1448هـ | 5-10-2026م")
++        assertBook("ibn_majah", 71, "شرح سنن ابن ماجه  الدرس 71 لفضيلة أ د الشيخ محمد بازمول حفظه الله ( 1442 09 20)")
++        assertBook("ibn_kathir", null, "تفسير ابن كثير- سورة المائدة - للشيخ عبدالعزيزبن باز - آية 48")
++        assertBook("khiraqi", 15, "١٥. شرح مختصر الخرقي (كتاب المناسك) من دروس مكة (درس ١٥) ٤ - ٣ - ١٤٤١  الشيخ محمد المختار الشنقيطي")
++    }
++
++    @Test fun subjects() {
++        assertEquals(listOf("fasting", "fiqh"), of("حكم استخدام الإبر المسكنة والمضاد الحيوي في الوريد للصائم").subjects)
++        assertEquals(listOf("hadith", "prayer"), of("شرح نيل الاوطار / كتاب الصلاة/ 61").subjects)
++        assertEquals("أم is also the word for \"or\"", emptyList<String>(), of("هل مكة أفضل أم المدينة؟").subjects)
++        assertEquals("the date is not the subject", emptyList<String>(), of("لقاء مفتوح 12 رمضان 1440هـ").subjects)
++    }
++
++    @Test fun everyBookPointsToAKnownSubjectAndFindsItself() {
++        val books = BookDictionary.books
++        assertEquals(books.size, books.map { it.id }.toSet().size)
++        books.forEach { b ->
++            assertTrue(b.id, b.subject in Subjects.ids)
++            assertTrue(b.id, Regex("[a-z0-9][a-z0-9_-]{0,63}").matches(b.id))
++            b.keys.forEach { assertEquals(b.id, BookDictionary.find(it, lesson = true)?.book?.id) }
++        }
++    }
++
++    @Test fun oddTitlesAreHarmless() {
++        listOf("", " ", "﴿", "99999999999999", "الدرس", "1/2", "الدرس الثاني الثالث", "\uD83D", "(((((", "x".repeat(20_000), "1 ".repeat(5_000), "الدرس ".repeat(3_000))
++            .forEach { of(it) }
++    }
++
++    /** The sample of docs/refonte. Its column `type_titre` came from a first script, not from a person: its errors are corrected here. */
++    @Test fun sampleOf300() {
++        val rows = File("../docs/refonte/echantillon.csv").readLines().drop(1).map(::csv)
++        assertEquals(300, rows.size)
++        val recited = setOf(110, 111, 112, 113, 114, 118, 119, 163, 165, 211, 214)
++        val taught = setOf(126, 128, 265, 267, 268)
++        val undecidable = setOf(23, 86, 88, 227, 287) // the title does not tell, even to a person
++        val wrong = rows.indices.filter { it !in undecidable }.filter { i ->
++            val truth = if (i in recited) true else if (i in taught) false else rows[i][6] == "recitation"
++            (of(rows[i][4]).kind == RECITATION) != truth
++        }
++        assertEquals("a bare verse, without its brackets", listOf(165), wrong)
++        rows.filter { it[15].isNotEmpty() }.forEach { assertTrue(it[4], of(it[4]).book != null) }
++    }
++
++    /** Titles that a person sorted before the rules saw them: a change of the rules may not do worse. */
++    @Test fun controlOf200() {
++        val rows = javaClass.getResource("/titles-control.tsv")!!.readText().lines().filter { it.isNotBlank() && !it.startsWith("#") }.map { it.split('\t') }
++        assertEquals(200, rows.size)
++        var kind = 0; var book = 0; var lesson = 0; var subject = 0; var labels = 0; var rightLabels = 0
++        val named = rows.count { it[1] !in setOf("-", "?") }
++        for ((k, b, n, s, title) in rows) {
++            val i = of(title)
++            if (i.kind.code == k) kind++
++            if (b != "?" && b != "-" && i.book?.id == b) { book++; if ((i.lesson?.toString() ?: "-") == n) lesson++ }
++            if (b == "-" ) assertNull(title, i.book)
++            if (k != "r" && s != "-") {
++                val good = s.split(',')
++                if (i.subjects.any { it in good }) subject++
++                labels += i.subjects.size; rightLabels += i.subjects.count { it in good }
++            }
++        }
++        println("control: kind $kind/200, book $book/$named, lesson $lesson/$book, subject found $subject, labels right $rightLabels/$labels")
++        assertTrue("kind $kind", kind >= 198)
++        assertTrue("book $book of $named", book == named)
++        assertTrue("lesson $lesson of $book", lesson == book)
++        assertTrue("subject $subject", subject >= 95)
++        assertTrue("labels $rightLabels of $labels", rightLabels >= labels * 0.95)
++    }
++
++    private fun csv(line: String): List<String> {
++        val out = ArrayList<String>(); val cell = StringBuilder(); var quoted = false
++        for (c in line) when {
++            c == '"' -> { quoted = !quoted }
++            c == ',' && !quoted -> { out += cell.toString(); cell.clear() }
++            else -> cell.append(c)
++        }
++        return out + cell.toString()
++    }
++}
+diff --git a/core/src/test/kotlin/com/durus/core/media/MediaTest.kt b/core/src/test/kotlin/com/durus/core/media/MediaTest.kt
+new file mode 100644
+index 0000000..3b7998b
+--- /dev/null
++++ b/core/src/test/kotlin/com/durus/core/media/MediaTest.kt
+@@ -0,0 +1,111 @@
++package com.durus.core.media
++
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertNull
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import org.w3c.dom.Element
++import java.util.Locale
++import javax.xml.parsers.DocumentBuilderFactory
++
++class MediaTest {
++    private fun video(itag: Int, height: Int, codec: String = "avc1.4d401f", width: Int = height * 16 / 9, fps: Int? = 30, bitrate: Int = height * 1000, ranges: Boolean = true) = VideoTrack(
++        itag, "https://r1.googlevideo.com/videoplayback?itag=$itag&expire=1&x=a", codec, if (codec.startsWith("avc")) "video/mp4" else "video/webm", bitrate,
++        width, height, fps, ByteRange(0, 739).takeIf { ranges }, ByteRange(740, 2000).takeIf { ranges },
++    )
++
++    private fun audio(itag: Int, codec: String = "mp4a.40.2", bitrate: Int = 128_000, language: String? = null, voice: Voice? = null, name: String? = null, evened: Boolean = false) = AudioTrack(
++        itag, "https://a/$itag?a=1&b=2", codec, if (codec == "opus") "audio/webm" else "audio/mp4", bitrate, 44100, 2, language, voice, name, evened, ByteRange(0, 700), ByteRange(701, 1500),
++    )
++
++    private val h264 = listOf(160 to 144, 133 to 240, 134 to 360, 135 to 480, 136 to 720, 137 to 1080).map { (i, h) -> video(i, h) }
++    private val vp9 = listOf(278 to 144, 242 to 240, 243 to 360, 244 to 480, 247 to 720).map { (i, h) -> video(i, h, "vp9") }
++
++    @Test fun h264FirstUpToTheLimit() {
++        assertEquals(listOf(160, 133, 134, 135, 136), TrackPicker.pickVideo((vp9 + h264).shuffled(), 720).map { it.itag })
++        assertEquals(listOf(160, 133, 134, 135), TrackPicker.pickVideo(vp9 + h264, 480).map { it.itag })
++        assertEquals("five at most, the best ones", listOf(133, 134, 135, 136, 137), TrackPicker.pickVideo(h264, 1080).map { it.itag })
++    }
++
++    @Test fun neverTwoCodecsTogether() {
++        assertEquals(listOf(134), TrackPicker.pickVideo(vp9 + video(134, 360), 720).map { it.itag })
++        assertEquals(vp9.map { it.itag }, TrackPicker.pickVideo(vp9 + video(398, 720, "av01.0.05M.08"), 720).map { it.itag })
++        assertTrue(TrackPicker.pickVideo(vp9, 720, h264Only = true).isEmpty())
++    }
++
++    @Test fun anUprightVideoCountsByItsShortSide() {
++        val short = video(136, 1280, width = 720)
++        assertEquals(720, short.quality)
++        assertEquals(listOf(136), TrackPicker.pickVideo(listOf(short), 720).map { it.itag })
++    }
++
++    @Test fun unusableAndRareCases() {
++        assertTrue(TrackPicker.pickVideo(listOf(video(134, 360, ranges = false)), 720).isEmpty())
++        assertTrue(TrackPicker.pickVideo(emptyList(), 720).isEmpty())
++        assertEquals("better a big image than none", listOf(136), TrackPicker.pickVideo(h264.takeLast(2), 360).map { it.itag })
++        assertEquals("30 images per second", listOf(136), TrackPicker.pickVideo(listOf(video(298, 720, fps = 60, bitrate = 9_000_000), video(136, 720)), 720).map { it.itag })
++    }
++
++    @Test fun theOriginalVoiceNotTheDubbing() {
++        val dubbed = audio(140, language = "en", voice = Voice.DUBBED, bitrate = 200_000)
++        val original = audio(139, language = "ar", voice = Voice.ORIGINAL, bitrate = 48_000)
++        val opus = audio(251, "opus", 160_000, "ar", Voice.ORIGINAL)
++        assertEquals(original, TrackPicker.pickAudio(listOf(dubbed, opus, original)))
++        assertEquals(opus, TrackPicker.pickAudio(listOf(dubbed, opus)))
++        assertEquals(dubbed, TrackPicker.pickAudio(listOf(dubbed, original), "en"))
++        assertEquals("no French: the original, not English", original, TrackPicker.pickAudio(listOf(dubbed, original), "fr"))
++        assertEquals("the label alone", 1, TrackPicker.pickAudio(listOf(audio(2, language = "en"), audio(1, language = "ar", name = "Arabic original", bitrate = 1000)))?.itag)
++        assertEquals("nothing else: better than silence", dubbed, TrackPicker.pickAudio(listOf(dubbed)))
++        assertNull(TrackPicker.pickAudio(emptyList()))
++    }
++
++    @Test fun plainSoundAndNoDescription() {
++        assertEquals(140, TrackPicker.pickAudio(listOf(audio(141, bitrate = 130_000, evened = true), audio(140)))?.itag)
++        assertEquals(140, TrackPicker.pickAudio(listOf(audio(9, language = "ar", voice = Voice.DESCRIPTIVE), audio(140, language = "en", voice = Voice.DUBBED)), "ar")?.itag)
++    }
++
++    @Test fun menuOfVoices() {
++        val list = listOf(audio(1, language = "en-US", voice = Voice.DUBBED), audio(2, language = "ar", voice = Voice.ORIGINAL), audio(3, "opus", language = "ar", voice = Voice.ORIGINAL), audio(4, language = "ar", voice = Voice.DESCRIPTIVE))
++        assertEquals(listOf("ar", "en-US"), TrackPicker.voices(list).map { it.language })
++        assertTrue(TrackPicker.voices(listOf(audio(140))).isEmpty())
++    }
++
++    private fun parse(xml: String): Element = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }.newDocumentBuilder().parse(xml.byteInputStream()).documentElement
++    private fun Element.all(name: String) = getElementsByTagName(name).let { l -> (0 until l.length).map { l.item(it) as Element } }
++
++    @Test fun oneManifestWithAllTheQualities() {
++        val picked = TrackPicker.pickVideo(vp9 + h264, 720)
++        val mpd = parse(DashManifestBuilder.build(picked, audio(140, language = "ar"), 3_725_040))
++        assertEquals("PT3725.040S", mpd.getAttribute("mediaPresentationDuration"))
++        val (v, a) = mpd.all("AdaptationSet")
++        assertEquals(listOf("160", "133", "134", "135", "136"), v.all("Representation").map { it.getAttribute("id") })
++        val r = v.all("Representation")[2]
++        assertEquals(listOf("avc1.4d401f", "640", "360", "360000", "30"), listOf("codecs", "width", "height", "bandwidth", "frameRate").map(r::getAttribute))
++        assertEquals("the & of the link survives", h264[2].url, r.all("BaseURL").single().textContent)
++        assertEquals("740-2000", r.all("SegmentBase").single().getAttribute("indexRange"))
++        assertEquals("0-739", r.all("Initialization").single().getAttribute("range"))
++        assertEquals("ar", a.getAttribute("lang"))
++        assertEquals("44100", a.all("Representation").single().getAttribute("audioSamplingRate"))
++    }
++
++    @Test fun soundAlone() = assertEquals(1, parse(DashManifestBuilder.build(emptyList(), audio(140), 1000)).all("AdaptationSet").size)
++
++    @Test fun numbersDoNotFollowTheLanguageOfThePhone() {
++        val before = Locale.getDefault()
++        try {
++            val expected = DashManifestBuilder.build(h264, audio(140), 61_500)
++            listOf("ar-EG-u-nu-arab", "fr-FR", "tr-TR").forEach { Locale.setDefault(Locale.forLanguageTag(it)); assertEquals(expected, DashManifestBuilder.build(h264, audio(140), 61_500)) }
++        } finally {
++            Locale.setDefault(before)
++        }
++    }
++
++    @Test fun impossibleManifestsAreRefused() {
++        fun refused(block: () -> String) = assertTrue(runCatching(block).exceptionOrNull() is IllegalArgumentException)
++        refused { DashManifestBuilder.build(emptyList(), null, 1000) }
++        refused { DashManifestBuilder.build(h264, null, 0) }
++        refused { DashManifestBuilder.build(h264 + vp9, null, 1000) }
++        refused { DashManifestBuilder.build(listOf(video(134, 360, ranges = false)), null, 1000) }
++        refused { DashManifestBuilder.build(listOf(h264[0], h264[0]), null, 1000) }
++    }
++}
+diff --git a/core/src/test/kotlin/com/durus/core/text/TextNormTest.kt b/core/src/test/kotlin/com/durus/core/text/TextNormTest.kt
+new file mode 100644
+index 0000000..6132b17
+--- /dev/null
++++ b/core/src/test/kotlin/com/durus/core/text/TextNormTest.kt
+@@ -0,0 +1,53 @@
++package com.durus.core.text
++
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++class TextNormTest {
++    @Test fun arabicLettersVowelsAndDigitsHaveOneForm() {
++        assertEquals("الايمان بالاخره", TextNorm.normalize("الْإِيمَانُ بِالآخِرَةِ"))
++        assertEquals("موسي مسايل", TextNorm.normalize("موسى مسائل"))
++        assertEquals("درس 23 12", TextNorm.normalize("(درس ٢٣) ۱۲"))
++        assertEquals("كتاب علي", TextNorm.normalize("کتاب علی"))
++    }
++
++    @Test fun decorationInsideAWordDoesNotCutIt() {
++        assertEquals("روايع الدروس", TextNorm.normalize("روائـــع الـــدروس"))
++        assertEquals("المعيقلي", TextNorm.normalize("⁧‫المعيقلي‬⁩"))
++        assertEquals("النبي محمد", TextNorm.normalize("النبي ﷺ محمد"))
++        assertEquals("ماهر المعيقلي", TextNorm.normalize("#ماهر_المعيقلي"))
++    }
++
++    @Test fun latinAccentsAndApostrophes() {
++        assertEquals("priere a l heure", TextNorm.normalize("Prière à l’heure"))
++        assertEquals("quran", TextNorm.normalize("Qur'an"))
++        assertEquals("quran", TextNorm.normalize("Qurʾān"))
++        assertEquals("qu allah", TextNorm.normalize("qu'Allah"))
++        assertEquals("coeur", TextNorm.normalize("cœur"))
++    }
++
++    @Test fun punctuationStaysInFold() = assertEquals("شرح {{132}} | (4)", TextNorm.fold("شرح {{١٣٢}} |  (٤)"))
++
++    @Test fun theArticleIsRemovedButNotFromTheNameOfAllah() {
++        assertEquals(listOf("زواج", "زواج", "زواج", "حج", "حج"), listOf("الزواج", "للزواج", "والزواج", "الحج", "والحج").map(TextNorm::stem))
++        assertEquals(listOf("الله", "والله", "بالله", "الذي", "والدين"), listOf("الله", "والله", "بالله", "الذي", "والدين").map(TextNorm::stem))
++    }
++
++    @Test fun transliterationsMeet() {
++        assertEquals(TextNorm.keys("At-Tadmuriyyah"), TextNorm.keys("al-Tadmouriya"))
++        assertEquals(TextNorm.keys("Riyadh as-Saliheen"), TextNorm.keys("Riyad al-Salihin"))
++    }
++
++    @Test fun oneTypingMistake() {
++        assertTrue(TextNorm.closeEnough("النووية", "النوويه"))
++        assertTrue(TextNorm.closeEnough("bukhari", "bukari"))
++        assertFalse(TextNorm.closeEnough("bukhari", "bukar"))
++        assertFalse(TextNorm.closeEnough("حكم", "حكمة"))
++    }
++
++    @Test fun oddTextIsHarmless() {
++        listOf("", " ", "💎", "'", "ـ", "\uD83D", "ﷺ").forEach { assertEquals("", TextNorm.normalize(it)) }
++    }
++}
+diff --git a/core/src/test/resources/compilations-app.json b/core/src/test/resources/compilations-app.json
+new file mode 100644
+index 0000000..32ea866
+--- /dev/null
++++ b/core/src/test/resources/compilations-app.json
+@@ -0,0 +1,382 @@
++{
++ "version": 1,
++ "items": [
++  {
++   "id": "arabe-1",
++   "subject": "ARABIC",
++   "title_fr": "Apprendre l’arabe",
++   "title_en": "Learning Arabic",
++   "title_ar": "تعلم العربية",
++   "keywords": [
++    "arabe",
++    "langue arabe",
++    "apprendre l’arabe",
++    "nahw",
++    "grammaire",
++    "العربية",
++    "اللغة العربية",
++    "النحو"
++   ],
++   "segments": [
++    {
++     "v": "109SUMvdNms",
++     "s": 89,
++     "e": 152,
++     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
++     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
++     "label_fr": "les non-Arabes aussi peuvent maîtriser l’arabe",
++     "checked": "ecoute"
++    },
++    {
++     "v": "109SUMvdNms",
++     "s": 152,
++     "e": 283,
++     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
++     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
++     "label_fr": "parler arabe au quotidien",
++     "checked": "ecoute"
++    },
++    {
++     "v": "2PGCuFscmO0",
++     "s": 482,
++     "e": 612,
++     "scholar": "Cheikh Ibn ʿUthaymīn",
++     "channel_id": "UCtF3YygTiodnYSw8vD3UJtQ",
++     "label_fr": "la grammaire d’abord, la morphologie ensuite",
++     "checked": "ecoute"
++    },
++    {
++     "v": "3Jhd45lHhM4",
++     "s": 0,
++     "e": 30,
++     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
++     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
++     "label_fr": "les dictionnaires : les lire, pas les apprendre par cœur",
++     "checked": "ecoute"
++    },
++    {
++     "v": "fpDfOgKnlT4",
++     "s": 0,
++     "e": 136,
++     "scholar": "Cheikh Ṣāliḥ Āl al-Shaykh",
++     "channel_id": "UCLHZET13eDxW-z1tSKTAdVg",
++     "label_fr": "lire de la littérature pour garder l’énergie",
++     "checked": "ecoute"
++    },
++    {
++     "v": "hkGQ9NuxuzA",
++     "s": 2,
++     "e": 118,
++     "scholar": "Cheikh Ibn ʿUthaymīn",
++     "channel_id": "UCtF3YygTiodnYSw8vD3UJtQ",
++     "label_fr": "l’histoire du « chameau d’al-Furūʿ » : apprendre sans comprendre",
++     "checked": "ecoute"
++    }
++   ]
++  },
++  {
++   "id": "arabe-2",
++   "subject": "ARABIC",
++   "title_fr": "Apprendre l’arabe : pratiquer",
++   "title_en": "Learning Arabic: practice",
++   "title_ar": "تعلم العربية",
++   "keywords": [
++    "arabe",
++    "langue arabe",
++    "apprendre l’arabe",
++    "nahw",
++    "grammaire",
++    "العربية",
++    "اللغة العربية",
++    "النحو"
++   ],
++   "segments": [
++    {
++     "v": "hXv5FIl7Mhk",
++     "s": 4790,
++     "e": 4905,
++     "scholar": "Cheikh ʿAbd al-Salām al-Shuwayʿir",
++     "channel_id": "UCKsLY1z0nAXS81p_cmYL00g",
++     "label_fr": "beaucoup écouter et beaucoup parler",
++     "checked": "ecoute"
++    },
++    {
++     "v": "hXv5FIl7Mhk",
++     "s": 4621,
++     "e": 4746,
++     "scholar": "Cheikh ʿAbd al-Salām al-Shuwayʿir",
++     "channel_id": "UCKsLY1z0nAXS81p_cmYL00g",
++     "label_fr": "lire à voix haute et se faire corriger",
++     "checked": "ecoute"
++    },
++    {
++     "v": "hXv5FIl7Mhk",
++     "s": 4517,
++     "e": 4561,
++     "scholar": "Cheikh ʿAbd al-Salām al-Shuwayʿir",
++     "channel_id": "UCKsLY1z0nAXS81p_cmYL00g",
++     "label_fr": "apprendre les mots dans leur contexte",
++     "checked": "ecoute"
++    },
++    {
++     "v": "65bSmLfzjuM",
++     "s": 916,
++     "e": 1088,
++     "scholar": "Cheikh Ṣāliḥ al-ʿUṣaymī",
++     "channel_id": "UCdFHxmDMO8gKRJ4gVRU7XLA",
++     "label_fr": "trois livres pour le vocabulaire du Coran",
++     "checked": "ecoute"
++    },
++    {
++     "v": "MCNls3X8VxA",
++     "s": 10812,
++     "e": 10958,
++     "scholar": "Cheikh Ṣāliḥ al-ʿUṣaymī",
++     "channel_id": "UCdFHxmDMO8gKRJ4gVRU7XLA",
++     "label_fr": "noter ses trouvailles, lire la littérature arabe",
++     "checked": "ecoute"
++    },
++    {
++     "v": "7JBszMxzKh0",
++     "s": 3936,
++     "e": 4007,
++     "scholar": "Cheikh ʿAbd al-Salām al-Shuwayʿir",
++     "channel_id": "UCKsLY1z0nAXS81p_cmYL00g",
++     "label_fr": "une voyelle peut changer le sens",
++     "checked": "ecoute"
++    },
++    {
++     "v": "hXv5FIl7Mhk",
++     "s": 4746,
++     "e": 4790,
++     "scholar": "Cheikh ʿAbd al-Salām al-Shuwayʿir",
++     "channel_id": "UCKsLY1z0nAXS81p_cmYL00g",
++     "label_fr": "la rhétorique : ce que les mots impliquent",
++     "checked": "ecoute"
++    }
++   ]
++  },
++  {
++   "id": "arabe-3",
++   "subject": "ARABIC",
++   "title_fr": "Apprendre l’arabe : pourquoi",
++   "title_en": "Learning Arabic: why",
++   "title_ar": "تعلم العربية",
++   "keywords": [
++    "arabe",
++    "langue arabe",
++    "apprendre l’arabe",
++    "nahw",
++    "grammaire",
++    "العربية",
++    "اللغة العربية",
++    "النحو"
++   ],
++   "segments": [
++    {
++     "v": "Si1YmE8FDaA",
++     "s": 60,
++     "e": 299,
++     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
++     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
++     "label_fr": "élever les enfants en arabe, pour comprendre le Coran et la Sunna",
++     "checked": "ecoute"
++    },
++    {
++     "v": "Si1YmE8FDaA",
++     "s": 299,
++     "e": 488,
++     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
++     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
++     "label_fr": "« apprenez l’arabe » : la recommandation de ʿUmar",
++     "checked": "ecoute"
++    },
++    {
++     "v": "0UuEGQLROr8",
++     "s": 1820,
++     "e": 1966,
++     "scholar": "Cheikh ʿAbd al-Razzāq al-Badr",
++     "channel_id": "UCWSfNmixfPlKg9OCoqghwwg",
++     "label_fr": "la grammaire est un moyen, pas le but",
++     "checked": "ecoute"
++    }
++   ]
++  },
++  {
++   "id": "arabe-5",
++   "subject": "ARABIC",
++   "title_fr": "Apprendre l’arabe : exercices et correction",
++   "title_en": "Learning Arabic: exercises and correction",
++   "title_ar": "تعلم العربية",
++   "keywords": [
++    "arabe",
++    "langue arabe",
++    "apprendre l’arabe",
++    "nahw",
++    "grammaire",
++    "العربية",
++    "اللغة العربية",
++    "النحو"
++   ],
++   "segments": [
++    {
++     "v": "mGXLXIQ6dWE",
++     "s": 1020,
++     "e": 1240,
++     "scholar": "Cheikh ʿAbd Allāh al-Fawzān",
++     "channel_id": "UCZSqqCnV-dXynRIOGmpiEXg",
++     "label_fr": "trois conseils pour la grammaire : règles, pratique, analyse",
++     "checked": "ecoute"
++    },
++    {
++     "v": "x9an5IkQ8MI",
++     "s": 4372,
++     "e": 4540,
++     "scholar": "Cheikh Ṣāliḥ al-ʿUṣaymī",
++     "channel_id": "UCdFHxmDMO8gKRJ4gVRU7XLA",
++     "label_fr": "choisir un professeur qui fait faire des exercices",
++     "checked": "ecoute"
++    },
++    {
++     "v": "AQleLOB1MV0",
++     "s": 1033,
++     "e": 1218,
++     "scholar": "Cheikh ʿAbd al-Salām al-Shuwayʿir",
++     "channel_id": "UCKsLY1z0nAXS81p_cmYL00g",
++     "label_fr": "bien prononcer le Coran avant de le mémoriser",
++     "checked": "ecoute"
++    },
++    {
++     "v": "mBCGR-pAwZc",
++     "s": 5590,
++     "e": 5659,
++     "scholar": "Cheikh ʿAbd al-Karīm al-Khuḍayr",
++     "channel_id": "UC-wxTuufjbzJ6O9iN57iy6Q",
++     "label_fr": "lire devant un cheikh qui corrige, sans se décourager",
++     "checked": "ecoute"
++    }
++   ]
++  },
++  {
++   "id": "priere-1",
++   "subject": "PRAYER",
++   "title_fr": "Comment rattraper des prières manquées ?",
++   "title_en": "Making up missed prayers",
++   "title_ar": "كيف تقضى الصلوات الفائتة",
++   "keywords": [
++    "prière",
++    "prières manquées",
++    "rattraper la prière",
++    "rattrapage",
++    "qada",
++    "الصلاة",
++    "قضاء الصلاة",
++    "الصلوات الفائتة",
++    "قضاء الفوائت"
++   ],
++   "segments": [
++    {
++     "v": "EhFn1BcR7sI",
++     "s": 0,
++     "e": 40,
++     "scholar": "Cheikh Ṣāliḥ al-Luḥaydān",
++     "channel_id": "UCkEkLwYu2oiX-ypX0p58m9w",
++     "label_fr": "oubli ou sommeil : prier dès qu’on s’en souvient",
++     "checked": "ecoute"
++    },
++    {
++     "v": "tMEnMeqXFbw",
++     "s": 0,
++     "e": 64,
++     "scholar": "Cheikh Ibn ʿUthaymīn",
++     "channel_id": "UCtF3YygTiodnYSw8vD3UJtQ",
++     "label_fr": "les rattraper toutes ensemble, sans attendre",
++     "checked": "ecoute"
++    },
++    {
++     "v": "Rz9kiP1vgG0",
++     "s": 58,
++     "e": 132,
++     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
++     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
++     "label_fr": "dans l’ordre, jour après jour, et si elles sont nombreuses",
++     "checked": "ecoute"
++    },
++    {
++     "v": "R8AkuPLi470",
++     "s": 0,
++     "e": 58,
++     "scholar": "Cheikh Ibn Bāz",
++     "channel_id": "UCXI4M81wRAVYlFPw7V1l3Mw",
++     "label_fr": "quand on ne connaît pas leur nombre",
++     "checked": "ecoute"
++    },
++    {
++     "v": "NXCmoCj11rw",
++     "s": 0,
++     "e": 182,
++     "scholar": "Cheikh Ibn ʿUthaymīn",
++     "channel_id": "UCtF3YygTiodnYSw8vD3UJtQ",
++     "label_fr": "avec ou sans excuse : les deux avis des savants",
++     "checked": "ecoute"
++    },
++    {
++     "v": "SoxUP4pKA4U",
++     "s": 0,
++     "e": 138,
++     "scholar": "Cheikh Ibn Bāz",
++     "channel_id": "UCXI4M81wRAVYlFPw7V1l3Mw",
++     "label_fr": "à voix haute ou basse, et la prière délaissée volontairement",
++     "checked": "ecoute"
++    }
++   ]
++  },
++  {
++   "id": "jeune-1",
++   "subject": "FASTING",
++   "title_fr": "Qu’est-ce qui annule le jeûne ?",
++   "title_en": "What breaks the fast",
++   "title_ar": "ما هي مفطرات الصيام",
++   "keywords": [
++    "jeûne",
++    "ramadan",
++    "annule le jeûne",
++    "rompre le jeûne",
++    "ce qui annule le jeûne",
++    "الصيام",
++    "رمضان",
++    "مفطرات الصيام",
++    "مفسدات الصوم"
++   ],
++   "segments": [
++    {
++     "v": "ToFxQJ9k-4M",
++     "s": 1,
++     "e": 200,
++     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
++     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
++     "label_fr": "ce qui annule le jeûne, en résumé",
++     "checked": "ecoute"
++    },
++    {
++     "v": "JM3uSjrDhPk",
++     "s": 71,
++     "e": 283,
++     "scholar": "Cheikh Muḥammad ibn Ṣāliḥ al-ʿUthaymīn",
++     "channel_id": "UCtF3YygTiodnYSw8vD3UJtQ",
++     "label_fr": "les huit choses qui annulent le jeûne",
++     "checked": "ecoute"
++    },
++    {
++     "v": "JM3uSjrDhPk",
++     "s": 284,
++     "e": 449,
++     "scholar": "Cheikh Muḥammad ibn Ṣāliḥ al-ʿUthaymīn",
++     "channel_id": "UCtF3YygTiodnYSw8vD3UJtQ",
++     "label_fr": "les trois conditions : s’en souvenir, savoir, le vouloir",
++     "checked": "ecoute"
++    }
++   ]
++  }
++ ]
++}
+diff --git a/core/src/test/resources/titles-control.tsv b/core/src/test/resources/titles-control.tsv
+new file mode 100644
+index 0000000..b19256f
+--- /dev/null
++++ b/core/src/test/resources/titles-control.tsv
+@@ -0,0 +1,202 @@
++# 200 real titles drawn at random, sorted by hand before the rules were run on them (24/12/2026).
++# kind (r, c, p) | book ("-" none, "?" named but not in the dictionary that day) | lesson ("-" none or not judged) | subjects that are right ("-" not judged) | title
++c	-	-	reminders	الشيخ الألباني دعاء اللهم أطعم من أطعمنا وأسق من سقانا
++r	-	-	-	تلاوة سورة الكهف كاملة بصوت الشيخ د. ياسر الدوسري Surah Al-Kahf
++r	-	-	-	صلاة العشاء من المسجد النبوي ١٥ ربيع الثاني ١٤٤٣هـ للشيخ خالد المهنا | سورتيّ الليل والضحى .
++c	riyad	98	hadith	98 | The Book of Prohibited Actions | Riyadh as-Salihin | Sheikh Dr. Sami Al-Suqair | 1 Jumada al...
++r	-	-	-	Surah Ali-Imran Verses 173-174 Reciter Sheikh Muhammad Al-Luhaidan
++c	-	-	fiqh,reminders	اصابني مرض فلم اذهب الى العمل وقمت بتزوير طبي فما عليا؟الشيخ صالح الفوزان
++r	-	-	-	Surah Surah 102 | Salah_Al_Budair Recitation الشيخ صلاح البدير ️#QuranShorts #قرآن
++c	mumti	-	fiqh	5664معنى قول «وبطون الأودية»؟📔الشرح الممتع على زاد المستقنع - ابن عثيمين
++c	-	-	fiqh,reminders	14255 - ما حكم رفع الأصوات بالتهليل الجماعي عند حمل الجنازة وتشييعها؟ - نور على الدرب
++c	-	-	-	مسئولية المعلم
++c	-	-	family,fiqh,money,women	فتاوى ابن باز {{1529}} هل للمرأة حق التصرف في راتبها؟
++c	?	-	tafsir	الإشارات والبيان في تفسير القرآن (٢٩) | الشيخ يوسف الغفيص
++c	mulakhkhas	67	fiqh,hajj	الملخص الفقهي - كتاب الحج (الحلقة رقم 67 من 220) لفضيلة الشيخ صالح الفوزان
++c	ubudiyya	21	aqida	شرح رسالة العبودية (21) | الشيخ يوسف الغفيص
++r	-	-	-	صلاة المغرب من المسجد النبوي ٢٩ ربيع الآخر ١٤٤٤هـ للشيخ خالد المهنا | أواخر سورة الدخان ( ٣٨ - ٥٩ )
++c	-	-	fiqh,manhaj,prayer,reminders	فتنة نغمات الجوالات الموسيقية في المساجد -الشيخ عبد الكريم الخضير
++c	-	-	aqida,fiqh	ماحكم قول ياوجه الله؟الشيخ صالح الفوزان
++c	-	-	hadith,tafsir	أحاديث لا تصح في فضائل بضع السور || الشيخ #محمد_بن_صالح_بن_عثيمين رحمه الله
++r	-	-	-	23- Surah al Mu’minoon by sudais in 1984-1987. سورة المؤمنون السديس في 1984-1987هـ
++r	-	-	-	سورة الفاتحه مكتوبه ماهر المعيقلي
++c	-	-	aqida,manhaj	قدح بعض أصحاب الهوى بالحق في العقيدة بفعل الأتباع | فضيلة الشيخ صالح آل الشيخ
++c	-	-	aqida,reminders,sira	محبة النبي ﷺ ¦ الشيخ عبد الرزاق البدر
++r	-	-	-	صلاة الفجر 22 محرم 1444 للشيخ ماهر المعيقلي
++r	-	-	-	تلاوة الشيخ الدكتور.محمد بن عبدالله الهبدان لسورة الـــزلزلـة
++p	-	-	reminders	الفوز برِضا الله تعالى - خطبتي وصلاة الجمعة 1438/5/20 - الشيخ د.ماهر المعيقلي
++r	-	-	-	سورة الكهف 1426 - ياسر الدوسري
++c	-	-	-	إحذر الخطر الأكبر | لسماحة الشيخ | #محمد_بن_عبدالله_الإمام
++r	-	-	-	﴿قُلْ إِنَّ الْخَاسِرِينَ الَّذِينَ خَسِرُوا أَنفُسَهُمْ وَأَهْلِيهِمْ يَوْمَ الْقِيَامَةِ﴾
++c	-	-	biographies,history,reminders	Great Advices from the Four Rightly Guided Caliphs | Sheikh Abdurrazzaq Al-Badr
++c	ubudiyya	16	aqida	شرح رسالة العبودية (16) | الشيخ يوسف الغفيص
++c	-	-	fiqh,women	Ruling on removing hair between the eyebrows for men and women? #Sheikh_Abdulaziz_Bin_Baz
++c	-	-	tafsir	فوائد ابن عثيمين {{1286}} البلاغة في قوله تعالى {فإنك لا تجوع فيها ولا تَعرَى}
++r	-	-	-	سورة هود 1426 - ياسر الدوسري
++c	-	-	aqida,reminders	الفرق بين أعمال القلب وأقوال القلب || الشيخ #محمد_بن_صالح_بن_عثيمين رحمه الله
++r	-	-	-	تلاوة شجية مؤثرة من سورة هود للشيخ د. بندر بليلة | فجر الخميس 2-2-1448هـ
++c	-	-	arabic,fiqh,hadith	لغة حديث_ «أن النبي صلى الله عليه وسلم كان يغسل بفضلِ ميمونة» | فضيلة الشيخ صالح آل الشيخ
++c	-	-	family,fiqh,prayer,youth	14202 - ما حكم عبادة الصبي قبل البلوغ، وهل يأثم الأهل بترك أبنائهم أداء الفرائض؟ - نور على الدرب
++c	adwa	164	tafsir	أضواء البيان(164) -النحل(19) -الأحد 2-3-1445هـ
++r	-	-	-	تلاوة بديعة خيالية من سورة الإسراء للشيخ د. عبدالله الجهني | تراويح ليلة 20 رمضان 1447هـ
++r	-	-	-	سورة الفجر كاملة-فضيله الشيخ ياسر الدوسري
++r	-	-	-	" تصوير مرئي" دعاء القنوت كاملا للشيخ عبدالله البعيجان - ليلة 1 رمضان 1442هـ
++c	-	-	reminders	22 The Merit of Patience Upon the Loss of a Loved One or Relative
++r	-	-	-	صلاة العشاء للشيخ د.خالد الغامدي - الإثنين 1438-5-16 - تلاوة خاشعة من سورة الحشر والمنافقون
++c	?	-	fiqh	شرح الإشارة في أصول الفقه (1) | الشيخ يوسف الغفيص
++r	-	-	-	صلاة التراويح ليلة 17 رمضان 1434 - الشيخ د. ماهر المعيقلي - سورة النور والفرقان *كاملة*
++c	-	-	fiqh,reminders,women	واجب المسلمة {{152}} سماحة الشيخ العلامة عبد العزيز بن عبد الله بن باز
++c	-	-	fiqh,hajj,manhaj,prayer	438- حكم زيارة المساجد السبعة في المدينة المنورة - صالح الفوزان
++r	-	-	-	سورة الأحقاف - الشيخ ياسر الدوسري - 1424 هـ
++c	tashil	1	fiqh	شرح كتاب التسهيل في الفقه للبعلي- كتاب الأطعمة (1) || للشيخ عبدالعزيز بن عبدالله الراجحي 1436/1/1هـ
++r	-	-	-	From Surah Al-Jinn to Surah Al-Mursalat, Taraweeh Prayers at the Prophet's Mosque 1412 AH - Sheik...
++c	muharrar	9	hadith	التعليق على كتاب المحرر لابن عبد الهادي (الجزء التاسع) - الشيخ المحدث عبد الله السعد
++c	?	-	hadith	محمد ناصر الدين الألباني | الدرر في مصطلح أهل الأثر 8/8
++c	jahiliyya	4	aqida	مسائل الجاهلية الجزء 4 لفضيلة الشيخ عبدالله الغنيمان حفظة الله
++r	-	-	-	Surah Surah 43 | Salah_Al_Budair Recitation الشيخ صلاح البدير ️#QuranShorts #قرآن
++c	-	-	reminders	إيّاك وكثرة شراء الكتب | الشيخ عبدالكريم الخضير
++c	-	-	fiqh,hadith,hajj	اَبْوَابُ الأَضَاحِيِّ عَنْ رَسُولِ الله ﷺ - للشيخ المحدث عبد الله السعد (الجزء الثامن)
++r	-	-	-	من أجمل تلاوات الشيخ سعود الشريم لهذا العام سورة النور باداء باهر Sheikh Saud Shuraim
++r	-	-	-	صلاة المغرب 1438 4 20 - الشيخ د.ماهر المعيقلي - سورة الأنفال
++c	umdah	26	fiqh,hadith,prayer	شرح عمدة الأحكام_26_كتاب الصلاة_باب فضل الجماعة ووجوبها_الشيخ د. علي بن يحيى الحدادي
++c	-	-	hajj,reminders	هذا من أهم ما يكون في عشية عرفة | الشيخ عبدالرزاق البدر حفظه الله
++r	-	-	-	"And the agony of death will come in truth. That is what you were trying to avoid."
++c	mulakhkhas	105	fiqh,money	الملخص الفقهي - كتاب الشركات (الحلقة رقم 105 من 220) لفضيلة الشيخ صالح الفوزان
++r	-	-	-	﴿أَلَا تُحِبُّونَ أَن يَغفِرَ اللَّهُ لَكُم﴾
++c	-	-	aqida,hadith,manhaj,reminders	25_Chapter Four_How to Stay Safe from the Tribulation of Bloodshed_The Chapter: Faith is a Restra...
++r	-	-	-	صلاة المغرب للشيخ علي الحذيفي من سورة يونس 29-9-1442
++r	-	-	-	الشيخ ماهر المعيقلي - سورة التوبة (النسخة الأصلية) تلاوة مؤثرة جدًا Surat At-Tawbah #المسجد_الحرام
++c	saadi	25	tafsir	التعليق على تفسير السعدي (25) || للشيخ عبدالله القصيّر رحمه الله.
++r	-	-	-	سورة البَيّنَة. القرءان الكريم كاملا .فضيلة الشيخ عبدالله الجهني.
++c	-	-	aqida,manhaj	What is the Stance of the Rafida Towards the People of the Sunnah in General? | Sheikh Muhammad b...
++r	-	-	-	الشيخ د. ماهر المعيقلي يُحبر الآيات بأساليب مدهشة فريدة في ليلة إستثنائية | رمضان ١٤٤١هـ
++r	-	-	-	إبداع يفوق الوصف لأول سورة الجاثية للشيخ بندر بليلة | فجر الأربعاء 10-5-1448هـ
++c	-	-	family,fiqh,hajj,money,women	هل يجب على المرأة بيع الذهب للحج وهل لها أن تحج مع أحد أقاربها إذا كانت في مكة؟ الشيخ صالح اللحيدان
++c	tirmidhi	4	fiqh,hadith	شرح الترمذي (أبواب الديات عن رسول الله ﷺ) - للشيخ المحدث عبد الله السعد (الجزء الرابع)
++r	-	-	-	صلاة العشاء من المسجد النبوي ١٥ جمادى الأول ١٤٤٣هـ للشيخ خالد المهنا | من سورة الرحمن ( ١ - ٣٢ ) .
++c	-	-	tafsir	تفسير قوله تعالى : ( مَا يَلْفِظُ مِنْ قَوْلٍ إِلَّا لَدَيْهِ رَقِيبٌ عَتِيدٌ ) - ابن باز
++c	-	-	fiqh,hajj,women	حكم تسريح الشعر للمرأة المعتمرة. للشيخ محمد السبيل
++c	mumti	-	fiqh,hereafter,reminders	134ماذا يدعو للميت عند تغميض عينيه؟📔الشرح الممتع على زاد المستقنع - ابن عثيمين
++c	-	-	hadith,reminders	hayaa is the most beautiful sifaah of the mumin الشيخ عرفات المحمدي
++r	-	-	-	ترتيل مبارك لأواخر سورة الزخرف لفضيلة الشيخ د ماهرالمعيقلي
++r	-	-	-	تلاوة خاشعة لسورتي القارعة والتكاثر للشيخ بندر بليلة | صلاة المغرب 18-10-1447هـ
++c	qurtubi	37	tafsir	التعليق على تفسير القرطبي (37) -البقرة(18) -الثلاثاء 3-11-1444هـ
++r	-	-	-	تلاوة خاشعة لسورتي الضحى و الشرح من صلاة المغرب 20 شعبان 1447هـ فضيلة الشيخ د.عبدالله الجهني
++c	-	-	fiqh	نور على الدرب ٦٨٢ - الشيخ صالح اللحيدان رحمه الله
++c	-	-	hadith,reminders	إذا عملت سيئة فاعمل إلى جنبها حسنة __ - للشيخ د. سليمان الرحيلي
++c	hamawiyya	32	aqida	32 of 52 | Explanation of Al-Fatwa Al-Hamawiyya Al-Kubra | Sheikh Muhammad Aman Al-Jami | Senior ...
++c	-	-	fiqh,money	ما حكم شراء شخص سيارة نقدًا ليبيعها لغيره بالتقسيط بسعر أعلى؟
++r	-	-	-	| سورة الجمعة _ القارئ أحمد الحذيفي | #قرآن #تلاوات #تلاوة #تلاوة_خاشعة #quran #roqya #الحذيفي
++c	-	-	family,fiqh,women	A woman requested Khula from her husband; does she have to return the dowry? Sheikh Saleh Al-Fawzan
++r	-	-	-	تلاوة خاشعة للشيخ علي الحذيفي من سورة ق~فجر 1 ذوالحجة 1442
++r	-	-	-	سورة الكهف بصوت ماهر المعيقلي (مع معاني الكلمات)
++c	-	-	fasting,fiqh	حكم صيام عاشوراء يوم السبت والتوجيهات النافعة | الشيخ سليمان الرحيلي
++c	-	-	fiqh	فتاوى نور على الدرب {{146}} فضيلة الشيخ الدكتور سامي بن محمد الصقير
++c	-	-	-	ارسلني شخص لحاجة له….؟الشيخ صالح الفوزان
++r	-	-	-	﴿نِعمَ الثَوابُ وَحَسُنَتْ مرتَفَقًا﴾
++c	thalatha	9	aqida	شرح الأصول الثلاثة - الشيخ صالح الفوزان 9/10
++c	-	-	reminders	البركة ليست بالكثرة. للشيخ عبدالله القصيّر رحمه الله
++c	-	-	family,reminders	الحث على الإحسان إلى ذوي القربى والتجاوز عما يحصل منهم من إساءات | سماحة الشيخ صالح اللحيدان
++r	-	-	-	تلاوة الشيخ صلاح البدير من سورة الأنبياء
++c	abu_dawud	8	hadith	شرح سنن أبي داود (المجلس 8) - الشيخ المحدث عبد الله السعد
++c	-	-	fiqh,prayer	المسح على الجوربين ؟ || الشيخ #محمد_بن_صالح_بن_عثيمين رحمه الله
++r	-	-	-	سورة التغابن-الشيخ علي الحذيفي-رواية قالون
++c	-	-	fiqh,reminders	١٨٤ | الأذكار والآداب | آداب الانتعال
++r	-	-	-	تلاوة تحبيرية فذة من الشيخ أ.د. ماهر المعيقلي لأواخر سـورة الزخرف | عشاء الإثنين ٢٨-١-١٤٤٨هـ
++r	-	-	-	صلاة التراويح ليلة 5 رمضان 1436 - الشيخ د.ماهر المعيقلي - سورة النساء
++c	?	-	tafsir	المجالس في تفسير المفصل"سورة الملك" الآية 12 إلى آخرالسورة ( الدرس رقم 61 من 114)الشيخ صالح الفوزان
++c	majmu_fawaid	81	aqida,reminders	081 - تحريف المنقول والمكابرة في المعقول من كتاب مجموع الفوائد للسعدي - مشروع كبار العلماء
++c	-	-	family,fiqh	هل الجماع مراجعة؟الشيخ صالح الفوزان
++c	-	-	-	Chikh Sa'd Achathry à fréjus 1 الشيخ سعد بن ناصر ال
++c	-	-	aqida	التمائم شرك | لسماحة الشيخ | #محمد_بن_عبدالله_الإمام
++r	-	-	-	تلاوة سورة الكهف كاملة بصوت الشيخ د. ياسر الدوسري Surah Al-Kahf
++r	-	-	-	سورة البقرة كاملة للشيخ د. ياسر الدوسري - Surat Al-Baqarah
++c	mulakhkhas	87	fiqh,money	الملخص الفقهي - كتاب البيوع (الحلقة رقم 87 من 220) لفضيلة الشيخ صالح الفوزان
++c	-	-	family,fiqh,women	النظرة الشرعية للمخطوبة ما المسموح وما الممنوع | الشيخ صالح بن محمد اللحيدان رحمه الله
++c	-	-	fiqh,women	حكم ترك الحجاب بشبهة واهية للعلامة عبدالكريم الخضير
++r	-	-	-	سورة الزمر (32-75) من تراويح المسجد النبوي 1412 - الشيخ علي الحذيفي
++r	-	-	-	Surah Al Munaafiqun__Sheikh Abdur Rahman As Sudais.
++r	-	-	-	دعاء الشيخ د. ماهر المعيقلي - ليلة 14 رمضان 1432
++r	-	-	-	تلاوة عشاء الثلاثاء ١-٨-١٤٣٩هـ - من سورة الإسراء - الشيخ د. خالد الغامدي
++c	-	-	fiqh	معالي الشيخ د يوسف بن محمد الغفيص منهاج تطبيق الأصول على الفقه-51-
++c	-	-	reminders,youth	محاضرة معالي الشيخ أ.د عبدالرحمن السديس وصايا وتوجيهات للطلاب والطالبات في جامعة الإمام
++c	-	-	fasting,fiqh	ما يفطر عليه الصائم وما يتسحر به، ونكت لطيفة في ذلك - الشيخ صالح العصيمي
++r	-	-	-	تلاوة معالي الشيخ أ.د. #عبدالرحمن_السديس من سورة الذاريات من صلاة العشاء 6 ذو القعدة 1446هـ.
++c	-	-	-	محمد ناصر الدين الألباني | سلسلة الهدى والنور - 1010
++c	-	-	tafsir	تفسير سورة الملك (3) || لفضيلة الشيخ العلامة عبدالعزيز بن عبدالله الراجحي - السبت 1447/12/27هـ
++c	?	-	reminders	009 - خطبة في التذكير بآلاء الله الظاهرة والباطنة من كتاب مجموع متفرق للشيخ السعدي - كبار العلماء
++r	-	-	-	سورة يس من تراويح المسجد النبوي 1412 ليلة 30 رمضان - الشيخ علي الحذيفي
++c	-	-	aqida,reminders	المسلمون أولى بالتبشير والبشارة || البشرى من أصول الدين الحنيف || الشيخ عبدالله القصيّر رحمه الله.
++c	-	-	hadith,manhaj	فضل التمسك بالسنة عند فساد الناس للعلامة صالح الفوزان
++c	-	-	aqida,biographies,history,manhaj	⁽ سمة الخوارج ⁾ مناظرة عبد الله بن سلام رضي الله عنه للخوارج | الشيخ صالح الفوزان
++c	-	-	-	[495] كلمة الشيخ في تعزية وفاة الأمير نايف رحمه الله - #العلامة_صالح_الفوزان
++c	-	-	reminders	مقدمات في طلب العلم | الشيخ يوسف الغفيص-حفظه الله-
++r	-	-	-	الجزء الواحد والعشرون (21) من القرآن بصوت الشيخ ماهر المعيقلي Full Juz' 21 by Maher Al-Muaiqly
++c	ibn_kathir	-	tafsir	تفسير ابن كثير | الشيخ عبدالعزيز بن باز | سورة المائدة | (ج2) شرح مجمل الآيات 90 -91 -92
++r	-	-	-	تلاوة الشيخ د. عبدالله الجهني من سورة آل عمران (159-200) | تراويح ليلة 5 رمضان 1447هـ
++c	-	-	aqida,reminders	أخلص العبادة لله || فضيلة الشيخ العلامة محمد #ابن_عثيمين - رحمه الله تعالى
++c	?	-	aqida	شرح كتاب السنة للمزني لسماحة الشيخ عبدالله ابن جبرين الدرس 10
++r	-	-	-	Surah Surah 71 | Salah_Al_Budair Recitation الشيخ صلاح البدير ️#QuranShorts #قرآن
++c	-	-	fasting,reminders	رمضان....ودعوة للجود والكرم - فضيلة الشيخ محمد سعيد رسلان
++c	-	-	-	محمد ناصر الدين الألباني | رحلة النور 48/24
++r	-	-	-	صلاة التراويح ليلة 26 رمضان 1409هـ من المسجد الحرام | الشيخ د. #علي_الحذيفي | من الذاريات إلى القمر
++r	-	-	-	تلاوة أسرة مُدهشة من الشيخ د. ماهر المعيقلي لما تيسّر من سـورة الإسراء | مغرب السبت ١٢-٨-١٤٤٧هـ
++c	-	-	tafsir	تفسير سورة المرسلات (1) || لفضيلة الشيخ العلامة عبد العزيز بن عبد الله الراجحي 1446/12/18هـ
++c	-	-	aqida,tafsir	لم يتضح لي وجه الاستدلال بقوله تعالى (ولإن سألتهم ليقولون إنما كنا نخوض ونلعب)؟| الشيخ ابن عثيمين
++c	-	-	fasting,fiqh	متى تؤثر قطرة الأذن في صيام المكلف ؟
++c	-	-	fiqh,money	فتاوى ابن باز {{1458}} ما حكم ما يسمى بنقل القدم بالمحلات؟
++c	tahawiyya	89	aqida	89 | Commentary on Sharh al-Aqidah al-Tahawiyyah by Ibn Abi al-Izz al-Hanafi | Dr. #Sami_Al-Saqir...
++c	-	-	fiqh	فتاوى نور على الدرب {{701}} سماحة الشيخ العلامة محمد بن صالح العثيمين
++c	-	-	family	كيفية تربية الاولاد ومافيه من النفع في الحال والمعاد_الشيخ صالح الفوزان
++r	-	-	-	سورة الإسراء بصوت عبد الرحمن السديس
++r	-	-	-	مغرب 12 صفر 1443هـ ~ تلاوة خاشعة لأواخر سورتي البقرة والمؤمنون ~ الشيخ د. علي الحذيفي
++c	-	-	money,reminders	أي الصدقة أفضل ؟ || الشيخ #محمد_بن_صالح_بن_عثيمين رحمه الله
++c	?	-	aqida	الدرس الخامس من شرح كتاب التوحيد لابن خزيمة || المحدث عبدالله السعد
++c	-	-	reminders	مابالنا نتعلق بالدنيا!! / الشيخ سليمان الرحيلي حفظه الله
++r	-	-	-	تلاوة في غاية الجمال من سورة النساء للشيخ بندر بليلة | عشاء ٧ شوال ١٤٤٧هـ
++c	tahawiyya	83	aqida	83 | Commentary on Sharh al-Aqidah al-Tahawiyyah by Ibn Abi al-Izz al-Hanafi | Dr. #Sami_Al-Suqai...
++p	-	-	fiqh,prayer,reminders	تعظيم شأن الجمعة والتذكير ببعض أحكامها_1447/4/11_خطبة الشيخ د. علي بن يحيى الحدادي
++r	-	-	-	| سورة المجادلة _ القارئ أحمد الحذيفي | #قرآن #تلاوات #تلاوة #تلاوة_خاشعة #quran #roqya #الحذيفي
++c	mulakhkhas	48	fiqh,prayer	الملخص الفقهي - كتاب الصلاة (الحلقة رقم 48 من 220) لفضيلة الشيخ صالح الفوزان
++r	-	-	-	تراتيل ترقّق الأفئدة وتأسرها للشيخ أ.د. #ماهر_المعيقلي من #المسجد_الحرام|فروض 23-29 ربيع الآخر 1448
++r	-	-	-	صلاة العشاء للشيخ ماهر المعيقلي من الحرم المكي اليوم | الأربعاء 22 جمادى الآخرة 1448هـ
++r	-	-	-	صلاة العشاء اليوم الشيخ بندر بليلة من الحرم المكي | الإثنين 6 جمادى الآخرة 1448هــ
++r	-	-	-	هَيْهَاتَ هَيْهَاتَ لِمَا تُوعَدُونَ .. سورة المؤمنون للشيخ د. ياسر الدوسري - Surat Al-Mu'minun
++c	tawhid	19	aqida	شرح كتاب التوحيد | الشيخ عبد الرزاق البدر 19
++r	-	-	-	تلاوه هادئة سورة الأحقاف | الشيخ بندر بليلة | Bandar Balilah, Surat Al Ahqaf
++c	-	-	aqida	تحقيق التوحيد الشيخ صالح اللحيدان رحمه الله
++c	umdah	6	hadith,hajj	درس عمدة الأحكام - دورة أحاديث المناسك (6) | للشيخ: محمد المختار الشنقيطي
++c	-	-	hajj,reminders	أعظم احتمال لحصول الأرباح العظيمة هي أيام عشر ذي الحجة - الشيخ صالح اللحيدان رحمه الله
++r	-	-	-	سورة البقرة كاملة للشيخ د. ياسر الدوسري - Surat Al-Baqarah
++r	-	-	-	سورة الطُّور. القرءان الكريم كاملا .فضيلة الشيخ عبدالله الجهني.
++c	-	-	reminders	تقوى الله وحسن الخلق ! | للشيخ: محمد المختار الشنقيطي
++c	-	-	aqida	التوحيد يحيط الله صاحبه بما يؤدبه ويهذبه ( 133 ) عظمة التوحيد
++c	-	-	family,reminders,youth	ينبغي على الأسرة أن تحمل الناشئة على لزوم طاعة الله وإظهار الصلاح | الشيخ صالح اللحيدان رحمه الله
++r	-	-	-	سورتي السجدة و الإنسان من صلاة الفجر 6 صفر 1447هـ فضيلة الشيخ د. عبدالله الجهني حفظه الله
++c	-	-	biographies,hadith,sira	قصة الجمل الذي جاء يشتكي إلى النبي ﷺ | الشيخ عبدالرزاق البدر حفظه الله
++c	-	-	fiqh	نور على الدرب ٧٠١ - الشيخ صالح اللحيدان رحمه الله
++r	-	-	-	سورة الصَّف. القرءان الكريم كاملا .فضيلة الشيخ عبدالله الجهني.
++r	-	-	-	سورة الجمعة بصوت عبدالرحمن السديس
++c	-	-	aqida,reminders	الهمُّ بالحسنات || فضيلة الشيخ العلامة محمد #ابن_عثيمين – رحمه الله تعالى
++c	-	-	aqida	Evidence of the Companions' Unanimity on Matters of Monotheism (121) The Greatness of Monotheism
++c	zad	1	fasting,fiqh	شرح كتاب الصيام من زاد المستقنع ( الدرس الأول ) | الشيخ عبدالله القصير رحمه الله
++c	majmu_fawaid	62	fiqh,reminders	062 - تبعض الأحكام من كتاب مجموع الفوائد للسعدي - مشروع كبار العلماء
++r	-	-	-	استرسال شجي ندي لـ سورة الجن كاملة للشيخ د. عبدالله الجهني | فجر 19-4-1448هـ
++c	shamail	23	hadith,sira	دروس في الشمائل المحمدية 23-25 - الشيخ عرفات بن حسن المحمدي
++c	-	-	biographies	من خاصية الشيخ صالح الفوزان أنه... ، فهو لا يطيق الإنسان الخفيف | الشيخ عبدالله القصير رحمه الله
++c	?	-	tafsir	المجالس في تفسير المفصل"سورة الجمعة" الآية 6 إلى آخرالسورة ( الدرس رقم 50 من 114)الشيخ صالح الفوزان
++c	-	-	aqida	مِـن أصـول الإسـلام بُـطـلان غـيـره مـن الأديـان | الشيخ صالح العصيمي
++c	-	-	biographies,tafsir	[477] هل الذبيح هو إسماعيل أم إسحاق عليهما السلام؟ - #العلامة_صالح_الفوزان
++r	-	-	-	سورة الانفطار السديس surah Al-Infitâr abdulrahman alsudes
++c	ibn_majah	118	hadith	شرح سنن ابن ماجه الدرس 118 لفضيلة أ د الشيخ محمد بازمول حفظه الله ( 1444 07 29)
++r	-	-	-	سورة القَارعَة. القرءان الكريم كاملا .فضيلة الشيخ عبدالله الجهني.
++c	-	-	aqida,hereafter	هل طلب الشَّفاعة من الأموات شرك مُخرِج من المِلَّة؟ ؟ مفتي السعودية
++c	nukhba	17	hadith	17- شرح نخبة الفكر لابن حجر رحمه الله || الشيخ خالد المشيقح #نخبة_الفكر
++r	-	-	-	تراويح و قيام ليلة 21 للشيخ محمد اللحيدان
++c	?	-	reminders	064 - [خطبة] ثالثة لشوال [أيضًا] من كتاب مجموع متفرق للشيخ السعدي - كبار العلماء
++r	-	-	-	صلاة المغرب من الحرم النبوي ١٨ محرم ١٤٤٦ للشيخ د. خالد المهنا - من سورة النساء
++c	-	-	sira	دروس في السيرة 58-59 - الشيخ عرفات بن حسن المحمدي
++c	-	-	reminders	ليست سعادة الدنيا بكثرة المال || فضيلة الشيخ العلامة محمد #ابن_عثيمين – رحمه الله تعالى
++c	tahdhib_sira	1	sira	تهذيب السيرة 01-20 الشيخ عرفات المحمدي
++r	-	-	-	تلاوة الشيخ ياسر الدوسري من سورة المعارج
++c	riyad	100	hadith,manhaj	كتاب رياض الصالحين ( باب في الأمر بالمحافظة على السنة وآدابها ) 100 - الشيخ: د. سامي الصقير
+-- 
+2.43.0
+
