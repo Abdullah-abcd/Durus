@@ -20,12 +20,14 @@ import androidx.media3.exoplayer.dash.DashMediaSource
 import androidx.media3.exoplayer.dash.DefaultDashChunkSource
 import androidx.media3.exoplayer.dash.manifest.DashManifestParser
 import androidx.media3.exoplayer.hls.HlsMediaSource
+import androidx.media3.exoplayer.source.ClippingMediaSource
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import com.durus.app.net.YoutubeHttpDataSource
+import com.durus.core.catalog.ExtractId
 import com.durus.core.media.DashManifestBuilder
 import com.durus.core.media.TrackPicker
 import java.io.File
@@ -50,7 +52,7 @@ class MediaSources(
             val at = item.buildUpon().setUri(media.url).build()
             when (media.kind) {
                 OneAddress.Kind.File -> {
-                    val videoId = item.mediaId.substringAfter(':')
+                    val videoId = ExtractId.videoOf(item.mediaId.substringAfter(':'))
                     val key = media.key?.let { mapOf(media.url to cacheKey(videoId, it, media.url)) }
                     ProgressiveMediaSource.Factory(if (key != null) cached(PLAIN, key) else network(PLAIN))
                         .setLoadErrorHandlingPolicy(PatientLoading()).createMediaSource(at)
@@ -60,6 +62,7 @@ class MediaSources(
                     .setLoadErrorHandlingPolicy(PatientLoading(live = true)).createMediaSource(at)
             }
         }
+        is ExtractMedia -> ClippingMediaSource.Builder(create(media.whole, item, audioLang)).setStartPositionMs(media.startMs).setEndPositionMs(media.endMs).build()
         is LocalFile -> ProgressiveMediaSource.Factory(counted(DefaultDataSource.Factory(context)))
             .createMediaSource(item.buildUpon().setUri(media.uri).build())
     }

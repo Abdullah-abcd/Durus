@@ -39,8 +39,8 @@ enum class PauseBy { User, Focus, Noisy, Restored }
 
 enum class Visibility { Foreground, Background, Pip }
 
-/** Book: the lessons follow each other, so the end offers the next one with a countdown. */
-enum class QueueKind { Book, Plain }
+/** Book: the lessons follow each other, so the end offers the next one with a countdown. Extracts: one thing cut in pieces, played end to end. */
+enum class QueueKind { Book, Plain, Extracts }
 
 /** [link] changes with each other network (Wi-Fi, 4G, another Wi-Fi): YouTube refuses an address, not the phone. */
 data class NetState(val validated: Boolean = true, val metered: Boolean = false, val link: Int = 0)

@@ -5,6 +5,10 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.delay
+import com.durus.app.ui2.data.wholeLesson
+import com.durus.core.catalog.ExtractId
+import kotlinx.coroutines.flow.mapLatest
+import com.durus.app.data.model.QueueItem
 import com.durus.app.ui2.data.translated
 import com.durus.app.ui2.data.Study
 import com.durus.app.ui2.data.Load
@@ -13,7 +17,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.durus.app.core.AppGraph
 import com.durus.app.data.model.Download
-import com.durus.app.data.model.QueueItem
 import com.durus.app.ui2.data.RawTitle
 import com.durus.app.player.Playback
 import com.durus.app.ui2.component.VideoUi
@@ -60,6 +63,10 @@ data class BelowUi(
     val any get() = next != null || further.isNotEmpty() || complement.isNotEmpty()
 }
 
+/** What plays is one extract of a compilation: nothing to keep nor to plan, its neighbours instead. */
+@Immutable
+data class PieceUi(val id: ExtractId, val title: String, val index: Int, val items: List<QueueItem>, /** Its lesson, when it is allowed. */ val whole: QueueItem? = null)
+
 @Immutable
 data class PlayerUi(
     val stage: Stage = Stage.NOTHING, val video: VideoUi? = null,
@@ -78,6 +85,7 @@ data class PlayerUi(
     val below: BelowUi = BelowUi(),
     /** « Revenir au tirage ». */
     val fromDraw: Boolean = false, val today: LocalDate = LocalDate.now(),
+    val piece: PieceUi? = null,
 )
 
 fun stageOf(p: Playback.UiState, official: Boolean, online: Boolean, saved: Boolean): Stage = when {
@@ -99,13 +107,14 @@ fun below(l: Learning, id: String, event: HijriEvent?): UnderVideo? {
     return underVideo(current, l.library, l.taste, l.shelf.near, l.clock, l.zone, today = l.queue, event = eventLessons(l, id, event), track = current.series?.let(l::track))
 }
 
-/** A lesson that neither the day nor Explorer knows: a link opened from outside, a list of the old interface. */
-private fun stranger(item: QueueItem, l: Learning?) = VideoUi(item.videoId, item.title, item.channelName, item.durationSec, names = RawTitle(item.title)).let { if (l == null) it else it.translated(l.titles) }
+/** A lesson that neither the day nor Explorer knows: a link opened from outside, a list of the old interface. The words of an extract are already ours. */
+private fun stranger(item: QueueItem, l: Learning?) = VideoUi(item.videoId, item.title, item.channelName, item.durationSec, names = RawTitle(item.title).takeIf { ExtractId.of(item.videoId) == null }).let { if (l == null) it else it.translated(l.titles) }
 
-fun playerUi(l: Learning?, p: Playback.UiState, view: PlayerView, official: Boolean, under: UnderVideo?, speed: Float, subtitles: Boolean, event: HijriEvent? = null, cards: Map<String, VideoUi> = emptyMap()): PlayerUi {
+fun playerUi(l: Learning?, p: Playback.UiState, view: PlayerView, official: Boolean, under: UnderVideo?, speed: Float, subtitles: Boolean, event: HijriEvent? = null, cards: Map<String, VideoUi> = emptyMap(), whole: QueueItem? = null): PlayerUi {
     val ctx = p.context
     val item = ctx?.current ?: return PlayerUi()
     val id = item.videoId
+    val piece = ExtractId.of(id)
     val known = l?.ui(id)
     val video = known ?: (cards[id] ?: stranger(item, l)).let { l?.now(it) ?: it }
     val saved = l?.isSaved(id) == true
@@ -113,10 +122,12 @@ fun playerUi(l: Learning?, p: Playback.UiState, view: PlayerView, official: Bool
     val download = l?.download(id)
     // Greyed only when it really does not play: offline, the lesson of the page may already be loaded.
     val base = PlayerUi(
-        stage, video.copy(needsNetwork = false), p.buffering, gone = view.reason == BlockReason.Gone, official = Exit.Embed in view.exits,
+        stage, video.copy(needsNetwork = false), p.buffering, gone = view.reason == BlockReason.Gone, official = Exit.Embed in view.exits && piece == null,
         hasNext = ctx.index < ctx.items.lastIndex, hasPrevious = ctx.index > 0, speed = speed, subtitles = subtitles,
+        piece = piece?.let { PieceUi(it, ctx.title, ctx.index, ctx.items, whole) },
     )
     if (l == null) return base
+    if (piece != null) return base.copy(stage = stageOf(p, official, l.online, l.isSaved(piece.video)), scholarId = whole?.let { l.scholarId(it.videoId) }, online = l.online, today = l.today)
     val ended = stage == Stage.ENDED
     val lessonCards = if (ended) l.person.cards.count { it.videoId == id } else 0
     val chained = l.choices.chained.planFirst
@@ -163,21 +174,26 @@ fun belowFlow(learner: Learner, study: Study, id: String, patience: Long = 4_000
     }.filterNotNull().take(1).flatMapLatest { b -> study.titles.book.map { t -> Below(b.id, b.event, b.under, b.cards.mapValues { it.value.translated(t) }) } }
 }
 
+private class Whole(val id: String, val lesson: QueueItem?)
+
 class PlayerControls(val speed: Float = 1f, val subtitles: Boolean = false, val official: Boolean = false)
 
 /** The page of the player: what plays, crossed with the person. */
 @OptIn(ExperimentalCoroutinesApi::class)
 fun playerFlow(learner: Learner, study: Study, playback: Flow<Pair<Playback.UiState, PlayerView>>, controls: Flow<PlayerControls>): Flow<PlayerUi> {
     val under = playback.map { (p, _) -> p.context?.current?.videoId }.distinctUntilChanged()
-        .flatMapLatest { id -> if (id == null) flowOf(null) else belowFlow(learner, study, id).onStart { emit(null) } }
-    return combine(learner.now, playback, under, controls) { l, (p, view), b, c ->
+        .flatMapLatest { id -> if (id == null || ExtractId.of(id) != null) flowOf(null) else belowFlow(learner, study, id).onStart { emit(null) } }
+    // Asked again when the catalogue changes: an extract may outlive its place in the white list, its button does not.
+    val whole = playback.map { (p, _) -> p.context?.current }.distinctUntilChanged()
+        .mapLatest { item -> item?.let { i -> ExtractId.of(i.videoId)?.let { id -> Whole(i.videoId, study.wholeLesson(id.video, study.compilations.get(id.compilation)?.segments?.getOrNull(id.index)?.channel, i.title)) } } }.onStart { emit(null) }
+    return combine(learner.now, playback, combine(under, whole, ::Pair), controls) { l, (p, view), (b, w), c ->
         val here = b?.takeIf { it.id == p.context?.current?.videoId }
-        playerUi(l, p, view, c.official, here?.under, c.speed, c.subtitles, here?.event, here?.cards.orEmpty())
+        playerUi(l, p, view, c.official, here?.under, c.speed, c.subtitles, here?.event, here?.cards.orEmpty(), w?.takeIf { it.id == p.context?.current?.videoId }?.lesson)
     }.distinctUntilChanged().flowOn(Dispatchers.Default)
 }
 
 class PlayerModel(private val learner: Learner, private val study: Study) : ViewModel() {
-    private val ended: Flow<String?> = Playback.state.map { s -> s.context?.current?.videoId?.takeIf { s.ended } }.distinctUntilChanged()
+    private val ended: Flow<String?> = Playback.state.map { s -> s.context?.current?.videoId?.takeIf { s.ended && ExtractId.of(it) == null } }.distinctUntilChanged()
 
     val state: StateFlow<PlayerUi> = playerFlow(
         learner, study, combine(Playback.state, AppGraph.player.state, ::Pair),

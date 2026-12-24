@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The new interface: what is sent to somebody who does not have the app. -->
+<resources>
+    <string name="ui2_share">Share</string>
+    <string name="ui2_share_start">From the beginning</string>
+    <string name="ui2_share_at">From %1$s</string>
+    <string name="ui2_share_piece">From %1$s to %2$s</string>
+    <string name="ui2_share_none">No app here can share.</string>
+</resources>

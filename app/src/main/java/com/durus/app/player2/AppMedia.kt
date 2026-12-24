@@ -62,3 +62,13 @@ data class LocalFile(val uri: String, override val durationMs: Long) : AppMedia 
     override val heights: List<Int> get() = emptyList()
     override val audioLangs: List<String> get() = emptyList()
 }
+
+/** A part of [whole], the only one that can be heard: the player counts from its start and knows nothing of the rest. */
+data class ExtractMedia(val whole: AppMedia, val startMs: Long, val endMs: Long) : AppMedia {
+    override val durationMs: Long = endMs - startMs
+    override val expiresAtMs: Long? get() = whole.expiresAtMs
+    override val heights: List<Int> get() = whole.heights
+    override val audioLangs: List<String> get() = whole.audioLangs
+    override val voices: List<AudioTrack> get() = whole.voices
+    override val sizes: List<Size> get() = whole.sizes
+}

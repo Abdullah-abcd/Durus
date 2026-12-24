@@ -65,3 +65,9 @@ Hérite de `Ui2Test` : `show(langue, largeur, hauteur, fontScale, dark, reduced)
 ## Garder un mot ou une phrase depuis le lecteur
 `AddCardSheet(videoId, positionMs, onClosed, word = null)` (`ui2/screen/AddCardSheet.kt`). Mettre la leçon en pause, composer la feuille, l'enlever à `onClosed`. Elle lit elle-même le texte de la leçon et écrit dans `user.db`.
 Le son des cartes passe par `ClipSource` (`ui2/cards/ClipSource.kt`) : une source de plus = une classe de plus dans la liste de `CardKit`. Rien n'est conservé tant que D-029 est ouverte.
+
+## Courts, Coran, Compilations, Partage (T-028)
+- **Compilations** : `data/Compilations.kt`. Le catalogue publié gagne dès qu'il contient des compilations ; sinon la ressource embarquée `assets/compilations.json`, derrière `CompilationSource`. Un extrait s'appelle `ExtractId` (compilation + rang) : le lecteur n'accepte une vidéo hors liste blanche que sous ce nom. `QueueKind.Extracts` = bout à bout, sans compte à rebours.
+- **Courts** : `ShortsSource` (`LocalShorts`, vrai = `RealShorts`). `ShortPacks.SIZE` = 6 ; le lecteur ne reçoit que le paquet et ne passe jamais seul au suivant.
+- **Coran** : `QuranSource` (`LocalQuran`, vrai = `RealQuran`) ; mêmes récitateurs et même recherche que l'ancienne interface (`data/repo/Recitations`). `Surahs.find` trouve un nom de sourate écrit de toutes les façons, ou son numéro. Aucun texte coranique dans l'appli : « Lire cette sourate » ouvre quran.com.
+- **Partage** : `Share.kt` (`rememberSharing()`). Toujours un lien YouTube, au bon moment ; jamais la progression de la personne.

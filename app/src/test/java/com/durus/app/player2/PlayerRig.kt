@@ -13,11 +13,13 @@ import androidx.media3.exoplayer.RenderersFactory
 import androidx.media3.test.utils.FakeRenderer
 import com.durus.app.net.HttpClients
 import com.durus.app.net.NewPipeDownloader
+import com.durus.core.catalog.Authorized
 import com.durus.core.catalog.AuthorizedVideo
 import com.durus.core.catalog.Catalog
 import com.durus.core.catalog.CatalogSource
 import com.durus.core.catalog.Channel
 import com.durus.core.catalog.Compilation
+import com.durus.core.catalog.Segment
 import com.durus.core.catalog.Video
 import com.durus.core.gate.GateRequest
 import com.durus.core.gate.GateStore
@@ -77,7 +79,7 @@ class PlayerRig(private val context: Context, private val local: Map<String, Loc
             override suspend fun load(videoId: String) = saved[videoId]?.let { SavedPosition(it.posMs, it.durMs > 0 && it.posMs >= it.durMs * 0.95) }
         }
         controller = PlayerController(
-            scope, clock, seen(LocalFirstEngine({ local[it] }, engine)), gate, progress,
+            scope, clock, seen(ExtractEngine(LocalFirstEngine({ local[it] }, engine))), gate, progress,
             MediaSources(context, cache, bytes)::create, { MediaMetadata.Builder().setTitle(name(it)).build() }, bytes::count,
             object : Media3Adapter.Hooks { override fun playerNeeded() { askedForService++ } },
             { app += it }, { errors += it },
@@ -142,9 +144,13 @@ class PlayerRig(private val context: Context, private val local: Map<String, Loc
     private val catalog = Catalog(object : CatalogSource {
         override suspend fun channel(id: String) = Channel(FakeYoutube.CHANNEL, "Test channel").takeIf { it.id == id }
         override suspend fun video(id: String) = Video(id, FakeYoutube.CHANNEL, "Lesson $id", duration = 60)
-        override suspend fun compilation(id: String): Compilation? = null
+        override suspend fun compilation(id: String): Compilation? = extracts.takeIf { it.id == id }
         override suspend fun extraVideo(id: String): Video? = null
     })
+
+    /** Two extracts of one lesson, then one of another. */
+    val extracts = Compilation("trial", subject = "prayer", segments = listOf(Segment(A, 10, 16), Segment(A, 30, 35), Segment(B, 5, 12)))
+    fun extract(index: Int): Authorized = runBlocking { (catalog.authorize("trial", index) as Outcome.Ok).value }
 
     fun lesson(id: String): AuthorizedVideo = runBlocking { (catalog.authorize(id) as Outcome.Ok).value }
 

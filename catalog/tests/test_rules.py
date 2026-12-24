@@ -64,6 +64,25 @@ class Titles(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids.values())))
         self.assertTrue(all(re.fullmatch(r"D[0-9a-f]{7}", i) for i in ids.values()))
 
+    def test_a_compilation_keeps_its_titles_and_its_scholars(self):
+        source = ROOT / "catalog/sources/compilations-app.json"
+        items, (made, used) = json.loads(source.read_text(encoding="utf-8"))["items"], adapters.compilations(source)
+        self.assertEqual([c["id"] for c in made], ["arabe-1", "arabe-2", "arabe-3", "arabe-4", "arabe-5", "priere-1", "jeune-1"])
+        for item, c in zip(items, made):
+            for k in ("title_fr", "title_en", "title_ar", "keywords"):
+                self.assertTrue(c[k] and c[k] == item[k], (c["id"], k))
+            self.assertEqual((c["title"], c["subject"]), (item["title_fr"], item["subject"].lower()))
+            for s, t in zip(item["segments"], c["segments"], strict=True):
+                self.assertTrue(s["scholar"] and t["label"] == t["label_fr"])
+                self.assertEqual({k: t.get(k) for k in s}, s)
+        self.assertEqual(dict(used), {s["v"]: s["channel_id"] for i in items for s in i["segments"]})
+
+    def test_the_app_and_the_server_have_the_same_compilations(self):
+        inside = ROOT / "app/src/main/assets/compilations.json"
+        if not inside.exists():
+            self.skipTest("the app is not in this copy")
+        self.assertEqual(json.loads(inside.read_text(encoding="utf-8")), json.loads((ROOT / "catalog/sources/compilations-app.json").read_text(encoding="utf-8")))
+
 
 class Words(unittest.TestCase):
     def test_same_words_as_core(self):

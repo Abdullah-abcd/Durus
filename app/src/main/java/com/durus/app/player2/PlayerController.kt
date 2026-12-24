@@ -7,7 +7,8 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.MediaSource
-import com.durus.core.catalog.AuthorizedVideo
+import com.durus.core.catalog.Authorized
+import com.durus.core.catalog.AuthorizedSegment
 import com.durus.core.gate.GatePriority
 import com.durus.core.gate.GateRequest
 import com.durus.core.gate.YoutubeGate
@@ -17,6 +18,7 @@ import com.durus.core.player.Effect
 import com.durus.core.player.Event
 import com.durus.core.player.Exit
 import com.durus.core.player.NetState
+import com.durus.core.player.PlayableVideo
 import com.durus.core.player.PlaybackSession
 import com.durus.core.player.PlayerLoop
 import com.durus.core.player.PlayerState
@@ -98,11 +100,11 @@ class PlayerController(
     // ---- Wishes of the screens ----
 
     /** Only what the catalogue authorized can be played (I5): this type cannot be made anywhere else. */
-    fun play(video: AuthorizedVideo, queue: List<AuthorizedVideo> = listOf(video), startAtMs: Long? = null, kind: QueueKind = QueueKind.Plain) =
-        send(Event.Play(video, queue, startAtMs, kind))
+    fun play(video: Authorized, queue: List<Authorized> = listOf(video), startAtMs: Long? = null, kind: QueueKind = QueueKind.Plain) =
+        send(Event.Play(named(video), queue.map(::named), startAtMs, kind))
 
     /** Changes the list around what plays, without touching it. */
-    fun setQueue(queue: List<AuthorizedVideo>, kind: QueueKind) = send(Event.SetQueue(queue, kind))
+    fun setQueue(queue: List<Authorized>, kind: QueueKind) = send(Event.SetQueue(queue.map(::named), kind))
     fun toggle() = send(Event.Toggle(state.value.playId))
     fun seekTo(posMs: Long) = send(Event.SeekTo(posMs, state.value.playId))
     fun next(tapped: Boolean = true) = send(Event.Next(state.value.playId, tapped))
@@ -114,6 +116,13 @@ class PlayerController(
     fun setMaxQuality(quality: Int?) = send(Event.SetMaxHeight(quality))
     fun setAudioLanguage(language: String?) = send(Event.SetAudioLang(language))
 
+    /** An extract goes under its own name, with its own length: the machine never takes it for its lesson, nor for another piece of it. */
+    private data class Extract(val piece: AuthorizedSegment) : PlayableVideo by piece {
+        override val videoId = piece.extract.toString()
+        override val durationSec = piece.extract.seconds
+    }
+    private fun named(video: Authorized): PlayableVideo = if (video is AuthorizedSegment) Extract(video) else video
+
     // ---- Facts about the phone ----
 
     fun visibility(visibility: Visibility) { if (playerState.value.visibility != visibility) send(Event.VisibilityChanged(visibility)) }
@@ -121,12 +130,13 @@ class PlayerController(
     fun downloads(any: Boolean) = send(Event.DownloadsChanged(any))
 
     /** After Android closed the app: paused at the same place, nothing starts alone. */
-    fun restore(queue: List<AuthorizedVideo>, index: Int, kind: QueueKind, lastPlayId: Long, speed: Float) =
-        send(Event.Restored(PlaybackSession(queue, index, kind, lastPlayId, speed)))
+    fun restore(queue: List<Authorized>, index: Int, kind: QueueKind, lastPlayId: Long, speed: Float) =
+        send(Event.Restored(PlaybackSession(queue.map(::named), index, kind, lastPlayId, speed)))
 
     /** Finds the streams of a video that may come next, so that it starts at once. Counted by the gate as a preload. */
-    fun prepare(video: AuthorizedVideo) {
-        scope.launch { gate.run(GatePriority.Preload) { engine.resolve(video.videoId, ResolveMode.Normal, false, GateRequest(GatePriority.Preload)) } }
+    fun prepare(video: Authorized) {
+        val id = named(video).videoId
+        scope.launch { gate.run(GatePriority.Preload) { engine.resolve(id, ResolveMode.Normal, false, GateRequest(GatePriority.Preload)) } }
     }
 
     fun send(event: Event) = loop.send(event)

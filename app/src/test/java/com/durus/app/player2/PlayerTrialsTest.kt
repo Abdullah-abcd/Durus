@@ -316,4 +316,31 @@ class PlayerTrialsTest {
         youtube.modes.clear(); play(A); untilPlaying(A)
         assertTrue("$position", position > 1_000)
     }
+
+    // ---- Compilations: extracts end to end ----
+
+    @Test fun `extracts play one after the other, each from its own place to its own end`() = with(rig) {
+        val ids = extracts.segments.indices.map { com.durus.core.catalog.ExtractId.of(extracts, it).toString() }
+        startService(); controller.visibility(Visibility.Foreground)
+        controller.play(extract(0), extracts.segments.indices.map(::extract), kind = QueueKind.Extracts)
+        untilPlaying(ids[0]); assertEquals(6_000L, exo!!.duration); assertTrue("starts at its own 0, was $position", position < 3_000)
+        val first = until("the second one, of the same lesson", 12_000) { view.video?.videoId == ids[1] && exo?.isPlaying == true }
+        assertTrue("$first", first < 9_000); assertEquals(5_000L, exo!!.duration); assertTrue(position < 3_000)
+        controller.visibility(Visibility.Background) // the screen goes off
+        until("the third, of another lesson", 12_000) { view.video?.videoId == ids[2] && exo?.isPlaying == true }; assertEquals(7_000L, exo!!.duration)
+        until("the end", 15_000) { status == Status.Ended }
+        assertTrue("nothing is asked for twice: ${youtube.asked}", errors.isEmpty())
+    }
+
+    @Test fun `inside an extract, forward and back do not leave it`() = with(rig) {
+        startService(); val id = com.durus.core.catalog.ExtractId.of(extracts, 1).toString()
+        controller.play(extract(1)); untilPlaying(id)
+        controller.seekTo(3_000); pass(500); assertTrue("$position", position in 2_900..4_900)
+        controller.seekTo(0); pass(500); assertTrue("$position", position < 2_000)
+    }
+
+    @Test fun `an extract of a downloaded lesson plays without network`() = with(another(mapOf(A to onPhone(A)))) {
+        controller.network(NetState(validated = false, metered = false)); startService()
+        controller.play(extract(0)); untilPlaying(com.durus.core.catalog.ExtractId.of(extracts, 0).toString()); assertEquals(6_000L, exo!!.duration); assertTrue(youtube.asked.isEmpty())
+    }
 }

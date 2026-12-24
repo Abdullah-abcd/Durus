@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.durus.app.R
+import com.durus.app.data.islamic.Surahs
 import com.durus.app.ui2.component.SubjectUi
 import com.durus.app.ui2.component.VideoUi
 import com.durus.app.ui2.component.subjectIcon
@@ -61,7 +62,7 @@ enum class ExploreStage { WAITING, EMPTY, FAILED, READY }
 @Immutable data class DrawUi(val subject: String?, val number: Int, val cards: List<DrawnUi>, val planFirst: Boolean, val offline: Boolean)
 @Immutable data class ResultsUi(
     val ask: Ask, val count: Int, /** There are more than [count]. */ val more: Boolean, val rows: List<VideoUi>,
-    val subjects: List<SubjectUi> = emptyList(), val scholars: List<NameUi> = emptyList(), val books: List<NameUi> = emptyList(), val compilations: List<NameUi> = emptyList(),
+    val subjects: List<SubjectUi> = emptyList(), val scholars: List<NameUi> = emptyList(), val books: List<NameUi> = emptyList(), val compilations: List<NameUi> = emptyList(), /** Their numbers. */ val surahs: List<Int> = emptyList(),
     /** Nothing in the chosen subject: what is shown comes from the others. */
     val elsewhere: Boolean = false,
 )
@@ -194,6 +195,7 @@ class ExploreViewModel(private val study: Study, private val language: String) :
             names?.let { n -> s.scholars.values.filter { n.finds(it.fr, it.en, it.ar) }.take(NAMES).map { NameUi(it.id, it.name(language), it.ar) } }.orEmpty(),
             names?.let { n -> s.books.values.filter { n.finds(it.fr, it.en, it.ar) }.take(NAMES).map { NameUi(it.id, it.title(language), it.ar) } }.orEmpty(),
             names?.let { n -> s.compilations.filter { n.finds(it.fr, it.en, it.ar, *it.words.toTypedArray()) }.take(NAMES).map { NameUi(it.id, it.title(language), it.ar) } }.orEmpty(),
+            surahs = if (names == null) emptyList() else Surahs.named(a.text).take(NAMES),
             elsewhere = elsewhere && sorted.isNotEmpty(),
         )
     }

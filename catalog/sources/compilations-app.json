@@ -203,6 +203,52 @@
    ]
   },
   {
+   "id": "arabe-4",
+   "subject": "ARABIC",
+   "title_fr": "Apprendre l’arabe : par où commencer",
+   "title_en": "Learning Arabic: where to start",
+   "title_ar": "تعلم العربية",
+   "keywords": [
+    "arabe",
+    "langue arabe",
+    "apprendre l’arabe",
+    "nahw",
+    "grammaire",
+    "العربية",
+    "اللغة العربية",
+    "النحو"
+   ],
+   "segments": [
+    {
+     "v": "c-NsCM6bXVQ",
+     "s": 628,
+     "e": 748,
+     "scholar": "Cheikh Ibn ʿUthaymīn",
+     "channel_id": "UCtF3YygTiodnYSw8vD3UJtQ",
+     "label_fr": "la grammaire : une porte de fer, puis tout devient facile",
+     "checked": "ecoute"
+    },
+    {
+     "v": "mBCGR-pAwZc",
+     "s": 275,
+     "e": 378,
+     "scholar": "Cheikh ʿAbd al-Karīm al-Khuḍayr",
+     "channel_id": "UC-wxTuufjbzJ6O9iN57iy6Q",
+     "label_fr": "quelles sciences de l’arabe apprendre",
+     "checked": "ecoute"
+    },
+    {
+     "v": "kP4MKlFMyIc",
+     "s": 6498,
+     "e": 6588,
+     "scholar": "Cheikh Ṣāliḥ al-ʿUṣaymī",
+     "channel_id": "UCdFHxmDMO8gKRJ4gVRU7XLA",
+     "label_fr": "pas seulement la grammaire : le vocabulaire aussi",
+     "checked": "ecoute"
+    }
+   ]
+  },
+  {
    "id": "arabe-5",
    "subject": "ARABIC",
    "title_fr": "Apprendre l’arabe : exercices et correction",

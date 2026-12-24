@@ -13,7 +13,8 @@ import com.durus.app.data.repo.SettingsRepository.ClipEnd
 import com.durus.app.player2.AppMedia
 import com.durus.app.player2.Steps
 import com.durus.app.ui2.data.AppTitles
-import com.durus.core.catalog.AuthorizedVideo
+import com.durus.core.catalog.Authorized
+import com.durus.core.catalog.ExtractId
 import com.durus.core.player.BlockReason
 import com.durus.core.player.Event
 import com.durus.core.player.FailureClass
@@ -148,8 +149,8 @@ object Playback {
 
     // ---- What the person asks ---------------------------------------------------------------------------------------
 
-    /** Start (or resume) a list at [index]. [startMs] only counts for clips: a lesson starts where it was left. */
-    fun play(ctx: QueueContext, index: Int = ctx.index, startMs: Long? = null) {
+    /** Start (or resume) a list at [index]. [startMs] only counts for clips: a lesson starts where it was left, unless [atMs] names a moment of it. */
+    fun play(ctx: QueueContext, index: Int = ctx.index, startMs: Long? = null, atMs: Long? = null) {
         val new = ctx.copy(index = index.coerceIn(0, (ctx.items.size - 1).coerceAtLeast(0)), finished = false, updatedAt = now())
         val item = new.current ?: return
         if (_state.value.upNext != null) controller.cancelCountdown()
@@ -159,8 +160,8 @@ object Playback {
         render()
         startJob = scope.launch {
             while (isActive) {
-                when (val answer = parts.permissions.authorize(item, tapped = true)) {
-                    is Outcome.Ok -> return@launch begin(answer.value, startMs)
+                when (val answer = parts.permissions.permit(item, tapped = true)) {
+                    is Outcome.Ok -> return@launch begin(answer.value, atMs ?: startMs.takeIf { new.key == SHORTS })
                     is Outcome.Fail -> {
                         val cls = classify(ErrorSignal(answer.cause.error, answer.cause.message)).cls
                         refused = if (cls == FailureClass.Refused) NETWORK_REFUSED else answer.cause.message
@@ -175,12 +176,12 @@ object Playback {
         }
     }
 
-    private fun begin(video: AuthorizedVideo, startMs: Long?) {
+    private fun begin(video: Authorized, startMs: Long?) {
         val new = asked ?: return
         handed(new)
         asked = null
         controller.setSpeed(speedFor(new))
-        controller.play(video, listOf(video), startMs.takeIf { new.key == SHORTS }, kindOf(new))
+        controller.play(video, listOf(video), startMs, kindOf(new))
         render()
         fillQueue()
     }
@@ -193,9 +194,11 @@ object Playback {
 
     /** The new interface: nothing starts by itself, except the next lesson of a book, after its countdown (EXPERIENCE-2 §6). */
     @Volatile var onlyBooksFollow = false
+    /** There, a short stops at its end and waits for a touch, whatever the old interface was told. */
+    private val clipEnd get() = if (onlyBooksFollow) ClipEnd.STOP else settings.current.clipEnd
     private fun isBook(ctx: QueueContext) = onlyBooksFollow && ctx.key.startsWith("book:")
 
-    private fun kindOf(ctx: QueueContext) = if (ctx.key == WATCH_LATER || follow != null || isBook(ctx)) QueueKind.Book else QueueKind.Plain
+    private fun kindOf(ctx: QueueContext) = if (ctx.current?.videoId?.let(ExtractId::of) != null) QueueKind.Extracts else if (ctx.key == WATCH_LATER || follow != null || isBook(ctx)) QueueKind.Book else QueueKind.Plain
     private fun speedFor(ctx: QueueContext?) = if (ctx?.key == SHORTS) 1f else speed.value
 
     /** Gives the machine the rest of the list, without the videos that may not be played. */
@@ -204,14 +207,14 @@ object Playback {
         val ctx = list ?: return
         val next = follow
         queueJob = scope.launch {
-            val items = if (ctx.key == SHORTS && settings.current.clipEnd != ClipEnd.NEXT) listOfNotNull(ctx.current) else ctx.items
+            val items = if (ctx.key == SHORTS && clipEnd != ClipEnd.NEXT) listOfNotNull(ctx.current) else ctx.items
             val queue = (items + listOfNotNull(next?.ctx?.current)).distinctBy { it.videoId }
-                .mapNotNull { parts.permissions.authorize(it, tapped = false).orNull() }
+                .mapNotNull { parts.permissions.permit(it, tapped = false).orNull() }
             controller.setQueue(queue, kindOf(ctx))
             // A swipe shows the next clip at once.
             if (ctx.key == SHORTS) ctx.items.getOrNull(ctx.index + 1)?.let { clip ->
                 controller.state.first { it.status == PlayerView.Status.Playing && it.video?.videoId == ctx.current?.videoId }
-                parts.permissions.authorize(clip, tapped = false).orNull()?.let(controller::prepare)
+                parts.permissions.permit(clip, tapped = false).orNull()?.let(controller::prepare)
             }
         }
     }
@@ -256,7 +259,7 @@ object Playback {
     /** Loads the same video again at the same moment, with new links: the present ones may be the problem. */
     fun reload() {
         val ctx = asked ?: list ?: return
-        ctx.current?.let { parts.engine.forget(it.videoId) }
+        ctx.current?.let { parts.engine.forget(ExtractId.videoOf(it.videoId)) }
         play(ctx, ctx.index, controller.position.value?.posMs)
     }
 
@@ -339,8 +342,8 @@ object Playback {
         val ctx = list ?: return
         val item = ctx.current ?: return
         val isLast = ctx.index >= ctx.items.lastIndex
-        if (ctx.key == SHORTS && settings.current.clipEnd != ClipEnd.NEXT) {
-            if (settings.current.clipEnd == ClipEnd.REPEAT) controller.toggle() // else: replay button on screen
+        if (ctx.key == SHORTS && clipEnd != ClipEnd.NEXT) {
+            if (clipEnd == ClipEnd.REPEAT) controller.toggle() // else: replay button on screen
             return
         }
         if (view.countdownEndsAt != null) return
@@ -532,7 +535,7 @@ object Playback {
     suspend fun restore() {
         if (_state.value.context != null) return
         val kept = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { parts.session.load() } ?: return
-        val video = parts.permissions.authorize(kept.list.current ?: return, tapped = false).orNull() ?: return
+        val video = parts.permissions.permit(kept.list.current ?: return, tapped = false).orNull() ?: return
         if (_state.value.context != null) return // the person was faster
         list = kept.list
         controller.restore(listOf(video), 0, kindOf(kept.list), kept.lastPlayId, speedFor(kept.list))

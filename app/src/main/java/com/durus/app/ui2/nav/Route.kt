@@ -24,6 +24,8 @@ enum class ShelfKind { BOOKS, SCHOLARS, COMPILATIONS }
 sealed interface Route : NavKey {
     /** No tabs, no mini-player: the screen has the whole phone. */
     val fullScreen: Boolean get() = false
+    /** Black in both themes: the icons of Android are light. */
+    val onBlack: Boolean get() = false
 
     @Serializable data object Today : Route
     @Serializable data object Explore : Route
@@ -44,8 +46,12 @@ sealed interface Route : NavKey {
     @Serializable data class Shelf(val kind: ShelfKind) : Route
     @Serializable data class Channel(val id: String) : Route
     @Serializable data class Compilation(val id: String) : Route
-    @Serializable data class Shorts(val startId: String? = null) : Route { override val fullScreen get() = true }
+    @Serializable data class Shorts(val startId: String? = null) : Route { override val fullScreen get() = true; override val onBlack get() = true }
     @Serializable data object Quran : Route
+    /** The surahs of one reciter. [key]: his name as the white list writes it. */
+    @Serializable data class Reciter(val key: String) : Route
+    /** Who recites surah [number] (1 to 114). */
+    @Serializable data class Surah(val number: Int) : Route
     /** The cards: those of one lesson, or those to see again. */
     @Serializable data class Cards(val videoId: String? = null) : Route { override val fullScreen get() = true }
     @Serializable data object Settings : Route

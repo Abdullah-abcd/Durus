@@ -1,5 +1,6 @@
 package com.durus.app.ui2.screen
 
+import com.durus.app.ui2.component.InkIconButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -62,9 +63,10 @@ fun ChannelScreen(id: String) {
 fun ChannelContent(page: Page<ChannelPageUi>, onMore: () -> Unit, onRetry: () -> Unit) {
     val hands = rememberHands(); val online = LocalOnline.current; val c = Durus.colors
     val p = (page as? Page.Ready)?.value
+    val sharing = rememberSharing()
     ScreenFrame(
         p?.name, above = { Text(stringResource(R.string.ui2_channel), color = c.text2, style = Type.kicker) },
-        trailing = { if (p != null) FollowChip(p.followed) { hands.follow("channel", p.id, !p.followed, p.name, p.image, p.url) } },
+        trailing = { if (p != null) Row(verticalAlignment = Alignment.CenterVertically) { InkIconButton(DurusIcons.Share, stringResource(R.string.ui2_share), { sharing.link(p.name, p.url) }); FollowChip(p.followed) { hands.follow("channel", p.id, !p.followed, p.name, p.image, p.url) } } },
     ) {
         if (p == null) { otherwise(page, online, onRetry); return@ScreenFrame }
         part("top") {

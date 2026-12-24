@@ -63,6 +63,7 @@ import com.durus.app.ui2.component.LoadingState
 import com.durus.app.ui2.component.OfflineState
 import com.durus.app.ui2.component.PrimaryButton
 import com.durus.app.ui2.component.QuietButton
+import com.durus.app.ui2.component.SearchBox
 import com.durus.app.ui2.component.SectionTitle
 import com.durus.app.ui2.component.SubjectBar
 import com.durus.app.ui2.component.VideoRow
@@ -165,22 +166,7 @@ private fun SearchField(ask: Ask, onText: (String) -> Unit, onFilters: () -> Uni
     val c = Durus.colors; val focus = LocalFocusManager.current
     val hint = stringResource(R.string.ui2_search_hint)
     Row(Modifier.fillMaxWidth().padding(top = Space.m, bottom = Space.xs), verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f).clip(Radius.tile).background(c.surface).heightIn(min = 52.dp).padding(start = Space.l), verticalAlignment = Alignment.CenterVertically) {
-            Icon(DurusIcons.Search, null, Modifier.size(24.dp), tint = c.text2)
-            BasicTextField(
-                ask.text, onText, Modifier.weight(1f).heightIn(min = 52.dp).semantics { contentDescription = hint },
-                textStyle = Type.body.copy(color = c.text), cursorBrush = SolidColor(c.amber), singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-                decorationBox = { field ->
-                    // The margins are inside: the whole height is touched.
-                    Box(Modifier.heightIn(min = 52.dp).padding(horizontal = Space.m, vertical = Space.s), contentAlignment = Alignment.CenterStart) {
-                        if (ask.text.isEmpty()) Text(hint, color = c.text2, style = Type.body, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                        field()
-                    }
-                },
-            )
-            if (ask.text.isNotEmpty()) InkIconButton(DurusIcons.Close, stringResource(R.string.ui2_search_clear), { onText("") }, tint = c.text2)
-        }
+        SearchBox(ask.text, hint, onText, Modifier.weight(1f))
         val filters = stringResource(R.string.ui2_filters)
         Box(Modifier.offset(x = 8.dp)) {
             InkIconButton(DurusIcons.Filter, if (ask.filters == 0) filters else filters + " · " + ask.filters, { focus.clearFocus(); onFilters() })
@@ -282,9 +268,11 @@ private fun DrawnCard(card: DrawnUi, hands: LessonHands, place: DrawPlace) {
         if (Durus.textSize.isHuge) { words(Modifier.fillMaxWidth()); buttons() }
         else Row { words(Modifier.weight(1f)); buttons() }
         val (icon, why) = whyText(card)
-        Row(Modifier.padding(top = Space.xs), horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, Modifier.size(18.dp), tint = c.amberText)
-            Text(why, color = c.amberText, style = Type.kicker)
+            Text(why, Modifier.weight(1f), color = c.amberText, style = Type.kicker)
+            val sharing = rememberSharing()
+            InkIconButton(DurusIcons.Share, stringResource(R.string.ui2_share), { sharing.lesson(v) }, Modifier.offset(x = 12.dp), tint = c.text2)
         }
     }
 }
@@ -341,7 +329,7 @@ private fun LazyListScope.shelves(state: ExploreUiState, hands: LessonHands) = p
 // ---- the results ----
 
 private fun LazyListScope.results(r: ResultsUi, state: ExploreUiState, onAsk: (Ask) -> Unit, hands: LessonHands, onMore: () -> Unit) {
-    val names = r.subjects.size + r.scholars.size + r.books.size + r.compilations.size
+    val names = r.subjects.size + r.scholars.size + r.books.size + r.compilations.size + r.surahs.size
     if (r.count == 0 && names == 0) {
         part("nothing") {
             EmptyState(
@@ -356,6 +344,7 @@ private fun LazyListScope.results(r: ResultsUi, state: ExploreUiState, onAsk: (A
         if (r.scholars.isNotEmpty()) { SectionTitle(stringResource(R.string.ui2_scholars)); for (s in r.scholars) OpenRow(s.name, { hands.go(Route.Scholar(s.id)) }, icon = DurusIcons.Pen) }
         if (r.books.isNotEmpty()) { SectionTitle(stringResource(R.string.ui2_books)); for (s in r.books) OpenRow(s.name, { hands.go(Route.Book(s.id)) }, icon = DurusIcons.Book) }
         if (r.compilations.isNotEmpty()) { SectionTitle(stringResource(R.string.ui2_compilations)); for (s in r.compilations) OpenRow(s.name, { hands.go(Route.Compilation(s.id)) }, icon = DurusIcons.Layers) }
+        if (r.surahs.isNotEmpty()) { SectionTitle(stringResource(R.string.ui2_quran)); for (n in r.surahs) OpenRow(surahName(n), { hands.go(Route.Surah(n)) }, icon = DurusIcons.Wave) }
     }
     if (r.elsewhere) part("elsewhere") { Text(stringResource(R.string.ui2_elsewhere, state.chosen?.name.orEmpty()), Modifier.padding(top = Space.l), style = Type.body) }
     part("results-title", "title") { 

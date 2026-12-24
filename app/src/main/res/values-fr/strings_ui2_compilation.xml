@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The new interface: a compilation, and an extract in the player. -->
+<resources>
+    <string name="ui2_comp_play">Tout écouter</string>
+    <string name="ui2_comp_go_on">Continuer</string>
+    <string name="ui2_comp_extract">Extrait %1$s</string>
+    <string name="ui2_comp_kick">Des extraits courts, à la suite</string>
+    <string name="ui2_comp_here">Dans cette compilation</string>
+    <string name="ui2_comp_whole">Leçon entière</string>
+    <string name="ui2_comp_done">Compilation terminée</string>
+    <string name="ui2_comp_offline">Les extraits ont besoin d’internet.</string>
+    <string name="ui2_comp_playing">En cours</string>
+</resources>

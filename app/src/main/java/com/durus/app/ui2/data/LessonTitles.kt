@@ -5,6 +5,7 @@ import com.durus.app.core.AppGraph
 import com.durus.app.core.orReport
 import com.durus.app.data.translate.TitleTranslator
 import com.durus.app.ui2.Ui2Switch
+import com.durus.core.catalog.ExtractId
 import com.durus.core.util.outcome
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -86,6 +87,7 @@ object AppTitles {
     /** The title now. Never waits: [news] says when a better one is there. */
     fun shown(videoId: String, original: String): String {
         val b = book.value ?: return original
+        if (ExtractId.of(videoId) != null) return original // written by the app, in the language of the person
         val known = french[videoId]
         // The French of the catalogue wins: nothing is asked, or shown, before knowing whether there is one.
         if (known == null) { read(videoId); return original }

@@ -27,6 +27,8 @@ fun ScreenOf(route: Route) = when (route) {
     is Route.Compilation -> CompilationScreen(route.id)
     is Route.Shorts -> ShortsScreen(route.startId)
     Route.Quran -> QuranScreen()
+    is Route.Reciter -> ReciterScreen(route.key)
+    is Route.Surah -> SurahScreen(route.number)
     is Route.Cards -> CardsScreen(route.videoId)
     Route.Settings -> SettingsScreen()
 }

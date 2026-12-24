@@ -9,6 +9,7 @@ import com.durus.app.core.BackgroundErrors
 import com.durus.app.core.Telemetry
 import com.durus.app.core.orReport
 import com.durus.app.data.activity.Activity
+import com.durus.app.player2.ExtractEngine
 import com.durus.app.player2.LocalFile
 import com.durus.app.player2.LocalFirstEngine
 import com.durus.app.player2.Media3Adapter
@@ -21,6 +22,7 @@ import com.durus.app.player2.ReceivedBytes
 import com.durus.app.work.Notifier
 import com.durus.app.ui2.data.AppTitles
 import com.durus.core.catalog.Catalog
+import com.durus.core.catalog.ExtractId
 import com.durus.core.gate.GatePriority
 import com.durus.core.gate.GateRequest
 import com.durus.core.gate.GateResult
@@ -67,6 +69,7 @@ class PlayerParts(private val context: Context, gate: YoutubeGate) {
             (answer as? GateResult.Done)?.value ?: Outcome.Fail(Failure("superseded", "another video was asked for"))
         },
         published = { withContext(Dispatchers.IO) { AppGraph.published.value?.source } },
+        extract = { AppGraph.compilations.authorize(it) },
     )
 
     private val hooks = object : Media3Adapter.Hooks {
@@ -87,7 +90,7 @@ class PlayerParts(private val context: Context, gate: YoutubeGate) {
         val sources = MediaSources(context, cache, bytes)
         PlayerController(
             scope, Clock.System,
-            LocalFirstEngine(::savedFile, engine), gate,
+            ExtractEngine(LocalFirstEngine(::savedFile, engine)), gate,
             LibraryProgress(AppGraph.library, Playback::placeInList, Playback::session),
             sources::create, Playback::describe, bytes::count, hooks, AppPort(::onApp),
             onError = { BackgroundErrors.note(it) },
@@ -116,7 +119,11 @@ class PlayerParts(private val context: Context, gate: YoutubeGate) {
         if (controller.playerState.value.maxHeight != wanted) controller.setMaxQuality(wanted)
     }
 
-    fun loadSkips(videoId: String) { AppGraph.io.launch { skipper.load(videoId, AppGraph.settings.current.sponsorBlock) } }
+    fun loadSkips(videoId: String) {
+        // The times of an extract are its own.
+        if (ExtractId.of(videoId) != null) return
+        AppGraph.io.launch { skipper.load(videoId, AppGraph.settings.current.sponsorBlock) }
+    }
 
     private suspend fun savedFile(videoId: String): LocalFile? = withContext(Dispatchers.IO) {
         AppGraph.downloads.local(videoId)?.let { LocalFile(it.audioUri!!, it.durationSec * 1000) }

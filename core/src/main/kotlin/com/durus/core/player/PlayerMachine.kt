@@ -156,6 +156,7 @@ private class Reduction(var s: PlayerState, private val now: Long) {
         // What was prepared stays good when the same lesson still follows.
         if (s.next?.video?.videoId == up?.videoId) s = s.copy(next = s.next?.copy(index = index + 1)) else dropNext()
         s = s.copy(queue = queue, index = index, kind = e.kind)
+        waitOnScreen()
         (s.phase as? Phase.Ended)?.let { p ->
             if (p.upNext?.videoId == up?.videoId && (up == null || e.kind == QueueKind.Book || p.countdownEndsAt == null)) {
                 s = s.copy(phase = p.copy(upNext = up))
@@ -495,13 +496,7 @@ private class Reduction(var s: PlayerState, private val now: Long) {
         s = s.copy(visibility = visibility)
         emit(Effect.EnableVideoTrack(visibility != Visibility.Background))
         val p = s.phase
-        if (visibility == Visibility.Foreground) {
-            s.next?.takeIf { it.appended }?.let {
-                emit(Effect.RemoveAppended(it.id))
-                s = s.copy(next = it.copy(appended = false))
-            }
-            return
-        }
+        if (visibility == Visibility.Foreground) return waitOnScreen()
         appendIfHidden()
         if (visibility == Visibility.Background && p is Phase.Embed) interrupt(PauseBy.User) // it cannot play hidden
         if (p is Phase.Ended && p.countdownEndsAt != null) startNext()
@@ -784,6 +779,16 @@ private class Reduction(var s: PlayerState, private val now: Long) {
         followOn(done)
     }
 
+    /** Nobody to ask, or nothing to ask: the next one starts by itself. */
+    private val alone get() = s.visibility != Visibility.Foreground || s.kind == QueueKind.Extracts
+
+    /** On screen the player must not go on by itself, except from an extract to the next. */
+    private fun waitOnScreen() {
+        val next = s.next?.takeIf { it.appended && !alone } ?: return
+        emit(Effect.RemoveAppended(next.id))
+        s = s.copy(next = next.copy(appended = false))
+    }
+
     /** What comes after the end, or after a new next lesson arrives there. */
     private fun followOn(done: Playback) {
         val up = s.upNext
@@ -791,7 +796,7 @@ private class Reduction(var s: PlayerState, private val now: Long) {
         s = s.copy(phase = Phase.Ended(done, up, if (countdown) now + PlayerMachine.COUNTDOWN_MS else null))
         when {
             countdown -> emit(Effect.Schedule(done.id, TimerKind.Countdown, PlayerMachine.COUNTDOWN_MS))
-            up != null && s.wantPlay && s.visibility != Visibility.Foreground -> startNext()
+            up != null && s.wantPlay && alone -> startNext()
         }
     }
 
@@ -811,7 +816,7 @@ private class Reduction(var s: PlayerState, private val now: Long) {
         val media = next.media ?: return
         val p = s.phase
         val playing = (p is Phase.Playing || p is Phase.Buffering) && p.play?.prepared == true
-        if (next.appended || !next.posKnown || !playing || s.visibility == Visibility.Foreground) return
+        if (next.appended || !next.posKnown || !playing || !alone) return
         if (!PlayerMachine.isFresh(media, now)) return
         val play = ofNext(next, tapped = false)
         emit(Effect.Append(next.id, next.video.videoId, media, max(0, play.reachedMs - PlayerMachine.REWIND_MS)))

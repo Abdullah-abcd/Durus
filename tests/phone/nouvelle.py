@@ -393,6 +393,25 @@ def ouvrir_telechargee():
     il_faut("la lecon du telephone joue, sans YouTube", attendre(lambda: lecteur()[0], 40), lecteur()); capture("lecteur-joue")
     souffler(4); media("pause"); il_faut("elle avance, puis la pause l'arrete", attendre(lambda: (e := lecteur())[1] and e[2] > 1500, 10), lecteur())  # la place n'est juste qu'en pause
 def quitter_lecteur(): media("pause"); aller("ui2_today")
+COMPILATION = next(c for c in json.load(open(f"{DEPOT}/app/src/main/assets/compilations.json"))["items"] if c["id"] == "priere-1")
+REFUS = ("ui2_play_refused", "ui2_play_gone", "ui2_play_no_network", "ui2_short_gone", "ui2_short_offline")
+@etape("9b Courts, Coran, compilations", quitter_lecteur)
+def _():
+    aller("ui2_explore"); appuyer("ui2_shorts", loin=True)
+    def courts():
+        if lecteur()[0]: media("pause")  # un ecran qui bouge ne se lit pas
+        L = ecran(); return next((k for k in ("ui2_share", "ui2_short_none", "ui2_error") if cherche(k, L)), None)
+    b = attendre(courts, 90); f = capture("courts")[0]; il_faut("Courts s'ouvre, avec un court ou une phrase claire", b and b != "ui2_error", b or [x.texte for x in ecran()][:20])
+    verifie("un court est montre", True if b == "ui2_share" else INCONNU, "" if b == "ui2_share" else "aucun court n'est arrive de YouTube sur ce serveur", f)
+    rayon("ui2_quran"); montre("Coran montre les recitateurs", "ui2_quran_reciters", 40, "coran"); appuyer("ui2_quran_hint"); sh("input text fatiha"); souffler(1); sh("input keyevent 66")
+    b = montre("« fatiha » trouve la sourate", re.compile(r"Al-Fatiha.*"), 20, "coran-recherche"); toucher(b); montre("la sourate propose les recitateurs", "ui2_quran_listen", 20, "sourate")
+    rayon("ui2_compilations"); b = trouver(exact(COMPILATION["title_fr"])); capture("compilations"); il_faut("la liste des compilations", b); toucher(b); montre("la compilation", "ui2_comp_play", 20, "compilation")
+    s = COMPILATION["segments"][0]; titre = s["label_fr"][:1].upper() + s["label_fr"][1:]; verifie("ses extraits ont leur titre et leur savant", trouver(exact(titre)) and cherche(exact(s["scholar"]))); trouver("ui2_comp_play", sens=-1); appuyer("ui2_comp_play")
+    b = attendre(lambda: lecteur()[0] and "joue" or voir(*REFUS, s=1), 150); titre_dit = lecteur()[3]; media("pause"); f = capture("compilation-lecteur")[0]
+    il_faut("l'extrait joue, ou un message dit pourquoi", b, [x.texte for x in ecran()][:20])
+    if b == "joue": verifie("la notification porte le titre de l'extrait", titre_dit.startswith(net(titre)), titre_dit, f)
+    else: verifie("ecouter un extrait", INCONNU, f"YouTube refuse ce serveur : « {b.texte} »", f)
+
 @etape("10 Lecteur")
 def _():
     ouvrir_telechargee(); montre("le lecteur", "ui2_player_small", 20, "lecteur"); L = ecran()

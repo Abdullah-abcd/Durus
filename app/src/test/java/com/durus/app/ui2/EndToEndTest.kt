@@ -51,7 +51,7 @@ class EndToEndTest : ScreenTest() {
     @Composable private fun Film() {
         val state by remember { playerFlow(w.learner, w.study, w.film, flowOf(PlayerControls())) }.collectAsState(PlayerUi())
         val picture = PictureActions(small = shell::closePlayer, toggle = { w.playback.value = w.playback.value.let { it.copy(isPlaying = !it.isPlaying) } })
-        PlayerContent(state, remember { MutableStateFlow(Place(11_000, 552_000)) }, playerActions(state, w.learner, w.study, picture) { }, passage = { at, word, closed -> AddCardSheet(state.video!!.id, at, closed, word) })
+        PlayerContent(state, remember { MutableStateFlow(Place(11_000, 552_000)) }, playerActions(state, w.learner, w.study, picture, { }), passage = { at, word, closed -> AddCardSheet(state.video!!.id, at, closed, word) })
     }
 
     private fun there(text: String) = compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()

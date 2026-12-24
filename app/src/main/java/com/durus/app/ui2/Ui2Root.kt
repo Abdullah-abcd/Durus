@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.Density
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.durus.app.core.AppGraph
 import com.durus.app.core.NetworkState
+import com.durus.app.data.repo.LibraryRepository
 import com.durus.app.data.repo.SettingsRepository.ThemeMode
 import com.durus.app.data.settings.Shell as ShellChoice
 import com.durus.app.player.Playback
@@ -47,7 +48,11 @@ import com.durus.app.ui2.nav.MiniActions
 import com.durus.app.ui2.nav.Route
 import com.durus.app.ui2.nav.Shell
 import com.durus.app.ui2.nav.rememberShellState
+import com.durus.app.ui2.screen.LocalQuran
+import com.durus.app.ui2.screen.LocalShorts
 import com.durus.app.ui2.screen.PlayerScreen
+import com.durus.app.ui2.screen.RealQuran
+import com.durus.app.ui2.screen.RealShorts
 import com.durus.app.ui2.screen.ScreenOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -98,7 +103,7 @@ fun Ui2Root(theme: ThemeMode, links: Navigator) {
     // The size chosen in « Réglages » comes on top of the phone's own.
     val density = LocalDensity.current
     val scale = (choices?.text ?: TextChoice.NORMAL).scale
-    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * scale), LocalLearner provides learner, LocalStudy provides AppStudy.study, LocalUpdates provides Ui2Graph.updates, LocalLeaveUi2 provides { Ui2Switch.set(false) }) {
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * scale), LocalLearner provides learner, LocalStudy provides AppStudy.study, LocalShorts provides RealShorts, LocalQuran provides RealQuran, LocalUpdates provides Ui2Graph.updates, LocalLeaveUi2 provides { Ui2Switch.set(false) }) {
         InkTheme(dark) { Ready(links, learner, choices) }
     }
 }
@@ -109,14 +114,16 @@ private fun Ready(links: Navigator, learner: Learner, choices: Choices?) {
     val online by NetworkState.online.collectAsStateWithLifecycle()
     val playback by Playback.state.collectAsStateWithLifecycle()
     val now by learner.now.collectAsStateWithLifecycle()
-    val item = playback.playing?.current
+    // A short has no small player: it lives on its own screen.
+    val short = playback.context?.takeIf { it.key == LibraryRepository.SHORTS }?.current?.videoId
+    val item = playback.playing?.current?.takeIf { playback.playing?.key != LibraryRepository.SHORTS }
     // The cross: paused, and out of the way until something plays again.
     var closed by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(playback.isPlaying) { if (playback.isPlaying) closed = null }
     val video = remember(item, now) { item?.let { now?.ui(it.videoId)?.copy(needsNetwork = false) ?: VideoUi(it.videoId, it.title, it.channelName, it.durationSec, names = RawTitle(it.title)).let { v -> now?.let { l -> v.translated(l.titles) } ?: v } } }
     val mini = video?.takeIf { it.id != closed }?.let { MiniUi(it, playback.isPlaying) }
     // A link or the notification asked the old navigator for the player: it opens here.
-    LaunchedEffect(links.current) { if (links.current == Screen.Player) { links.back(); shell.openPlayer() } }
+    LaunchedEffect(links.current) { if (links.current == Screen.Player) { links.back(); if (short == null) shell.openPlayer() else if (shell.current !is Route.Shorts) shell.open(Route.Shorts(short)) } }
     LaunchedEffect(shell.playerOpen) { Pip.playerOpen.value = shell.playerOpen }
     DisposableEffect(Unit) { onDispose { Pip.playerOpen.value = false } }
     // The very first time. Someone who already used Durus is not asked anything.

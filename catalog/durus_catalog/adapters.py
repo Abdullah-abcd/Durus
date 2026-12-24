@@ -96,8 +96,9 @@ def compilations(path):
     for item in _read(path)["items"]:
         segments = []
         for s in item["segments"]:
-            segments.append(_drop_empty({"v": s["v"], "s": s["s"], "e": s["e"], "label": s.get("label_fr")}) | {"s": s["s"]})
+            segments.append(_drop_empty({"v": s["v"], "s": s["s"], "e": s["e"], "label": s.get("label_fr"),
+                                         **{k: s.get(k) for k in ("label_fr", "channel_id", "scholar", "checked")}}) | {"s": s["s"]})
             used[s["v"]] = s["channel_id"]
-        out.append(_drop_empty({"id": item["id"], "title": item["title_fr"], "subject": item["subject"].lower(),
+        out.append(_drop_empty({"id": item["id"], "title": item["title_fr"], **{k: item.get(k) for k in ("title_fr", "title_en", "title_ar")}, "subject": item["subject"].lower(),
                                 "keywords": item.get("keywords", []), "segments": segments}))
     return out, sorted(used.items())

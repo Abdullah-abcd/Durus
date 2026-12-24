@@ -43,7 +43,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /** The real lessons of the mockup, with the real [Study] on them: only the network, the player and the databases are false. */
-class StudyWorld(dir: File, proofs: Boolean = true, val empty: Boolean = false, private val name: String = "marks") {
+class StudyWorld(dir: File, proofs: Boolean = true, val empty: Boolean = false, private val name: String = "marks", compilations: com.durus.app.data.Compilations = com.durus.app.data.Compilations.None) {
+    val playing = MutableStateFlow<String?>(null)
     var now = LocalDate.of(2026, 12, 24).atTime(10, 0).toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
     val clock = Clock { now }
     val scope: CoroutineScope = BackgroundErrors.scope(Dispatchers.IO)
@@ -58,15 +59,19 @@ class StudyWorld(dir: File, proofs: Boolean = true, val empty: Boolean = false, 
     private val files = FileProofs { n -> StudyWorld::class.java.getResource("/scholars/$n")?.readText() }
 
     val places = java.util.concurrent.CopyOnWriteArrayList<Pair<com.durus.core.rec.OpenedFrom, com.durus.app.ui2.data.DrawPlace?>>()
+    val playedFrom = CopyOnWriteArrayList<Pair<String, Long>>()
+    val planned = CopyOnWriteArrayList<Pair<String, LocalDate>>()
     private val hands = object : Hands {
+        override suspend fun schedule(video: QueueItem, day: LocalDate) { keep(video, true); planned += video.videoId to day }
         override suspend fun keep(video: QueueItem, on: Boolean) = person.update { p ->
             p.copy(planned = if (on) p.planned + video.videoId else p.planned - video.videoId, kept = if (on) p.kept + (video.videoId to LocalDate.of(2026, 12, 24)) else p.kept - video.videoId)
         }
         override suspend fun hide(videoId: String, on: Boolean) = person.update { it.copy(hidden = if (on) it.hidden + videoId else it.hidden - videoId) }
         override suspend fun follow(row: SavedRow, on: Boolean) = person.update { it.copy(saved = if (on) it.saved + (row.key to row) else it.saved - row.key) }
+        override suspend fun playFrom(lesson: QueueItem, atMs: Long) { playedFrom += lesson.videoId to atMs }
         override suspend fun play(list: QueueContext, index: Int, from: com.durus.core.rec.OpenedFrom, draw: com.durus.app.ui2.data.DrawPlace?) { played += list to index; places += from to draw }
     }
-    val study = Study(scope, source, person, marks, Titles(MutableStateFlow("fr")), hands, if (proofs) ScholarProofs { files.page(it) } else NoProofs, clock, { ZoneId.of("UTC") }, { "fr" }, onError = { errors += it })
+    val study = Study(scope, source, person, marks, Titles(MutableStateFlow("fr")), hands, if (proofs) ScholarProofs { files.page(it) } else NoProofs, clock, { ZoneId.of("UTC") }, { "fr" }, onError = { errors += it }, compilations = compilations, playing = playing)
 
     fun watch(id: String, part: Float, at: Long = now) = person.update { p ->
         p.copy(watched = p.watched.filterNot { it.videoId == id } + Watched(id, if (part > 0f) 61_000 else 0, part >= 0.95f, at), part = p.part + (id to part))

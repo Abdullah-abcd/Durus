@@ -83,6 +83,7 @@ import com.durus.app.ui2.design.OnPicture
 import com.durus.app.ui2.design.Radius
 import com.durus.app.ui2.design.Space
 import com.durus.app.ui2.design.Type
+import com.durus.core.catalog.ExtractId
 import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
@@ -122,7 +123,7 @@ fun PlayerPicture(state: PlayerUi, place: StateFlow<Place>, full: Boolean, bare:
                     }
                     Stage.ENDED -> Veil(state) {
                         val next = state.countdown
-                        if (next == null) { Say(DurusIcons.Check, stringResource(R.string.ui2_play_done)); QuietOnPicture(stringResource(R.string.ui2_play_again), actions.again) }
+                        if (next == null) { Say(DurusIcons.Check, stringResource(if (state.piece != null) R.string.ui2_comp_done else R.string.ui2_play_done)); QuietOnPicture(stringResource(R.string.ui2_play_again), actions.again) }
                         else {
                             Text(stringResource(R.string.ui2_play_next_in, next.seconds.toString()), style = Type.kicker, textAlign = TextAlign.Center)
                             Text(sameOrder(next.video.title), Modifier.padding(vertical = Space.xs), style = Type.strong, textAlign = TextAlign.Center, maxLines = if (Durus.textSize.isHuge) Int.MAX_VALUE else 2)
@@ -314,7 +315,7 @@ fun RealPicture(state: PlayerUi, modifier: Modifier) = Box(modifier) {
         update = { v -> val wanted = if (mine) Playback.sessionPlayer else null; if (v.player !== wanted) v.player = wanted; v.keepScreenOn = playback.isPlaying },
         onRelease = { it.player = null; it.keepScreenOn = false }, modifier = Modifier.matchParentSize(),
     )
-    val id = playback.playing?.current?.videoId
+    val id = playback.playing?.current?.videoId?.let(ExtractId::videoOf)
     LaunchedEffect(id, state.subtitles) { if (id != null && state.subtitles) Captions.load(id) }
     OfficialPlayerBox(Modifier.matchParentSize())
 }
@@ -326,8 +327,10 @@ fun Subtitles(modifier: Modifier, onWord: (String?) -> Unit) {
     if (!with(Playback) { playback.showsRequested() }) return
     val captions by Captions.state.collectAsStateWithLifecycle()
     var line by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(captions.cues) {
-        while (true) { line = Playback.sessionPlayer?.let { Captions.at(captions.cues, it.currentPosition) }; delay(150) }
+    // The text is that of the whole lesson, the player counts from the start of the extract.
+    val from = playback.playing?.current?.videoId?.let(ExtractId::of)?.let { it.startSec * 1000L } ?: 0
+    LaunchedEffect(captions.cues, from) {
+        while (true) { line = Playback.sessionPlayer?.let { Captions.at(captions.cues, from + it.currentPosition) }; delay(150) }
     }
     line?.takeIf { it.isNotBlank() }?.let { SubtitleLine(it, modifier, onWord) }
 }

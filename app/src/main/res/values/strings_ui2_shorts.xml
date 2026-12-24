@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The new interface: the shorts, six at a time. -->
+<resources>
+    <string name="ui2_short_next">Next</string>
+    <string name="ui2_short_end">That is all for this time</string>
+    <string name="ui2_short_more">More shorts</string>
+    <string name="ui2_short_offline">No network.</string>
+    <string name="ui2_short_offline_text">This short is not downloaded.</string>
+    <string name="ui2_short_gone">This short is no longer on YouTube.</string>
+    <string name="ui2_short_none">No shorts yet</string>
+    <string name="ui2_short_none_text">They arrive with the internet, from the channels of the scholars.</string>
+    <string name="ui2_short_number">Short %1$s of %2$s</string>
+    <string name="ui2_short_toggle">Pause or play</string>
+</resources>

@@ -149,7 +149,7 @@ class PlayerFuzzTest {
             is Phase.Ended -> if (p.countdownEndsAt != null) assertEquals(p.play.id, w.timers[TimerKind.Countdown])
             else -> Unit
         }
-        if (after.visibility == Visibility.Foreground) assertTrue("appended on screen", after.next?.appended != true)
+        if (after.visibility == Visibility.Foreground && after.kind != QueueKind.Extracts) assertTrue("appended on screen", after.next?.appended != true)
         assertTrue(after.phase is Phase.Idle || after.phase.play!!.recoveries.size <= PlayerMachine.MAX_RECOVERIES)
     }
 

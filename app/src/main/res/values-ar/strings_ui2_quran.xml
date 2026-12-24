@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The new interface: the recitations of the Qur’an. Only names and buttons: no word of the Qur’an is written here. -->
+<resources>
+    <string name="ui2_quran_kick">تلاوات</string>
+    <string name="ui2_quran_hint">سورة أو قارئ</string>
+    <string name="ui2_quran_one">سورة</string>
+    <string name="ui2_quran_reciters">القرّاء</string>
+    <string name="ui2_quran_reciter">قارئ</string>
+    <string name="ui2_quran_surahs">السور</string>
+    <string name="ui2_quran_surah">سورة رقم %1$s</string>
+    <string name="ui2_quran_listen">اختر قارئًا</string>
+    <string name="ui2_quran_read">اقرأ هذه السورة</string>
+    <string name="ui2_quran_nothing">لم نجد أي تلاوة.</string>
+    <string name="ui2_quran_try">جرّب اسم سورة.</string>
+    <string name="ui2_quran_no_surah">لم نجدها عند هذا القارئ. جرّب قارئًا آخر.</string>
+    <string name="ui2_quran_failed">لم ينجح البحث. حاول مرة أخرى.</string>
+    <string name="ui2_quran_network">هذه السورة تحتاج إلى الإنترنت.</string>
+    <string name="ui2_quran_seeking">جارٍ البحث</string>
+</resources>

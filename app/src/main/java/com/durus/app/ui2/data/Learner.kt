@@ -57,6 +57,8 @@ import kotlinx.coroutines.launch
 /** The things outside: the player, the downloads. False ones in the tests. */
 interface Outside {
     fun play(list: QueueContext)
+    /** At this moment of the lesson, wherever it was left. */
+    fun playAt(list: QueueContext, atMs: Long) = play(list)
     fun download(item: QueueItem)
     /** Stops a download, or takes its files out of the phone. */
     fun erase(id: String) = Unit
@@ -236,11 +238,11 @@ class Learner(
     }
 
     /** Every lesson of this interface starts here. [draw]: touched in the draw; a recommendation keeps the one of the lesson before. */
-    fun open(list: QueueContext, from: OpenedFrom, event: HijriEvent? = null, draw: DrawPlace? = null) {
+    fun open(list: QueueContext, from: OpenedFrom, event: HijriEvent? = null, draw: DrawPlace? = null, atMs: Long? = null) {
         openedFrom = from
         openedEvent = event
         if (draw != null || from != OpenedFrom.RECOMMENDED && from != OpenedFrom.BOOK_NEXT) change { if (it.draw == draw) it else it.copy(draw = draw) }
-        outside.play(list)
+        if (atMs == null) outside.play(list) else outside.playAt(list, atMs)
     }
 
     /** The lesson of the player was heard to its end. */

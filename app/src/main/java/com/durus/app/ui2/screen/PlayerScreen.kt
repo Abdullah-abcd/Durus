@@ -51,7 +51,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.durus.app.R
 import com.durus.app.player.Playback
 import com.durus.app.player2.Pip
-import com.durus.app.ui.components.shareVideo
 import com.durus.app.ui2.component.ActionRow
 import com.durus.app.ui2.component.ActionUi
 import com.durus.app.ui2.component.ArabicText
@@ -87,6 +86,7 @@ import kotlinx.coroutines.flow.StateFlow
 class PlayerActions(
     val picture: PictureActions = PictureActions(), val open: (String) -> Unit = {}, val openPlan: (String) -> Unit = {}, val toPlan: () -> Unit = {}, val toDraw: () -> Unit = {},
     val keep: (VideoUi) -> Unit = {}, val plan: PlanActions = PlanActions(), val download: () -> Unit = {}, val share: () -> Unit = {},
+    val jump: (Int) -> Unit = {}, val whole: () -> Unit = {},
     val cards: () -> Unit = {}, val cardsLater: () -> Unit = {}, val setSpeed: (Float) -> Unit = {},
 )
 
@@ -111,6 +111,7 @@ fun PlayerScreen(playing: MiniUi?) {
     val activity = context as? Activity
     val tomorrow = stringResource(R.string.ui2_day_planned).let { it.format(stringResource(R.string.ui2_day_tomorrow)) }
     val video = state.video
+    var sharingAt by rememberSaveable { mutableStateOf<Int?>(null) }
     PlayerContent(
         state, model.place, full = full || bare, bare = bare,
         actions = playerActions(
@@ -126,16 +127,18 @@ fun PlayerScreen(playing: MiniUi?) {
                 tomorrow = { video?.let { learner.schedule(it.id, state.today.plusDays(1)); Playback.player?.pause(); shell.closePlayer(); messages.show(tomorrow) } },
                 downloads = { learner.showDownloads.value = true; shell.open(Route.Thread) }, nextNow = Playback::playUpNextNow, stopNext = Playback::cancelUpNext,
             ),
-            setSpeed = Playback::setSpeed,
-        ),
+            setSpeed = Playback::setSpeed, place = { model.place.value }, jump = Playback::jumpTo,
+        ) { at -> sharingAt = at },
         picture = { RealPicture(state, it) }, subtitles = { m, onWord -> if (state.subtitles) Subtitles(m, onWord) },
-        passage = { at, word, onClosed -> video?.let { AddCardSheet(it.id, at, onClosed, word) } },
+        passage = { at, word, onClosed -> video?.let { AddCardSheet(state.piece?.id?.video ?: it.id, at + (state.piece?.id?.startSec ?: 0) * 1000L, onClosed, word) } },
     )
+    sharingAt?.let { at -> if (video != null) ShareSheet(video, at, rememberSharing()) { sharingAt = null } }
 }
 
 /** Everything under the film: written through the one [Learner], as in all the other screens. */
 @Composable
-internal fun playerActions(state: PlayerUi, learner: Learner, study: Study, picture: PictureActions, setSpeed: (Float) -> Unit): PlayerActions {
+internal fun playerActions(state: PlayerUi, learner: Learner, study: Study, picture: PictureActions, setSpeed: (Float) -> Unit, place: () -> Place = { Place() }, jump: (Int) -> Unit = {}, shareAt: (Int) -> Unit = {}): PlayerActions {
+    val sharing = rememberSharing()
     val shell = LocalShell.current; val messages = LocalMessages.current; val context = LocalContext.current
     val downloading = stringResource(R.string.ui2_play_download_begins); val gone = stringResource(R.string.ui2_day_removed); val kept = stringResource(R.string.ui2_day_kept)
     val video = state.video
@@ -149,7 +152,17 @@ internal fun playerActions(state: PlayerUi, learner: Learner, study: Study, pict
         keep = { v -> if (v.kept) { learner.remove(v.id); messages.show(gone) } else { learner.keep(v.id); messages.show(kept) } },
         plan = PlanActions(learner::schedule, learner::later, learner::remove, learner::keep),
         download = { video?.let { learner.download(it.id); messages.show(downloading) } },
-        share = { video?.let { shareVideo(context, it.id, it.title) } },
+        share = {
+            val at = place()
+            when {
+                video == null -> Unit
+                state.piece != null -> sharing.extract(video.title, video.scholar, state.piece.id)
+                // In the middle: from the beginning or from here. Near its start, or ended: nothing to ask.
+                state.stage != Stage.ENDED && at.at >= 30_000 && at.at < at.length - 10_000 -> shareAt((at.at / 1000).toInt())
+                else -> sharing.lesson(video)
+            }
+        },
+        jump = jump, whole = { state.piece?.let { p -> p.whole?.let { study.act("compilation_whole") { study.hands.playFrom(it, p.id.startSec * 1000L) } } } },
         cards = { shell.open(Route.Cards(video?.id?.takeIf { state.lessonCards })) }, cardsLater = { learner.change { it.copy(wordsLater = learner.today().toEpochDay()) } }, setSpeed = setSpeed,
     )
 }
@@ -189,10 +202,11 @@ fun PlayerContent(
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), list, contentPadding = PaddingValues(bottom = Space.xl)) {
             if (scrolls) item("film") { film() }
             if (state.stage == Stage.ENDED && state.fromDraw) part("back") { BackPair(actions) }
-            if (state.stage == Stage.PLAYING || state.stage == Stage.PAUSED) part("passage") {
+            if ((state.stage == Stage.PLAYING || state.stage == Stage.PAUSED) && (state.piece == null || state.piece.whole != null)) part("passage") {
                 InkChip(stringResource(R.string.ui2_cards_add), false, { keepPassage(null) }, Modifier.padding(top = Space.m), icon = DurusIcons.Words, maxLines = 2)
             }
             part("titles") { Titles(video, state) }
+            if (state.piece != null) { piece(state.piece, state.stage == Stage.ENDED, actions); return@LazyColumn }
             part("actions") { Actions(state, video, actions) { planning = true } }
             if (state.stage == Stage.ENDED && state.cards > 0) part("cards") { Cards(state, actions) }
             belowLesson(state, actions)
@@ -205,6 +219,23 @@ fun PlayerContent(
 
 private fun PictureActions.withSpeed(open: () -> Unit) =
     PictureActions(small, toggle, seek, jump, hold, next, previous, open, subtitles, window, full, retry, official, tomorrow, again, downloads, nextNow, stopNext)
+
+/** Under an extract: its lesson, sharing, and the other extracts. */
+private fun LazyListScope.piece(p: PieceUi, ended: Boolean, actions: PlayerActions) {
+    part("piece-actions") {
+        ActionRow(
+            listOfNotNull(
+                ActionUi(DurusIcons.Play, stringResource(R.string.ui2_comp_whole), actions.whole).takeIf { p.whole != null },
+                ActionUi(DurusIcons.Share, stringResource(R.string.ui2_share), actions.share),
+            ),
+            Modifier.padding(top = Space.s),
+        )
+    }
+    part("piece-title") { SectionTitle(stringResource(R.string.ui2_comp_here)); Text(sameOrder(p.title), color = Durus.colors.text2, style = Type.small) }
+    p.items.forEachIndexed { i, item ->
+        part(item.videoId, "extract") { ExtractRow(i + 1, item.title, item.channelName, item.durationSec, ended || i < p.index, !ended && i == p.index, { actions.jump(i) }) }
+    }
+}
 
 @Composable
 private fun Titles(video: VideoUi, state: PlayerUi) {

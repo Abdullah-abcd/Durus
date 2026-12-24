@@ -78,7 +78,7 @@ fun Shell(
     player: @Composable () -> Unit, screen: @Composable (Route) -> Unit,
 ) {
     CompositionLocalProvider(LocalShell provides state, LocalMessages provides messages, LocalOnline provides online) {
-        SystemBarIcons(darkIcons = !Durus.colors.isDark && !state.playerOpen)
+        SystemBarIcons(darkIcons = !Durus.colors.isDark && !state.playerOpen && !state.current.onBlack)
         val full = state.current.fullScreen
         val typing = keyboardOpen()
         Box(Modifier.fillMaxSize().background(Durus.colors.background)) {

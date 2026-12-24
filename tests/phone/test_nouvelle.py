@@ -106,11 +106,16 @@ class Faux:
             if s.sujet: r += [(T("ui2_see_all"), s.aller("matiere"), 0)]
             if s.texte or s.filtre:
                 r += ([(T("ui2_length_15"), rien, 1)] if s.filtre else []) + [(T("ui2_clear_all"), s.mettre(filtre=False, texte=""), 0)] + [ligne(l) for l in L if s.texte in (l[1] + l[2])]
-            elif L: r += [(T("ui2_discover"), rien, 0)] + [ligne(l) for l in L[s.tirage * 10:][:10]] + ([(T("ui2_draw_new"), lambda: (s.mettre(tirage=0 if s.panne == "tirage" else (s.tirage + 1) % 3, haut=0)()), 0)]) + [(T("ui2_books"), s.aller("livres"), 0), (T("ui2_scholars"), s.aller("savants"), 0)]
+            elif L: r += [(T("ui2_discover"), rien, 0)] + [ligne(l) for l in L[s.tirage * 10:][:10]] + ([(T("ui2_draw_new"), lambda: (s.mettre(tirage=0 if s.panne == "tirage" else (s.tirage + 1) % 3, haut=0)()), 0)]) + [(T("ui2_books"), s.aller("livres"), 0), (T("ui2_scholars"), s.aller("savants"), 0)] + [(T("ui2_" + k), s.aller(k), 0) for k in ("shorts", "quran", "compilations")]
             else: r += [("Lecon %d" % i, rien, 0) for i in range(30)]
         if P == "matiere": r += dos + [(T("ui2_subject"), rien, 0), (T("ui2_section_unseen"), rien, 0)] + [ligne(l) for l in L if "aqida" in l[3]]
         if P == "livres": r += dos + [(T("ui2_books"), rien, 0), ("Kitâb at-Tawhîd", s.aller("livre"), 0)]
         if P == "livre": r += dos + [("Kitâb at-Tawhîd", rien, 0), (T("ui2_book_start", 1), rien, 0), (T("ui2_book_follow"), s.garder, s.suivi())]
+        if P == "shorts": r += dos + [(T("ui2_error" if s.panne == "courts" else "ui2_short_none"), rien, 0)]
+        if P == "quran": r += dos + [(T("ui2_quran_hint"), s.mettre(saisie=True), 0)] + ([("Al-Fatiha · Sourate 1", s.aller("sourate"), 0)] if s.texte else [(T("ui2_quran_reciters"), rien, 0)])
+        if P == "sourate": r += dos + [(T("ui2_quran_listen"), rien, 0)]
+        if P == "compilations": r += dos + [(N.COMPILATION["title_fr"], s.aller("compilation"), 0)]
+        if P == "compilation": x = N.COMPILATION["segments"][0]; r += dos + [(T("ui2_comp_play"), s.jouer("extrait", ""), 0), (x["label_fr"][:1].upper() + x["label_fr"][1:], rien, 0), ("Autre" if s.panne == "savant" else x["scholar"], rien, 0)]
         if P == "savants": r += dos + [("Ibn ’Outheymine", s.aller("savant"), 0)]
         if P == "savant": r += dos + [("Ibn ’Outheymine", rien, 0), (T("ui2_his_lessons"), rien, 0)]
         if P == "words":
@@ -245,6 +250,8 @@ class Essais(unittest.TestCase):
         s.assertTrue(any(v["etape"].startswith("24") for v in r["verifications"])); f = E[etape][0]["capture"]; s.assertTrue(f and os.path.exists(f"{N.OUT}/{f}")); s.assertTrue(all(os.path.exists(f"{N.OUT}/{f.removesuffix('.png')}.{x}") for x in ("log", "xml")))
         return E
     def test_plantage(s): s.assertTrue(any("IllegalState" in v["detail"] for v in s.panne("plante", "09")["09"]))
+    def test_courts_en_erreur(s): s.panne("courts", "9b")
+    def test_extrait_sans_savant(s): s.panne("savant", "9b")
     def test_tirage_toujours_pareil(s): s.panne("tirage", "05")
     def test_deux_titres(s): s.panne("titre", "10", ["20"])
     def test_lecon_dite_disparue(s): s.panne("disparue", "12")
