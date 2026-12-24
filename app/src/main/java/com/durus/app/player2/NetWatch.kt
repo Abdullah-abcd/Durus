@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** The network as the player needs it: does it really reach internet, and is it paid for. Changes count after 3 s (§3.4). */
@@ -35,7 +34,7 @@ class NetWatch(context: Context, private val scope: CoroutineScope, private val 
     fun start() {
         tell(now.value.net)
         connectivity.registerDefaultNetworkCallback(callback)
-        scope.launch { settled(now).drop(1).map { it.net }.collect { tell(it) } }
+        scope.launch { settled(now).drop(1).collect { tell(it.net.copy(link = it.turn)) } }
     }
 
     private fun read(caps: NetworkCapabilities?) = NetState(

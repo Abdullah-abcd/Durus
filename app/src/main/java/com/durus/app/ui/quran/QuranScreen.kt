@@ -52,8 +52,7 @@ import kotlinx.coroutines.withContext
 /** The Qur'an tab: choose a reciter by his face, then a surah, and listen. Nothing else. */
 @Composable
 fun QuranScreen(nav: Navigator) {
-    val rows by AppGraph.catalog.rows.collectAsStateWithLifecycle()
-    val reciters = remember(rows) { rows.filter { it.haram } }
+    val reciters by AppGraph.catalog.reciters.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize()) {
         Text(stringResource(R.string.quran_tab), fontSize = 22.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(start = 16.dp, top = 14.dp))
@@ -76,7 +75,7 @@ fun QuranScreen(nav: Navigator) {
  */
 @Composable
 fun ReciterScreen(name: String, nav: Navigator, play: PlayActions) {
-    val rows by AppGraph.catalog.rows.collectAsStateWithLifecycle()
+    val rows by AppGraph.catalog.reciters.collectAsStateWithLifecycle()
     val row = remember(rows, name) { rows.firstOrNull { it.title == name } }
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current

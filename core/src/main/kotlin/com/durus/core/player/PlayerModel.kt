@@ -42,7 +42,8 @@ enum class Visibility { Foreground, Background, Pip }
 /** Book: the lessons follow each other, so the end offers the next one with a countdown. */
 enum class QueueKind { Book, Plain }
 
-data class NetState(val validated: Boolean = true, val metered: Boolean = false)
+/** [link] changes with each other network (Wi-Fi, 4G, another Wi-Fi): YouTube refuses an address, not the phone. */
+data class NetState(val validated: Boolean = true, val metered: Boolean = false, val link: Int = 0)
 
 enum class BlockReason { BotCheck, EngineBroken, Gone, NoStream }
 
@@ -109,6 +110,8 @@ data class Playback(
     /** Times of the automatic new links in the last minute. */
     val recoveries: List<Long> = emptyList(),
     val embedTried: Boolean = false,
+    /** The official player is there because YouTube takes us for a robot: if it fails too, that is what must be said. */
+    val embedForBot: Boolean = false,
     val skipLocal: Boolean = false,
 )
 

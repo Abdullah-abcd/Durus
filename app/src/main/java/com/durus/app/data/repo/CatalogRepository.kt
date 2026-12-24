@@ -21,6 +21,12 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import com.durus.core.gate.GateDeniedException
+import com.durus.core.util.Failure
+import com.durus.core.util.Outcome
+import com.durus.core.util.outcome
+import com.durus.core.util.secondChance
+import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -46,6 +52,10 @@ class CatalogRepository(
 
     private val _rows = MutableStateFlow<List<Row>>(emptyList())
     val rows: StateFlow<List<Row>> = _rows.asStateFlow()
+
+    /** The Quran tab: every reciter of the list, as soon as anything of the catalogue is there. */
+    private val _reciters = MutableStateFlow<List<Row>>(emptyList())
+    val reciters: StateFlow<List<Row>> = _reciters.asStateFlow()
 
     private val _latest = MutableStateFlow<List<Video>>(emptyList())
     val latest: StateFlow<List<Video>> = _latest.asStateFlow()
@@ -92,30 +102,37 @@ class CatalogRepository(
         }
         val done = AtomicInteger(0)
         val limit = Semaphore(8)
-        val added = try {
-            coroutineScope {
-                due.map { ch ->
-                    async {
-                        limit.withPermit {
-                            val n = runCatching {
-                                val count = videoDao.upsert(rss.latest(ch.id!!, ch.name))
-                                kv.put("rss:${ch.id}", now.toString())
-                                count
-                            }.getOrDefault(0)
-                            val d = done.incrementAndGet()
-                            _progress.value = d to due.size
-                            if (d % 100 == 0) rebuildRows() // first launch: show rows as they arrive
-                            n
+        val added = AtomicInteger(0)
+        try {
+            // YouTube's feeds often answer 503 and work a moment later, and a network that just came back loses requests.
+            secondChance(due, SECOND_CHANCE_MS) { list ->
+                val failed = coroutineScope {
+                    list.map { ch ->
+                        async {
+                            limit.withPermit {
+                                val result = outcome("rss") { videoDao.upsert(rss.latest(ch.id!!, ch.name)).also { kv.put("rss:${ch.id}", now.toString()) } }
+                                if (result is Outcome.Ok) added.addAndGet(result.value)
+                                val d = done.incrementAndGet()
+                                if (d <= due.size) _progress.value = d to due.size
+                                if (d % 100 == 0) rebuildRows() // first launch: show rows as they arrive
+                                ch.takeIf { result is Outcome.Fail && mayWorkLater(result.cause) }
+                            }
                         }
-                    }
-                }.awaitAll().sum()
+                    }.awaitAll().filterNotNull()
+                }
+                if (failed.isNotEmpty()) rebuildRows() // what we have is shown without waiting for the rest
+                failed
             }
         } finally {
             _progress.value = null
         }
         rebuildRows()
-        added
+        added.get()
     }
+
+    /** Not while the gate is closed, nor for a feed that YouTube says is not there. */
+    private fun mayWorkLater(failure: Failure) = failure.error is IOException && failure.error !is GateDeniedException &&
+        Regex("HTTP 4\\d\\d").find(failure.error?.message.orEmpty()) == null
 
     private fun rebuildRows() {
         index = null
@@ -126,7 +143,7 @@ class CatalogRepository(
         // the others are "lessons by several scholars".
         val quranWords = listOf("قرآن", "القرآن", "تلاوة", "تلاوات", "quran", "coran", "recitation", "récitation")
         fun quranish(c: Channel) = c.isHaramImam || quranWords.any { c.name.lowercase().contains(it) }
-        _rows.value = chs.groupBy { it.scholarGroup ?: if (quranish(it)) quranLabel else severalScholarsLabel }
+        val all = chs.groupBy { it.scholarGroup ?: if (quranish(it)) quranLabel else severalScholarsLabel }
             .map { (name, list) ->
                 val quran = list.all { it.isHaramImam } || name == quranLabel
                 // Quran row: several reciters in turn, not twenty recitations of the same one.
@@ -135,8 +152,10 @@ class CatalogRepository(
                     .let { groups -> (0 until 20).flatMap { i -> groups.mapNotNull { it.getOrNull(i) } } }.take(20)
                 Row(name, list, videos, quran)
             }
-            .filter { it.videos.isNotEmpty() }
             .sortedWith(compareBy<Row> { it.haram }.thenByDescending { it.videos.firstOrNull()?.publishedAt ?: 0L })
+        _rows.value = all.filter { it.videos.isNotEmpty() }
+        // A reciter whose feed did not answer is still there: his surahs are searched in his channels.
+        _reciters.value = if (_rows.value.isEmpty()) emptyList() else all.filter { it.haram }
     }
 
     /** The channel of a video we already know, or null. */
@@ -358,6 +377,7 @@ class CatalogRepository(
     companion object {
         private const val WEEK_MS = 7L * 24 * 3600 * 1000
         private const val FRESH_MS = 10L * 60 * 1000
+        private const val SECOND_CHANCE_MS = 5_000L
         private val CHANNEL_ID = Regex("""/channel/(UC[A-Za-z0-9_-]{22})""")
     }
 }

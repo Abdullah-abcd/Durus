@@ -454,7 +454,7 @@ private class Reduction(var s: PlayerState, private val now: Long) {
             else -> return
         }
         when (exit) {
-            Exit.Embed -> { s = s.copy(wantPlay = true); embed(play) }
+            Exit.Embed -> { s = s.copy(wantPlay = true); embed(play.copy(embedForBot = (p as? Phase.Blocked)?.reason == BlockReason.BotCheck)) }
             is Exit.Retry -> {
                 if (p is Phase.Embed) emit(Effect.PlayerStop(play.id))
                 retry(if (p is Phase.Embed) save(play, SaveCause.Pause) else play)
@@ -481,10 +481,14 @@ private class Reduction(var s: PlayerState, private val now: Long) {
     // ---- The phone around the player ------------------------------------------------------------------------------
 
     private fun onNet(net: NetState) {
-        s = s.copy(net = net)
+        val moved = net.validated && net.link != s.net.link
+        // While there is no internet, the last network that worked is remembered.
+        s = s.copy(net = if (net.validated) net else net.copy(link = s.net.link))
         if (!net.validated) return
         if (s.next?.networkFailed == true) dropNext() // the next tick prepares it again
         (s.phase as? Phase.WaitingNetwork)?.let { tryAgain(it.play) }
+        // "Switch between Wi-Fi and mobile data: it will start again by itself."
+        (s.phase as? Phase.Blocked)?.let { if (moved && it.reason == BlockReason.BotCheck && s.wantPlay) retry(it.play) }
     }
 
     private fun onVisibility(visibility: Visibility) {
@@ -596,7 +600,9 @@ private class Reduction(var s: PlayerState, private val now: Long) {
 
     /** Before any message: the official player, when someone is looking and it was not tried yet. */
     private fun secondPath(play: Playback, reason: BlockReason) {
-        if (s.visibility == Visibility.Foreground && !play.embedTried) embed(play) else block(play, reason)
+        if (s.visibility == Visibility.Foreground && !play.embedTried)
+            embed(play.copy(embedForBot = reason == BlockReason.BotCheck))
+        else block(play, reason)
     }
 
     private fun embed(play: Playback) {
@@ -744,7 +750,11 @@ private class Reduction(var s: PlayerState, private val now: Long) {
             is Phase.Embed -> {
                 emit(Effect.Report(p.play.id, "embed_failed"))
                 emit(Effect.PlayerStop(p.play.id))
-                block(save(p.play, SaveCause.Pause), if (failure.cls == FailureClass.Gone) BlockReason.Gone else BlockReason.EngineBroken)
+                block(save(p.play, SaveCause.Pause), when {
+                    failure.cls == FailureClass.Gone -> BlockReason.Gone
+                    p.play.embedForBot -> BlockReason.BotCheck
+                    else -> BlockReason.EngineBroken
+                })
             }
             is Phase.Ended -> setPlay(p.play.copy(prepared = false))
             is Phase.Resolving, is Phase.WaitingNetwork, is Phase.Blocked, Phase.Idle -> Unit

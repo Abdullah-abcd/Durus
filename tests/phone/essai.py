@@ -18,8 +18,13 @@ def sh(c, t=60): return adb("shell", c, t=t)
 def shot(n):
     d = adb("exec-out", "screencap", "-p", raw=True)
     if d[:4] == b"\x89PNG": open(f"{OUT}/{n}.png", "wb").write(d)
-def nodes():
-    sh("uiautomator dump /sdcard/u.xml", 30); s = adb("exec-out", "cat", "/sdcard/u.xml")
+def nodes(encore=3):
+    # L'ancien fichier est efface : une lecture ratee ne doit pas faire appuyer sur un ecran deja quitte.
+    sh("rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml", 30); s = adb("exec-out", "cat", "/sdcard/u.xml")
+    m = re.search(r'resource-id="android:id/aerr_wait"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', s)
+    if m and encore and not crash():
+        # « Pixel Launcher ne repond pas » : le telephone virtuel cache l'app. « Attendre », puis relire. (Durus bloquee : crash() le dit.)
+        x1, y1, x2, y2 = map(int, m.groups()); sh(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}"); time.sleep(2); return nodes(encore - 1)
     i = s.find("<?xml")
     try: root = ET.fromstring(s[i:s.rfind(">") + 1])
     except Exception: return []
@@ -39,13 +44,20 @@ def strict(name):
     L = [l for l in adb("logcat", "-d", "-s", "StrictMode").splitlines() if "StrictMode" in l]
     if L: open(f"{OUT}/{name}-strictmode.log", "w").write("\n".join(L)[-200000:])
     return sum("policy violation" in l for l in L)
+def calme():
+    """Apres un effacement, un changement de reseau ou de taille, Android a du retard (24/12 : l'app lancee 19 s trop tard).
+    On attend qu'il ait fini SES annonces ; le temps laisse a l'app ne change pas."""
+    sh("timeout 60 am wait-for-broadcast-idle", 70)
+def clavier():
+    if "mInputShown=true" in sh("dumpsys input_method | grep mInputShown"): sh("input keyevent 111"); time.sleep(1)
 def start(): sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1"); time.sleep(6)
 
 def scene(name, before, after=(), fresh=True):
     if fresh: sh(f"pm clear {PKG}"); sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
-    adb("logcat", "-b", "all", "-c"); [sh(c) for c in before]; start()
+    adb("logcat", "-b", "all", "-c"); [sh(c) for c in before]; calme(); start()
     r = {"scene": name, "ouvert": front(), "gestes": [], "petits_boutons": [], "sans_nom": 0}
-    shot(f"{name}-00"); seen, sizes = set(), {}
+    if not r["ouvert"]: open(f"{OUT}/{name}-demarrage.log", "w").write(adb("logcat", "-d", "-v", "time", "-s", "ActivityTaskManager", "ActivityManager", "Zygote")[-200000:])
+    shot(f"{name}-00"); clavier(); seen, sizes = set(), {}
     dens = int(re.findall(r"\d+", sh("wm density"))[-1]) / 160
     for i in range(1, TAPS + 1):
         if not front(): start()
@@ -58,12 +70,12 @@ def scene(name, before, after=(), fresh=True):
         # D'abord les boutons d'accueil, puis ce qui est nouveau ; les longues listes identiques et les champs en dernier.
         todo.sort(key=lambda n: (not FIRST.search(n[0].strip()), n[0].endswith("[champ]"), sizes.get((n[3] // 8, n[4] // 8), 0), -n[2]))
         w, x, y, a, b = todo[0]; sizes[(a // 8, b // 8)] = sizes.get((a // 8, b // 8), 0) + 1; seen.add((w, y // 60)); sh(f"input tap {x} {y}"); time.sleep(2.5)
-        if "mInputShown=true" in sh("dumpsys input_method | grep mInputShown"): sh("input keyevent 111"); time.sleep(1)
-        r["gestes"].append(w or f"({x},{y})"); shot(f"{name}-{i:02d}")
+        clavier(); r["gestes"].append(w or f"({x},{y})"); shot(f"{name}-{i:02d}")
         if crash(): break
     sh("settings put system user_rotation 1"); time.sleep(2); shot(f"{name}-paysage"); sh("settings put system user_rotation 0")
     sh(f"monkey -p {PKG} --throttle 120 --pct-syskeys 0 -s 7 250", 120); time.sleep(2)
-    r["plantage"] = crash(); r["reussi"] = r["ouvert"] and not r["plantage"]
+    r["plantage"] = crash(); r["vide"] = all(g == "retour" for g in r["gestes"])  # aucun bouton touche : rien n'a ete essaye
+    r["reussi"] = r["ouvert"] and not r["vide"] and not r["plantage"]
     r["strictmode"] = strict(name)
     [sh(c) for c in after]; print(name, "OK" if r["reussi"] else "ECHEC", len(r["gestes"]), "gestes", flush=True); return r
 
@@ -83,8 +95,8 @@ def coran_hors_ligne():
         if n: sh(f"input tap {n[0][1]} {n[0][2]}"); time.sleep(2)
         return bool(n)
     sh(f"pm clear {PKG}"); sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
-    adb("logcat", "-b", "all", "-c"); sh(loc("fr")); sh("svc wifi disable"); sh("svc data disable"); time.sleep(3); start()
-    if "mInputShown=true" in sh("dumpsys input_method | grep mInputShown"): sh("input keyevent 111"); time.sleep(1)
+    adb("logcat", "-b", "all", "-c"); sh(loc("fr")); sh("svc wifi disable"); sh("svc data disable"); time.sleep(3); calme(); start()
+    clavier()
     r = {"scene": "coran-hors-ligne", "ouvert": front()}
     r["onglet"] = appuyer("Passer") and appuyer("Coran")
     r["message"] = attendre(lambda t: "Réessayer" in t, 30); shot("coran-hors-ligne-00")
@@ -122,7 +134,7 @@ def lecteur():
     joue = lambda e: e[0]
     sh(f"pm clear {PKG}"); sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
     adb("logcat", "-b", "all", "-c"); sh(loc("fr")); start()
-    if "mInputShown=true" in sh("dumpsys input_method | grep mInputShown"): sh("input keyevent 111"); time.sleep(1)
+    clavier()
     n = [n for n in nodes() if n[0].strip().startswith("Passer")]
     if n: sh(f"input tap {n[0][1]} {n[0][2]}"); time.sleep(3)
     r = {"scene": "lecteur", "ouvert": front()}
