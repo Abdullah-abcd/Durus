@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -176,7 +177,10 @@ class PlayerLoop(
     private suspend fun ask(request: GateRequest, videoId: String, mode: ResolveMode, skipLocal: Boolean): Outcome<PlayableMedia>? {
         val result = gate.run(request.priority) {
             try {
-                engine.resolve(videoId, mode, skipLocal, request)
+                // The machine's own timer watches over the video asked for. Nobody watches the others, and one that never
+                // answers would keep the gate busy for ever.
+                if (request.priority == GatePriority.Play) engine.resolve(videoId, mode, skipLocal, request)
+                else withTimeout(PlayerMachine.RESOLVE_TIMEOUT_MS) { engine.resolve(videoId, mode, skipLocal, request) }
             } catch (e: TimeoutCancellationException) { // the engine's own delay, not our cancellation
                 Outcome.Fail(Failure("timeout", "engine", java.io.InterruptedIOException("engine timeout").apply { initCause(e) }))
             } catch (e: CancellationException) {

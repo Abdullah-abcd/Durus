@@ -6,6 +6,7 @@ import com.durus.core.gate.GateRequest
 import com.durus.core.util.Outcome
 import kotlin.random.Random
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -362,6 +363,24 @@ class PlayerScenarioTest {
         assertEquals(1, sent<Effect.Prepare>().size)
         val heard = progress.samples.sumOf { it.listenedMs }
         assertTrue("listened: $heard", heard in 3_550_000L..3_601_000L)
+    }
+
+    @Test fun m9_aPreparationThatNeverAnswersDoesNotBlockTheDoor() = scenario {
+        progress.rows["a"] = FakeProgress.Row(3_500_000, false)
+        playing()
+        assertEquals(1, engine.calls.size)
+        engine.delayMs = 10 * 3_600_000
+        waitFor("preparation asked") { engine.calls.size == 2 }
+        var others = false
+        scope.backgroundScope.launch { gate.run(GatePriority.Preload) { others = true } }
+        elapse(24_000)
+        assertFalse(others)
+        elapse(2_000)
+        assertTrue("the others go on", others)
+        assertTrue(phase is Phase.Playing)
+        engine.delayMs = 1_000
+        send(Event.NetChanged(NetState(true)))
+        waitFor("asked again") { state.next?.media != null }
     }
 
     @Test fun lastTapWinsAndCancelsTheOthers() = scenario {

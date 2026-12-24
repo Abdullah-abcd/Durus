@@ -358,6 +358,50 @@ class PlayerTransitionsTest {
         }
     }
 
+    /** Lines "Playing/Buffering": the answer to a failure is the same before the first image. */
+    @Test fun failuresWhileBuffering() {
+        val expected = mapOf(
+            FailureClass.ExpiredLink to ResolveMode.Fresh, FailureClass.Unknown to ResolveMode.Fresh,
+            FailureClass.LocalMissing to ResolveMode.Fresh, FailureClass.Format to ResolveMode.Safe, FailureClass.NoStream to ResolveMode.Safe,
+        )
+        for ((cls, mode) in expected) hand {
+            buffering(); error(cls)
+            assertEquals("$cls", mode, one<Effect.Resolve>().mode)
+            assertEquals(60_000, one<Effect.SaveProgress>().sample.posMs)
+            resolved(); assertEquals("same place", 57_000, one<Effect.Prepare>().startAtMs)
+        }
+        hand { buffering(); error(FailureClass.Stuck); at<Phase.Buffering>(); assertEquals(57_000, one<Effect.Prepare>().startAtMs) }
+        hand { buffering(); error(FailureClass.Refused); at<Phase.Embed>(); one<Effect.GatePenalty>() }
+        hand { buffering(); error(FailureClass.Gone); assertEquals(BlockReason.Gone, at<Phase.Blocked>().reason) }
+    }
+
+    /** Last line, in each of the nine states. */
+    @Test fun staleEventsChangeNothingAnywhere() {
+        val old = PlayId(999)
+        val stale = listOf(
+            Event.PositionLoaded(old, 1, true), Event.Resolved(old, 1, media), Event.ResolveFailed(old, 1, failed(FailureClass.Gone)),
+            Event.PreResolved(old, media), Event.PreResolveFailed(old, failed(FailureClass.Refused)),
+            Event.PlayerReady(old, 1), Event.PlayerBuffering(old, 1), Event.PositionTick(old, 1, 9), Event.PlayerError(old, 9, failed(FailureClass.Gone)),
+            Event.PlayerEnded(old, 1), Event.PlayerLost(old, 1), Event.Transitioned(old),
+            Event.Toggle(old), Event.SeekTo(1, old), Event.Next(old), Event.Prev(old), Event.Stop(old), Event.ExitChosen(Exit.Embed, old),
+            Event.CancelCountdown(old),
+        ) + TimerKind.entries.map { Event.TimerFired(old, it) }
+        val starts = listOf<Hand.() -> Unit>(
+            {}, { resolving() }, { buffering() }, { playing() }, { playing(); send(Event.Toggle()) }, { resolving(); fail(FailureClass.Network) },
+            { resolving(); fail(FailureClass.Gone) }, { resolving(); fail(FailureClass.Refused) },
+            { playing(kind = QueueKind.Book); send(Event.PlayerEnded(id, p.epoch)) }, { playing(); appendB() },
+        )
+        val seen = starts.map { start ->
+            val h = Hand().apply(start)
+            for (e in stale) {
+                val step = PlayerMachine.reduce(h.s, e, h.now)
+                assertTrue("$e in ${h.s.phase}", step.dropped && step.state === h.s && step.effects.isEmpty())
+            }
+            h.s.phase.javaClass
+        }
+        assertEquals("every state", 9, seen.toSet().size)
+    }
+
     // ---- What the table does not name ----
 
     @Test fun resolveTimeout() = hand {

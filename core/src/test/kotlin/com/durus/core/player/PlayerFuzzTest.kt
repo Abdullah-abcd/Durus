@@ -99,6 +99,10 @@ class PlayerFuzzTest {
         val isNow = after.phase.play
         if (!asked && was != null && isNow != null && was.id == isNow.id && was.posKnown) {
             assertTrue("reached ${was.reachedMs} -> ${isNow.reachedMs} by $e", isNow.reachedMs >= was.reachedMs)
+            // What the screen shows goes back only to start again a few seconds earlier.
+            if (step.effects.none { it is Effect.Prepare || it is Effect.ShowEmbed }) {
+                assertTrue("shown ${was.posMs} -> ${isNow.posMs} by $e", isNow.posMs >= was.posMs)
+            }
             step.effects.filterIsInstance<Effect.Prepare>().forEach { assertTrue(it.startAtMs >= was.reachedMs - 2 * PlayerMachine.REWIND_MS) }
         }
         for (x in step.effects.filterIsInstance<Effect.SaveProgress>()) {
