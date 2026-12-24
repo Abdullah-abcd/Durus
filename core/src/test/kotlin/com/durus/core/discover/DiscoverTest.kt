@@ -217,6 +217,6 @@ class DiscoverTest {
         val start = System.nanoTime()
         assertEquals(6, discover(Library(poor), journal).current(emptyList()).cards.size)
         println("SPEED discover, rules impossible to keep: ${(System.nanoTime() - start) / 1_000_000} ms")
-        assertTrue((System.nanoTime() - start) / 1_000_000 < 5000)
+        assertTrue((System.nanoTime() - start) / 1_000_000 < 3000)
     }
 }

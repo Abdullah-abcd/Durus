@@ -181,6 +181,7 @@ class Discover(
         private val bySubject = HashMap<String, HashMap<String, MutableList<RankedVideo>>>()
         private val places: List<Place>
         private var tries = 0
+        private var deadEnds = 0
 
         init {
             val known = subjects.toHashSet()
@@ -206,17 +207,20 @@ class Discover(
             return out.filterNotNull()
         }
 
-        /** Tries the places one after the other and comes back when stuck; gives up after a fixed number of tries. */
+        /** Tries the places one after the other and comes back when stuck; a dead end reads the whole reserve, so few are allowed. */
         private fun place(n: Int, out: Array<DrawCard?>, rule: Int): Boolean {
             if (n == places.size) return true
             val p = places[n]
             val spent = Spent(out.filterNotNull(), chosen != null)
+            var stuck = true
             for (card in options(p, out, spent, rule).take(BRANCHES)) {
-                if (++tries > MAX_TRIES) return false
+                stuck = false
+                if (++tries > MAX_TRIES || deadEnds > MAX_DEAD_ENDS) return false
                 out[p.at] = card
                 if (place(n + 1, out, rule)) return true
                 out[p.at] = null
             }
+            if (stuck) deadEnds++
             return false
         }
 
@@ -338,6 +342,7 @@ class Discover(
         private const val TOP = 20
         private const val BRANCHES = 8
         private const val MAX_TRIES = 200
+        private const val MAX_DEAD_ENDS = 4
         private const val LAST_RULE = 4
 
         /** Short, medium, long, unknown length. */
