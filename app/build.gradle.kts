@@ -12,6 +12,9 @@ val appVersionCode = (findProperty("versionCode") as String?)?.toIntOrNull() ?: 
 val ghRepo = (findProperty("ghRepo") as String?) ?: "OWNER/durus"
 // StrictMode, for the trials on the virtual phone: -Pstrict=true. release.yml never sets it.
 val strict = (findProperty("strict") as String?).toBoolean()
+// R8 (smaller, faster code), only when asked: -PavecR8. Off until a real lesson was played with it on a real phone
+// (trial channel, docs/refonte/VITESSE.md). Then: avecR8=true in gradle.properties.
+val avecR8 = providers.gradleProperty("avecR8").map { it != "false" }.getOrElse(false)
 
 android {
     namespace = "com.durus.app"
@@ -45,8 +48,9 @@ android {
     buildTypes {
         debug { buildConfigField("boolean", "STRICT", "true") }
         release {
-            isMinifyEnabled = false
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro") // ready for lot B14
+            isMinifyEnabled = avecR8
+            isShrinkResources = avecR8
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = if (keyPassword != null && keyFile.exists())
                 signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
