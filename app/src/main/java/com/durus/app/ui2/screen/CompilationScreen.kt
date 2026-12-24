@@ -145,7 +145,7 @@ fun ExtractRow(number: Int, words: String, scholar: String, seconds: Long, done:
             if (done) Icon(DurusIcons.Check, null, Modifier.size(18.dp), tint = c.text2) else Text(number.toString(), Modifier.padding(horizontal = Space.xs), style = Type.chip)
         }
         Column(Modifier.weight(1f)) {
-            Text(sameOrder(words), style = Type.strong, maxLines = if (Durus.textSize.isLarge) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis)
+            Text(sameOrder(words), style = Type.strong, maxLines = if (Durus.textSize.isLarge) Int.MAX_VALUE else 5, overflow = TextOverflow.Ellipsis)
             if (scholar.isNotBlank()) Text(sameOrder(scholar), color = c.text2, style = Type.small)
             if (Durus.textSize.isHuge) Text(durationText(seconds), color = c.text2, style = Type.small)
         }

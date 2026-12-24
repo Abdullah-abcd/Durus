@@ -67,7 +67,8 @@ class Titles(unittest.TestCase):
     def test_a_compilation_keeps_its_titles_and_its_scholars(self):
         source = ROOT / "catalog/sources/compilations-app.json"
         items, (made, used) = json.loads(source.read_text(encoding="utf-8"))["items"], adapters.compilations(source)
-        self.assertEqual([c["id"] for c in made], ["arabe-1", "arabe-2", "arabe-3", "arabe-4", "arabe-5", "priere-1", "jeune-1"])
+        self.assertEqual([c["id"] for c in made], [c["id"] for c in items])
+        self.assertEqual(14, len(made))
         for item, c in zip(items, made):
             for k in ("title_fr", "title_en", "title_ar", "keywords"):
                 self.assertTrue(c[k] and c[k] == item[k], (c["id"], k))

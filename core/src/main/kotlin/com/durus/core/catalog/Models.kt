@@ -253,7 +253,7 @@ data class Segment(
     @SerialName("label_fr") val labelFr: String? = null,
     @SerialName("channel_id") val channel: String? = null,
     val scholar: String? = null,
-    /** How the extract was verified ("ecoute"). */
+    /** How the extract was verified ("ecoute", "lu"). For us only, and not exact for all of them: never shown. */
     val checked: String? = null,
 ) {
     /** The end of [before] and the start of this one touch, to the second. */

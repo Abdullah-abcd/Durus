@@ -44,7 +44,7 @@ class CompilationTest : StudyTest() {
     }
 
     @Test fun `from the shelf to the extracts, all or one`() {
-        open(Route.Shelf(ShelfKind.COMPILATIONS)); waitFor("Apprendre l’arabe : pratiquer"); look("comp-shelf", 2)
+        open(Route.Shelf(ShelfKind.COMPILATIONS)); waitFor("Apprendre l’arabe : pratiquer"); look("comp-shelf", 4)
         scrollTo("Apprendre l’arabe : pratiquer"); tap("Apprendre l’arabe : pratiquer"); waitFor(words); look("comp", 2)
         tapTop("Tout écouter"); waitUntil { world.played.size == 1 }
         world.played[0].let { (list, i) -> assertEquals(0, i); assertEquals("comp:$ARABIC", list.key); assertEquals(words, list.items[0].title); assertTrue(list.items.all { ExtractId.of(it.videoId) != null && it.channelName.isNotBlank() }) }
@@ -84,6 +84,15 @@ class CompilationTest : StudyTest() {
     @Test fun `rotation and return after the app was closed`() { open(Route.Compilation(ARABIC)); waitFor(words); killAndReturn(); waitFor(words); assertEquals(Route.Compilation(ARABIC), shell.current); back(); assertEquals(Route.Explore, shell.current) }
     @Test fun `found by its subject`() { open(Route.Subject("prayer")); waitFor("Prière"); waitFor("Pas encore vu"); scrollTo("Comment rattraper des prières manquées ?"); look("comp-subject") }
 
+    @Test fun `every compilation of the app - its page, and nothing about how it was checked`() {
+        open(Route.Shelf(ShelfKind.COMPILATIONS))
+        for (c in kotlinx.coroutines.runBlocking { real.all() }) {
+            compose.runOnUiThread { shell.open(Route.Compilation(c.id)) }; waitFor(c.segments[0].labelFr!!.replaceFirstChar(Char::uppercase))
+            for (word in listOf("écouté", "ecoute", "vérifié")) assertEquals("${c.id}: $word", 0, compose.onAllNodesWithText(word, substring = true, ignoreCase = true).fetchSemanticsNodes().size)
+            back()
+        }
+    }
+    @Test fun `picture - long names, small`() { open(Route.Compilation("femmes-1"), w = 320, h = 640); waitFor("Après l’accouchement, quand reprendre la prière et le jeûne ?"); look("comp-long", 2) }
     @Test fun `picture - 200 percent, small`() { open(Route.Compilation(ARABIC), w = 320, h = 640, font = 2f); waitFor(words); look("comp-200", 4) }
     @Test fun `picture - Arabic, dark`() { open(Route.Compilation(ARABIC), language = "ar", dark = true); waitFor("تعلم العربية"); compose.onAllNodesWithText("تعلم العربية")[0].assertIsDisplayed(); look("comp-ar", 2) }
     @Test fun `picture - English`() { open(Route.Compilation(ARABIC), language = "en", w = 320, h = 640); waitFor("Learning Arabic: practice"); look("comp-en") }

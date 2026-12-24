@@ -2,6 +2,179 @@
  "version": 1,
  "items": [
   {
+   "id": "femmes-1",
+   "subject": "WOMEN",
+   "title_fr": "Après l’accouchement, quand reprendre la prière et le jeûne ?",
+   "title_en": "After childbirth: when to resume prayer and fasting",
+   "title_ar": "متى تصلي النفساء وتصوم بعد الولادة؟",
+   "keywords": [
+    "femme",
+    "accouchement",
+    "naissance",
+    "nifas",
+    "lochies",
+    "quarante jours",
+    "prière",
+    "jeûne",
+    "pertes",
+    "ghusl",
+    "المرأة",
+    "النفاس",
+    "النفساء",
+    "الولادة",
+    "الأربعين",
+    "الطهر",
+    "الصفرة والكدرة"
+   ],
+   "segments": [
+    {
+     "v": "AE13s608mGM",
+     "s": 1196,
+     "e": 1335,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "la règle : quarante jours au plus, et dès que le sang s’arrête, elle se lave et prie",
+     "checked": "lu"
+    },
+    {
+     "v": "2lH0SW-f8yc",
+     "s": 0,
+     "e": 191,
+     "scholar": "Cheikh ʿAbd Allāh al-Ghudayān",
+     "channel_id": "UCleHL3J-q13VVmy7_WwFLCw",
+     "label_fr": "reconnaître la fin du sang, et les pertes jaunes ou brunes",
+     "checked": "lu"
+    },
+    {
+     "v": "ec4iG3gkk5Y",
+     "s": 0,
+     "e": 187,
+     "scholar": "Cheikh Ibn Bāz",
+     "channel_id": "UCXI4M81wRAVYlFPw7V1l3Mw",
+     "label_fr": "si le sang revient avant quarante jours, ou continue après",
+     "checked": "lu"
+    },
+    {
+     "v": "JIubu3jIvVQ",
+     "s": 0,
+     "e": 44,
+     "scholar": "Cheikh Ibn Bāz",
+     "channel_id": "UCXI4M81wRAVYlFPw7V1l3Mw",
+     "label_fr": "après quarante jours elle prie et jeûne, sauf si c’est le moment de ses règles (question sur une fausse couche)",
+     "checked": "lu"
+    }
+   ]
+  },
+  {
+   "id": "hajj-1",
+   "subject": "HAJJ",
+   "title_fr": "D’où se mettre en ihram pour le Hajj ou la Omra ?",
+   "title_en": "Where to enter ihram for Hajj or Umrah",
+   "title_ar": "من أين يحرم من أراد الحج أو العمرة",
+   "keywords": [
+    "hajj",
+    "omra",
+    "ihram",
+    "miqat",
+    "mīqāt",
+    "Djeddah",
+    "avion",
+    "الحج",
+    "العمرة",
+    "الإحرام",
+    "الميقات",
+    "المواقيت",
+    "من أين يحرم",
+    "تجاوز الميقات"
+   ],
+   "segments": [
+    {
+     "v": "Mz_dgqNgszA",
+     "s": 0,
+     "e": 137,
+     "scholar": "Cheikh Ibn Bāz",
+     "channel_id": "UCXI4M81wRAVYlFPw7V1l3Mw",
+     "label_fr": "les cinq mīqāts, et ceux qui habitent plus près de La Mecque",
+     "checked": "lu"
+    },
+    {
+     "v": "39xl5q-jKrE",
+     "s": 0,
+     "e": 37,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "quand on est déjà à La Mecque : pour le Hajj, pour la Omra",
+     "checked": "lu"
+    },
+    {
+     "v": "6O7o9TXqD6w",
+     "s": 0,
+     "e": 225,
+     "scholar": "Cheikh Ṣāliḥ al-Luḥaydān",
+     "channel_id": "UCkEkLwYu2oiX-ypX0p58m9w",
+     "label_fr": "en avion depuis le Maghreb ou l’Europe, et le cas de Djeddah",
+     "checked": "lu"
+    },
+    {
+     "v": "a-3GeGkJBfc",
+     "s": 0,
+     "e": 73,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "si on a dépassé le mīqāt sans ihram",
+     "checked": "lu"
+    }
+   ]
+  },
+  {
+   "id": "audela-1",
+   "subject": "HEREAFTER",
+   "title_fr": "Le musulman pécheur reste-t-il en Enfer pour toujours ?",
+   "title_en": "Does a sinful Muslim stay in Hell forever?",
+   "title_ar": "هل يخلد المسلم العاصي في النار؟",
+   "keywords": [
+    "au-delà",
+    "enfer",
+    "éternité en enfer",
+    "grands péchés",
+    "musulman pécheur",
+    "النار",
+    "الخلود في النار",
+    "أهل الكبائر",
+    "عصاة الموحدين",
+    "مرتكب الكبيرة"
+   ],
+   "segments": [
+    {
+     "v": "upZRiuRswUw",
+     "s": 0,
+     "e": 207,
+     "scholar": "Cheikh Ibn Bāz",
+     "channel_id": "UCXI4M81wRAVYlFPw7V1l3Mw",
+     "label_fr": "deux sortes de « rester » en Enfer : sans fin pour le mécréant, limité pour le musulman pécheur",
+     "checked": "lu"
+    },
+    {
+     "v": "WrW-38Fl9gE",
+     "s": 120,
+     "e": 235,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "« sauf ce que ton Seigneur veut » : les pécheurs monothéistes sortent de l’Enfer",
+     "checked": "lu"
+    },
+    {
+     "v": "Nyb6KnNFcMI",
+     "s": 203,
+     "e": 298,
+     "scholar": "Cheikh ʿAbd ar-Razzāq al-Badr",
+     "channel_id": "UCWSfNmixfPlKg9OCoqghwwg",
+     "label_fr": "pourquoi ils y entrent : pour être purifiés",
+     "checked": "lu"
+    }
+   ]
+  },
+  {
    "id": "arabe-1",
    "subject": "ARABIC",
    "title_fr": "Apprendre l’arabe",
@@ -421,6 +594,249 @@
      "channel_id": "UCtF3YygTiodnYSw8vD3UJtQ",
      "label_fr": "les trois conditions : s’en souvenir, savoir, le vouloir",
      "checked": "ecoute"
+    }
+   ]
+  },
+  {
+   "id": "fiqh-1",
+   "subject": "FIQH",
+   "title_fr": "Peut-on féliciter les non-musulmans pour leurs fêtes ?",
+   "title_en": "Greeting non-Muslims on their holidays",
+   "title_ar": "حكم تهنئة غير المسلمين بأعيادهم",
+   "keywords": [
+    "féliciter",
+    "fêtes des non-musulmans",
+    "Noël",
+    "nouvel an",
+    "joyeux Noël",
+    "تهنئة الكفار",
+    "تهنئة النصارى",
+    "أعياد الكفار",
+    "الكريسماس",
+    "رأس السنة"
+   ],
+   "segments": [
+    {
+     "v": "Ge5MGV6Pd8k",
+     "s": 0,
+     "e": 42,
+     "scholar": "Cheikh Ibn Bāz",
+     "channel_id": "UCXI4M81wRAVYlFPw7V1l3Mw",
+     "label_fr": "ni félicitations, ni participation, ni cartes de vœux",
+     "checked": "lu"
+    },
+    {
+     "v": "u45Pyzyg8XI",
+     "s": 0,
+     "e": 67,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "Noël et nouvel an : féliciter, manger, offrir des cadeaux",
+     "checked": "lu"
+    },
+    {
+     "v": "qiSxR8Vx7tU",
+     "s": 0,
+     "e": 96,
+     "scholar": "Cheikh Ibn Bāz",
+     "channel_id": "UCXI4M81wRAVYlFPw7V1l3Mw",
+     "label_fr": "participer à leurs fêtes ou y aider",
+     "checked": "lu"
+    },
+    {
+     "v": "Tn4U5xfeIfI",
+     "s": 0,
+     "e": 44,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "que faire si un non-musulman nous félicite pour sa fête",
+     "checked": "lu"
+    },
+    {
+     "v": "n77rWgsOgD8",
+     "s": 0,
+     "e": 84,
+     "scholar": "Cheikh Ṣāliḥ al-Luḥaydān",
+     "channel_id": "UCkEkLwYu2oiX-ypX0p58m9w",
+     "label_fr": "saluer sa famille réunie à Noël, sans fêter ni féliciter",
+     "checked": "lu"
+    },
+    {
+     "v": "59W6lFTW2r4",
+     "s": 0,
+     "e": 38,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "leurs fêtes, non ; leur mariage ou une bonne nouvelle, oui",
+     "checked": "lu"
+    }
+   ]
+  },
+  {
+   "id": "hadith-1",
+   "subject": "HADITH",
+   "title_fr": "Que veut dire « Les actes ne valent que par les intentions » ?",
+   "title_en": "Deeds are judged by intentions",
+   "title_ar": "معنى حديث إنما الأعمال بالنيات",
+   "keywords": [
+    "hadith",
+    "intention",
+    "intentions",
+    "sincérité",
+    "niyya",
+    "ikhlas",
+    "Quarante hadiths",
+    "Nawawi",
+    "حديث",
+    "النية",
+    "إنما الأعمال بالنيات",
+    "الإخلاص",
+    "الأربعين النووية"
+   ],
+   "segments": [
+    {
+     "v": "FcMA1eEqNXM",
+     "s": 0,
+     "e": 181,
+     "scholar": "Cheikh Ibn Bāz",
+     "channel_id": "UCXI4M81wRAVYlFPw7V1l3Mw",
+     "label_fr": "le hadith lu, puis son sens : tout faire pour Allah",
+     "checked": "lu"
+    },
+    {
+     "v": "h3JpRHuvoFA",
+     "s": 184,
+     "e": 299,
+     "scholar": "Cheikh Ibn ʿUthaymīn",
+     "channel_id": "UCtF3YygTiodnYSw8vD3UJtQ",
+     "label_fr": "à quoi sert l’intention : distinguer l’habitude de l’adoration",
+     "checked": "lu"
+    },
+    {
+     "v": "PCtmvwP9C2Y",
+     "s": 301,
+     "e": 348,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "la sincérité : ni gain, ni regard des gens",
+     "checked": "lu"
+    },
+    {
+     "v": "p1lwInBDA6g",
+     "s": 144,
+     "e": 353,
+     "scholar": "Cheikh Saʿd ash-Shathrī",
+     "channel_id": "UCxSmY7MCVENdNUmsedKOtcQ",
+     "label_fr": "l’exemple de l’émigration, et l’intention au quotidien",
+     "checked": "lu"
+    }
+   ]
+  },
+  {
+   "id": "aqida-1",
+   "subject": "AQIDA",
+   "title_fr": "Qu’est-ce que le tawhid ?",
+   "title_en": "What is tawhid?",
+   "title_ar": "ما هو التوحيد وما أقسامه",
+   "keywords": [
+    "tawhid",
+    "tawhîd",
+    "unicité",
+    "unicité d’Allah",
+    "croyance",
+    "aqida",
+    "التوحيد",
+    "أقسام التوحيد",
+    "أنواع التوحيد",
+    "معنى التوحيد",
+    "العقيدة"
+   ],
+   "segments": [
+    {
+     "v": "uY06NaQ53cA",
+     "s": 54,
+     "e": 122,
+     "scholar": "Cheikh Ṣāliḥ al-Luḥaydān",
+     "channel_id": "UCkEkLwYu2oiX-ypX0p58m9w",
+     "label_fr": "le tawhid : adorer Allah seul, dans tous les actes d’adoration",
+     "checked": "lu"
+    },
+    {
+     "v": "UbKGWyau2l8",
+     "s": 2,
+     "e": 100,
+     "scholar": "Cheikh Ibn ʿUthaymīn",
+     "channel_id": "UCtF3YygTiodnYSw8vD3UJtQ",
+     "label_fr": "le sens du mot, la définition religieuse et la Seigneurie",
+     "checked": "lu"
+    },
+    {
+     "v": "1QKAadPttEU",
+     "s": 0,
+     "e": 197,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "les trois catégories expliquées avec leurs preuves",
+     "checked": "lu"
+    },
+    {
+     "v": "3mwZA-g__Kk",
+     "s": 285,
+     "e": 328,
+     "scholar": "Cheikh ʿAbdullāh al-Ghudayyān",
+     "channel_id": "UCleHL3J-q13VVmy7_WwFLCw",
+     "label_fr": "les trois catégories en résumé",
+     "checked": "lu"
+    }
+   ]
+  },
+  {
+   "id": "tafsir-1",
+   "subject": "TAFSIR",
+   "title_fr": "« Seuls les savants craignent Allah » : que veut dire ce verset ?",
+   "title_en": "Only those who know fear Allah (Fatir 28)",
+   "title_ar": "تفسير قوله تعالى: إنما يخشى الله من عباده العلماء",
+   "keywords": [
+    "tafsir",
+    "sourate Fatir",
+    "Fatir 28",
+    "crainte d’Allah",
+    "savants",
+    "khashya",
+    "science",
+    "تفسير",
+    "سورة فاطر",
+    "إنما يخشى الله من عباده العلماء",
+    "الخشية",
+    "العلماء"
+   ],
+   "segments": [
+    {
+     "v": "oUfU2qEqEPA",
+     "s": 0,
+     "e": 214,
+     "scholar": "Cheikh Ibn Bāz",
+     "channel_id": "UCXI4M81wRAVYlFPw7V1l3Mw",
+     "label_fr": "la crainte complète est celle des savants, mais tout croyant craint Allah",
+     "checked": "lu"
+    },
+    {
+     "v": "SugZUpQZsPs",
+     "s": 0,
+     "e": 223,
+     "scholar": "Cheikh Ṣāliḥ al-Luḥaydān",
+     "channel_id": "UCkEkLwYu2oiX-ypX0p58m9w",
+     "label_fr": "plus on connaît Allah, plus on Le craint",
+     "checked": "lu"
+    },
+    {
+     "v": "yfnZKZQkamc",
+     "s": 1286,
+     "e": 1447,
+     "scholar": "Cheikh ʿAbd ar-Raḥmān al-ʿAjlān",
+     "channel_id": "UCeBpXTeI3saYTEZBqMIimrA",
+     "label_fr": "« le savant, c’est celui qui craint Allah » : paroles des premiers musulmans",
+     "checked": "lu"
     }
    ]
   }

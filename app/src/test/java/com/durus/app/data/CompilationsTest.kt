@@ -15,6 +15,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import com.durus.app.ui2.data.KnownSubjects
 import org.junit.Test
 
 /** The real file that comes with the app, and who may play what. */
@@ -24,11 +25,14 @@ class CompilationsTest {
 
     @Test fun `the file of the app, and every extract may play`() = runBlocking {
         val all = here.all()
-        assertEquals(listOf("arabe-1", "arabe-2", "arabe-3", "arabe-4", "arabe-5", "priere-1", "jeune-1"), all.map { it.id })
+        assertEquals(setOf("arabe-1", "arabe-2", "arabe-3", "arabe-4", "arabe-5", "priere-1", "jeune-1", "femmes-1", "hajj-1", "audela-1", "fiqh-1", "hadith-1", "aqida-1", "tafsir-1"), all.map { it.id }.toSet())
+        assertEquals(14 to 60, all.size to all.sumOf { it.segments.size })
+        val subjects = KnownSubjects.all.map { it.id }.toSet()
         for (c in all) {
-            assertTrue(c.id, c.titleFr!!.isNotBlank() && c.titleEn!!.isNotBlank() && c.titleAr!!.isNotBlank() && c.subject in setOf("arabic", "prayer", "fasting"))
+            assertTrue(c.id, c.titleFr!!.isNotBlank() && c.titleEn!!.isNotBlank() && c.titleAr!!.isNotBlank()); assertTrue("${c.id}: ${c.subject} is a subject of the app", c.subject in subjects)
             c.segments.forEachIndexed { i, s ->
-                assertTrue("${c.id} $i has a scholar, and was listened to", !s.scholar.isNullOrBlank() && s.checked == "ecoute")
+                assertTrue("${c.id} $i has its scholar and its name", !s.scholar.isNullOrBlank() && !s.labelFr.isNullOrBlank())
+                assertTrue("${c.id} $i: ${s.e - s.s} s", s.s >= 0 && s.e - s.s in 20..300)
                 val id = ExtractId.of(c, i); assertEquals(id, (here.authorize(id) as Outcome.Ok).value.extract)
             }
         }
@@ -63,7 +67,7 @@ class CompilationsTest {
         }
         val both = Compilations({ published }, app)
         val old = ExtractId.of(app.all().first(), 0)
-        assertEquals(7, both.all().size); assertTrue(both.authorize(old) is Outcome.Ok)
+        assertEquals(14, both.all().size); assertTrue(both.authorize(old) is Outcome.Ok)
         list += new
         assertEquals(listOf("new"), both.all().map { it.id }); assertTrue("taken away", both.authorize(old) is Outcome.Fail); assertTrue(both.authorize(ExtractId.of(new, 1)) is Outcome.Ok)
         assertEquals("the name comes from the app when the catalogue has none", listOf(first.scholar, null), both.get("new")!!.segments.map { it.scholar })

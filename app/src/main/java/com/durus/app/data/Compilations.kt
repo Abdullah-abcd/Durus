@@ -56,7 +56,7 @@ class InTheCatalogue(private val db: com.durus.app.data.catalogdb.CatalogDb) : C
     override suspend fun all(): List<Compilation> = withContext(Dispatchers.IO) { db.catalog().compilations().first().mapNotNull { catalog.compilation(it.id) } }
 }
 
-/** `assets/compilations.json`: a copy of the file prepared by hand and listened to. [read] gives its text; null: no such file. */
+/** `assets/compilations.json`: a copy of the file prepared by hand. [read] gives its text; null: no such file. */
 class InTheApp(private val read: () -> String?) : CompilationSource {
     private val one = Mutex()
     private var kept: List<Compilation>? = null
