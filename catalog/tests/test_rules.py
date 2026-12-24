@@ -160,6 +160,11 @@ class Pictures(unittest.TestCase):
         self.assertEqual(images.decide([.02, .02, 0], 40, [20, 20, 20]), "V")
         self.assertEqual(images.decide([.02, .02, .02], 3, [9, 9, 9]), "P")
         self.assertEqual(images.decide([0, .02, 0], 0, [20, 1, 20]), "T")
+        self.assertEqual(images.decide([0, .04, 0], 60, [90, 70, 60], 1), "V")          # seen once, between credits
+        self.assertEqual(images.decide([.038, 0, 0], 60, [132, 7, 133], 1), "F")        # a photo, then a drawing
+        self.assertEqual(images.decide([.005, .005, 0], 39, [37, 3, 36], 1), "V")       # seen from afar
+        self.assertEqual(images.decide([.005, .005, 0], 39, [37, 30, 36], 9), "F")      # a crowd
+        self.assertEqual(images.decide([.005, .005, .005], 2, [9, 9, 9], 1), "F")       # a small photo under moving words
         self.assertEqual(images.decide([0, 0, 0], 0, [20, 9, 20]), "F")
 
     def test_model_runs_here(self):

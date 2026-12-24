@@ -41,6 +41,15 @@ En comptant chaque chaîne selon sa taille : V 37 %, T 52 %, F 6 %, P 5 % (60 ch
 
 **Conclusion : faisable.** Une vidéo annoncée « le savant bouge » l'est 94 fois sur 100. L'erreur courante est l'oubli
 (29 % sur les 300, 36 % sur le contrôle) : la vidéo est seulement moins bien classée, l'utilisateur n'est pas trompé.
+### Règle 2 (lot B5b, 24/12/2026)
+Ajout : V aussi si un seul visage ≥ 1,2 % et trois images très différentes (≥ 15), ou si deux visages ≥ 0,3 % qui bougent, 3 visages au plus par image. Mêmes images, aucun téléchargement en plus.
+| | V annoncé et vrai | V retrouvé |
+|---|---|---|
+| Les 300 (réglage) : avant → après | 47/50 → 54/58 | 47/68 → 54/68 |
+| **169 vidéos neuves, 32 autres chaînes : avant → après** | 13/15 → **22/24** | 13/28 → **22/28** |
+
+Vidéos neuves : `echantillon-controle.csv`, étiquetées avant l'essai par un seul juge ; 14 incertaines (photo ou film ?) non comptées. Si les 4 annoncées parmi elles sont fausses : 22/28 justes.
+Cinq des neuf gains viennent d'une seule chaîne. La condition « le visage bouge » a été ajoutée après ce contrôle, par prudence (elle a retiré un vrai).
 ### Pièges vus
 - **La vignette ment** : un visage dans la vignette = savant filmé dans 60 cas sur 113 seulement. Des chaînes mettent une photo du
   savant puis un texte fixe (175-179, 202, 204) ; à l'inverse, 296 a une vignette de paysage et un savant filmé. Il faut hq1/hq2/hq3.

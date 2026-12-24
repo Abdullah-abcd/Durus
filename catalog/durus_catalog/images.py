@@ -9,6 +9,10 @@ import requests
 MODEL = Path(__file__).parent.parent / "models" / "face_detection_yunet_2023mar.onnx"
 FACE_SCORE = 0.6
 FACE_AREA = 0.008      # share of the picture
+FACE_ALONE = 0.012     # a face this big in one picture is enough when the film changes everywhere (credits, crowd of the Haram)
+FACE_SMALL = 0.003     # a man seen from afar, if there are few faces: more is a crowd
+FEW_FACES = 3
+FILM = 15              # smallest difference between the pictures of a film that changes everywhere
 FACE_MOVES = 15        # mean difference inside the face box, on 255
 STILL = 2.0            # mean difference of two pictures that are the same
 _local = threading.local()
@@ -18,11 +22,16 @@ class Refused(Exception):
     pass
 
 
-def decide(areas, face_change, differences):
-    """areas: biggest face of each of the 3 pictures; face_change: biggest change in a face box; differences: picture to picture."""
+def decide(areas, face_change, differences, faces=0):
+    """areas: biggest face of each of the 3 pictures; face_change: biggest change in a face box; differences: picture to picture;
+    faces: most faces of at least FACE_SMALL in one picture."""
     seen = sum(a >= FACE_AREA for a in areas)
     if seen >= 2:
         return "V" if face_change >= FACE_MOVES else "P"
+    if max(areas) >= FACE_ALONE and min(differences) >= FILM:
+        return "V"
+    if sum(a >= FACE_SMALL for a in areas) >= 2 and faces <= FEW_FACES and face_change >= FACE_MOVES and min(differences) >= STILL:
+        return "V"
     return "T" if min(differences) < STILL else "F"
 
 
@@ -80,7 +89,7 @@ def measure(pictures):
         zone = np.abs(gray[a].astype(np.int16) - gray[b].astype(np.int16))[y:y + h, x:x + w]
         if zone.size:
             change = max(change, float(zone.mean()))
-    return [max((f[0] for f in one), default=0.0) for one in faces], change, differences
+    return [max((f[0] for f in one), default=0.0) for one in faces], change, differences, max(sum(f[0] >= FACE_SMALL for f in one) for one in faces)
 
 
 def classify(video):

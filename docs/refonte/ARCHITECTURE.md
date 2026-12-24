@@ -236,6 +236,10 @@ Tous en UTF-8, gzip, **nommés par leur empreinte** : un manifeste désigne touj
 
 ### 5.3 Validation (serveur avant publication, téléphone avant bascule)
 Format strict ; `version` plus grande que la courante (un vieux manifeste rejoué est refusé) ; empreintes ; signature ; chaînes ≥ `min_channels` et ≥ 80 % de la veille ; vidéos et savants ≥ 90 % ; un fichier de chaîne ≥ 80 % de son ancien `n` sauf s'il est dans `removed` ; toute référence existe (chaîne, savant, livre, vidéo de suite) ; `s < e ≤ d` ; identifiants au bon format ; `common` ≤ 2 Mo, tout fichier ≤ 5 Mo.
+- **Vraie baisse voulue** (savants filtrés, chaînes supprimées) : lancée à la main avec le nombre exact de chaînes restantes et la raison ; le manifeste signé porte
+  `"drop":{"version","channels","videos","scholars","reason"}`, gardé dans les suivants. Le téléphone l'accepte, même sous 200 chaînes (jamais sous 20).
+- **Téléphone longtemps éteint** : chaque manifeste porte `"before"`, les chiffres de la version juste avant (le serveur vérifie qu'ils sont vrais). Un téléphone plus en retard
+  se compare à eux, pas à son vieux catalogue. Le serveur refuse `drop` sans l'annonce à la main ; un manifeste en ligne mal signé arrête la signature.
 - **Signature** : avec la clé qui signe déjà l'APK (`app/durus.jks`, secret `DURUS_KEY_PASSWORD`) ; le téléphone vérifie avec le **certificat de sa propre installation** : aucune clé nouvelle, aucun geste d'Abdullah. En essai, la clé de vérification est injectée (les builds de test n'ont pas la vraie signature).
 - rejeté : simple empreinte sans signature, parce qu'elle ne protège pas la promesse « que de vrais savants » si le dépôt est modifié sans les secrets.
 
