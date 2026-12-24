@@ -78,3 +78,7 @@ Il veut le son sans Internet « meme si c'est pas permis », usage familial. Mes
 ## Point du 24/12, 20:15 UTC
 - T-037 « Sans regarder » construit et assemblé (core 415, appli 624, faux téléphone 21 essais verts ; user.db v3). Reste : testeur neuf, téléphone virtuel (étape 12b), vrai téléphone (20 cartes).
 - Connu : une carte nouvelle ratée revient en fin de séance puis le lendemain ; le retour après 30 minutes qu'il veut n'existe pas encore.
+
+## Point du 24/12, 21:00 UTC
+- GRAND RETOUR sur la maquette 3 : DEMANDES-4.md (42 points), texte entier SES-MOTS-2.md. D-030 = changer des choses. Suite : faits vérifiés (FAITS-4.md), dessin 🟣 Fable (EXPERIENCE-4.md), maquette 4 sur la même adresse, dire « maquette » ou « pour de vrai ».
+- « Sans regarder » : 8 problèmes corrigés et assemblés (67fddac) ; téléphone virtuel vert avant ces corrections. Reste un 2e testeur neuf.

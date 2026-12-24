@@ -688,15 +688,19 @@
   {
    "id": "T-036",
    "title": "Moteur : petits sons téléchargés, mots connus, recherche par mots liés (sans écran)",
-   "status": "doing",
+   "status": "done",
    "note": "",
    "agent": "",
    "createdAt": "2026-12-24T17:08:18+00:00",
-   "updatedAt": "2026-12-24T17:08:18+00:00",
+   "updatedAt": "2026-12-24T20:55:06+00:00",
    "history": [
     [
      "2026-12-24T17:08:18+00:00",
      "doing"
+    ],
+    [
+     "2026-12-24T20:55:06+00:00",
+     "done"
     ]
    ]
   },
@@ -712,6 +716,51 @@
     [
      "2026-12-24T19:09:34+00:00",
      "doing"
+    ]
+   ]
+  },
+  {
+   "id": "T-038",
+   "title": "Maquette 4 : ses 42 demandes du 24/12 20:22 (DEMANDES-4.md)",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-24T20:55:06+00:00",
+   "updatedAt": "2026-12-24T20:55:06+00:00",
+   "history": [
+    [
+     "2026-12-24T20:55:06+00:00",
+     "doing"
+    ]
+   ]
+  },
+  {
+   "id": "T-039",
+   "title": "Vérifier à la source : audio seul, petit extrait, tout le programme hors ligne, IA de l'utilisateur, voix",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-24T20:55:06+00:00",
+   "updatedAt": "2026-12-24T20:55:06+00:00",
+   "history": [
+    [
+     "2026-12-24T20:55:06+00:00",
+     "doing"
+    ]
+   ]
+  },
+  {
+   "id": "T-040",
+   "title": "Mode pour quelqu'un qui ne sait pas lire (plus tard, instructions dans DEMANDES-4.md J)",
+   "status": "todo",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-24T20:55:06+00:00",
+   "updatedAt": "2026-12-24T20:55:06+00:00",
+   "history": [
+    [
+     "2026-12-24T20:55:06+00:00",
+     "todo"
     ]
    ]
   }
