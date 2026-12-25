@@ -104,3 +104,6 @@ Il veut le son sans Internet « meme si c'est pas permis », usage familial. Mes
 - Maquette 4 en ligne (artifact be2a15f4, version 1798167315-b660, db + dictation). Attend durus--D-031. Fiche progress durus-maquette-4.
 - Retours de sa part : collection `retours/` de la base de la maquette (à lire à chaque réveil) et réponse à D-031.
 - « Sans regarder » : essai téléphone relancé sur 90d911a ; lire origin/test-report.
+
+## Point du 25/12, 04:47 UTC
+- « Sans regarder » : essai téléphone virtuel réussi sur 7c2c326 (209 bons, 4 non vérifiés). T-037 fini. Reste : durus--D-031.
