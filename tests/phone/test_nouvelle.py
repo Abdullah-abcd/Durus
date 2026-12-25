@@ -23,7 +23,7 @@ PLUIE = N.ICI_TEL
 
 class Faux:
     def __init__(s, panne=""):
-        s.panne, s.d = panne, f"{TMP}/data"; s.tailles = (1080, 2400); s.tourne = False; s.net = True; s.xml = ""; s.crash = ""; s.temps = N.time; s.lent = 0; s.pid = 100; s.appli = False; s.root = False; s.nuit = False
+        s.panne, s.d = panne, f"{TMP}/data"; s.tailles = (1080, 2400); s.tourne = False; s.net = True; s.xml = ""; s.crash = ""; s.temps = N.time; s.lent = 0; s.pid = 100; s.appli = False; s.root = False; s.nuit = False; s.efface = 0
         s.effacer()
     # ---- les donnees
     def effacer(s):
@@ -234,7 +234,10 @@ class Faux:
         elif c == "input keyevent 66": s.saisie = False; s.bouge()
         elif c == "input keyevent 4": s.retour(); s.bouge()
         elif c == "input keyevent 3": s.appli = False
-        elif c.startswith("am start -W"): froid = not s.vit; s.lancer(); return f"LaunchState: {'COLD' if froid else 'HOT'}\nTotalTime: 900"
+        elif c.startswith("am start -W"):
+            froid = not s.vit; s.lancer()
+            if s.temps.time() - s.efface < 2: s.lent = s.temps.time() + 1e9  # Android tue l'app relancee juste apres « pm clear »
+            return f"LaunchState: {'COLD' if froid else 'HOT'}\nTotalTime: 900"
         elif c.startswith("am start -a"):
             s.lancer(); v = re.search(r"youtu.be/(\S+)", c); id = v and v[1]; s.pas_video = not v
             if any(l[0] == id for l in s.lecons()) and s.panne != "lien": s.jouer(id, "YouTube")()
@@ -243,7 +246,7 @@ class Faux:
         elif c.startswith("am kill"):
             if not s.appli: s.morte = list(s.pile); s.tuer()
         elif c.startswith("pidof"): return str(s.pid) if s.vit else ""
-        elif c.startswith("pm clear"): s.effacer()
+        elif c.startswith("pm clear"): s.effacer(); s.efface = s.temps.time()
         elif c.startswith("svc"): s.net = m[2] == "enable"
         elif c.startswith("dumpsys activity"): return "topResumedActivity=com.durus.app" if s.appli and s.vit else "launcher"
         elif c.startswith("dumpsys media_session"):

@@ -340,7 +340,9 @@ def eteindre():
     reglages(); b = trouver("ui2_leave"); capture("reglages-bas"); il_faut("Reglages propose de revenir a l'ancienne interface", b); toucher(b)
     montre("l'ancienne interface est revenue", "my_list", 40)
 def depart(langue_="fr"):
-    sh(f"pm clear {PKG}"); sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS"); sh(f"cmd locale set-app-locales {PKG} --locales {langue_}"); calme(); ouvrir()
+    # « pm clear » retire la tache ; 1 s apres (« Destroy timeout of remove-task »), Android tue tout processus de Durus,
+    # meme celui qu'on vient de relancer : « failed to attach », l'app reste au logo. Fermer avant, puis laisser passer.
+    fermer(); sh(f"pm clear {PKG}"); souffler(5); sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS"); sh(f"cmd locale set-app-locales {PKG} --locales {langue_}"); calme(); ouvrir()
     if b := voir("skip", s=60): toucher(b)
 def ancienne_deja_la(): return voir("my_list", s=30)
 
