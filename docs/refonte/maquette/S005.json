@@ -113,7 +113,7 @@
    ]
   },
   {
-   "text": "Al-Albânî témoigne de sa science et dit qu'il suit la Sounna",
+   "text": "Al-Albânî loue sa science et sa voie ; désaccord sur une fatwa",
    "proofs": [
     "p21",
     "p2"
@@ -139,7 +139,7 @@
    "n": "p29",
    "kind": "fonction",
    "quote_ar": "المشرف العام\nسماحة الشيخ\nعبد العزيز بن عبد الله بن باز\nمفتي عام المملكة العربية السعودية\nورئيس هيئة كبار العلماء وإدارة البحوث العلمية والإفتاء",
-   "quote_fr": "Directeur général : son éminence le cheikh 'Abd al-'Azîz ibn 'Abdallah ibn Bâz, grand mufti du royaume d'Arabie saoudite, président du Comité des grands savants et de l'administration des recherches scientifiques et de la fatwa.",
+   "quote_fr": "Superviseur général : son éminence le cheikh 'Abd al-'Azîz ibn 'Abdallah ibn Bâz, mufti général du royaume d'Arabie saoudite, président du Comité des grands savants et de l'administration des recherches scientifiques et de la fatwa.",
    "by": "Revue officielle de la présidence des recherches scientifiques et de la fatwa",
    "by_id": "ETAT",
    "source": "مجلة البحوث الإسلامية",
@@ -162,8 +162,8 @@
   {
    "n": "p21",
    "kind": "eloge",
-   "quote_ar": "لا يمكن أن نقول في مثل الشيخ وأمثاله من الذين نشهد لهم أولًا بالعلم النافع وثانيًا بالعمل الصالح",
-   "quote_fr": "Au sujet d'un homme comme le cheikh (Ibn Bâz) et ses pareils, pour qui nous témoignons premièrement de la science utile, et deuxièmement de l'œuvre pieuse…",
+   "quote_ar": "لا يمكن أن نقول في مثل الشيخ وأمثاله من الذين نشهد لهم أولًا بالعلم النافع وثانيًا بالعمل الصالح إلا أن يكون أحد الأمرين",
+   "quote_fr": "Nous ne pouvons dire, au sujet d'un homme comme le cheikh et ses pareils, pour qui nous témoignons premièrement de la science utile et deuxièmement de l'œuvre pieuse, rien d'autre que ceci : c'est l'une des deux choses [citées dans la question].",
    "by": "al-Albânî",
    "by_id": "S007",
    "source": "جامع تراث العلامة الألباني في المنهج والأحداث الكبرى",
@@ -211,7 +211,7 @@
    "n": "p4",
    "kind": "eloge",
    "quote_ar": "وهو سماحةُ الإمام العَلاّمة، المحدِّث الفقيه، شيخ الإسلام، ومفتي الأنام، مجدِّد القرن الخامس عشر، الشّيخ عبد العزيز بن عبد الله بن باز",
-   "quote_fr": "L'imam, grand savant, traditionniste et juriste, cheikh de l'islam, mufti, rénovateur du XVe siècle, 'Abd al-'Azîz ibn 'Abd Allâh ibn Bâz.",
+   "quote_fr": "Son éminence l'imam, le grand savant, le traditionniste et juriste, cheikh de l'islam, mufti des créatures, rénovateur du XVe siècle, le cheikh 'Abd al-'Azîz ibn 'Abd Allâh ibn Bâz.",
    "by": "'Abd al-Mouhsin al-'Abbâd",
    "by_id": "S035",
    "source": "الشيخ عبد العزيز بن باز رحمه الله نموذج من الرعيل الأول",

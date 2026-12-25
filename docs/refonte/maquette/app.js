@@ -31,6 +31,7 @@ leaf:'<path d="M5 19c0-9 5-14 15-14 0 10-5 15-14 15M5 19c2-5 5-8 9-10"/>',
 mic:'<rect x="9" y="3.500" width="6" height="10.500" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v2.500"/>',
 wave:'<path d="M4 10v4M8 7v10M12 4.500v15M16 8v8M20 10.500v3"/>',
 next:'<path d="M6 5.500v13l10-6.500zM18.500 5v14"/>',
+chemin:'<path d="M3 20h5v-5h5v-5h5V5h3"/>',
 sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/>',
 text:'<path d="M4 18l4.500-11L13 18M5.500 14.500h6M15 18l3-7 3 7M16 16h4"/>',
 bell:'<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15zM10 20.500a2.200 2.200 0 0 0 4 0"/>',
@@ -90,7 +91,7 @@ const dayDone=o=>S.jr.some(e=>e.o===o);
 const weekOffs=()=>{const w=(NOW.getDay()+6)%7;return [0,1,2,3,4,5,6].map(i=>i-w)};
 
 /* ---------- catalogue, classement, recommandations ---------- */
-const V=id=>VID.find(v=>v.id===id)||SEG.find(v=>v.id===id);
+const V=id=>VID.find(v=>v.id===id)||SEG.find(v=>v.id===id)||(window.D4&&((D4.lecon&&D4.lecon(id))||(D4.v&&D4.v(id))))||undefined; /* maquette 4 : leçons du Chemin et du lecteur */
 const vu=v=>!!S.done[v.id]||(S.pos[v.id]||0)>=.98||!!(v.x&&S.done[v.x]);
 const lk=v=>S.done[v.id]&&v.x?'#lecteur-'+v.id:'#lecteur-'+v.id+(v.x?'-c-'+v.x:''); /* un extrait se rouvre dans sa compilation */
 const dueW=()=>Object.entries(S.words).filter(x=>x[1].st==='keep'&&!x[1].rev); /* rev : déjà revu ce soir */
@@ -155,7 +156,7 @@ const matDe=T=>T.length?Object.keys(MAT).filter(m=>T.every(w=>synOk(w,m))):[];
 const trouve=(T,foin,m)=>{const h=norm(foin);return T.every(w=>h.includes(w)||(m&&synOk(w,m)))};
 const DUR=[['Moins de 5 min',0,300],['5 à 15 min',300,900],['15 à 30 min',900,1800],['30 à 60 min',1800,3600],['Plus d’une heure',3600,1e9]];
 function results(partout){const f=S.filt,T=S.q.trim()?mots(S.q):[],M=partout?null:S.mat,ms=matDe(T),rg=new Map();
- const l=tri(VID.filter(v=>(!M||v.m===M)&&(!f.b||v.b===f.b)&&(!f.s||v.s===f.s)&&(f.du==null||(v.d>=DUR[f.du][1]&&v.d<DUR[f.du][2]))&&(!f.v||v.c==='V')&&(!f.tr||v.tr)&&(!f.fa||facil(v)>0)&&(!f.niv||(v.b&&LIV[v.b].niv===f.niv))
+ const l=tri(VID.filter(v=>(!M||v.m===M)&&(!f.b||v.b===f.b)&&(!f.s||v.s===f.s)&&(f.du==null||(v.d>=DUR[f.du][1]&&v.d<DUR[f.du][2]))&&(!f.v||v.c==='V')&&(!f.tr||v.tr)&&(!f.fa||facil(v)>0)&&(!window.D4||!D4.passe||D4.passe(v))&&(!f.niv||(v.b&&LIV[v.b].niv===f.niv))
   &&(!T.length||trouve(T,foin(v),v.m))));
  if(T.length)for(const v of l)rg.set(v.id,(ms.includes(v.m)?2:0)+(trouve(T,foin(v))?1:0));
  return T.length?l.map((v,i)=>[v,i]).sort((a,b)=>rg.get(b[0].id)-rg.get(a[0].id)||a[1]-b[1]).map(x=>x[0]):l}
@@ -164,9 +165,9 @@ const active=()=>S.q.trim()||Object.values(S.filt).some(x=>x!=null&&x!==false&&x
 
 /* ---------- morceaux ---------- */
 function th(v,cls,live){const im=IMG[v.id],p=S.pos[v.id]||0,hx=S.off&&S.dl[v.id]!==100;
- return `<span class="th ${cls||''}${v.vt?' vt':''}${v.ni?' ni':''}${hx?' hx':''}${live&&im.length>1?' live':''}" style="background-image:url(${im[0]})">${live&&im.length>1?im.map((u,i)=>`<span class="fr${i?'':' on'}" style="background-image:url(${u})"></span>`).join(''):''}${nmc(v)}${hx?`<span class="bd ho">${ic('nuageoff')}</span>`:v.c==='V'&&!v.ni?`<span class="bd ey">${ic('eye')}${cls==='big'?'On voit le savant':''}</span>`:''}<span class="bd du">${dur(v.d)}</span>${S.done[v.id]?`<span class="bd dn">${ic('check')}</span>`:p>.02?`<span class="pg" style="width:${p*100}%"></span>`:''}</span>`}
+ return `<span class="th ${cls||''}${v.vt?' vt':''}${v.ni?' ni':''}${hx?' hx':''}${live&&im.length>1?' live':''}" style="background-image:url(${im[0]})">${live&&im.length>1?im.map((u,i)=>`<span class="fr${i?'':' on'}" style="background-image:url(${u})"></span>`).join(''):''}${nmc(v)}${hx?`<span class="bd ho">${ic('nuageoff')}</span>`:v.c==='V'&&!v.ni?`<span class="bd ey">${ic('eye')}${cls==='big'?'On voit le savant':''}</span>`:''}${v.dx?'':`<span class="bd du">${dur(v.d)}</span>`}${S.done[v.id]?`<span class="bd dn">${ic('check')}</span>`:p>.02?`<span class="pg" style="width:${p*100}%"></span>`:''}</span>`}
 /* sans image : le nom du savant calligraphié sur le vert */
-const nmc=v=>v.ni?`<span class="nmc rq">${SAV[v.s].ar}</span>`:'';
+const nmc=v=>v.ni?`<span class="nmc rq">${v.cal||SAV[v.s].ar}</span>`:'';
 const sub=v=>`${esc(SAV[v.s].fr)}${badge(v)}`;
 const meme=(f,b)=>f===b||f.replace(/^(l’|le |la |les |une? )/,'')===b; /* même sens : ne pas le répéter */
 const kept=id=>!!S.plan[id]&&!S.plan[id].auto; /* auto : posé par un livre suivi, pas gardé à la main */
@@ -249,7 +250,7 @@ function subsHtml(v){
  return `<div class="subs" id="subs" data-i="${i}"><div class="hd"><span class="tag ex">Exemple de sous-titres</span><span class="tag">${v.st===2?'Arabe + français':'Arabe · traduction automatique'}</span></div>
  <div class="l1 ar">${l.w.map((w,k)=>`<button class="ar${S.words[w[0]]?' kp':''}" data-act="word" data-i="${i}" data-k="${k}">${w[0]}</button>`).join('')}</div><p class="l2">${l.fr}</p>${S.hint?'':`<p class="s" style="text-align:center">Touche un mot pour voir son sens.</p>`}</div>`}
 /* ---------- sous une leçon : « À partir de cette leçon », retour au tirage et au plan ---------- */
-function bas(v){const fin=P.ended,s=suite(v),plan=duJour(),src=S.src||{},trop=fin&&(S.chain||0)>=3&&plan&&plan.v.id!==v.id,ml=fin&&!S.motsNon[v.id]?motsLecon(v):[];const tirBt=`<button class="btn t" data-act="goTir">${ic('hasard')}Revenir au tirage</button>`,planBt=`<button class="btn t" data-act="plan">${ic('today')}Revenir à mon plan</button>`;
+function bas(v){const fin=P.ended,s=suite(v),plan=duJour(),src=S.src||{},trop=fin&&(S.chain||0)>=3&&plan&&plan.v.id!==v.id,ml=fin&&!S.motsNon[v.id]?motsLecon(v):[];const tirBt=`<button class="btn t" data-act="goTir">${ic('hasard')}Revenir aux idées</button>`,planBt=`<button class="btn t" data-act="plan">${ic('today')}Revenir à mon plan</button>`;
  let h='',plein=false;
  /* leçon finie : les deux retours sont en haut, visibles sans défiler */
  if(fin&&src.t)h+=`<div class="pair ret haut">${tirBt}${planBt.replace('Revenir à mon plan','Mon plan')}</div>`;
@@ -287,7 +288,7 @@ SCR.lecteur=(id,mode)=>{const v=V(id);if(!v)return SCR.aujourdhui();
  if(refus)over=`<div class="msg">${ic('retry')}<b class="t2">YouTube ne répond pas pour l’instant.</b><button class="mb" data-act="retry" data-id="${id}">Réessayer</button><button class="ml" data-act="tomorrow" data-id="${id}">Prévoir pour demain</button></div>`;
  else if(offl)over=`<div class="msg">${ic('off')}<b class="t2">Pas de réseau.</b><p style="font-size:.9375rem;color:#C5D2CF">La leçon reprendra toute seule.</p><button class="mb" data-act="goDl">Mes téléchargements</button></div>`;
  else if(P.ended)over=`<div class="msg" style="background:#0A1415E6">${ic('ok')}<b class="t2">${P.q?'Compilation terminée':'Leçon terminée'}</b><div id="cdz">${CD&&CD.de===id?`<p>Leçon ${V(CD.id).n} dans <b id="cd">${CD.n}</b> s</p><div class="cdb"><button class="mb" data-act="cdOui">Maintenant</button><button class="ml" data-act="cdNon">Annuler</button></div>`:REV}</div></div>`;
- let h=`<div class="pl${P.playing?' playing':''}" id="pl"><span class="th${im.length>1?' live':''}" style="background-image:url(${im[0]})">${im.map((u,i)=>`<span class="fr${i?'':' on'}" style="background-image:url(${u})"></span>`).join('')}${nmc(v)}</span>
+ let h=`<div class="pl${P.playing?' playing':''}" id="pl"><span class="th${v.ni?' ni':''}${im.length>1?' live':''}" style="background-image:url(${im[0]})">${im.map((u,i)=>`<span class="fr${i?'':' on'}" style="background-image:url(${u})"></span>`).join('')}${nmc(v)}</span>
  <div class="ov"><button class="ib tl" data-act="back" aria-label="Réduire">${ic('down')}</button><button class="ib tr" data-act="pip" aria-label="Petite fenêtre">${ic('pip')}</button>
  ${over?'':`<button class="big" data-act="toggle" aria-label="Lecture ou pause"><span id="ppi">${ic(P.playing?'pause':'play')}</span></button>
  <div class="bar"><span id="pt">${clock(P.pos*v.d)}</span><button class="tk" data-act="seek" aria-label="Avancer dans la leçon"><i><b id="pb" style="width:${P.pos*100}%"></b></i></button><span>${clock(v.d)}</span></div>`}</div>${over}</div>`;
@@ -306,7 +307,7 @@ const vuesM=m=>[...VID,...SEG].filter(v=>v.m===m&&S.done[v.id]); /* tout ce qui 
 const vuesTxt=k=>k+' vue'+(k>1?'s':'');
 const vivant=m=>nouv(m)>0&&!S.vuM[m]; /* point ambre : s'éteint à l'ouverture de la matière */
 const matBar=cur=>`<div class="mbar"><div class="chips" id="mch"><button class="chip${cur?'':' on'}" data-act="mat" data-m="">Tout</button>${MATS.map(m=>`<button class="chip${cur===m?' on':''}" data-act="mat" data-m="${m}">${ic(MAT[m].ic)}${MAT[m].fr}${vivant(m)?'<i class="nou" title="Du nouveau"></i>':''}</button>`).join('')}</div><button class="ib tt" data-act="allMat" aria-label="Toutes les matières">${ic('grid')}<span>Toutes les matières</span></button></div>`;
-const nAff=()=>['v','du','s','tr','fa'].filter(k=>S.filt[k]!=null&&S.filt[k]!==false).length;
+const nAff=()=>['v','du','s','tr','fa','se','c10','stl','tel'].filter(k=>S.filt[k]!=null&&S.filt[k]!==false).length;
 SCR.explorer=()=>({html:`<h1 style="margin-top:.75rem">Explorer</h1><div class="chp"><label class="field">${ic('search')}<input id="q" type="search" placeholder="Sujet, livre, savant" value="${esc(S.q)}" autocomplete="off" aria-label="Chercher"></label><button class="ib aff" data-act="affiner" aria-label="Affiner">${ic('filtre')}${nAff()?`<i class="nb">${nAff()}</i>`:''}</button></div>${matBar(S.mat)}<div id="exb">${exBody()}</div>`,tab:'explorer',titre:'Explorer'});
 const RAY=[['livres','book','Livres'],['courts','court','Courts'],['coran','wave','Coran'],['savants','savant','Savants'],['compilations','layers','Compilations'],['sujet-rappels','leaf','Rappels'],['sujet-preches','mic','Prêches']];
 const rayons=()=>`<div class="tiles ray">${RAY.map(r=>`<a class="tile" href="#${r[0]}">${ic(r[1])}<span>${r[2]}</span></a>`).join('')}</div>`;
@@ -328,7 +329,7 @@ function exBody(){const m=S.mat;let h=puces();
  if(m){const n=VID.filter(v=>v.m===m&&v.nw).length,k=vuesM(m).length;
   h+=`<div class="etat"><span class="mid"><b class="t2">${MAT[m].fr}</b><span class="s">${MAT[m].d}</span></span><a class="chip" href="#sujet-${m}">Tout voir${ic('right')}</a><span class="s ln">${n?n+' nouvelle'+(n>1?'s':'')+' cette semaine · ':''}<b class="${k?'vues':''}">${k?ic('check'):''}${vuesTxt(k)}</b></span></div>`}
  return h+tirHtml(m)+`<h2>Rayons</h2>${rayons()}`}
-const compRow=c=>{const hx=S.off&&!c.q.every(i=>S.dl[i]===100);return `<div class="row"><a class="row" href="#lecteur-${c.q[0]}-c-${c.id}" style="padding:0;flex:1;min-width:0"><span class="th${hx?' hx':''}" style="background-image:url(${IMG[c.q[c.im||0]][0]})">${hx?`<span class="bd ho">${ic('nuageoff')}</span>`:''}<span class="bd du">${dur(cdur(c))}</span></span><span class="mid"><b class="t2">${esc(c.fr)}</b><span class="s clip1">${c.q.length} extraits à la suite</span></span>${ic('play')}</a></div>`};
+const compRow=c=>{const hx=S.off&&!c.q.every(i=>S.dl[i]===100);return `<div class="row"><a class="row" href="#lecteur-${c.q[0]}-c-${c.id}" style="padding:0;flex:1;min-width:0"><span class="th${hx?' hx':''}" style="background-image:url(${IMG[c.q[c.im||0]][0]})">${hx?`<span class="bd ho">${ic('nuageoff')}</span>`:''}<span class="bd du">${dur(cdur(c))}</span></span><span class="mid"><b class="t2">${esc(c.fr)}</b><span class="s clip1">${c.q.length} extraits à la suite</span>${c.ex4?'<span class="tag ex">Exemple</span>':''}</span>${ic('play')}</a></div>`};
 
 /* ---------- le tirage : 6 leçons, calculé sur le téléphone, figé par (jour, numéro, matière) ---------- */
 const RNG=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
@@ -372,10 +373,10 @@ function tirage(m,encore){const k=jourCle();if(!S.tir||S.tir.k!==k)S.tir={k,by:{
  if(!t||encore){const n=t?t.n+1:1;t=S.tir.by[c]={n,l:tirer(m,n)};for(const x of t.l)S.tirH[x.id]=jourNum()}return t}
 let tirCard=(v,w)=>`<article class="tir" id="t-${v.id}"><a href="#lecteur-${v.id}" data-tir="1">${th(v,'big')}</a><div class="tl"><a class="mid" href="#lecteur-${v.id}" data-tir="1"><b class="t2">${esc(v.fr)}</b><span class="s clip1">${esc(SAV[v.s].fr)}</span><span class="s">${MAT[v.m].fr} · ${dur(v.d)}</span></a><button class="ib${kept(v.id)?' on':''}" data-act="keep" data-id="${v.id}" aria-label="${kept(v.id)?'Gardé, changer':'Garder'}">${ic('keep')}</button><button class="ib" data-act="nope" data-id="${v.id}" aria-label="Pas pour moi">${ic('x')}</button></div><p class="why">${ic(w==='Au hasard'?'hasard':w.startsWith('Un savant')?'savant':'fil')}${esc(w)}</p></article>`;
 function tirHtml(m){
- if(S.off){const l=tri([...VID,...SEG].filter(v=>S.dl[v.id]===100&&!vu(v)&&(!m||v.m===m)));return `<h2 id="tirage">À découvrir</h2>`+(l.length?l.map(v=>tirCard(v,'Dans le téléphone')).join(''):empty('nuageoff','Le tirage a besoin d’Internet.','',`<button class="btn" data-act="goDl">Mes téléchargements</button>`))}
+ if(S.off){const l=tri([...VID,...SEG].filter(v=>S.dl[v.id]===100&&!vu(v)&&(!m||v.m===m)));return `<h2 id="tirage">À découvrir</h2>`+(l.length?l.map(v=>tirCard(v,'Dans le téléphone')).join(''):empty('nuageoff','Les idées ont besoin d’Internet.','',`<button class="btn" data-act="goDl">Mes téléchargements</button>`))}
  const t=tirage(m),l=t.l.filter(x=>!S.nope[x.id]);
  if(!t.l.length)return empty('ok','Tu as tout vu ici pour l’instant.','',m?`<button class="btn" data-act="mat" data-m="">Voir tout</button>`:'');
- return `<h2 id="tirage">À découvrir<span class="s">${l.length} leçon${l.length>1?'s':''}</span></h2>${l.map(x=>tirCard(V(x.id),x.w)).join('')}<div class="tfin">${ic('ok')}<b class="t2">Tu as vu ce tirage.</b>${t.n<3?`<button class="btn" data-act="newTir">${ic('hasard')}Nouveau tirage</button><button class="btn t" data-act="plan">Revenir à mon plan</button>`:`<button class="btn" data-act="plan">Revenir à mon plan</button><button class="btn t" data-act="newTir">${ic('hasard')}Encore un tirage</button>`}</div>`}
+ return `<h2 id="tirage">À découvrir<span class="s">${l.length} leçon${l.length>1?'s':''}</span></h2>${l.map(x=>tirCard(V(x.id),x.w)).join('')}<div class="tfin">${ic('ok')}<b class="t2">Tu as tout vu ici.</b>${t.n<3?`<button class="btn" data-act="newTir">${ic('hasard')}D’autres idées</button><button class="btn t" data-act="plan">Revenir à mon plan</button>`:`<button class="btn" data-act="plan">Revenir à mon plan</button><button class="btn t" data-act="newTir">${ic('hasard')}Encore d’autres idées</button>`}</div>`}
 
 SCR.sujet=m=>{if(!MAT[m])return SCR.explorer();const toutes=tri(VID.filter(v=>v.m===m&&!v.b)),bs=Object.keys(LIV).filter(b=>LIV[b].m===m),c=CMP.filter(x=>x.m===m),vues=[...new Set([...vuesM(m),...toutes.filter(vu)])],nv=toutes.filter(v=>v.nw&&!vu(v)),pv=toutes.filter(v=>!v.nw&&!vu(v));
  if(!MAT[m].r){S.vuM[m]=jourNum()+1}
@@ -731,7 +732,7 @@ function render(anim){let r=route();if(!SCR[r.n]||(r.n==='lecteur'&&!V(r.a))||(r
  if(S.off&&o.tabs!==false)o.html=o.html.replace('</h1>','</h1><p class="offl">Sans Internet. Ce qui est dans le téléphone marche.</p>');
  view.innerHTML=`<div class="scr${o.flush?' flush':''}${o.cls?' '+o.cls:''}"${same&&!anim?' style="animation:none"':typeof anim==='string'?` data-a="${anim}"`:''}>${o.html}</div>`;
  if(!same&&lastRoute)HAUT[lastRoute]=top;view.scrollTop=same?top:retour?HAUT[key]||0:0;retour=false;lastRoute=key;
- $('#tabs').hidden=o.tabs===false;$$('#tabs a').forEach(a=>a.getAttribute('href')==='#'+o.tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ $('#tabs').hidden=o.tabs===false;$$('#tabs a').forEach(a=>a.getAttribute('href')==='#'+o.tab||a.dataset.tab===o.tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  { const c=$('#mch');if(c){const on=$('.on',c);if(mx!=null)c.scrollLeft=mx;if(on){const a=on.getBoundingClientRect(),b=c.getBoundingClientRect();if(a.left<b.left+8||a.right>b.right-8)c.scrollLeft+=a.left-b.left-(b.width-a.width)/2}}}
  $$('.clipar').forEach(e=>{if(e.scrollHeight>e.clientHeight+4)e.nextElementSibling.hidden=false});
  if(CS&&CS.auto&&r.n==='cartes'){CS.auto=false;const a=CS.q[CS.i];if(a&&S.cv.auto&&S.cv.son&&cas()!=='rien'&&S.faux[a.a]==null&&!window.__freeze)jouer()}
@@ -754,7 +755,7 @@ document.addEventListener('click',e=>{const l=e.target.closest('a[href^="#"]');i
  if((c==='lecteur'||c==='courts')&&n.startsWith('#'+c+'-')){e.preventDefault();go(n)}});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(e.target.id==='veil'){closeSheet();return}if(!el)return;if(!/^cd/.test(el.dataset.act))cdFin();const f=ACT[el.dataset.act];if(f){f(el.dataset,el,e);save()}});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='q'){S.q=t.value;$('#exb').innerHTML=exBody();save()}else if(t.id==='lq')$('#lvb').innerHTML=livBody(t.value);else if(t.id==='cq')$('#crb').innerHTML=corBody(t.value)});
-try{matchMedia('(prefers-color-scheme:dark)').addEventListener('change',applyLook)}catch(e){}
+try{matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>applyLook())}catch(e){}
 window.__reset=m=>{cdStop();clearTimeout(toastT);stopSon();CS=null;if(m==='seed')seed();else{S=S0();S.ouv=jourCle();save()}fixeNow();apres=null;garde=false;P={id:null};CS=null;lastRoute='';toastAt=0;H=[];applyLook();$('#toast').hidden=true;$('#sheet').hidden=true;$('#veil').hidden=true;sheetClose=null;piege=false;ignorer=false};
 /* gestes : carte (haut = sens, gauche = à revoir, droite = je sais) ; mot (droite = je le connais) */
 let G=null;

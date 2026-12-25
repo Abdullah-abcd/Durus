@@ -4,10 +4,10 @@ import sys,base64,re,os
 src,img,fonts,out=sys.argv[1:5]
 R=lambda p:open(p,encoding='utf-8').read()
 b64=lambda p:base64.b64encode(open(p,'rb').read()).decode()
-ff=''.join(f"@font-face{{font-family:'{n}';src:url(data:font/woff2;base64,{b64(os.path.join(fonts,f))}) format('woff2');font-weight:{w};font-display:block}}\n" for n,f,w in[('Figtree','figtree.woff2','300 900'),('Noto Naskh Arabic','naskh.woff2','400 700'),('Aref Ruqaa','ruqaa.woff2','700')])
+ff=''.join(f"@font-face{{font-family:'{n}';src:url(data:font/woff2;base64,{b64(os.path.join(fonts,f))}) format('woff2');font-weight:{w};font-display:block}}\n" for n,f,w in[('Figtree','figtree.woff2','300 900'),('Noto Naskh Arabic','naskh.woff2','400 700'),('Aref Ruqaa','ruqaa.woff2','700'),('Scheherazade New','scheherazade.woff2','400')])
 js=R(os.path.join(src,'app.js'))
-# morceaux de la maquette 3 : ajoutés juste avant le démarrage, s'ils existent
-EXTRA=[n for n in('jour3','langue3','savoir3-data','savoir3','langue3b','langue3c')]
+# morceaux des maquettes 3 et 4 : ajoutés juste avant le démarrage, s'ils existent
+EXTRA=[n for n in('jour3','langue3','savoir3-data','savoir3','langue3b','langue3c','chemin4','langue4a','livre4-data','memoire4','langue4b','voir4','langue4c')]
 opt=lambda n:R(os.path.join(src,n)) if os.path.exists(os.path.join(src,n)) else ''
 _boot='applyLook();fixeNow();ouverture();\n'
 assert js.count(_boot)==1

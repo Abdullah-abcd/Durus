@@ -199,7 +199,7 @@ Un autre savant, même sujet|Another scholar, same subject|شيخ آخر في ا
 Pour compléter|To go with it|للاستزادة
 Plus loin|Further|للتوسّع
 Revenir à mon plan|Back to my plan|عُد إلى خطتي
-Revenir au tirage|Back to the picks|عُد إلى المقترحات
+Revenir aux idées|Back to the ideas|عُد إلى المقترحات
 Mon plan|My plan|خطتي
 Vert : déjà dans tes mots. Touche un autre mot pour l’ajouter.|Green: already in your words. Tap another word to add it.|الأخضر: كلمة محفوظة لديك. المس كلمة أخرى لإضافتها.
 Traduction automatique|Automatic translation|ترجمة آلية
@@ -304,9 +304,9 @@ Compris.|Got it.|فهمت.
 Pour compléter ta dernière leçon|Goes with your last lesson|تكملة لدرسك الأخير
 Au hasard|At random|عشوائي
 Un savant que tu n’as pas encore écouté|A scholar you haven’t heard yet|شيخ لم تسمعه بعد
-Tu as vu ce tirage.|You’ve seen these picks.|شاهدت كل هذه المقترحات.
-Nouveau tirage|New picks|مقترحات جديدة
-Encore un tirage|More picks|مقترحات أخرى
+Tu as tout vu ici.|You’ve seen these ideas.|شاهدت كل هذه المقترحات.
+D’autres idées|More ideas|اقتراحات أخرى
+Encore d’autres idées|Even more ideas|المزيد من الاقتراحات
 Rayons|Sections|الأقسام
 Courts|Shorts|مقاطع قصيرة
 Coran|Quran|القرآن

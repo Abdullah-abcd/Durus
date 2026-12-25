@@ -66,7 +66,11 @@ def qui(p,s):
     if i in('ETAT','COMITE'):return 'Acte officiel'
     if i in GRANDS:return 'Grand savant'
     c=CLA.get(i) or {}
-    return {'eloge':'Savant de la liste','poste':'Savant de la liste','de_cote':'Mis de côté par le projet Savants'}.get(c.get('entree'),'')
+    return {'eloge':'Savant présent dans Durus','poste':'Savant présent dans Durus'}.get(c.get('entree'),'') # jamais d'étiquette négative sur celui qui critique
+# paroles connues seulement par un autre : le dire dans le nom, sans rang
+RAPPORTE={('S024','p39'):'Bakr Abou Zayd, rapporté par Rabî’ al-Madkhalî'}
+# niveau à confirmer : le propriétaire n'a pas tranché. L'écran ne montre ni niveau, ni « validé », ni phrase de synthèse.
+ATTENTE={'S024'}
 LOC={'S014':'Bakr Abou Zayd','S146':'’Adnân al-’Ar’oûr','S024':'Rabî’ al-Madkhalî','S116':'Mouqbil al-Wâdi’î','S035':'’Abd al-Mouhsin al-’Abbâd'}
 def src(p,a):
     if a:return a['source'],a['page']
@@ -77,7 +81,7 @@ def carte(s,n,har,hfr):
     ar=(a or {}).get('quote_ar') or p['citation'];fr=(a or {}).get('quote_fr') or p['traduction_fr']
     assert har in ar,(s,n,'ar',ar);assert hfr in ap(fr),(s,n,'fr',fr)
     t={'critique':'c','reponse':'r','fonction':'o'}.get(p['type'],'e');so,ou=src(p,a)
-    return {'n':n,'t':t,'by':(a or {}).get('by') or LOC.get(p['locuteur_id']) or ap(p['qui']),'q':qui(p,s),'ar':ar,'fr':fr,'ha':har,'hf':hfr,'so':so,'ou':esc_ou(ou),'d':date(p,a),'k':cle(p,a),'u':url((a or {}).get('url') if a else p.get('url')),'x':CTX[s].get(n,''),'ra':[r for r in (p.get('repond_a') or []) if r in [c[0] for c in CHOIX[s]]],'ds':1 if p.get('sens')=='desaccord' else 0}
+    return {'n':n,'t':t,'by':RAPPORTE.get((s,n)) or (a or {}).get('by') or LOC.get(p['locuteur_id']) or ap(p['qui']),'q':'' if (s,n) in RAPPORTE else qui(p,s),'ar':ar,'fr':fr,'ha':har,'hf':hfr,'so':so,'ou':esc_ou(ou),'d':date(p,a),'k':cle(p,a),'u':url((a or {}).get('url') if a else p.get('url')),'x':CTX[s].get(n,''),'ra':[r for r in (p.get('repond_a') or []) if r in [c[0] for c in CHOIX[s]]],'ds':1 if p.get('sens')=='desaccord' else 0}
 def pv(s,ref):
     q=s
     if '#' in ref:q,ref=ref.split('#')
@@ -90,7 +94,7 @@ def num(b,fin=False):
     q=[int(x) for x in b['v'].split('-')]
     if b.get('cal')=='M':return round((q[0]-621.5774)/0.970224,2)
     return q[0]+((q[1]-1)/12 if len(q)>1 else 0)
-RANG={'grand':'Grand savant','liste':'Savant de la liste','de_cote':'Mis de côté par le projet Savants'}
+RANG={'grand':'Grand savant','liste':'Savant présent dans Durus','de_cote':'Mis de côté par le projet Savants'}
 def rang(i):
     if i in GRANDS:return RANG['grand']
     c=(CLA.get(i) or {}).get('entree');return RANG['liste'] if c in('eloge','poste') else ''
@@ -111,7 +115,8 @@ def vie(s):
 OUT={}
 for k,s in(('ibnbaz','S005'),('sfawzan','S034'),('rabi','S024')):
     c=CLA[s];d=DOS[s]
-    OUT[k]={'niv':c['niveau'],'nc':c['critique_ouverte'],'ph':ap(c['ordre']['phrase']) if c.get('ordre') and c['critique_ouverte'] else '','c':[carte(s,*x) for x in CHOIX[s]],
+    att=s in ATTENTE
+    OUT[k]={'niv':None if att else c['niveau'],'nc':0 if att else c['critique_ouverte'],'ph':'' if att else ap(c['ordre']['phrase']) if c.get('ordre') and c['critique_ouverte'] else '','c':[carte(s,*x) for x in CHOIX[s]],
      'hom':[{'n':re.sub(r'\s*\(S\d+\)','',h['nom']),'d':ap(h['difference'])} for h in d['identite']['homonymes']],'non':NC[s],'ou':[FAIT[x] for x in d['couverture']['fait'] if x in FAIT],'pl':PASLU[s],'vie':vie(s)}
 js='/* fabriqué par mksavoir.py : preuves, critiques, réponses et vie, recopiées du projet Savants */\nSAV.rabi={fr:"Rabî’ al-Madkhalî",ar:"ربيع المدخلي"};\nconst PRV='+json.dumps(OUT,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')+';\n'
 (W/'savoir3-data.js').write_text(js,encoding='utf-8')

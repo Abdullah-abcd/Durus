@@ -138,7 +138,9 @@ const EVV={blancs:["jeune1x1","jeune1x2","v11"],ramadan:["v2","jeune1x1","v11","
 
 /* vraies adresses YouTube, pour « Copier le lien » */
 const YT={"v1":"n2wU6kvE808","v2":"SyonkKaU4SU","v4":"XFjXJomagI0","v5":"qnqdMoTF5YM","v6":"eVIjTqfXr2k","v7":"F3LFWyEw84A","v8":"aILKYwwtvFo","v9":"Sjui-BE-V7U","v10":"v745M9AoRJQ","v11":"rTIxmqEVdXg","v12":"gLAdKaAYfPU","v13":"aYx2eEXV6PQ","v14":"wwjs23iSvHY","v15":"6PPHvxOrQSY","v16":"3Fg9hHdkeKc","v17":"jFvj3sWLnJw","v18":"_GinXc0bxtc","v19":"DtrwFJAD_Fk","v20":"QU_YkpsfPjQ","v21":"1QEd9llZ2Hs","v22":"qykYxN9aDzU","v23":"qh7MJJoZpJ8","v24":"eFCnJZp4uVQ","v26":"yd9VmpHAG4o","v27":"lePRtS-D-Tc","v28":"skKa3pd0UDw","v29":"g_BpeWVF8b4","v30":"1CwDjeL5sVo","t1":"_HekLZ9wcT0","t2":"Yy2kzSRdcwk","t35":"pI0IBYzRUyU","t47":"-hJaNe-uMYs","r17":"p5VAreTAldU","r43":"NCsRgeEjmqA","u32":"nXWrLWJFp2A","u36":"XV4zUF5M_9E","a70":"V5nWUxuZ3cI"};
-for(const g of SEG)IMG[g.id]=IMG[g.y];
+for(const g of SEG)if(IMG[g.y])IMG[g.id]=IMG[g.y];
 {const c=CMP.find(c=>c.id==='priere1');c.m='priere';for(const g of SEG)if(g.x==='priere1')g.m='priere'}
-{const vert='data:image/svg+xml;base64,'+btoa('<svg xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#0F4B47"/></svg>');for(const v of VID)if(!IMG[v.id]){IMG[v.id]=[vert];v.ni=1;YT[v.id]=v.y}}
+/* sans image, ou image avec un visage (retirée d'img.js) : le nom calligraphié sur un aplat, le même partout */
+const APLAT='data:image/svg+xml;base64,'+btoa('<svg xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#0F4B47"/></svg>');
+for(const v of [...VID,...SEG])if(!IMG[v.id]){IMG[v.id]=[APLAT];v.ni=1;if(v.y)YT[v.id]=v.y}
 CMP.find(c=>c.id==='arabe3').im=2; /* image différente des deux autres */

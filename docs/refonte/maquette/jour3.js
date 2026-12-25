@@ -69,7 +69,7 @@ const zC=k=>`<span class="ret3">${sensHtml(k)}</span>`;
 const zD=k=>{if(k.seul)return '';const c=coupe(k.ex.t||k.ex.w.map(w=>w[0]),k.a),long=c.g||c.d,ecrit=k.ph||!k.son||k.cas==='rien';
  return `<p class="phr3 ar${ecrit?'':' tu'}"${long?' data-act="entiere"':''}>${c.g?'… ':''}${c.t.map((w,i)=>i===c.i?`<span class="nw3" data-z="nw">${w}</span>`:w).join(' ')}${c.d?' …':''}</p>${ecrit?'':`<p class="eco3">${ic('oreille')}Écoute</p>`}`};
 const zE=k=>k.seul?(k.faux?'<span class="ret3 s">Phrase mise de côté</span>':''):`<span class="ret3 trd3">${seT(k.ex.fr)}</span>`;
-const zF=k=>{const v=V(k.vid),im=k.im?(J().cas==='sansim'||v.ni?`<span class="im3 vide" data-z="im">${ic('book')}</span>`:`<button class="im3 cimg" data-z="im" data-act="${k.son&&k.cas!=='rien'?'reecoute':'flip'}" tabindex="-1" aria-label="Image de la leçon" style="background-image:url(${IMG[v.id][0]})"></button>`):'';
+const zF=k=>{const v=V(k.vid),im=k.im?(J().cas==='sansim'?`<span class="im3 vide" data-z="im">${ic('book')}</span>`:`<button class="im3 cimg${v.ni?' ni':''}" data-z="im" data-act="${k.son&&k.cas!=='rien'?'reecoute':'flip'}" tabindex="-1" aria-label="Image de la leçon" style="background-image:url(${IMG[v.id][0]})">${nmc(v)}</button>`):'';
  if(!k.son)return im;
  if(k.cas==='rien')return im+`<div class="so3 non" id="son" data-st=""><span class="ree3" data-z="ree">${ic('nuageoff')}</span><span class="l3">Le son arrive au prochain <span style="white-space:nowrap">Wi-Fi.</span></span></div>`;
  return im+`<div class="so3" id="son" data-st="${SN.st}"><button class="ree3${k.cas==='net'?' net':''}" data-z="ree" data-act="reecoute" aria-label="Réécouter">${ic('son')}<span class="eq"><b></b><b></b><b></b><b></b></span></button><span class="l3" id="snl">${labSon()}</span></div><div class="bo3"><button class="${SN.boucle?'on':''}" data-z="bou" data-act="boucle" aria-pressed="${!!SN.boucle}" aria-label="En boucle">${ic('boucle')}</button><span class="l3">En boucle</span></div>`};
@@ -132,8 +132,8 @@ const filJr=()=>{const f=J().fil;return f&&f.k===jourCle()?f:null};
 const filPas=t=>{const f=filJr();return f?f.pas.find(p=>p.t===t):null};
 const estPetit=()=>J().petit===jourCle()||revient()&&J().complet!==jourCle();
 function revient(){const o=S.jr.map(e=>e.o).filter(o=>o<0);return o.length>0&&Math.max(...o)<=-3}
-function pasFait(p){if(p.t==='m')return cartesFaites()>=p.n||cartesFaites()>0&&!pile().length;return !!S.done[p.id]||(S.pos[p.id]||0)>=Math.min(.98,p.cible||.98)}
-const pasMin=p=>p.t==='m'?minutes(Math.max(1,p.n-cartesFaites())):Math.max(1,Math.round(pasFait(p)?p.min:p.cible?(p.cible-(S.pos[p.id]||0))*V(p.id).d/60:reste(V(p.id))));
+function pasFait(p){if(p.t==='z')return S.jr.some(e=>e.o===0&&e.t==='p');if(p.t==='m')return cartesFaites()>=p.n||cartesFaites()>0&&!pile().length;return !!S.done[p.id]||(S.pos[p.id]||0)>=Math.min(.98,p.cible||.98)}
+const pasMin=p=>p.t==='m'?minutes(Math.max(1,p.n-cartesFaites())):Math.max(1,Math.round(pasFait(p)||p.t==='z'?p.min:p.cible?(p.cible-(S.pos[p.id]||0))*V(p.id).d/60:reste(V(p.id))));
 const filFini=()=>{const f=filJr();return !!f&&f.pas.length>0&&f.pas.every(pasFait)};
 /* le long : le livre suivi, puis la leçon entamée, puis une leçon de sa matière */
 function choixLong(T){const ok=v=>aTexte(v)&&!vu(v)&&v.k!=='r'&&!(S.plan[v.id]&&S.plan[v.id].d>0);
@@ -159,7 +159,8 @@ function compose(){const old=filJr(),petit=estPetit(),prem=premier(),T=petit?5:J
  const cf=faits.find(p=>p.t==='c'),lf=faits.find(p=>p.t==='l');
  /* une vidéo déjà finie aujourd'hui compte comme la courte */
  const vuJ=S.jr.filter(e=>e.o===0&&e.t==='v').map(e=>V(e.id)).find(v=>v&&v.k!=='r'&&v.d<=600);
- const vL=T>5&&!prem?choixLong(T):null;
+ const z=faits.find(p=>p.t==='z')||window.D4&&D4.livrePas&&D4.livrePas(T,petit,prem)||null;/* maquette 4 : « 3 pages du livre » */
+ const vL=T>5&&!prem&&!z?choixLong(T):null;
  if(cf)courte=cf;else if(vuJ)courte={t:'c',id:vuJ.id,min:Math.max(1,Math.round(vuJ.d/60))};
  else{const v=choixCourte(T===5?240:Math.min(600,T*20),vL&&vL.m,vL&&vL.id);if(v)courte={t:'c',id:v.id,min:Math.max(1,Math.round(v.d/60))}}
  const mc=courte?courte.min:0;
@@ -167,18 +168,18 @@ function compose(){const old=filJr(),petit=estPetit(),prem=premier(),T=petit?5:J
   else{let m=Math.max(10,Math.round(libre/5)*5);while(m>10&&mc+m+mm>T*1.15)m-=5;const p0=S.pos[vL.id]||0;long={t:'l',id:vL.id,min:m,de:p0,cible:p0+m*60/vL.d}}}
  const bonus=T===5&&!petit&&!prem&&jourNum()%3===0?choixLong(30):null;
  /* rien de fait n'est perdu */
- const pas=[courte,...faits.filter(p=>p!==cf&&p!==lf),long,mots].filter(Boolean),fait=pas.every(pasFait),avant=old&&old.pas.every(pasFait);
+ const pas=[courte,...faits.filter(p=>p!==cf&&p!==lf&&p!==z),long,z,mots].filter(Boolean),fait=pas.every(pasFait),avant=old&&old.pas.every(pasFait);
  /* il vient de choisir (premières questions, plus de temps, autre matière) : le nouveau fil n'est pas « fini » avant d'avoir commencé */
  if(!petit&&(fait&&(!old?prem:T>old.T||old.int!==S.interet||!avant&&(prem||T===old.T))||old&&!prem&&T>old.T&&lf&&!pas.some(p=>p.t!=='m'&&!pasFait(p)))){const x=pasEnPlus(T,pas);if(x){if(mots&&!pasFait(mots))pas.splice(pas.indexOf(mots),0,x);else pas.push(x)}}
  return{k:jourCle(),T,petit,retour:revient(),prem,int:S.interet,pas,bonus:bonus&&bonus.id}}
 function monFil(){return filJr()||(J().fil=compose())}
 const refaire=()=>{if(filJr())J().fil=compose()};
-const aFaire=f=>f.pas.find(p=>!pasFait(p)&&(p.t==='m'||dispo(V(p.id))))||f.pas.find(p=>!pasFait(p)); /* sans Internet : d'abord ce qui marche */
-const suivant=()=>{const f=filJr();if(!f)return null;const p=aFaire(f);return p?{p,href:p.t==='m'?'#cartes':lk(V(p.id)),lab:p.t==='m'?'Les mots':'Continuer',min:pasMin(p)}:null};
-const nomPas=p=>{if(p.t==='m'&&!pasFait(p)&&cartesFaites()&&p.n>cartesFaites()){const r=p.n-cartesFaites();return`${r} mot${r>1?'s':''} encore à voir`}if(p.t==='m')return p.n+(p.n>1?' mots':' mot')+(filJr()&&filJr().prem?' courant'+(p.n>1?'s':''):' à voir');const v=V(p.id);return p.cible?`${p.min} min de ${v.b?'la leçon '+v.n:'« '+v.fr+' »'}`:v.b?`Leçon ${v.n} · ${LIV[v.b].fr}`:v.fr};
-function pasLi(p,i,f){const ok=pasFait(p),cu=!ok&&aFaire(f)===p,v=p.t==='m'?null:V(p.id),nr=v&&!dispo(v),meta=v?[(p.cible?'':dur(v.d)),v.b&&p.cible?LIV[v.b].fr:MAT[v.m].fr].filter(Boolean).map(esc).join(' · ')+badge(v):(cartesFaites()&&!ok?`${cartesFaites()} sur ${p.n} · encore ${pasMin(p)} min`:pasMin(p)+' min');
- const im=v?`<span class="th${v.ni?' ni':''}" style="background-image:url(${IMG[v.id][0]})">${nmc(v)}${nr?`<span class="bd ho">${ic('nuageoff')}</span>`:''}</span>`:`<span class="th mo3">${ic('cards')}</span>`;
- return `<li class="${ok?'fa':cu?'cu':''}${nr?' nr':''}"><i class="pt3">${ok?ic('check'):i+1}</i><a href="${v?lk(v):'#cartes'}">${im}<span class="mid"><b class="clip3">${esc(nomPas(p))}</b><span class="s">${meta}</span></span></a></li>`}
+const aFaire=f=>f.pas.find(p=>!pasFait(p)&&(p.t==='m'||p.t==='z'||dispo(V(p.id))))||f.pas.find(p=>!pasFait(p)); /* sans Internet : d'abord ce qui marche */
+const suivant=()=>{const f=filJr();if(!f)return null;const p=aFaire(f);return p?{p,href:p.t==='z'?'#zayd-1':p.t==='m'?'#cartes':lk(V(p.id)),lab:p.t==='m'?'Les mots':'Continuer',min:pasMin(p)}:null};
+const nomPas=p=>{if(p.t==='z')return '3 pages du livre';if(p.t==='m'&&!pasFait(p)&&window.D4&&D4.nomCartes){const x=D4.nomCartes(p.n-cartesFaites(),cartesFaites()>0);if(x)return x}if(p.t==='m'&&!pasFait(p)&&cartesFaites()&&p.n>cartesFaites()){const r=p.n-cartesFaites();return`${r} mot${r>1?'s':''} encore à voir`}if(p.t==='m')return p.n+(p.n>1?' mots':' mot')+(filJr()&&filJr().prem?' courant'+(p.n>1?'s':''):' à voir');const v=V(p.id);return p.cible?`${p.min} min de ${v.b?'la leçon '+v.n:'« '+v.fr+' »'}`:v.b?`Leçon ${v.n} · ${LIV[v.b].fr}`:v.fr};
+function pasLi(p,i,f){const ok=pasFait(p),cu=!ok&&aFaire(f)===p,v=p.t==='m'||p.t==='z'?null:V(p.id),nr=v&&!dispo(v),meta=v?[(p.cible?'':dur(v.d)),v.b&&p.cible?LIV[v.b].fr:MAT[v.m].fr].filter(Boolean).map(esc).join(' · ')+badge(v):p.t==='z'?'Un livre pour Zayd · 5 min':(cartesFaites()&&!ok?`${cartesFaites()} sur ${p.n} · encore ${pasMin(p)} min`:pasMin(p)+' min');
+ const im=v?`<span class="th${v.ni?' ni':''}" style="background-image:url(${IMG[v.id][0]})">${nmc(v)}${nr?`<span class="bd ho">${ic('nuageoff')}</span>`:''}</span>`:`<span class="th mo3">${ic(p.t==='z'?'book':'cards')}</span>`;
+ return `<li class="${ok?'fa':cu?'cu':''}${nr?' nr':''}"><i class="pt3">${ok?ic('check'):i+1}</i><a href="${v?lk(v):p.t==='z'?'#zayd-1':'#cartes'}">${im}<span class="mid"><b class="clip3">${esc(nomPas(p))}</b><span class="s">${meta}</span></span></a></li>`}
 /* le fil du jour, ou rien s'il ne peut pas encore se préparer : lu par Aujourd'hui et par Mon fil */
 const filVu=()=>{if(S.first||!S.asked||S.off&&!filJr()&&!Object.values(S.dl).includes(100))return null;const f=monFil();return!f.pas.length||!f.pas.some(p=>p.t!=='m')&&!f.pas.some(pasFait)&&S.off?null:f};
 const enPlus=f=>Object.keys(S.plan).map(V).filter(v=>v&&S.plan[v.id].d===0&&!f.pas.some(p=>p.id===v.id)&&!(S.done[v.id]&&!S.jr.some(e=>e.o===0&&e.id===v.id)));
@@ -190,13 +191,13 @@ SCR.aujourdhui=()=>{
  const nf=f.pas.filter(pasFait).length,fini=filFini(),n=f.pas.length,sv=suivant(),tot=f.pas.filter(p=>!pasFait(p)).reduce((a,p)=>a+pasMin(p),0),plus=enPlus(f);
  if(!f.pas.some(p=>p.t!=='m')&&!nf&&S.off)return{tab:'aujourdhui',titre:'Aujourd’hui',html:tete+'<h1>Le fil d’aujourd’hui</h1>'+empty('off','Le fil a besoin d’Internet une fois.','',`<button class="btn" data-act="offline">Revenir en ligne</button><button class="btn t" data-act="goDl">Mes téléchargements</button>`)};
  let h=tete+`<div class="ti3"><h1>${fini?'Fini pour aujourd’hui':f.retour&&!nf?'Bon retour.':'Le fil d’aujourd’hui'}</h1>${fini?'':`<span class="ct3" aria-label="${nf} pas faits sur ${n}">${nf} sur ${n}</span>`}</div><p class="st3">${fini?'À demain.':f.retour&&!nf?`On reprend doucement · ${n} pas · environ ${tot} min`:`${n-nf} pas à finir · environ ${tot} min`}</p>`;
- h+=`<button class="wk3" data-act="calJour" aria-label="Ta régularité, voir le calendrier">${semaine('',1)}<span class="wc3">${ic('cal')}${ic('right')}</span></button>`+evHtml();
+ h+=`<button class="wk3" data-act="calJour" aria-label="Ta régularité, voir le calendrier">${semaine('',1)}<span class="wc3">${ic('cal')}${ic('right')}</span></button>`+(window.D4&&D4.ligneChemin?D4.ligneChemin()+D4.carteSemaine():'')+evHtml();
  h+=filOl(f);
  if(f.prem&&!J().nbC&&!fini&&filPas('m'))h+=`<button class="nb3n" data-act="versMots"><span>${filPas('m').n} mots pour commencer, à changer ici</span>${ic('gear')}</button>`;
  if(f.bonus&&!fini&&V(f.bonus))h+=`<a class="bo3n" href="${lk(V(f.bonus))}">${ic('play')}<span>20 min de ta leçon, si tu as le temps</span></a>`;
- if(!fini&&!f.prem&&J().T>5)h+=`<button class="btn t pj3" data-act="petit">${ic(f.petit?'fil':'leaf')}${f.petit?'Le fil complet':'Petit jour · 5 min'}</button>`;
- if(plus.length&&!f.petit)h+=`<h2 class="ep3">En plus</h2>${list(plus,{cal:1})}`;
- h+=`<div class="ba3">${fini?`<a class="btn q" href="#explorer">${ic('compass')}Explorer</a>`:sv?`<a class="btn${sv.p.t==='m'?'':' play'}" href="${sv.href}">${ic(sv.p.t==='m'?'cards':'play')}${sv.p.t==='m'?'Les mots':nf||sv.p.t!=='m'&&S.pos[sv.p.id]>.02&&nf?'Continuer':'Commencer'} · ${sv.min} min</a>`:''}</div>`;
+ if(!fini&&!f.prem&&J().T>5)h+=`<button class="btn t pj3" data-act="petitF">${ic(f.petit?'fil':'leaf')}${f.petit?'Le fil complet':'Petit jour · 5 min'}</button>`;
+ if(window.D4&&D4.ligneGardees)h+=D4.ligneGardees();
+ h+=`<div class="ba3">${fini?`<a class="btn q" href="#explorer">${ic('compass')}Explorer</a>`:sv?`<a class="btn${sv.p.t==='m'||sv.p.t==='z'?'':' play'}" href="${sv.href}">${ic(sv.p.t==='m'?'cards':sv.p.t==='z'?'book':'play')}${sv.p.t==='m'?'Les mots':sv.p.t==='z'?'Lire':nf||sv.p.t!=='m'&&S.pos[sv.p.id]>.02&&nf?'Continuer':'Commencer'} · ${sv.min} min</a>`:''}</div>`;
  return{html:h,tab:'aujourdhui',titre:'Aujourd’hui',cls:'auj3'}};
 ACT.petit=()=>{const k=jourCle();if(estPetit()){J().petit=null;J().complet=k}else{J().petit=k;J().complet=null}J().fil=compose();render()};
 const temps3=v=>{J().T=v;if(v===5){S.nvMax=5;J().nbC=0}else if(!J().nbC)S.nvMax=10};
@@ -236,7 +237,7 @@ const ev0=ACT.evVoir;
 ACT.evVoir=()=>{const x=evenement();if(!x)return;if(x.o===0){ev0();return}const v=evVids(x.e.id)[0],on=J().veille[x.e.id];
  sheet(`<h2>${x.e.nom}</h2><p class="t2">${cap(evDelai(x))} · ${dayDate(x.o)}</p><p class="s" style="margin:.25rem 0 .75rem">${x.e.ap?'La date dépend de l’annonce officielle.':hijTxt(hij(x.o))}</p><button class="set${on?' on':''}" data-act="veille" data-e="${x.e.id}">${ic('bell')}<span class="mid"><b class="t2">Me le rappeler la veille</b>${on?`<br><span class="s">« ${x.e.nom} · demain », à ${J().rap||20} h</span>`:''}</span><span class="sw"></span></button>${v?`<div class="list">${row(v)}</div>`:''}<div class="colle"><button class="btn q" data-act="closeSheet">Fermer</button></div>`)};
 ACT.veille=d=>{const o=J().veille;if(o[d.e])delete o[d.e];else o[d.e]=1;render();ACT.evVoir()};
-const matin0=ACT.matin;ACT.matin=()=>{J().fil=null;J().fete=null;J().petit=J().complet=null;S.jr=S.jr.filter(e=>e.o<0);matin0();if(route().n==='aujourdhui')render()};
+const matin0=ACT.matin;ACT.matin=()=>{J().fil=null;J().fete=null;J().petit=J().complet=null;S.jr=S.jr.filter(e=>e.o<0);for(const i in S.plan)if(S.plan[i].d>0)S.plan[i].d--;/* gardée « pour demain » : c'est aujourd'hui */matin0();if(route().n==='aujourdhui')render()};
 
 /* ---------- calendrier du mois ---------- */
 function niveau(o){if(o>0)return 0;if(o===0)return filFini()?2:dayDone(0)?1:0;if(!dayDone(o))return 0;if(J().niv[o])return J().niv[o];const e=S.jr.filter(e=>e.o===o).map(e=>e.t);return e.includes('v')&&e.includes('w')?2:1}

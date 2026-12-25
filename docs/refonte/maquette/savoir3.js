@@ -72,7 +72,7 @@ function comprendre(q){lgS();if(MEMO[q])return MEMO[q];
  return MEMO[q]=T.sort((a,b)=>a.i-b.i)}
 /* une vidéo parle d'un sujet si son titre (français ou arabe), son livre, ou sa matière entière le dit ; un nom tapé cherche aussi dans les savants */
 const dit=(v,t)=>{const f=FO()[v.id];if(t.s)return v.s===t.s?3:0;const tl={v:t.v,};if(t.lib){const w=t.v[0],h=x=>x===w||(w.length>2&&x.startsWith(w));return f.t.some(h)?3:f.b.some(h)?2:f.s.some(h)?2:0}return ici(f.t,tl)?3:ici(f.b,tl)?2:t.m&&v.m===t.m?1:0};
-const passe=(v,M)=>{const f=S.filt;return(!M||v.m===M)&&(!f.b||v.b===f.b)&&(!f.s||v.s===f.s)&&(f.du==null||(v.d>=DUR[f.du][1]&&v.d<DUR[f.du][2]))&&(!f.v||v.c==='V')&&(!f.tr||v.tr)&&(!f.niv||(v.b&&LIV[v.b].niv===f.niv))};
+const passe=(v,M)=>{const f=S.filt;return(!M||v.m===M)&&(!f.b||v.b===f.b)&&(!f.s||v.s===f.s)&&(f.du==null||(v.d>=DUR[f.du][1]&&v.d<DUR[f.du][2]))&&(!f.v||v.c==='V')&&(!f.tr||v.tr)&&(!f.niv||(v.b&&LIV[v.b].niv===f.niv))&&(!window.D4||!D4.passe||D4.passe(v))};
 function chercher3(T,M){const n=T.length,o=[];for(const v of tri([...VID,...SEG])){if(!passe(v,M))continue;const p=T.map(t=>dit(v,t));if(p.some(x=>x))o.push({v,p,q:p.filter(x=>x).length,s:p.reduce((a,b)=>a+b,0)})}
  o.forEach((x,i)=>x.i=i);const par=l=>l.sort((a,b)=>b.s-a.s||a.i-b.i).map(x=>x.v);
  if(n<2)return[{ks:T,l:par(o)}];
@@ -172,17 +172,24 @@ ACT.lienFait=()=>{S.lienRegle=1;closeSheet();setTimeout(render,0)};
 
 /* §11.3 widget de l'écran d'accueil du téléphone : aperçu */
 SCR.widget=()=>{if(!S.first)monFil();const p=(suivant()||{}).p,v=p&&p.t!=='m'?V(p.id):null,k=S.first?null:suivant();return{tab:'aujourdhui',titre:'Sur l’écran d’accueil',html:head('Sur l’écran d’accueil')+`<p class="s" style="margin-top:.375rem">Le pas suivant, sans ouvrir l’application. Il ne sonne pas.</p><div class="ecr3"><div class="wid3">${k?`<span class="s">Aujourd’hui · ${k.min} min</span><b class="t2 clip3">${esc(nomPas(p))}</b><a class="btn${v?' play':''}" href="${k.href}">${ic(v?'play':'cards')}Commencer</a>`:`<b class="t2">C’est fini pour aujourd’hui.</b>`}</div><div class="apps3">${'<i></i>'.repeat(4)}</div></div><p class="s" style="margin-top:.75rem"><span class="tag ex">Aperçu</span></p>`}};
-/* essais de la maquette : cinq groupes qui se déplient, noms courts. Une ligne inconnue va dans le dernier groupe. */
+/* essais de la maquette : un groupe par sujet, avec ceux de la maquette 4 (D4.essais {g,i,titre,jouer}) */
+/* qui se déplient, noms courts. Une ligne inconnue va dans le dernier groupe. */
 const GESS=[['Aujourd’hui',['matin','essPetit','essFini','essRetour','essBlancs','ramadan','essMaj','#widget']],
+ ['Chemin',[]],
  ['Cartes',['#cartes','essCarte1','essCarte2','essCarte3','essCarte4','ess50','essDeb']],
- ['Recherche et liens reçus',['essaiQ','essaiR','lien:dans','lien:pas','lien:liste','lien:hors']],
- ['Vidéos et savants',['essSans','#lecteur-v6-refus','#savant-rabi-fiabilite','#savant-uthaymin']],
+ ['Sans regarder',[]],
+ ['Livre d’arabe',[]],
+ ['Vidéos',['essSans','#lecteur-v6-refus']],
+ ['Coran et savants',['#savant-rabi-fiabilite','#savant-uthaymin']],
+ ['Recherche et liens',['essaiQ','essaiR','lien:dans','lien:pas','lien:liste','lien:hors']],
+ ['Emporter',[]],
+ ['Thèmes',[]],
  ['Toute l’application',['deux','seed','reset']]];
 const NESS={matin:'Première ouverture du jour',essCarte1:'Phrase longue',essCarte2:'Sans image',essCarte3:'Mot seul',essCarte4:'Son seul',essDeb:'Débutant, 40 mots connus',essPetit:'Petit jour',essFini:'Fil fini',essMaj:'Mise à jour prête',essSans:'Vidéo sans texte','#lecteur-v6-refus':'Panne de YouTube','#cartes':'Une séance normale',seed:'Après 3 semaines',reset:'Premier jour'};
 const essO=new Set();document.addEventListener('toggle',e=>{const d=e.target.closest&&e.target.closest('.ess3');if(d)essO[d.open?'add':'delete'](d.dataset.g)},true);
 function rangeEssais(h){const i=h.indexOf('<h2>Essai de la maquette</h2>');if(i<0)return h;const t=document.createElement('template');t.innerHTML=h.slice(i);const l=t.content.querySelector('.list'),m={};
  for(const e of[...l.children]){const k=e.getAttribute('href')||e.dataset.act+(e.dataset.c?':'+e.dataset.c:'');if(NESS[k])e.querySelector('b').textContent=NESS[k];m[k]=e.outerHTML}
- const G=GESS.map(([n,ks])=>[n,ks.filter(k=>m[k]).map(k=>{const x=m[k];delete m[k];return x})]);G[4][1].unshift(...Object.values(m));
+ const G=GESS.map(([n,ks])=>[n,[...ks.filter(k=>m[k]).map(k=>{const x=m[k];delete m[k];return x}),...D4.essais.map((e,i)=>e.g===n?`<button class="set" data-act="ess4" data-i="${i}">${e.h||ic(e.i)}<span class="mid"><b class="t2">${e.titre}</b></span>${ic('right')}</button>`:'').filter(Boolean)]]);G[G.length-1][1].unshift(...Object.values(m));
  return h.slice(0,i)+`<h2>Essai de la maquette</h2><div class="plis" style="margin-top:0">${G.map(([n,x],k)=>`<details class="pli3 ess3" data-g="${k}"${essO.has(String(k))?' open':''}><summary><b class="t2">${n}</b><span class="s">${x.length}</span>${ic('down')}</summary><div class="list">${x.join('')}</div></details>`).join('')}</div>`}
 {const av=SCR.reglages;SCR.reglages=()=>{const o=av(),ln=(a,i,t,s)=>`<${a[0]==='#'?`a class="set" href="${a}"`:`button class="set" ${a}`}>${ic(i)}<span class="mid"><b class="t2">${t}</b>${s?`<br><span class="s">${s}</span>`:''}</span>${ic('right')}</${a[0]==='#'?'a':'button'}>`;
  o.html=rangeEssais(o.html.replace('<h2>Application</h2><div class="list">',m=>m+ln('#liens','link','Ouvrir les liens YouTube',S.lienRegle?'Réglé':'')+ln('#widget','grid','Sur l’écran d’accueil','Le pas suivant, en un geste'))
@@ -197,7 +204,7 @@ const comptes=s=>{const n=cpt(s);return[nb(n.e,'éloge','éloges'),nb(n.c,'criti
 /* niv vide : niveau pas encore tranché. On ne montre alors ni niveau, ni « validé » : seulement les comptes. */
 const nivTxt=p=>'Niveau '+p.niv,icNiv=p=>p.niv?(p.nc?'bang':'ok'):'bouclier';
 const avert=p=>p.nc?`Validé, avec ${nb(p.nc,'critique','critiques')} sur un point`:'Validé par le projet Savants';
-const savRow3=s=>PRV[s]?`<a class="set" href="#savant-${s}"><span class="nmp rq">${SAV[s].ar}</span><span class="mid"><b class="t2">${esc(SAV[s].fr)}</b><br><span class="s okl${PRV[s].nc?' avt3':PRV[s].niv?'':' neu3'}">${ic(icNiv(PRV[s]))}${PRV[s].niv?nivTxt(PRV[s])+' · ':''}${nb(cpt(s).e,'éloge','éloges')}${cpt(s).c?' · '+nb(cpt(s).c,'critique','critiques'):''}</span></span>${ic('right')}</a>`:savRow(s);
+let savRow3=s=>PRV[s]?`<a class="set" href="#savant-${s}"><span class="nmp rq">${SAV[s].ar}</span><span class="mid"><b class="t2">${esc(SAV[s].fr)}</b><br><span class="s okl${PRV[s].nc?' avt3':PRV[s].niv?'':' neu3'}">${ic(icNiv(PRV[s]))}${PRV[s].niv?nivTxt(PRV[s])+' · ':''}${nb(cpt(s).e,'éloge','éloges')}${cpt(s).c?' · '+nb(cpt(s).c,'critique','critiques'):''}</span></span>${ic('right')}</a>`:savRow(s);
 const savListe=q=>{const w=lst(q||''),l=Object.keys(SAV).filter(s=>{const N=lst(SAV[s].fr+' '+SAV[s].ar);return w.every(x=>N.some(n=>n.startsWith(x)||(x.length>3&&ecart(x,n.slice(0,x.length+1),1)<=1)))}).sort((a,b)=>(PRV[a]?PRV[a].niv||8:9)-(PRV[b]?PRV[b].niv||8:9));return l.length?`<div class="list">${l.map(savRow3).join('')}</div>`:empty('search','Aucun savant à ce nom.','','')};
 SCR.savants=()=>({html:head('Savants')+matBar('-')+`<label class="field" style="margin:.5rem 0">${ic('search')}<input id="svq" type="search" placeholder="Un nom, en français ou en arabe" autocomplete="off" aria-label="Chercher un savant"></label><div id="svb">${savListe('')}</div>`,tab:'explorer',titre:'Savants'});
 document.addEventListener('input',e=>{if(e.target.id==='svq')$('#svb').innerHTML=savListe(e.target.value)});

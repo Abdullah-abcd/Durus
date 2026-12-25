@@ -313,8 +313,8 @@ h2 .i{width:1.125rem;height:1.125rem}
 
 /* ===== T-021 ===== */
 .th.ni{container-type:inline-size;display:grid;place-items:center;background-color:#0F4B47}
-.nmc{color:#F3EBDD;font-size:clamp(.75rem,11cqw,2.25rem);line-height:1.35;text-align:center;padding:0 6%;position:relative}
-.row .nmc{font-size:14cqw}.pl .th.ni{place-items:center}
+.nmc{color:#F3EBDD;font-size:clamp(.8125rem,11cqw,2.25rem);line-height:1.35;text-align:center;padding:0 6%;position:relative}
+.row .nmc{font-size:max(.8125rem,14cqw)}.pl .th.ni{place-items:center}
 .th.hx>*:not(.bd){opacity:.5}.th.hx{filter:grayscale(1) brightness(.8)}.bd.ho{inset-inline-start:.375rem;top:.375rem;padding:0 .3rem}
 .offl{font-size:.8125rem;letter-spacing:-.012em;line-height:1.25rem;font-weight:600;color:var(--tx2);margin:.375rem 0 .25rem}
 .nou{display:inline-block;width:.5rem;height:.5rem;border-radius:9px;background:var(--am);flex:none}
