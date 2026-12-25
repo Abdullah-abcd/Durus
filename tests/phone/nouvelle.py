@@ -451,6 +451,7 @@ def _():
     appuyer("ui2_cards_add"); titre = net(ICI_TEL["ar"].split(" - ")[0]).split()
     mot = attendre(lambda: next((b for m in titre for b in cherche(exact(m))), None), 40); f = capture("garder-passage")[0]
     il_faut("la feuille montre le texte de la lecon", mot, [b.texte for b in ecran()][:20]); R[-1]["capture"] = f
+    attendre(lambda: not cherche("ui2_cards_add_translating"), 60)  # le bouton reste gris tant que la traduction n'est pas la
     b = attendre(lambda: next((b for k in ("ui2_cards_add_sentence", "ui2_cards_add_keep") for b in cherche(k)), None), 15); il_faut("un bouton pour garder", b); toucher(b)
     fait = voir("ui2_cards_add_done", s=10); capture("passage-garde")
     # Sans traduction, la phrase ne se garde pas encore : le bouton est gris, et l'ecran le dit.
