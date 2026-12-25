@@ -200,7 +200,53 @@ Source, p. #|Source, p. $1|المصدر، ص $1
 Nawawi #|Nawawi $1|النووية $1
 règle #|rule $1|القاعدة $1
 Tu as entendu # de tes mots|You heard $1 of your words|سمعت $1 من كلماتك
+Impossible|Impossible|مستحيل
+Plus tard|Later|لاحقًا
+La réponse de l’IA qui revient seule|The AI answer coming back on its own|عودة جواب الذكاء الاصطناعي وحده
+Tout emporter d’un coup|Taking everything at once|حمل كل شيء دفعة واحدة
+Trouver à coup sûr la version longue d’un court|Always finding the long version of a short|العثور دائمًا على النسخة الطويلة لمقطع قصير
+Une voix de qualité, gratuite et hors ligne|A quality voice, free and offline|صوت جيد ومجاني بلا إنترنت
+Pour la personne qui ne lit pas|For someone who cannot read|لمن لا يقرأ
+Après la prochaine version|After the next version|بعد الإصدار القادم
+Deux applis ne se parlent pas toutes seules. Il faut copier, puis coller.|Two apps do not talk on their own. You copy, then paste.|التطبيقان لا يتخاطبان وحدهما. انسخ ثم الصق.
+C’est trop lourd et trop long pour un téléphone. On emporte par paquets.|It is too big and too slow for a phone. You take it in packs.|هذا ثقيل وطويل على الهاتف. يُحمل على دفعات.
+Sans lien sûr, Durus ne devine pas.|Without a sure link, Durus does not guess.|بلا رابط مؤكد لا يخمّن دروس.
+Aucune voix comme celle de Claude n’est gratuite et sans Internet.|No voice like Claude’s is free and offline.|لا يوجد صوت مثل صوت Claude مجاني وبلا إنترنت.
+Une case au premier lancement : « Cette personne ne lit pas ».|A box at first launch: “This person cannot read”.|خانة عند أول تشغيل: «هذا الشخص لا يقرأ».
+Chaque écran dit son titre, les boutons grossissent, un seul gros bouton lance le fil, la recherche se fait à la voix.|Each screen says its title, buttons get bigger, one big button starts the day, search is by voice.|كل شاشة تنطق عنوانها، وتكبر الأزرار، وزر كبير واحد يبدأ البرنامج، والبحث بالصوت.
+Il faut une voix sûre dans les trois langues, et relire chaque icône avec une vraie personne.|It needs a reliable voice in all three languages, and checking each icon with a real person.|يلزم صوت موثوق باللغات الثلاث، ومراجعة كل أيقونة مع شخص حقيقي.
+Régler à ton goût|Set it up your way|اضبطه كما تحب
+4 questions, 1 minute. Quand tu veux.|4 questions, 1 minute. Whenever you like.|4 أسئلة، دقيقة واحدة. متى شئت.
+Premier jour : on commence petit.|First day: we start small.|اليوم الأول: نبدأ بالقليل.
+Moins que tes # min aujourd’hui.|Less than your $1 min today.|أقل من $1 {1:ming} اليوم.
+dont # de science|$1 of them science|منها $1 علمية
+Mots courants, hors vidéo|Common words, not from a video|كلمات شائعة، ليست من فيديو
+Tes cartes viennent de ce que tu regardes.|Your cards come from what you watch.|بطاقاتك تأتي مما تشاهده.
+Regarder d’abord|Watch first|شاهد أولًا
+Commencer avec # mots courants|Start with $1 common words|ابدأ بـ $1 كلمات شائعة
+# mots de ta première vidéo|$1 words from your first video|$1 كلمات من أول فيديو لك
+# mot de ta première vidéo|$1 word from your first video|$1 كلمة من أول فيديو لك
+Sens en français : pas encore|Meaning in French: not yet|الترجمة غير متوفرة بعد
+# mots pour commencer, à changer ici|$1 words to start with, change here|$1 كلمات للبداية، غيّرها من هنا
+Fais défiler|Scroll down|مرّر للأسفل
+Image|Image|الصورة
+L’ordre des cartes|The order of the cards|ترتيب البطاقات
+Une même leçon reste ensemble, dans son ordre. Jamais au hasard.|One lesson stays together, in its order. Never at random.|كلمات الدرس الواحد معًا وبترتيبها، لا عشوائيًا.
+Ancien grand mufti du royaume|Former Grand Mufti of the Kingdom|المفتي العام للمملكة سابقًا
+Ancien grand mufti du royaume, président du Comité des grands savants|Former Grand Mufti of the Kingdom, chairman of the Council of Senior Scholars|المفتي العام للمملكة ورئيس هيئة كبار العلماء سابقًا
+# pas à finir · environ # min en tout|$1 steps left · about $2 min in all|بقي $1 · نحو $2 {2:ming} في المجموع
+# pas à finir · environ # min|$1 steps left · about $2 min|بقي $1 · نحو $2 {2:ming}
+On reprend doucement · # pas · environ # min en tout|Easing back in · $1 steps · about $2 min in all|نعود بهدوء · $1 {1:step} · نحو $2 {2:ming} في المجموع
+Commencer · pas # : # min|Start · step $1: $2 min|ابدأ · الخطوة $1: $2 {2:min}
+Continuer · pas # : # min|Continue · step $1: $2 min|تابع · الخطوة $1: $2 {2:min}
+Les mots · pas # : # min|The words · step $1: $2 min|الكلمات · الخطوة $1: $2 {2:min}
+Lire · pas # : # min|Read · step $1: $2 min|اقرأ · الخطوة $1: $2 {2:min}
 # Mo|$1 MB|$1 م.ب
+leçon entière : # min|full lesson: $1 min|الدرس كاملًا: $1 {1:min}
+encore : # min|$1 min left|بقي $1 {1:min}
+leçon entière : @|full lesson: $1|الدرس كاملًا: $1
+encore : @|$1 left|بقي $1
+Touche un mot pour l’ajouter.|Tap a word to add it.|المس كلمة لإضافتها.
 `));
 /* « 1 sur 3 » : le pluriel arabe suit le total, au génitif */
 Object.assign(NBR.ar,{lessong:['درس','درسين','دروس','درسًا'],cardg:['بطاقة','بطاقتين','بطاقات','بطاقة']});

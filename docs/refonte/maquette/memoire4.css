@@ -110,3 +110,13 @@
 .im3.ni,.b4ti.ni,.b4pv.ni{display:grid!important;place-items:center;container-type:inline-size;background-color:#0F4B47}.im3.ni .nmc,.b4ti.ni .nmc,.b4pv.ni .nmc{font-size:max(.8125rem,13cqw);line-height:1.3}
 /* texte à 200 % sur petit écran : l'aide laisse sa place à la phrase */
 @media(max-height:640px){.xxl .ex3:has(>.aid){display:none}}
+/* la carte plus haute que l'écran : on le dit */
+.defile4{position:sticky;bottom:0;display:flex;align-items:center;justify-content:center;gap:.25rem;margin-top:auto;padding:.25rem 0;font-size:.6875rem;font-weight:600;color:var(--texte2,#4F5F58);background:var(--b4sf);pointer-events:none}.defile4 .i{width:16px;height:16px}
+.ord4{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;padding:0;margin:.75rem 0}.ord4 li{padding:.25rem .75rem;border-radius:12px;background:var(--sf2);font-size:1.25rem}
+.gate4{flex:1}
+
+/* traduction provisoire du livre ; le puits de la page 9, à sa taille */
+.prov4{display:block;font-size:.8125rem;line-height:1.0625rem;font-weight:500;color:var(--b4t2,var(--tx2));margin-top:2px}
+.b4bd .prov4{color:inherit;opacity:.75}
+.b4z .b4im.puits{width:min(55%,190px);margin:12px auto;border-radius:18px;object-fit:cover}
+.xxl .b4so .i{display:none}.xxl .b4so>span{-webkit-line-clamp:3}

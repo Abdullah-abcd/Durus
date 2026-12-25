@@ -170,7 +170,7 @@ async function cas(b) {
   ok(await hash(p) === '#aujourdhui' && await p.evaluate(() => !document.querySelector('#tabs').hidden && !document.querySelector('#mini').hidden), 'réduire la première vidéo : ' + await hash(p));
   await at(p, '#bienvenue'); ok(await hash(p) === '#aujourdhui', 'l’écran de bienvenue revient après la première leçon');
   /* matière */
-  ok(/Quelle langue/.test(await txt(p, '#view')), 'premier jour : la langue d’abord'); await cl(p, '[data-act=langue][data-v=fr]'); ok(/Tu veux apprendre/.test(await txt(p, '#view')), 'premier jour : science ou arabe'); await cl(p, '[data-act=veut4][data-v=deux]'); ok(/Où en es-tu/.test(await txt(p, '#view')), 'premier jour : où en es-tu'); await cl(p, '[data-act=ou4][data-v=debut]'); ok(/Combien de temps/.test(await txt(p, '#view')), 'premier jour : le temps'); await cl(p, '[data-act=tempsQ][data-v="30"]');
+  await cl(p, '[data-act=repondre4]'); ok(/Quelle langue/.test(await txt(p, '#view')), 'premier jour : la langue d’abord'); await cl(p, '[data-act=langue][data-v=fr]'); ok(/Tu veux apprendre/.test(await txt(p, '#view')), 'premier jour : science ou arabe'); await cl(p, '[data-act=veut4][data-v=deux]'); ok(/Où en es-tu/.test(await txt(p, '#view')), 'premier jour : où en es-tu'); await cl(p, '[data-act=ou4][data-v=debut]'); ok(/Combien de temps/.test(await txt(p, '#view')), 'premier jour : le temps'); await cl(p, '[data-act=tempsQ][data-v="30"]');
   s = await txt(p, '#view'); ok(/Le fil d’aujourd’hui/.test(s) && await p.evaluate(() => S.asked && J().T === 30 && D4.lecons(2).some(v => v.id === monFil().pas[0].id) && monFil().pas.length === 2 && monFil().prem), 'premier jour : 4 questions puis 2 pas : ' + s);
   /* mots : sens de la forme et de la base, pas d'anglais */
   const mots = await p.evaluate(() => { const o = []; for (const l of SUB) for (const w of l.w) if (w.length !== 4 || w.some(x => !x) || /\b(the|we|he|and|today|book|new)\b/i.test(w[1] + w[3])) o.push(w[0]); return o; }); ok(!mots.length, 'mots incomplets : ' + mots);
@@ -178,8 +178,9 @@ async function cas(b) {
   ok(/nous lisons/.test(s) && /vient de/.test(s) && /il a lu/.test(s) && !/we read|forme simple/.test(s), 'feuille du mot : ' + s);
   await cl(p, '[data-act=keepWord]'); await at(p, '#cartes'); ok(/نَقْرَأُ/.test(await txt(p, '.phr3 .nw3')), 'la carte ne montre pas la forme gardée'); await cl(p, '.btn[data-act=flip]'); ok(/nous lisons[\s\S]*il a lu/.test(await txt(p, '.zc')), 'carte : sens faux');
   /* cartes finies */
-  ok(await p.evaluate(() => CS.n === 5 && CS.q[0].a === 'نَقْرَأُ'), 'première séance : le mot gardé d’abord');
-  await p.evaluate(() => { while (CS.i < CS.q.length) { ACT.flip(); ACT.grade({ g: 1 }); } }); await cl(p, '[data-act=finCards]'); s = await txt(p, '#view'); ok(/1 sur 2/.test(s) && /1 pas à finir/.test(s), 'après les cartes, le fil n’avance pas : ' + s); await at(p, '#aujourdhui'); ok(await p.$('.week .td.mi') !== null, 'le point du jour ne se remplit pas à moitié après les cartes');
+  /* T-038 : rien encore regardé, la séance ne prend que le mot gardé */
+  ok(await p.evaluate(() => CS.n === 1 && CS.q[0].a === 'نَقْرَأُ'), 'première séance : le mot gardé, et lui seul');
+  await p.evaluate(() => { while (CS.i < CS.q.length) { ACT.flip(); ACT.grade({ g: 1 }); } }); await cl(p, '[data-act=finCards]'); await at(p, '#cartes'); await cl(p, '[data-act=courants]'); await p.evaluate(() => { while (CS.i < CS.q.length) { ACT.flip(); ACT.grade({ g: 1 }); } }); await cl(p, '[data-act=finCards]'); await at(p, '#aujourdhui'); s = await txt(p, '#view'); ok(/1 sur 2/.test(s) && /1 pas à finir/.test(s), 'après les cartes, le fil n’avance pas : ' + s); await at(p, '#aujourdhui'); ok(await p.$('.week .td.mi') !== null, 'le point du jour ne se remplit pas à moitié après les cartes');
   /* chaînes traduites : toutes les vidéos ouvertes ont des sous-titres */
   await at(p, '#lecteur-v18'); ok(/Le texte arrive dès qu’il est prêt\./.test(await txt(p, '.subs')), 'leçon sans texte : rien ne le dit'); await at(p, '#explorer'); await p.evaluate(() => ACT.trFilter()); const tr = await p.evaluate(() => results().map(v => v.st)); ok(tr.length && tr.every(x => x > 0), 'chaînes traduites sans sous-titres');
   /* hors ligne */
@@ -211,7 +212,7 @@ async function cas(b) {
   await p.context().close();
   /* T-012 */
   /* 1. hors ligne sans aucun téléchargement */
-  p = await neuf(); await p.evaluate(() => { ACT.offline(); }); await p.waitForTimeout(60); s = await txt(p, '#view'); ok(/Les mots · 1 min/.test(await txt(p, '.ba3 .btn')) && await p.$('.f3 li.nr') !== null, '1 hors ligne, fil déjà fait : les mots d’abord');
+  p = await neuf(); await p.evaluate(() => { ACT.offline(); }); await p.waitForTimeout(60); s = await txt(p, '#view'); ok(/Les mots(\s·\spas\s\d+\s:)?\s(·\s)?1\smin/.test(await txt(p, '.ba3 .btn')) && await p.$('.f3 li.nr') !== null, '1 hors ligne, fil déjà fait : les mots d’abord');
   await p.evaluate(() => { J().fil = null; render(); }); await p.waitForTimeout(60); s = await txt(p, '#view'); ok(/Le fil a besoin d’Internet une fois\./.test(s), '1 hors ligne sans rien : ' + s);
   await cl(p, '#view .empty [data-act=offline]'); ok(await p.evaluate(() => !S.off && !!document.querySelector('.btn.play')), '1 « Revenir en ligne » ne ramène pas la leçon');
   await p.evaluate(() => { S.dl = { v5: 100 }; ACT.offline(); }); await p.waitForTimeout(60); s = await txt(p, '#view'); ok(/Commencer · 3 min|Les mots/.test(s) && /Ce qui est dans le téléphone marche/.test(s), '1 tout vu avec téléchargement : ' + s);
@@ -557,7 +558,7 @@ async function casT(b) {
   for (const [nom, prep, n] of [['premier jour 5 min', q => q.evaluate(() => { window.__reset(''); S.first = false; S.asked = true; J().T = 5; S.nvMax = 5; J().fil = null; }), 5], ['premier jour', q => q.evaluate(() => { window.__reset(''); S.first = false; S.asked = true; }), 5], ['3 semaines', q => q.evaluate(() => { window.__reset('seed'); }), 16]]) {
     const q = await page(360, 800); await prep(q); await at(q, '#x'); await at(q, '#aujourdhui'); s = await txt(q, '.f3'); ok(new RegExp('\\b' + n + ' mots').test(s), `T1 ${nom}, fil : ` + s);
     await at(q, '#mots'); s = await txt(q, '#view'); ok(new RegExp('\\b' + n + ' (mot|carte)s').test(s), `T1 ${nom}, Mots : ` + s.slice(0, 120)); await at(q, '#reglages-temps'); ok(new RegExp('Aujourd’hui : ' + n + ' mots').test(await txt(q, '.dj3')), `T1 ${nom}, réglages`);
-    await at(q, '#cartes'); ok(await q.evaluate(() => CS.n) === n && new RegExp('1 sur ' + n).test(await txt(q, '.k3a')), `T1 ${nom}, séance`); await finir(q); s = await txt(q, '#view'); ok(/C’est fait/.test(s) && new RegExp('\\b' + n + ' mots').test(s), `T1 ${nom}, fin : ` + s.slice(0, 90));
+    await at(q, '#cartes'); if (await q.$('[data-act=courants]')) await cl(q, '[data-act=courants]'); ok(await q.evaluate(() => CS.n) === n && new RegExp('1 sur ' + n).test(await txt(q, '.k3a')), `T1 ${nom}, séance`); await finir(q); s = await txt(q, '#view'); ok(/C’est fait/.test(s) && new RegExp('\\b' + n + ' mots').test(s), `T1 ${nom}, fin : ` + s.slice(0, 90));
     await at(q, '#aujourdhui'); ok(await q.evaluate(() => pasFait(filPas('m'))), `T1 ${nom} : le pas n’est pas coché`); await q.context().close();
   }
   /* une séance arrêtée au milieu : le fil, l'onglet Mots et la reprise disent le même reste */
@@ -607,7 +608,7 @@ async function casU(b) {
   /* 1. premier lancement : une vidéo, des cartes, puis les questions : le nouveau fil a encore un pas */
   for (const T of [5, 15, 30, 60]) for (const m of ['science', 'deux']) { const n = `U1 ${T} min ${m} : `, p = await page(360, 800); await p.evaluate(() => window.__reset('')); await at(p, '#x'); await at(p, '#bienvenue');
     await cl(p, '#view a.btn'); await p.waitForTimeout(60); ok(/^#lecteur-/.test(await hash(p)), n + 'Regarder'); await p.evaluate(() => finish()); await at(p, '#cartes'); await p.evaluate(() => { let n = 0; while (CS.i < CS.q.length && n++ < 60) { ACT.flip(); ACT.grade({ g: 1 }); } }); await p.waitForTimeout(60); await cl(p, '[data-act=finCards]'); await at(p, '#aujourdhui');
-    await cl(p, '[data-act=langue][data-v=fr]'); await p.waitForTimeout(60); await cl(p, `[data-act=veut4][data-v=${m}]`); await cl(p, '[data-act=ou4][data-v=debut]'); await cl(p, `[data-act=tempsQ][data-v="${T}"]`); await p.waitForTimeout(80); s = await txt(p, '#view');
+    await cl(p, '[data-act=repondre4]'); await cl(p, '[data-act=langue][data-v=fr]'); await p.waitForTimeout(60); await cl(p, `[data-act=veut4][data-v=${m}]`); await cl(p, '[data-act=ou4][data-v=debut]'); await cl(p, `[data-act=tempsQ][data-v="${T}"]`); await p.waitForTimeout(80); s = await txt(p, '#view');
     ok(!/Fini pour/.test(s) && /2 sur 3/.test(s) && /1 pas à finir/.test(s), n + s.slice(0, 160)); const f = await p.evaluate(() => monFil().pas.map(x => [x.t, x.id && V(x.id).m, pasFait(x), pasMin(x), x.id && !!D4.lecon(x.id)])); ok(f.filter(x => x[2]).length === 2 && f.find(x => !x[2])[4], n + JSON.stringify(f));
     /* il change encore d'avis : ce qui est fait reste, le reste suit */
     await p.evaluate(() => ACT.temps({ v: 15 })); await p.evaluate(() => ACT.interet({ m: 'comportement' })); s = await p.evaluate(() => [filFini(), monFil().pas.filter(pasFait).length]); ok(!s[0] && s[1] === 2, n + 'deuxième choix ' + s);

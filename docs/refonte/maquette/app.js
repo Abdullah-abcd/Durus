@@ -216,7 +216,7 @@ const evVids=id=>(EVV[id]||[]).map(V).filter(v=>v&&!vu(v)&&v.d<=900&&(!S.off||S.
 /* première ouverture de la journée : la carte ; ensuite, la puce seule */
 function ouverture(){const k=jourCle();if(S.ouv!==k){S.ouv=k;const x=evenement();S.evO=!(x&&(S.evX[x.e.id]||0)>=2)}else S.evO=false}
 function evHtml(){const x=evenement();if(!x)return '';const v=evVids(x.e.id)[0];
- if(v&&S.evO&&!S.mini)return `<div class="evc"><a class="th${v.ni?' ni':''}" href="#lecteur-${v.id}" data-ev="${x.e.id}" tabindex="-1" aria-hidden="true" style="background-image:url(${IMG[v.id][0]})">${v.ni?`<span class="nmc rq">${SAV[v.s].ar}</span>`:''}</a><span class="mid"><span class="s">${x.e.nom} · ${evDelai(x)}</span><b class="t2">${esc(v.fr)}</b><a class="lien" href="#lecteur-${v.id}" data-ev="${x.e.id}">${ic('play')}Regarder · ${dur(v.d)}</a></span><button class="ib" data-act="evNon" data-e="${x.e.id}" aria-label="Fermer">${ic('x')}</button></div>`;
+ if(v&&S.evO&&!S.mini)return `<div class="evc"><a class="th${v.ni?' ni':''}" href="#lecteur-${v.id}" data-ev="${x.e.id}" tabindex="-1" aria-hidden="true" style="background-image:url(${IMG[v.id][0]})">${v.ni?`<span class="nmc rq">${SAV[v.s].ar}</span>`:''}</a><span class="mid"><span class="s">${x.e.nom} · ${evDelai(x)}${/\d{4}$/.test(v.fr)?' <span class="tag ex">Exemple</span>':''}</span><b class="t2">${esc(v.fr)}</b><a class="lien" href="#lecteur-${v.id}" data-ev="${x.e.id}">${ic('play')}Regarder · ${dur(v.d)}</a></span><button class="ib" data-act="evNon" data-e="${x.e.id}" aria-label="Fermer">${ic('x')}</button></div>`;
  return `<button class="evp" data-act="evVoir">${ic('croissant')}<span>${x.e.nom} · ${evDelai(x)}</span></button>`}
 /* ---------- le jour en trois pas ---------- */
 function pasHtml(j){const vus=S.jr.filter(e=>e.o===0&&e.t==='v').map(e=>V(e.id)).filter(Boolean),d1=vus.length>0,v=d1?vus[vus.length-1]:j&&j.v,d2=S.jr.some(e=>e.o===0&&e.t==='w'),ml=v&&motsLecon(v).length,due=dueW().length;
@@ -448,7 +448,9 @@ const PH=a=>SUB.find(l=>l.w.some(w=>w[0]===a));
 const base=a=>{const l=PH(a),w=l&&l.w.find(w=>w[0]===a);return w?{fr:w[1],b:w[2],bf:w[3]}:{fr:'',b:a,bf:''}};
 const TOUS=[...new Set(SUB.flatMap(l=>l.w.map(w=>w[0])))];
 const mot=a=>S.words[a]||{...base(a),n:0,st:'neuf'};
-const leconDe=a=>(S.words[a]&&S.words[a].v)||LV[TOUS.indexOf(a)%LV.length];
+/* les vidéos vraiment regardées, la dernière d'abord : un mot nouveau ne vient que de là (demande 3) */
+const vuesSrc=()=>[...new Set([...S.jr.filter(e=>e.t==='v').sort((a,b)=>b.o-a.o).map(e=>e.id),...Object.keys(S.done).reverse()])].filter(i=>V(i)&&aTexte(V(i)));
+const leconDe=a=>{const x=S.words[a];if(x&&'v' in x)return x.v||null;return CS&&CS.courants?null:vuesSrc()[0]||null};
 const nvFaits=()=>S.nv&&S.nv.k===jourCle()?S.nv.n:0;
 /* mots nouveaux possibles maintenant : 5 par séance, S.nvMax par jour, aucun si 10 cartes ou plus attendent */
 const neufs=max=>nouveaux().slice(0,Math.max(0,Math.min(5,max,S.nvMax-nvFaits())));
@@ -661,7 +663,7 @@ const ACT={
   CS.i++;CS.flip=false;CS.auto=true;if(CS.i>=CS.q.length)finCS();render(+d.g?'g1':'g0')},
  reviser(){CS=null;location.hash='#cartes'},
  encore(){const l=encorePile(5);finCS();CS=seance(l);CS.auto=true;if(route().n==='cartes'&&!route().a)render(true);else{garde=true;if(route().n==='cartes')go('#cartes');else location.hash='#cartes'}},
- courants(){CS=seance(pile());CS.auto=true;garde=true;location.hash='#cartes'},
+ courants(){S.courants=jourCle();CS=seance(pile());CS.courants=1;CS.auto=true;garde=true;if(route().n==='cartes')render(true);else location.hash='#cartes'},
  finCards(){const l=CS&&CS.lecon;finCS();CS=null;location.hash=l?'#aujourdhui':'#mots'},
  closeCards(){ACT.back()},
  reecoute(){if(SN.st&&SN.boucle){stopSon();boucDom();return}jouer()},

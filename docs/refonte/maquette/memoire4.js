@@ -110,7 +110,7 @@ const sr=`<button class="b4sr" data-act="b4sr">${ic('oeilbarre')}<span>Sans rega
 const cls4=()=>`carte3 b4${M().st==='s'?' b4s':''}${M().ou==='pm'?' b4pm':''}${M().im?'':' b4bas'}`;
 /* le mot : devant et derrière, F, B, C, D, E ne bougent pas */
 function carteMot(){const k=K3(),v=V(k.vid),z=zF(k),i=z.indexOf('<div class="so3'),im=i<0?z:z.slice(0,i),son=i<0?'':z.slice(i),h=M().im,aide=k.son&&k.cas!=='rien'&&!J().aideL&&CS.i<3;if(CS.i>2)J().aideL=1;
- return tete4(v?`Leçon : ${esc(v.fr)}`:'',k.son&&k.cas!=='rien'?'exemple sans son':'exemple')+`<div class="k3h${CS.flip?' dos':''}" data-act="flip" data-z="haut">${h&&k.im?`<div class="b4f" data-z="f">${im}</div>`:''}<p class="mot3 ar" data-z="mot"><span>${k.a}</span></p><div class="zc" data-z="c">${zC(k)}</div><div class="zd" data-z="d">${zD(k)}</div><div class="ze" data-z="e">${zE(k)}</div></div>
+ return tete4(v?`Leçon : ${esc(v.fr)}`:'Mots courants, hors vidéo',k.son&&k.cas!=='rien'?'exemple sans son':'exemple')+`<div class="k3h${CS.flip?' dos':''}" data-act="flip" data-z="haut">${h&&k.im?`<div class="b4f" data-z="f">${im}</div>`:''}<p class="mot3 ar" data-z="mot"><span>${k.a}</span></p><div class="zc" data-z="c">${zC(k)}</div><div class="zd" data-z="d">${zD(k)}</div><div class="ze" data-z="e">${zE(k)}</div></div>
  <div class="k3b" data-z="bas"><p class="ex3" data-z="ex">${aide?'<span class="aid">Reste appuyé pour écouter lentement.</span>':''}</p>${son||!h&&im?`<div class="zf${h||!im?' si':''}${son?'':' ss'}" data-z="son">${h?son:im+son}</div>`:''}<div class="zh" data-z="h">${zH()}</div><div class="zi" data-z="i">${zI4()}</div></div>`}
 /* la science : la question, puis la réponse mot pour mot, et sa source en un appui */
 /* « a-t-elle » ne se coupe pas en fin de ligne */
@@ -125,17 +125,24 @@ function carteSc(it){const c=scDe(it.id);
 /* le livre : la phrase de l'histoire, sous l'image de sa page */
 const marque4=(f,cl='nw3')=>{const n=f.nouveau,c=(t,ch)=>n&&n.champ===ch?esc(t.slice(0,n.debut))+`<span class="${cl}">${esc(t.slice(n.debut,n.fin))}</span>`+esc(t.slice(n.fin)):esc(t);return{et:f.etiquette?c(f.etiquette,'etiquette'):'',ar:c(f.ar,'ar')}};
 const motLv=c=>{const n=c.f.nouveau;return(n.champ==='ar'?c.f.ar:c.f.etiquette).slice(n.debut,n.fin)};
-const enAng=t=>`<span class="b4en" lang="en" dir="ltr">${esc(t)}</span>`,pasFr=()=>L()==='en'?'':`<span class="v">${L()==='fr'?'En anglais · pas encore traduit en français':'En anglais · pas encore traduit'}</span>`;
+const enAng=t=>`<span class="b4en" lang="en" dir="ltr">${esc(t)}</span>`,pasFr=()=>`<span class="v">Sens en français : pas encore</span>`,sensT=o=>L()==='en'?enAng(o.en):L()==='fr'&&o.fr?esc(o.fr):pasFr();
 function carteLv(it){const c=lvDe(it.id),m=marque4(c.f),g=c.f.nouveau.genre==='grammaire',im=S.cv.im,h=M().im,I=`<div class="${h?'b4li':'im3 b4li'}" data-z="f" data-im="${c.im}" style="background-image:url(${lvImg(c)})"></div>`,son=M().son?`<div class="so3" id="son" data-st="${SN.st}"><button class="ree3" data-z="ree" data-act="reecoute" aria-label="Réécouter">${ic('son')}<span class="eq"><b></b><b></b><b></b><b></b></span></button><span class="l3" id="snl">${labSon()}</span></div>`:'';
- return tete4(`Zayd · p. ${c.p}`,'exemple')+`<div class="k3h b4lv${CS.flip?' dos':''}" data-act="flip" data-z="haut">${im&&h?I:''}<div class="b4ph" data-z="d">${m.et?`<span class="ar b4et v-${c.f.qui}">${m.et}</span>`:''}<p class="phr3 ar" lang="ar">${m.ar}</p></div><div class="zc" data-z="c"><span class="ret3"><span class="m">${g?'Grammaire':enAng(c.f.nouveau.sens.en)}</span>${pasFr()}</span></div><div class="ze" data-z="e"><span class="ret3 trd3">${enAng(c.f.tr.en)}</span></div></div>
+ return tete4(`Zayd · p. ${c.p}`,'exemple')+`<div class="k3h b4lv${CS.flip?' dos':''}" data-act="flip" data-z="haut">${im&&h?I:''}<div class="b4ph" data-z="d">${m.et?`<span class="ar b4et v-${c.f.qui}">${m.et}</span>`:''}<p class="phr3 ar" lang="ar">${m.ar}</p></div><div class="zc" data-z="c"><span class="ret3"><span class="m">${g?'Grammaire':sensT(c.f.nouveau.sens)}</span></span></div><div class="ze" data-z="e"><span class="ret3 trd3">${g||L()==='en'||c.f.tr.fr?sensT(c.f.tr):''}${g?'':prov4()}</span></div></div>
  <div class="k3b" data-z="bas">${son||im&&!h?`<div class="zf${im&&!h?'':' si'}" data-z="son">${im&&!h?I:''}${son}</div>`:''}<div class="zh" data-z="h">${zH()}</div><div class="zi" data-z="i">${zI4()}</div></div>`}
+const prov4=()=>L()==='fr'?'<small class="prov4">traduction provisoire · exemple</small>':'';
 function zI4(){const it=CS.q[CS.i];if(!CS.flip)return sr;if(it.k==='sc')return `<button data-act="b4err" data-id="${it.id}">Signaler une erreur</button>`;if(it.k==='lv')return `<button data-act="b4page" data-p="${lvDe(it.id).p}">Voir dans le livre</button>`;return zI(K3())}
 const cartes0=SCR.cartes;
 SCR.cartes=lec=>{const Q=lec&&V(lec);
  if(!CS||(CS.lecon||'')!==(Q?Q.id:'')){let l;if(J().cas==='longue')CS=seance(LONG.q);
   else if(Q){const nl=motsLecon(Q);l=[...nl,...due4().filter(a=>!nl.includes(a))].slice(0,10);CS=seance(l.length?l:encorePile(5),Q.id);if(nl.length)CS.vl=nl}
-  else{l=pile();CS=seance(l.length?l:encorePile(5))}SN={st:'',n:0,tour:0};CS.auto=true}
+  else{l=pile();
+   /* rien de regardé, mais des mots gardés : la séance ne prend qu'eux */
+   if(!vuesSrc().length&&S.courants!==jourCle()){const g=l.filter(a=>typeof a!=='string'||S.words[a]);if(g.some(a=>typeof a==='string'))l=g}
+   CS=seance(l.length?l:encorePile(5))}SN={st:'',n:0,tour:0};CS.auto=true}
  const it=CS.q[CS.i];
+ /* rien de regardé : on le dit, et les mots courants ne viennent que s'il les demande */
+ if(it&&!it.k&&!it.lib&&!S.words[it.a]&&!CS.courants&&!vuesSrc().length){if(S.courants!==jourCle()){const q=filVu()&&filJr().pas.find(p=>p.t!=='m'&&p.t!=='z');CS=null;
+   return{tab:'mots',titre:'Cartes',cls:'b4on',html:head('Cartes')+`<div class="gate4">${empty('cards','Tes cartes viennent de ce que tu regardes.','','')}</div><div class="b4ba"><a class="btn" href="${q?lk(V(q.id)):'#explorer'}">${ic('play')}Regarder d’abord</a><button class="btn t" data-act="courants">Commencer avec ${pile().length} mots courants</button></div>`}}CS.courants=1}
  if(!it){const o=cartes0(lec);if(melee())o.html=o.html.replace(/(\d+) mots? relus?/,(m,n)=>`${nCartes(+n)} relue${n>1?'s':''}`).replace(/(\d+) mots?\b/g,(m,n)=>nCartes(+n)).replace(/(\d+) nouveaux?/,(m,n)=>`${n} nouvelle${n>1?'s':''}`);
   if(CS.q3)o.html=o.html.replace('<h1>C’est fait.</h1>',`<h1>C’est retenu.</h1>`).replace(/<p class="t2 s">[\s\S]*?<\/p>/,`<p class="t2 s">Ces questions reviendront dans tes cartes.</p>`);
   if(CS.retour)o.html=o.html.replace(/<button class="btn t" data-act="encore">[\s\S]*?<\/button>/,'');return o}
@@ -214,10 +221,11 @@ D4.questionsApres=q3De;
 /* cartes d'une étape : les vraies, dans la langue de l'appli */
 D4.cartesEtape=n=>{const l=scVus().filter(c=>c.et===n);return{tot:l.length,su:l.filter(c=>['keep','known'].includes(scEtat(c.id))&&M().sc[c.id].n>0).length}};
 D4.sues=n=>{for(const c of SC)if(c.et===n)M().sc[c.id]={st:'known',n:2,vu:1,j:1,r:jr()+16}};
-D4.sciSues=nbSc;D4.sciJour=()=>Object.values(M().sc).filter(x=>x.d===jr()).length;D4.ouvrirLivre=()=>{location.hash='#zayd-1'};
+D4.autresCartes=()=>[M().sc,M().lv].some(o=>Object.values(o).some(x=>x.d===jr()));D4.sciSues=nbSc;D4.sciJour=()=>Object.values(M().sc).filter(x=>x.d===jr()).length;D4.ouvrirLivre=()=>{location.hash='#zayd-1'};
 D4.cartesHtml=n=>{const l=scVus().filter(c=>c.et===n);return l.length?`<div class="list">${l.map(c=>`<button class="set" data-act="b4sv" data-id="${c.id}"><span class="mid"><b class="t2${lgA(c)}" lang="${c.lg}">${esc(c.q)}</b><span class="s b4d" lang="${c.lg}">${esc(c.s.t)}</span></span>${scEtat(c.id)==='known'?ic('check'):ic('right')}</button>`).join('')}</div>`:`<p class="vide4 s">Pas encore de cartes.</p>`};
 {const l0=SCR.lecteur;SCR.lecteur=(id,mode)=>{const o=l0(id,mode);if(!P.ended||P.id!==id)return o;const q=q3De(id);if(!q.length)return o;const pl=o.html.includes('data-plan="1"'),i=o.html.indexOf(pl?'<h2>Après cette leçon':'<div class="inf">');if(i<0)return o;const n=q.length; /* après trois idées de suite, « Ton plan » reste devant et garde le bouton plein */
- o.html=o.html.slice(0,i)+`<div class="b4t"><p class="b4tq"><span aria-hidden="true">${q.map(()=>'<i>?</i>').join('')}</span><b class="t1">${n} question${n>1?'s':''} · ${n*10} s</b></p><div class="b4tr"><button class="btn t" data-act="b4q3n" data-id="${id}">Passer</button><button class="btn${pl?' q':''}" data-act="b4q3" data-id="${id}">Répondre</button></div></div>`+(pl?o.html.slice(i):o.html.slice(i).replace(/class="btn( play)?"/g,'class="btn q$1"'));return o}}
+ /* un seul bouton plein : « Répondre » ; celui posé sur la vidéo devient discret */
+ o.html=(pl?o.html.slice(0,i):o.html.slice(0,i).replace(/class="btn( play)?"/g,'class="btn q$1"'))+`<div class="b4t"><p class="b4tq"><span aria-hidden="true">${q.map(()=>'<i>?</i>').join('')}</span><b class="t1">${n} question${n>1?'s':''} · ${n*10} s</b></p><div class="b4tr"><button class="btn t" data-act="b4q3n" data-id="${id}">Passer</button><button class="btn${pl?' q':''}" data-act="b4q3" data-id="${id}">Répondre</button></div></div>`+(pl?o.html.slice(i):o.html.slice(i).replace(/class="btn( play)?"/g,'class="btn q$1"'));return o}}
 ACT.b4q3=d=>{const q=q3De(d.id);if(M().cas==='q3')M().cas=null;M().non['q'+d.id]=1;ouvre(q,{q3:1,retour:'#aujourdhui'})};
 ACT.b4q3n=d=>{for(const x of q3De(d.id))if(!scEtat(x.id))M().sc[x.id]={st:'neuf',n:0,j:jr()};M().non['q'+d.id]=1;render()};
 
@@ -238,7 +246,7 @@ const lgV=()=>L()==='ar'?'ar':L();
 const disM=t=>dis(tx(t),lgV());
 /* ce qu'une carte fait entendre */
 function sons(it){if(it.k==='sc'){const c=scDe(it.id);return{mot:c.q,q:c.q,lq:c.lg,r:[c.selon,c.r,...(c.l||[])].filter(Boolean).join(' '),lr:c.lg,dq:'On entend la question.',dr:'On entend la réponse.',sens:[c.r,...(c.l||[])].filter(Boolean).join(' ')}}
- if(it.k==='lv'){const c=lvDe(it.id),m=motLv(c),s=c.f.nouveau.sens.en;return{mot:m,ar:1,q:m,q2:m,lq:'ar',r:s,lr:'en',dq:'On entend le mot, deux fois.',dr:'On entend le sens.',sens:s}}
+ if(it.k==='lv'){const c=lvDe(it.id),m=motLv(c),lr=L()!=='en'&&c.f.nouveau.sens.fr?'fr':'en',s=c.f.nouveau.sens[lr];return{mot:m,ar:1,q:m,q2:m,lq:'ar',r:s,lr,dq:'On entend le mot, deux fois.',dr:'On entend le sens.',sens:s}}
  const k={it,a:it.a},x=mot(it.a),ph=PH(it.a)&&S.faux[it.a]==null&&S.son==='tel',s=sens(x.fr);return{mot:it.a,ar:1,q:it.a,q2:ph?null:it.a,phr:ph,lq:'ar',r:s,lr:lgSens(),dq:ph?'On entend le mot, puis sa phrase.':'On entend le mot, deux fois.',dr:'On entend le sens.',sens:s}}
 const IC4={oreille:()=>ICONS.oreille,coche:()=>ICONS.coche4,lire:()=>'<path d="M8 5l12 7-12 7z" fill="currentColor" stroke="none"/>'};
 function srHtml(){return `<div class="sra"><button class="ib" data-sr="x" aria-label="Quitter">${ic('x')}</button><div class="tr"></div><button class="ib" data-sr="p" aria-label="Pause">${ic('pause')}</button></div>
@@ -368,12 +376,12 @@ ACT.b4conn=d=>{if(M().conn[d.n])delete M().conn[d.n];else M().conn[d.n]=1;render
 let B4={ph:-1,mot:0,lit:0,h:0};
 const TA=[.86,1,1.22];
 function lecteur4(){const m=M(),pg=PAGES[m.pg]||PAGES[0],son=m.son,nx=PAGES[m.pg+1];let h='';
- pg.images.forEach((im,i)=>{const I=LIM4[im.replace('.webp','')];h+=`<img class="b4im${im.includes('p01')?' arche':''}" src="${I.d}" width="${I.w}" height="${I.h}" alt="">`;
+ pg.images.forEach((im,i)=>{const I=LIM4[im.replace('.webp','')];h+=`<img class="b4im${im.includes('p01')?' arche':I.w<200?' puits':''}" src="${I.d}" width="${I.w}" height="${I.h}" alt="">`;
   pg.phrases.forEach((f,k)=>{if(f.image!==i)return;const t=marque4(f,'b4nw');h+=`<button class="b4fr${B4.ph===k?' on':''}" data-act="b4phr" data-i="${k}" lang="ar">${t.et?`<span class="b4et v-${f.qui}">${t.et}</span>`:''}<span class="b4tx">${t.ar}</span></button>`})});
  return{tabs:false,titre:'Un livre pour Zayd',cls:'b4z',html:`<div class="k3a b4a"><button class="ib" data-act="b4quit" aria-label="Quitter">${ic('x')}</button><div class="tr"><span class="s">Page ${pg.n} sur 15</span><div class="b4p15" aria-hidden="true">${Array.from({length:15},(_,i)=>`<i class="${i+1===pg.n?'cu':i+1<pg.n?'on':''}"></i>`).join('')}</div></div><button class="ib b4aa" data-act="b4aa" aria-label="Taille du texte">Aa</button></div>
  <div class="b4pa" id="b4pa" dir="rtl" style="--ta:${TA[m.ta]}"><p class="b4exl" dir="${L()==='ar'?'rtl':'ltr'}"><span class="tag ex">Exemple · 3 pages · texte pas encore validé</span></p>${h}</div>
  <div class="b4bz"><div class="b4bd" id="b4bd"${B4.ph<0?' hidden':''}>${B4.ph<0?'':bande4(pg)}</div>${son?`<button class="b4lp${B4.lit?' on':''}" data-act="b4lp">${ic(B4.lit?'pause':'play')}<span>${B4.lit?'Arrêter':'Lire la page'}</span></button>`:''}<button class="btn" data-act="b4suiv">${nx?'Page suivante':'Finir le chapitre'}</button></div>`}}
-function bande4(pg){const f=pg.phrases[B4.ph];if(!f)return'';const n=f.nouveau,mt=B4.mot&&n;return `<div class="mid">${mt?`<b class="ar" lang="ar">${(n.champ==='ar'?f.ar:f.etiquette).slice(n.debut,n.fin)}</b>`:''}<p>${enAng(mt?n.sens.en:f.tr.en)}</p>${pasFr()}</div><button class="ib" data-act="b4bx" aria-label="Fermer">${ic('x')}</button>`}
+function bande4(pg){const f=pg.phrases[B4.ph];if(!f)return'';const n=f.nouveau,mt=B4.mot&&n;return `<div class="mid">${mt?`<b class="ar" lang="ar">${(n.champ==='ar'?f.ar:f.etiquette).slice(n.debut,n.fin)}</b>`:''}<p>${sensT(mt?n.sens:f.tr)}</p>${prov4()}</div><button class="ib" data-act="b4bx" aria-label="Fermer">${ic('x')}</button>`}
 function phDom(garde){const pg=PAGES[M().pg];$$('.b4fr').forEach((e,i)=>e.classList.toggle('on',+e.dataset.i===B4.ph));const b=$('#b4bd');if(!b)return;b.hidden=B4.ph<0;b.innerHTML=B4.ph<0?'':bande4(pg);
  const e=$(`.b4fr[data-i="${B4.ph}"]`),p=$('#b4pa');if(e&&p){const r=e.getBoundingClientRect(),q=p.getBoundingClientRect();if(r.bottom>q.bottom-4)p.scrollTop+=r.bottom-q.bottom+12;else if(r.top<q.top)p.scrollTop-=q.top-r.top+12}}
 const litStop=()=>{clearTimeout(B4.h);B4.lit=0;const b=$('.b4lp');if(b){b.classList.remove('on');b.innerHTML=ic('play')+'<span>Lire la page</span>'}};
@@ -393,12 +401,15 @@ ACT.b4aa=()=>{litStop();feuA()};ACT.b4ta=d=>{M().ta=+d.v;render();feuA()};ACT.b4
  addEventListener('touchmove',e=>{if(G){G.dx=e.touches[0].clientX-G.x;G.dy=e.touches[0].clientY-G.y}},{passive:true});
  addEventListener('touchend',()=>{const g=G;G=null;if(g&&Math.abs(g.dx)>60&&Math.abs(g.dx)>Math.abs(g.dy)*1.6)tourne(g.dx>0?1:-1)})}
 const lvPretes=()=>LVC.filter(c=>M().lv[c.id]).sort((a,b)=>cmp([a.p,a.n],[b.p,b.n]));
-function finCh(){const n=lvPretes().length||LVC.length;return{tabs:false,titre:'Chapitre 1 lu',cls:'fin3 b4fc',html:`<div class="cf3"><span class="b4cv gr" style="background-image:url(${LIM4['ch01-p01'].d})"></span><h1>Chapitre 1 lu</h1><p class="t2">33 nouveautés</p><span class="tag ex">Exemple : ${nCartes(n)} dans la maquette</span></div><div class="bas"><button class="btn" data-act="b4hist">${ic('cards')}Faire les cartes · ${minutes(n)} min</button><button class="btn t" data-act="b4zayd2">Plus tard</button></div>`}}
+function finCh(){const n=lvPretes().length||LVC.length;return{tabs:false,titre:'Chapitre 1 lu',cls:'fin3 b4fc',html:`<div class="cf3"><span class="b4cv gr" style="background-image:url(${LIM4['ch01-p01'].d})"></span><h1>Chapitre 1 lu</h1><p class="t2">33 nouveautés</p><span class="tag ex">Exemple : ${nCartes(n)} dans la maquette</span></div><div class="bas"><button class="btn" data-act="b4hist">${ic('cards')}Faire les cartes\u00a0· ${minutes(n)}\u00a0min</button><button class="btn t" data-act="b4zayd2">Plus tard</button></div>`}}
 ACT.b4hist=()=>{let l=lvPretes();if(!l.length)l=LVC;ouvre(l.map(c=>lv(c.id)),{retour:'#zayd'})};
 ACT.b4zayd2=()=>go('#zayd');
 
 /* ---------- après chaque rendu ---------- */
-{const r0=render;render=function(a){r0(a);habille();if(SR&&route().n!=='cartes')srFerme();if(route().n!=='zayd'&&B4.ph>=0){litStop();B4.ph=-1}}}
+D4.defile=()=>{const h=$('.b4 .k3h');if(!h)return;const n=h.querySelector('.defile4'),oui=document.documentElement.classList.contains('xxl')&&h.scrollHeight-h.scrollTop>h.clientHeight+8;if(oui&&!n){h.insertAdjacentHTML('beforeend',`<span class="defile4">${ic('down')}Fais défiler</span>`)}else if(!oui&&n)n.remove()};
+document.addEventListener('scroll',e=>{if(e.target.classList&&e.target.classList.contains('k3h'))D4.defile()},true);
+{const f0=ACT.flip;ACT.flip=(...x)=>{f0(...x);D4.defile()}}
+{const r0=render;render=function(a){r0(a);habille();D4.defile();if(SR&&route().n!=='cartes')srFerme();if(route().n!=='zayd'&&B4.ph>=0){litStop();B4.ph=-1}}}
 
 /* ---------- essais, et « Vrai ou maquette » ---------- */
 function base4(et,cartes={}){essaiBase();if(et)D4.mettreEtape(et);M().sc=cop(cartes)}
@@ -427,9 +438,9 @@ for(const k in ES)ACT[k]=()=>{closeSheet(true);if(L()==='en'&&['b4e1','b4e2','b4
 const GR={b4e8:'Sans regarder',b4e9:'Sans regarder',b4e10:'Sans regarder',b4e11:'Sans regarder',b4e12:'Livre d’arabe',b4e13:'Livre d’arabe',b4e14:'Livre d’arabe',b4e15:'Livre d’arabe',b4e16:'Livre d’arabe'};
 for(const k in ES)D4.essais.push({g:GR[k]||'Cartes',id:k,i:ES[k][0],titre:ES[k][1].replace(/^(Carte|Sans regarder|Livre|Arabe) : (.)/,(m,a,b)=>k==='b4e1'?m:b.toUpperCase()),jouer:()=>ACT[k]()});
 const nouv=(id,titre,groupe,note,k)=>D4.nouveautes.push({id,titre,groupe,note,ouvrir:()=>ACT[k]()});
-nouv('carte-image','Image en haut ou en bas','vrai','','b4e4');
-nouv('mot-nouveau','Mot nouveau coloré ou souligné','vrai','Cinq couleurs','b4e5');
-nouv('ordre','Cartes dans l’ordre de la leçon','vrai','Jamais au hasard','b4e14x');
+nouv('carte-image','Image en haut ou en bas','vrai','','b4nvImg');
+nouv('mot-nouveau','Mot nouveau coloré ou souligné','vrai','Cinq couleurs','b4nvMot');
+nouv('ordre','Cartes dans l’ordre de la leçon','vrai','Jamais au hasard','b4nvOrd');
 nouv('sans-regarder','Sans regarder','vrai','À essayer sur le téléphone','b4e9');
 nouv('carte-science','Cartes de science','travail','Il faut des textes autorisés et validés','b4e1');
 nouv('choisir','Choisir quoi mémoriser','travail','Il faut des cartes validées','b4e7');
@@ -439,5 +450,11 @@ nouv('cartes-histoire','Cartes de l’histoire','travail','Il faut le livre vali
 nouv('livre-son','Lire la page, voix lente','maquette','Aucun son n’existe encore','b4e13');
 nouv('livres-suite','Livres de 400 à 20 000 mots','maquette','Pas encore écrits','b4e14');
 nouv('estimer','Estimer mon arabe','maquette','Il faut des phrases enregistrées','b4e16');
-ACT.b4e14x=()=>{closeSheet(true);base4(null,SC0);vers('#cartes')};
+const surMots=f=>{closeSheet(true);base4(null,SC0);apres=f;if(location.hash==='#mots')render();else location.hash='#mots'};
+ACT.b4nvMot=()=>surMots(()=>ACT.b4nv());
+const feuIm=()=>{const v5=V('v5'),m=M();sheet(`<h2>Image</h2><div class="b4te b4 ${m.im?'':'b4bas'}" aria-hidden="true"><span class="b4ti${v5.ni?' ni':''}" style="background-image:url(${IMG.v5[0]})">${nmc(v5)}</span><p class="mot3 ar"><span>${SUB[0].w[1][0]}</span></p></div>${segB('b4im2',m.im,[['1','En haut'],['0','En bas']])}<div class="colle"><button class="btn" data-act="closeSheet">Fermer</button></div>`)};
+ACT.b4im2=d=>{M().im=+d.v;render();feuIm()};
+ACT.b4nvImg=()=>surMots(feuIm);
+ACT.b4nvOrd=()=>surMots(()=>{const l=pile().filter(x=>typeof x==='string').concat(nouveaux()).filter((x,i,a)=>a.indexOf(x)===i).slice(0,8),v=V(vuesSrc()[0]);
+ sheet(`<h2>L’ordre des cartes</h2><p class="t2">Une même leçon reste ensemble, dans son ordre. Jamais au hasard.</p><ol class="ord4">${l.map(a=>`<li><span class="ar" lang="ar">${a}</span></li>`).join('')}</ol>${v?`<p class="s">Leçon : ${esc(v.fr)} <span class="tag ex">Exemple</span></p>`:''}<button class="btn q" data-act="closeSheet" style="margin-top:.75rem">Fermer</button>`)});
 })();

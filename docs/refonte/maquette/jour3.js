@@ -8,7 +8,9 @@ Object.assign(ICONS,{
  drapeau:'<path d="M6 21V4M6 5h11l-2.500 4L17 13H6"/>',
  moins:'<path d="M6 12h12"/>',plus:'<path d="M12 6v12M6 12h12"/>',
  bouclier:'<path d="M12 3.500l7 2.500v5.500c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9V6z"/>'});
-function J(){return S.j||(S.j={T:15,petit:null,complet:null,fil:null,fete:null,conn:0,niv:{},non:{},q:0,sa:1,sf:1,rap:null,cas:null,maj:null,majVu:0,prop:null,aideL:0,veille:{},lg:'fr',mois:0,soir:0})}
+/* première ouverture : la langue du navigateur (les essais figés restent en français, sauf window.__nav) */
+function navLg(){if(window.__freeze&&!window.__nav)return 'fr';const l=String(navigator.languages&&navigator.languages[0]||navigator.language||'fr').slice(0,2).toLowerCase();return l==='ar'||l==='fr'?l:'en'}
+function J(){return S.j||(S.j={T:15,petit:null,complet:null,fil:null,fete:null,conn:0,niv:{},non:{},q:0,sa:1,sf:1,rap:null,cas:null,maj:null,majVu:0,prop:null,aideL:0,veille:{},lg:navLg(),mois:0,soir:0})}
 const N3=n=>String(n).replace(/\B(?=(\d{3})+$)/g,' ');
 const LET=()=>({fr:'LMMJVSD',en:'MTWTFSS',ar:'نثرخجسح'})[J().lg];
 const ouvert=()=>!$('#sheet').hidden;
@@ -69,12 +71,12 @@ const zC=k=>`<span class="ret3">${sensHtml(k)}</span>`;
 const zD=k=>{if(k.seul)return '';const c=coupe(k.ex.t||k.ex.w.map(w=>w[0]),k.a),long=c.g||c.d,ecrit=k.ph||!k.son||k.cas==='rien';
  return `<p class="phr3 ar${ecrit?'':' tu'}"${long?' data-act="entiere"':''}>${c.g?'… ':''}${c.t.map((w,i)=>i===c.i?`<span class="nw3" data-z="nw">${w}</span>`:w).join(' ')}${c.d?' …':''}</p>${ecrit?'':`<p class="eco3">${ic('oreille')}Écoute</p>`}`};
 const zE=k=>k.seul?(k.faux?'<span class="ret3 s">Phrase mise de côté</span>':''):`<span class="ret3 trd3">${seT(k.ex.fr)}</span>`;
-const zF=k=>{const v=V(k.vid),im=k.im?(J().cas==='sansim'?`<span class="im3 vide" data-z="im">${ic('book')}</span>`:`<button class="im3 cimg${v.ni?' ni':''}" data-z="im" data-act="${k.son&&k.cas!=='rien'?'reecoute':'flip'}" tabindex="-1" aria-label="Image de la leçon" style="background-image:url(${IMG[v.id][0]})">${nmc(v)}</button>`):'';
+const zF=k=>{const v=V(k.vid),im=k.im&&v?(J().cas==='sansim'?`<span class="im3 vide" data-z="im">${ic('book')}</span>`:`<button class="im3 cimg${v.ni?' ni':''}" data-z="im" data-act="${k.son&&k.cas!=='rien'?'reecoute':'flip'}" tabindex="-1" aria-label="Image de la leçon" style="background-image:url(${IMG[v.id][0]})">${nmc(v)}</button>`):'';
  if(!k.son)return im;
  if(k.cas==='rien')return im+`<div class="so3 non" id="son" data-st=""><span class="ree3" data-z="ree">${ic('nuageoff')}</span><span class="l3">Le son arrive au prochain <span style="white-space:nowrap">Wi-Fi.</span></span></div>`;
  return im+`<div class="so3" id="son" data-st="${SN.st}"><button class="ree3${k.cas==='net'?' net':''}" data-z="ree" data-act="reecoute" aria-label="Réécouter">${ic('son')}<span class="eq"><b></b><b></b><b></b><b></b></span></button><span class="l3" id="snl">${labSon()}</span></div><div class="bo3"><button class="${SN.boucle?'on':''}" data-z="bou" data-act="boucle" aria-pressed="${!!SN.boucle}" aria-label="En boucle">${ic('boucle')}</button><span class="l3">En boucle</span></div>`};
 const zH=()=>CS.flip?`<button class="btn q" data-act="grade" data-g="0">À revoir</button><button class="btn" data-act="grade" data-g="1">Je sais</button>`:`<button class="btn" data-act="flip">Voir le sens</button>`;
-const zI=k=>CS.flip?(k.seul?'<span></span>':'<button data-act="faux">La phrase est fausse</button>')+(S.off&&S.dl[k.vid]!==100?`<span class="gris">${ic('nuageoff')}Voir dans la leçon</span>`:`<button data-act="voirL" data-id="${k.vid}">Voir dans la leçon</button>`):'';
+const zI=k=>CS.flip?(k.seul?'<span></span>':'<button data-act="faux">La phrase est fausse</button>')+(S.off&&S.dl[k.vid]!==100?`<span class="gris">${ic('nuageoff')}Voir dans la leçon</span>`:k.vid?`<button data-act="voirL" data-id="${k.vid}">Voir dans la leçon</button>`:'<span></span>'):'';
 const labSon=()=>SN.st==='silence'?'Répète'+(SN.boucle?' · '+(SN.tour+1)+'/10':''):SN.st==='joue'?'Écoute'+(SN.boucle?' · '+(SN.tour+1)+'/10':''):'Réécouter';
 function sonDom(){const e=$('#son');if(!e)return;e.dataset.st=SN.st;const l=$('#snl');if(l)l.textContent=labSon();$$('.cimg').forEach(x=>x.classList.toggle('lit',SN.st==='joue'))}
 const barre=()=>{const n=CS.n,cour=CS.q[CS.i].bis?CS.q.findIndex(x=>x.a===CS.q[CS.i].a):CS.i;
@@ -176,7 +178,7 @@ function monFil(){return filJr()||(J().fil=compose())}
 const refaire=()=>{if(filJr())J().fil=compose()};
 const aFaire=f=>f.pas.find(p=>!pasFait(p)&&(p.t==='m'||p.t==='z'||dispo(V(p.id))))||f.pas.find(p=>!pasFait(p)); /* sans Internet : d'abord ce qui marche */
 const suivant=()=>{const f=filJr();if(!f)return null;const p=aFaire(f);return p?{p,href:p.t==='z'?'#zayd-1':p.t==='m'?'#cartes':lk(V(p.id)),lab:p.t==='m'?'Les mots':'Continuer',min:pasMin(p)}:null};
-const nomPas=p=>{if(p.t==='z')return '3 pages du livre';if(p.t==='m'&&!pasFait(p)&&window.D4&&D4.nomCartes){const x=D4.nomCartes(p.n-cartesFaites(),cartesFaites()>0);if(x)return x}if(p.t==='m'&&!pasFait(p)&&cartesFaites()&&p.n>cartesFaites()){const r=p.n-cartesFaites();return`${r} mot${r>1?'s':''} encore à voir`}if(p.t==='m')return p.n+(p.n>1?' mots':' mot')+(filJr()&&filJr().prem?' courant'+(p.n>1?'s':''):' à voir');const v=V(p.id);return p.cible?`${p.min} min de ${v.b?'la leçon '+v.n:'« '+v.fr+' »'}`:v.b?`Leçon ${v.n} · ${LIV[v.b].fr}`:v.fr};
+const nomPas=p=>{if(p.t==='z')return '3 pages du livre';if(p.t==='m'&&!pasFait(p)&&window.D4&&D4.nomCartes){const x=D4.nomCartes(p.n-cartesFaites(),cartesFaites()>0);if(x)return x}if(p.t==='m'&&!pasFait(p)&&cartesFaites()&&p.n>cartesFaites()){const r=p.n-cartesFaites();return`${r} mot${r>1?'s':''} encore à voir`}if(p.t==='m'&&pasFait(p)&&window.D4&&D4.autresCartes&&D4.autresCartes())return p.n+(p.n>1?' cartes':' carte');if(p.t==='m')return p.n+(p.n>1?' mots':' mot')+(filJr()&&filJr().prem?' de ta première vidéo':' à voir');const v=V(p.id);return p.cible?`${p.min} min de ${v.b?'la leçon '+v.n:'« '+v.fr+' »'}`:v.b?`Leçon ${v.n} · ${LIV[v.b].fr}`:v.fr};
 function pasLi(p,i,f){const ok=pasFait(p),cu=!ok&&aFaire(f)===p,v=p.t==='m'||p.t==='z'?null:V(p.id),nr=v&&!dispo(v),meta=v?[(p.cible?'':dur(v.d)),v.b&&p.cible?LIV[v.b].fr:MAT[v.m].fr].filter(Boolean).map(esc).join(' · ')+badge(v):p.t==='z'?'Un livre pour Zayd · 5 min':(cartesFaites()&&!ok?`${cartesFaites()} sur ${p.n} · encore ${pasMin(p)} min`:pasMin(p)+' min');
  const im=v?`<span class="th${v.ni?' ni':''}" style="background-image:url(${IMG[v.id][0]})">${nmc(v)}${nr?`<span class="bd ho">${ic('nuageoff')}</span>`:''}</span>`:`<span class="th mo3">${ic(p.t==='z'?'book':'cards')}</span>`;
  return `<li class="${ok?'fa':cu?'cu':''}${nr?' nr':''}"><i class="pt3">${ok?ic('check'):i+1}</i><a href="${v?lk(v):p.t==='z'?'#zayd-1':'#cartes'}">${im}<span class="mid"><b class="clip3">${esc(nomPas(p))}</b><span class="s">${meta}</span></span></a></li>`}
@@ -190,14 +192,15 @@ SCR.aujourdhui=()=>{
  if(!f)return{tab:'aujourdhui',titre:'Aujourd’hui',html:tete+'<h1>Le fil d’aujourd’hui</h1>'+empty('off','Le fil a besoin d’Internet une fois.','',`<button class="btn" data-act="offline">Revenir en ligne</button><button class="btn t" data-act="goDl">Mes téléchargements</button>`)};
  const nf=f.pas.filter(pasFait).length,fini=filFini(),n=f.pas.length,sv=suivant(),tot=f.pas.filter(p=>!pasFait(p)).reduce((a,p)=>a+pasMin(p),0),plus=enPlus(f);
  if(!f.pas.some(p=>p.t!=='m')&&!nf&&S.off)return{tab:'aujourdhui',titre:'Aujourd’hui',html:tete+'<h1>Le fil d’aujourd’hui</h1>'+empty('off','Le fil a besoin d’Internet une fois.','',`<button class="btn" data-act="offline">Revenir en ligne</button><button class="btn t" data-act="goDl">Mes téléchargements</button>`)};
- let h=tete+`<div class="ti3"><h1>${fini?'Fini pour aujourd’hui':f.retour&&!nf?'Bon retour.':'Le fil d’aujourd’hui'}</h1>${fini?'':`<span class="ct3" aria-label="${nf} pas faits sur ${n}">${nf} sur ${n}</span>`}</div><p class="st3">${fini?'À demain.':f.retour&&!nf?`On reprend doucement · ${n} pas · environ ${tot} min`:`${n-nf} pas à finir · environ ${tot} min`}</p>`;
+ let h=tete+`<div class="ti3"><h1>${fini?'Fini pour aujourd’hui':f.retour&&!nf?'Bon retour.':'Le fil d’aujourd’hui'}</h1>${fini?'':`<span class="ct3" aria-label="${nf} pas faits sur ${n}">${nf} sur ${n}</span>`}</div><p class="st3">${fini?'À demain.':f.retour&&!nf?`On reprend doucement · ${n} pas · environ ${tot} min en tout`:`${n-nf} pas à finir · environ ${tot} min en tout`}</p>`;
+ if(!fini&&!nf&&!f.petit&&J().T-tot>=5)h+=`<p class="s moins4">${f.prem?'Premier jour : on commence petit.':`Moins que tes ${J().T} min aujourd’hui.`}</p>`;
  h+=`<button class="wk3" data-act="calJour" aria-label="Ta régularité, voir le calendrier">${semaine('',1)}<span class="wc3">${ic('cal')}${ic('right')}</span></button>`+(window.D4&&D4.ligneChemin?D4.ligneChemin()+D4.carteSemaine():'')+evHtml();
  h+=filOl(f);
  if(f.prem&&!J().nbC&&!fini&&filPas('m'))h+=`<button class="nb3n" data-act="versMots"><span>${filPas('m').n} mots pour commencer, à changer ici</span>${ic('gear')}</button>`;
  if(f.bonus&&!fini&&V(f.bonus))h+=`<a class="bo3n" href="${lk(V(f.bonus))}">${ic('play')}<span>20 min de ta leçon, si tu as le temps</span></a>`;
  if(!fini&&!f.prem&&J().T>5)h+=`<button class="btn t pj3" data-act="petitF">${ic(f.petit?'fil':'leaf')}${f.petit?'Le fil complet':'Petit jour · 5 min'}</button>`;
  if(window.D4&&D4.ligneGardees)h+=D4.ligneGardees();
- h+=`<div class="ba3">${fini?`<a class="btn q" href="#explorer">${ic('compass')}Explorer</a>`:sv?`<a class="btn${sv.p.t==='m'||sv.p.t==='z'?'':' play'}" href="${sv.href}">${ic(sv.p.t==='m'?'cards':sv.p.t==='z'?'book':'play')}${sv.p.t==='m'?'Les mots':sv.p.t==='z'?'Lire':nf||sv.p.t!=='m'&&S.pos[sv.p.id]>.02&&nf?'Continuer':'Commencer'} · ${sv.min} min</a>`:''}</div>`;
+ h+=`<div class="ba3">${fini?`<a class="btn q" href="#explorer">${ic('compass')}Explorer</a>`:sv?`<a class="btn${sv.p.t==='m'||sv.p.t==='z'?'':' play'}" href="${sv.href}">${ic(sv.p.t==='m'?'cards':sv.p.t==='z'?'book':'play')}${sv.p.t==='m'?'Les mots':sv.p.t==='z'?'Lire':nf||sv.p.t!=='m'&&S.pos[sv.p.id]>.02&&nf?'Continuer':'Commencer'}\u00a0· pas\u00a0${f.pas.indexOf(sv.p)+1}\u00a0:\u00a0${sv.min}\u00a0min</a>`:''}</div>`;
  return{html:h,tab:'aujourdhui',titre:'Aujourd’hui',cls:'auj3'}};
 ACT.petit=()=>{const k=jourCle();if(estPetit()){J().petit=null;J().complet=k}else{J().petit=k;J().complet=null}J().fil=compose();render()};
 const temps3=v=>{J().T=v;if(v===5){S.nvMax=5;J().nbC=0}else if(!J().nbC)S.nvMax=10};
@@ -231,8 +234,8 @@ ACT.finFil=()=>go(filJr().prem&&!J().soir?'#debut-mots':'#aujourdhui');
 
 /* ---------- événement : la ligne reste toute la journée ---------- */
 function evHtml(){const x=evenement();if(!x)return '';const v=evVids(x.e.id)[0];
- if(v&&S.evO&&!S.mini&&x.o===0)return `<div class="evc"><a class="th${v.ni?' ni':''}" href="#lecteur-${v.id}" data-ev="${x.e.id}" tabindex="-1" aria-hidden="true" style="background-image:url(${IMG[v.id][0]})">${v.ni?`<span class="nmc rq">${SAV[v.s].ar}</span>`:''}</a><span class="mid"><span class="s">${x.e.nom} · ${evDelai(x)}</span><b class="t2">${esc(v.fr)}</b><a class="lien" href="#lecteur-${v.id}" data-ev="${x.e.id}">${ic('play')}Regarder · ${dur(v.d)}</a></span><button class="ib" data-act="evNon" data-e="${x.e.id}" aria-label="Fermer">${ic('x')}</button></div>`;
- return `<button class="evp l3g" data-act="evVoir">${ic('croissant')}<span>${x.e.nom} · ${evDelai(x)}</span>${J().veille[x.e.id]?ic('bell'):''}</button>`}
+ if(v&&S.evO&&!S.mini&&x.o===0)return `<div class="evc"><a class="th${v.ni?' ni':''}" href="#lecteur-${v.id}" data-ev="${x.e.id}" tabindex="-1" aria-hidden="true" style="background-image:url(${IMG[v.id][0]})">${v.ni?`<span class="nmc rq">${SAV[v.s].ar}</span>`:''}</a><span class="mid"><span class="s">${x.e.nom}${/\d{4}$/.test(v.fr)?' <span class="tag ex">Exemple</span>':' · '+evDelai(x)}</span><b class="t2">${esc(v.fr)}</b><a class="lien" href="#lecteur-${v.id}" data-ev="${x.e.id}">${ic('play')}Regarder · ${dur(v.d)}</a></span><button class="ib" data-act="evNon" data-e="${x.e.id}" aria-label="Fermer">${ic('x')}</button></div>`;
+ return `<button class="evp l3g" data-act="evVoir">${ic('croissant')}<span>${x.e.nom}${x.o===0&&evVids(x.e.id).some(v=>/\d{4}$/.test(v.fr))?'':' · '+evDelai(x)}</span>${J().veille[x.e.id]?ic('bell'):''}</button>`}
 const ev0=ACT.evVoir;
 ACT.evVoir=()=>{const x=evenement();if(!x)return;if(x.o===0){ev0();return}const v=evVids(x.e.id)[0],on=J().veille[x.e.id];
  sheet(`<h2>${x.e.nom}</h2><p class="t2">${cap(evDelai(x))} · ${dayDate(x.o)}</p><p class="s" style="margin:.25rem 0 .75rem">${x.e.ap?'La date dépend de l’annonce officielle.':hijTxt(hij(x.o))}</p><button class="set${on?' on':''}" data-act="veille" data-e="${x.e.id}">${ic('bell')}<span class="mid"><b class="t2">Me le rappeler la veille</b>${on?`<br><span class="s">« ${x.e.nom} · demain », à ${J().rap||20} h</span>`:''}</span><span class="sw"></span></button>${v?`<div class="list">${row(v)}</div>`:''}<div class="colle"><button class="btn q" data-act="closeSheet">Fermer</button></div>`)};
@@ -273,14 +276,14 @@ ACT.hr=d=>{hCh=(hCh+ +d.d+24)%24||24;$('#sheet .nb3 b').textContent=hCh+' h'};
 ACT.hrOk=()=>{J().rap=hCh;S.rappel=true;closeSheet();render()};
 
 /* ---------- lecteur : mots verts, deux bascules, place fixe ---------- */
-const vert=a=>!!S.words[a]||neufs(5).includes(a);
+const vert=a=>!!S.words[a]; /* vert = vraiment dans ses mots : un débutant n'en a aucun */
 function subsHtml(v){
  if(v.k==='r')return '';
  if(!aTexte(v))return `<div class="subs sans3"><span class="pas3t">${ic('text')}Le texte arrive dès qu’il est prêt.</span></div>`;
  const ar=J().lg==='ar',i=Math.floor(P.pos*NSUB*2)%NSUB,l=SUB[i],A=J().sa,F=J().sf&&!ar;
  return `<div class="subs s3" id="subs" data-i="${i}"><div class="hd"><span class="tag ex">Exemple</span>${v.st!==2&&F?'<span class="tag">Traduction automatique</span>':''}<span class="sp"></span><button class="cc3" data-act="ccSheet" aria-label="Sous-titres">${ic('cc')}</button></div>
  <div class="emp">${SUB.slice(0,NSUB).map((x,n)=>n===i?`<div class="l1 ar${A?'':' tu'}">${x.w.map((w,k)=>`<button class="ar${vert(w[0])?' ve':''}" data-act="word" data-i="${i}" data-k="${k}"${A?'':' disabled'}>${w[0]}</button>`).join('')}</div>`:`<div class="l1 ar tu" aria-hidden="true">${x.w.map(w=>`<span class="ar">${w[0]}</span>`).join('')}</div>`).join('')}</div>
- ${ar?'':`<div class="emp">${SUB.slice(0,NSUB).map((x,n)=>`<p class="l2${n===i&&F?'':' tu'}"${n===i?'':' aria-hidden="true"'}>${esc(tx(x.fr))}</p>`).join('')}</div>`}${S.hint?'':`<p class="s hi3"><i></i>Vert : déjà dans tes mots. Touche un autre mot pour l’ajouter.</p>`}</div>`}
+ ${ar?'':`<div class="emp">${SUB.slice(0,NSUB).map((x,n)=>`<p class="l2${n===i&&F?'':' tu'}"${n===i?'':' aria-hidden="true"'}>${esc(tx(x.fr))}</p>`).join('')}</div>`}${S.hint?'':`<p class="s hi3">${SUB[i].w.some(w=>vert(w[0]))?'<i></i>Vert : déjà dans tes mots. Touche un autre mot pour l’ajouter.':'Touche un mot pour l’ajouter.'}</p>`}</div>`}
 ACT.ccSheet=()=>{const b=(k,t)=>`<button class="set${J()[k]?' on':''}" data-act="ccT" data-k="${k}"><span class="mid"><b class="t2">${t}</b></span><span class="sw"></span></button>`;
  sheet(`<h2>Sous-titres</h2><div class="list">${b('sa','Arabe')}${J().lg==='ar'?'':b('sf',J().lg==='en'?'Anglais':'Français')}</div><button class="btn q" data-act="closeSheet" style="margin-top:.75rem">Fermer</button>`)};
 ACT.ccT=d=>{J()[d.k]=J()[d.k]?0:1;refreshSubs();ACT.ccSheet()};

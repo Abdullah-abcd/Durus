@@ -94,3 +94,34 @@ button.ck4.on{background:none}.l4 .th .bd{display:none}.l4 .mid .s:empty{display
 .ch3 .on:disabled{opacity:1}.am4 small{font-size:.8125rem}
 .rgl4 .maj4{margin-top:.75rem}@media(max-width:340px){.xxl .ti3 h1{font-size:1.125rem;line-height:1.375rem}}
 .xxl .week i{width:26px;height:26px}
+/* 200 % : le bouton du bas suit le contenu au lieu de le couvrir */
+.xxl .ba3{position:static;margin-top:1rem;margin-bottom:.5rem;background:none}
+.xxl .auj3>.wk3~*,.xxl .auj3>.ti3~*{order:2}.xxl .auj3>.ba3{order:1;margin-top:.25rem}
+.reg44{width:100%;text-align:start;background:var(--sf);border-radius:16px;padding:.5rem .75rem;margin:.5rem 0 0}.reg44 .mid{flex:1;min-width:0}.xxl .reg44 .s{display:none}
+.moins4{margin:-.25rem 0 .25rem}
+/* le petit micro de retour (en bas, côté fin de ligne) : les barres du bas lui laissent sa colonne */
+@media (max-width:520px){
+ .ba3,.xxl .ba3{padding-inline-end:58px}
+ .scr.b4on .b4ba,.scr.b4 .k3b,.scr.carte3 .k3b,.fin3 .bas{padding-inline-end:58px}
+ .scr.b4z .b4bz{padding-left:58px;padding-right:12px}.scr.b4z .b4pa .b4fr{padding-left:58px;padding-right:12px} /* livre : micro à gauche */
+ #sheet .tu4,#sheet .seg{margin-inline-end:46px}
+ #sheet>.btn:last-child,#sheet .colle,.scr>.btn:last-child,.ba4{padding-inline-end:0;margin-inline-end:46px;width:auto}
+ .scr:not(.flush):not(.b4z):not(.carte3):not(:has(>.ba3,>.bas,>.k3b)){padding-bottom:72px}
+}
+.ba3 .btn{text-wrap:balance}
+.b4z .b4exl{padding-left:12px;padding-right:12px}
+.xxl .auj3>.reg44{order:2}
+.xxl .gate4 svg{display:none}
+@media (max-width:349px){.xxl .b4 .zh .btn{font-size:22px;padding:.25rem .125rem}}
+
+/* premier écran : la langue d'un appui */
+.wel .lg4{margin-top:.75rem}.wel .lg4 button{min-height:48px}.wel h1{margin-top:1rem}
+.xxl .wel .lg4{flex-direction:row;flex-wrap:wrap}.xxl .wel .lg4 button{flex:1 0 auto;font-size:.8125rem;padding:0 .375rem}
+.wel .wr4{min-height:48px;margin-top:.5rem}.wel .priv{min-height:44px;margin-bottom:-.75rem;justify-content:center;padding:0 44px}
+.xxl .wel .th.big .bd.du{display:none} /* la durée est déjà sur le bouton */
+/* petit écran : la langue, « Regarder » et « Régler » se voient sans défiler */
+@media (max-height:640px) and (orientation:portrait){.wel{padding-top:.75rem}.wel .lg4{margin-top:.5rem}.wel h1{margin:.625rem 0;font-size:1.5rem;line-height:1.75rem}.wel>a:not(.btn){flex:0 0 auto}.wel>a:not(.btn) .th.big{flex:none;aspect-ratio:auto;height:96px}.wel .t1{margin-top:.5rem!important}.wel .who{min-height:0!important}.wel .gr{display:none}.wel>.btn.play{margin-top:.5rem}.wel .priv{min-height:36px;margin-top:0}}
+.xxl .ba3 .btn .i{display:none}.xxl .ba3 .btn{padding-inline:.25rem}
+/* petit lecteur présent : le pas 2 reste visible */
+.avecmini .auj3 .reg44{padding-block:.25rem;margin-top:0}.avecmini .auj3 .reg44 .s,.avecmini .auj3 .moins4{display:none}
+.avecmini .auj3 .week{margin-block:.25rem}.avecmini .auj3 .ba3{padding-block:.375rem}
