@@ -111,3 +111,7 @@ Il veut le son sans Internet « meme si c'est pas permis », usage familial. Mes
 ## Point du 25/12, 11:55 UTC
 - Faits : 10 cartes (artifact 135b72cb) et 10 designs (artifact 84008c5c). Sources : docs/refonte/maquettes-10/ (sans img.js ; il est dans /tmp, reconstruit depuis maquette 4).
 - Attend durus--D-032 (ses coeurs : collection coeurs/ de chaque artifact ; micro : retours/, merge {lu} dès lecture). NE PAS améliorer l'appli (DEMANDES-5 C, T-043) avant son oui.
+
+## Point du 25/12, 19:10 UTC
+- 2e essai : cartes (artifact 198c24b7), 10 designs (artifact 81f13008). Attend durus--D-033 (coeurs : coeurs/v2-… ; micro : retours/, merge {lu}). Appli actuelle (T-043) : pas avant son oui.
+- Sources : docs/refonte/maquettes-10/v2 (images base64 lourdes non copiées : versions finies dans /mnt/project-files/durus/maquettes-10/v2/).
