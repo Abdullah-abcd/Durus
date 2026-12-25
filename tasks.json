@@ -771,6 +771,59 @@
      "todo"
     ]
    ]
+  },
+  {
+   "id": "T-041",
+   "title": "10 layouts de flashcard (DEMANDES-5 A)",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-25T11:21:00+00:00",
+   "updatedAt": "2026-12-25T11:21:07+00:00",
+   "history": [
+    [
+     "2026-12-25T11:21:00+00:00",
+     "todo"
+    ],
+    [
+     "2026-12-25T11:21:07+00:00",
+     "doing"
+    ]
+   ]
+  },
+  {
+   "id": "T-042",
+   "title": "10 designs de l'application (DEMANDES-5 B)",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-25T11:21:00+00:00",
+   "updatedAt": "2026-12-25T11:21:07+00:00",
+   "history": [
+    [
+     "2026-12-25T11:21:00+00:00",
+     "todo"
+    ],
+    [
+     "2026-12-25T11:21:07+00:00",
+     "doing"
+    ]
+   ]
+  },
+  {
+   "id": "T-043",
+   "title": "Améliorer l'appli (DEMANDES-5 C) : attend son accord après A et B",
+   "status": "todo",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-25T11:21:00+00:00",
+   "updatedAt": "2026-12-25T11:21:00+00:00",
+   "history": [
+    [
+     "2026-12-25T11:21:00+00:00",
+     "todo"
+    ]
+   ]
   }
  ]
 }
