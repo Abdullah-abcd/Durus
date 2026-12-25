@@ -91,3 +91,9 @@ Il veut le son sans Internet « meme si c'est pas permis », usage familial. Mes
 ## Point du 24/12, 21:45 UTC
 - EXPERIENCE-4.md écrit par 🟣 Fable (dessin de la maquette 4). Suite : construire en lots (§12), sources de la maquette dans /tmp/t12/src (git local) et docs/refonte/maquette.
 - « Sans regarder » : derniers points corrigés et assemblés. Téléphone virtuel lancé sur ce commit.
+
+## Point du 25/12, 00:55 UTC
+- Maquette 4 assemblée (3 lots + liens) : /mnt/project-files/durus-maquette/maq4.html ; sources dans docs/refonte/maquette (sans img.js ; git local /tmp/t12/src, branche m4, eb464e8).
+- Essais automatiques réussis. Reste : testeur neuf, corrections, publier sur l'artifact be2a15f4 (même adresse), fiche QG D-031, micro de retour (/channel_private/retour-micro.md).
+- « Sans regarder » : essai téléphone de cb504d4 : 1 échec, étape 24 « l'ancienne interface s'ouvre » après pm clear (écran resté au logo ~30 s, aucun plantage dans le journal). Cause non trouvée.
+- Modèle du fil passé sur Sonnet (demande du propriétaire, 25/12).
