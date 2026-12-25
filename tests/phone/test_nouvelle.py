@@ -53,7 +53,7 @@ class Faux:
             m, s.morte = s.morte, None; s.tuer(); s.vit = True; s.pid += 1; s.creer()
             if m and s.panne != "oubli": s.pile = m
         s.appli = True; s.bouge()
-    def bouge(s): s.lent = s.temps.time() + (3 if s.panne != "gele" else 1e9)
+    def bouge(s): s.lent = s.temps.time() + (1e9 if s.panne == "gele" or s.panne == "demarrage" and N.etape_en_cours.startswith("24") else 3)
     def T(s, k, *a):
         v = N.MOTS[s.langue].get(k) or N.MOTS["en"][k]; v = v[-1] if isinstance(v, list) else v
         for i, x in enumerate(a, 1): v = v.replace(f"%{i}$s", str(x))
@@ -311,6 +311,9 @@ class Essais(unittest.TestCase):
     def test_bouton_qui_ne_fait_rien(s): s.panne("muet", "08", ["14", "23"])
     def test_enferme_dans_la_nouvelle(s): s.panne("enferme", "23", ["21", "22", "24"])
     def test_ecran_gele(s): code, r, E, m = jouer("gele", 65); s.assertEqual(1, code); s.assertLess(m, 80, "l'essai doit finir avant la limite du workflow")
+    def test_app_qui_reste_au_logo(s):
+        f = s.panne("demarrage", "24")["24"][0]; base = f"{N.OUT}/{f['capture'].removesuffix('.png')}"
+        s.assertIn("ecran illisible", open(base + ".xml").read()); e = open(base + ".etat").read(); s.assertIn("am start -W", e); s.assertIn("pidof", e)
     def test_temps_ecoule(s): code, r, E, m = jouer(minutes=5); s.assertEqual(1, code); s.assertTrue(any("temps est ecoule" in v["detail"] for v in E["24"]))
     def test_sans_root(s): code, r, E, _ = jouer("ferme"); s.assertEqual((1, ["00"]), (code, list(E)))
     def test_mots(s):

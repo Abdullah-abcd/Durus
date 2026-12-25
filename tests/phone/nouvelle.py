@@ -76,11 +76,11 @@ class Bout:
     """Un texte (ou le nom d'un bouton) a l'ecran."""
     def __init__(s, texte, cadre, choisi): s.texte, (s.x1, s.y1, s.x2, s.y2), s.choisi = net(texte), cadre, choisi
     x = property(lambda s: (s.x1 + s.x2) // 2); y = property(lambda s: (s.y1 + s.y2) // 2)
-dernier_xml, LARGE, HAUT = "", 1080, 2400
+dernier_xml, dit_dump, lancement, LARGE, HAUT = "", "", "", 1080, 2400
 def ecran():
     """Tout ce que Durus montre. Vide si l'ecran bouge encore : celui qui attend relit."""
-    global dernier_xml, LARGE, HAUT
-    sh("rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml", 40); s = adb("exec-out", "cat", "/sdcard/u.xml", raw=True).decode("utf8", "replace")
+    global dernier_xml, dit_dump, LARGE, HAUT
+    dit_dump = sh("rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml", 40); s = adb("exec-out", "cat", "/sdcard/u.xml", raw=True).decode("utf8", "replace")
     try: racine = ET.fromstring(s[s.find("<?xml"):s.rfind(">") + 1])
     except ET.ParseError: return []
     dernier_xml, L = s, []
@@ -133,7 +133,10 @@ def trouver(quoi, fois=14, sens=1, note_=None):
 def retour(): sh("input keyevent 4"); souffler(1)
 def devant(): return PKG in sh("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity'")
 def vivant(): return sh(f"pidof {PKG}").strip()
-def ouvrir(): return sh(f"am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {PKG}/.ui.MainActivity", 90)
+def ouvrir():
+    global lancement
+    t = time.time(); r = sh(f"am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {PKG}/.ui.MainActivity", 90)
+    lancement = f"am start -W, {time.time() - t:.0f} s : {r.strip() or 'aucune reponse'}"; return r
 def fermer(): sh("input keyevent 3"); souffler(3); sh(f"am force-stop {PKG}"); attendre(lambda: not vivant(), 10)  # Accueil d'abord : tout est ecrit
 def reseau(oui): [sh(f"svc {x} {'enable' if oui else 'disable'}") for x in ("wifi", "data")]; calme()
 def calme(): sh("timeout 60 am wait-for-broadcast-idle", 70)  # Android a du retard apres un changement de reseau ou de taille
@@ -158,11 +161,20 @@ def verifie(quoi, ok, detail="", photo=None):
     f = photo or (capture(f"echec-{quoi}")[0] if ok is False else None)
     if ok is False:
         base = f"{OUT}/{(f or f'{num:02d}-echec').removesuffix('.png')}"
-        ecran(); open(base + ".xml", "w").write(dernier_xml)
+        global dernier_xml
+        dernier_xml = ""; ecran()  # jamais l'ecran d'une etape d'avant a la place de celui qu'on ne sait pas lire
+        open(base + ".xml", "w").write(dernier_xml or f"ecran illisible : {dit_dump.strip()}")
+        open(base + ".etat", "w").write(etat_app())
         open(base + ".log", "w").write("\n".join([l for l in adb("logcat", "-d", "-v", "time").splitlines() if "AccessibilityNodeInfoDumper" not in l][-3000:]))
     R.append({"etape": etape_en_cours, "verification": quoi, "ok": ok, "detail": str(detail)[:1500], "capture": f})
     note(f"{'--   ' if ok is None else 'OK   ' if ok else 'ECHEC'} {etape_en_cours} : {quoi} {str(detail)[:300]}")
     return ok
+def etat_app():
+    """Pour une app qui ne s'ouvre pas : le dernier lancement, ou en est son fil principal, et ses lignes du journal (le .log n'a que la fin)."""
+    p = vivant().split()
+    L = [l for l in adb("logcat", "-d", "-v", "threadtime").splitlines() if PKG in l or "ActivityTaskManager" in l or p and l.split()[2:3] == p[:1]]
+    return "\n".join([lancement, f"pidof : {' '.join(p) or 'processus absent'}", sh("dumpsys activity activities | grep -E 'ResumedActivity|reportedDrawn|nowVisible|mLaunching'"),
+                      "--- fils Java", sh(f"debuggerd -j {p[0]}", 40) if p else "", "--- journal de l'app", *L[-3000:]])
 def il_faut(quoi, ok, detail=""):
     """La suite de l'etape n'a pas de sens sans cela."""
     if not verifie(quoi, bool(ok), detail): raise Stop
