@@ -1,0 +1,1530 @@
+{
+ "reussi": true,
+ "echecs": 0,
+ "non_verifies": 4,
+ "mesures": {
+  "ancienne": {
+   "demarrage_ms": [
+    2046,
+    1928,
+    2012,
+    2002,
+    2038
+   ],
+   "demarrage_mediane_ms": 2012,
+   "images": "231",
+   "images_lentes": "202 (87.45%)",
+   "p50": "89ms",
+   "p90": "150ms",
+   "p99": "300ms"
+  },
+  "nouvelle": {
+   "demarrage_ms": [
+    785,
+    727,
+    691,
+    774,
+    720
+   ],
+   "demarrage_mediane_ms": 727,
+   "images": "413",
+   "images_lentes": "321 (77.72%)",
+   "p50": "69ms",
+   "p90": "93ms",
+   "p99": "121ms"
+  }
+ },
+ "verifications": [
+  {
+   "etape": "00 Installer",
+   "verification": "l'app s'installe",
+   "ok": true,
+   "detail": "Performing Streamed Install\nSuccess",
+   "capture": null
+  },
+  {
+   "etape": "00 Installer",
+   "verification": "le telephone laisse lire les bases (adb root)",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "01 Allumer",
+   "verification": "l'ancienne interface s'ouvre",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "01 Allumer",
+   "verification": "la nouvelle interface est cachee au depart",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "01 Allumer",
+   "verification": "ancienne interface : la version est ecrite en bas des Reglages",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "01 Allumer",
+   "verification": "7 appuis sur la version montrent « Nouvelle interface »",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "01 Allumer",
+   "verification": "la nouvelle interface s'affiche",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "01 Allumer",
+   "verification": "ni plantage ni blocage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "02 Bienvenue",
+   "verification": "la premiere page",
+   "ok": true,
+   "detail": "",
+   "capture": "01-bienvenue.jpg"
+  },
+  {
+   "etape": "02 Bienvenue",
+   "verification": "« Je debute » reste choisi",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "02 Bienvenue",
+   "verification": "« Commencer » mene a Aujourd'hui",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "02 Bienvenue",
+   "verification": "elle ne revient pas",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "02 Bienvenue",
+   "verification": "ni plantage ni blocage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "03 Les lecons arrivent",
+   "verification": "le catalogue publie est arrive",
+   "ok": null,
+   "detail": "pas de catalogue publie pour cette app : 36 vraies lecons de docs/refonte/echantillon.csv sont deposees dans sa base",
+   "capture": null
+  },
+  {
+   "etape": "03 Les lecons arrivent",
+   "verification": "catalog.db existe",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "03 Les lecons arrivent",
+   "verification": "durus.db existe",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "03 Les lecons arrivent",
+   "verification": "user.db existe",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "03 Les lecons arrivent",
+   "verification": "les lecons sont la",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "03 Les lecons arrivent",
+   "verification": "ni plantage ni blocage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "04 Aujourd'hui",
+   "verification": "une lecon est proposee",
+   "ok": true,
+   "detail": "",
+   "capture": "04-aujourdhui.jpg"
+  },
+  {
+   "etape": "04 Aujourd'hui",
+   "verification": "« Prevoir » ouvre le choix du jour",
+   "ok": true,
+   "detail": "",
+   "capture": "05-prevoir.jpg"
+  },
+  {
+   "etape": "04 Aujourd'hui",
+   "verification": "la feuille se ferme",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "04 Aujourd'hui",
+   "verification": "ni plantage ni blocage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "05 Explorer et tirage",
+   "verification": "Explorer montre un tirage",
+   "ok": true,
+   "detail": "",
+   "capture": "07-explorer.jpg"
+  },
+  {
+   "etape": "05 Explorer et tirage",
+   "verification": "un tirage est la",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "05 Explorer et tirage",
+   "verification": "la fin du tirage propose un nouveau tirage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "05 Explorer et tirage",
+   "verification": "un tirage est la",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "05 Explorer et tirage",
+   "verification": "le nouveau tirage est different",
+   "ok": true,
+   "detail": "['Les récits des prophètes dans le Coran : pas de répétition', 'Le Mouwatta’ de l’imam Mâlik · leçon 132', 'Quelques terreurs du Jour de la Résurrection', 'La vision d’Allah par les croyants'] / ['Révision · Héritage : un héritier meurt avant le partage (mounâsakha), deuxième cas', 'Le statut de l’invocation contre ses enfants', 'La prière pour demander la pluie : définition, statut et lieu', 'L’annulation des œuvres : deux sortes']",
+   "capture": null
+  },
+  {
+   "etape": "05 Explorer et tirage",
+   "verification": "ni plantage ni blocage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "06 Filtre",
+   "verification": "la feuille des filtres",
+   "ok": true,
+   "detail": "",
+   "capture": "10-filtre.jpg"
+  },
+  {
+   "etape": "06 Filtre",
+   "verification": "le bouton dit combien de lecons",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "06 Filtre",
+   "verification": "le filtre reste ecrit au-dessus des resultats",
+   "ok": true,
+   "detail": "",
+   "capture": "12-filtre-resultats.jpg"
+  },
+  {
+   "etape": "06 Filtre",
+   "verification": "« Tout effacer » revient au tirage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "06 Filtre",
+   "verification": "ni plantage ni blocage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "07 Matiere",
+   "verification": "la page de la matiere",
+   "ok": true,
+   "detail": "",
+   "capture": "13-matiere.jpg"
+  },
+  {
+   "etape": "07 Matiere",
+   "verification": "elle a des lecons",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "07 Matiere",
+   "verification": "retour : Explorer",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "07 Matiere",
+   "verification": "ni plantage ni blocage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "08 Livre",
+   "verification": "le rayon « Livres » s'ouvre",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "08 Livre",
+   "verification": "la liste des livres",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "08 Livre",
+   "verification": "la page du livre",
+   "ok": true,
+   "detail": "",
+   "capture": "15-livre.jpg"
+  },
+  {
+   "etape": "08 Livre",
+   "verification": "elle propose de commencer",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "08 Livre",
+   "verification": "« Suivre » reste allume",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "08 Livre",
+   "verification": "ni plantage ni blocage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "09 Savant",
+   "verification": "le rayon « Savants » s'ouvre",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "09 Savant",
+   "verification": "la liste des savants",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "09 Savant",
+   "verification": "la page du savant a ses lecons",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "09 Savant",
+   "verification": "ni plantage ni blocage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "9b Courts, Coran, compilations",
+   "verification": "Courts s'ouvre, avec un court ou une phrase claire",
+   "ok": true,
+   "detail": "ui2_share",
+   "capture": null
+  },
+  {
+   "etape": "9b Courts, Coran, compilations",
+   "verification": "un court est montre",
+   "ok": true,
+   "detail": "",
+   "capture": "19-courts.jpg"
+  },
+  {
+   "etape": "9b Courts, Coran, compilations",
+   "verification": "le rayon « Coran » s'ouvre",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "9b Courts, Coran, compilations",
+   "verification": "Coran montre les recitateurs",
+   "ok": true,
+   "detail": "",
+   "capture": "20-coran.jpg"
+  },
+  {
+   "etape": "9b Courts, Coran, compilations",
+   "verification": "« fatiha » trouve la sourate",
+   "ok": true,
+   "detail": "",
+   "capture": "21-coran-recherche.jpg"
+  },
+  {
+   "etape": "9b Courts, Coran, compilations",
+   "verification": "la sourate propose les recitateurs",
+   "ok": true,
+   "detail": "",
+   "capture": "22-sourate.jpg"
+  },
+  {
+   "etape": "9b Courts, Coran, compilations",
+   "verification": "le rayon « Compilations » s'ouvre",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "9b Courts, Coran, compilations",
+   "verification": "la liste des compilations",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "9b Courts, Coran, compilations",
+   "verification": "la compilation",
+   "ok": true,
+   "detail": "",
+   "capture": "24-compilation.jpg"
+  },
+  {
+   "etape": "9b Courts, Coran, compilations",
+   "verification": "ses extraits ont leur titre et leur savant",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "9b Courts, Coran, compilations",
+   "verification": "l'extrait joue, ou un message dit pourquoi",
+   "ok": true,
+   "detail": "['YouTube ne répond pas pour l’instant.', 'Réessayer', 'Prévoir pour demain', 'Réduire la leçon', 'Oubli ou sommeil : prier dès qu’on s’en souvient', 'Cheikh Ṣāliḥ al-Luḥaydān', 'Partager', 'Dans cette compilation', 'Comment rattraper des prières manquées ?', '1', 'Oubli ou sommeil : prier dès qu’on s’en souvient', 'Cheikh Ṣāliḥ al-Luḥaydān', '40 s', '2', 'Les rattraper toutes ensemble, sans attendre', 'Cheikh Ibn ʿUthaymīn', '1 min', '3', 'Dans l’ordre, jour après jour, et si elles sont nombreuses', 'Cheikh Ṣāliḥ al-Fawzān']",
+   "capture": null
+  },
+  {
+   "etape": "9b Courts, Coran, compilations",
+   "verification": "ecouter un extrait",
+   "ok": null,
+   "detail": "YouTube refuse ce serveur : « YouTube ne répond pas pour l’instant. »",
+   "capture": "25-compilation-lecteur.jpg"
+  },
+  {
+   "etape": "9b Courts, Coran, compilations",
+   "verification": "ni plantage ni blocage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "10 Lecteur",
+   "verification": "« pluie » trouve la lecon",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "10 Lecteur",
+   "verification": "la lecon du telephone joue, sans YouTube",
+   "ok": true,
+   "detail": "(True, False, 0, 'La prière pour demander la pluie : définition, statut et lieu, مكتب معالي الشيخ أ.د عبدالله بن محمد المطلق, La prière pour demander la pluie : définition, statut et lieu')",
+   "capture": null
+  },
+  {
+   "etape": "10 Lecteur",
+   "verification": "elle avance, puis la pause l'arrete",
+   "ok": true,
+   "detail": "(False, True, 4304, 'La prière pour demander la pluie : définition, statut et lieu, مكتب معالي الشيخ أ.د عبدالله بن محمد المطلق, La prière pour demander la pluie : définition, statut et lieu')",
+   "capture": null
+  },
+  {
+   "etape": "10 Lecteur",
+   "verification": "le lecteur",
+   "ok": true,
+   "detail": "",
+   "capture": "27-lecteur.jpg"
+  },
+  {
+   "etape": "10 Lecteur",
+   "verification": "un seul titre : liste, lecteur et notification",
+   "ok": true,
+   "detail": "lecteur : ['Réduire la leçon', 'Vitesse', '1×', 'Masquer les sous-titres', 'Petite fenêtre', 'Lecture', '0:03', 'Moment de la leçon', '9:12', 'Plein écran', 'صلاة الاستسقاء', 'Garder ce passage'] ; notification : La prière pour demander la pluie : définition, statut et lieu, مكتب معالي الشيخ أ.د عبدالله بن محمد المطلق, La prière pour demander la pluie : définition, statut et lieu",
+   "capture": null
+  },
+  {
+   "etape": "10 Lecteur",
+   "verification": "le petit lecteur au-dessus des onglets",
+   "ok": true,
+   "detail": "",
+   "capture": "28-petit-lecteur.jpg"
+  },
+  {
+   "etape": "10 Lecteur",
+   "verification": "il porte le meme titre",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "10 Lecteur",
+   "verification": "il rouvre le grand",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "10 Lecteur",
+   "verification": "ni plantage ni blocage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "11 Garder un passage",
+   "verification": "la feuille montre le texte de la lecon",
+   "ok": true,
+   "detail": "['Fermer la feuille', 'Garder ce passage', 'Fermer', 'صلاة', 'الاستسقاء', 'تعريفها', 'وحكمها', 'ومكانها', 'Prière de pluie : sa définition, sa règle et son lieu', 'Traduction automatique', 'Phrase d’avant', 'Phrase d’après', 'Garder la phrase']",
+   "capture": "29-garder-passage.jpg"
+  },
+  {
+   "etape": "11 Garder un passage",
+   "verification": "un bouton pour garder",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "11 Garder un passage",
+   "verification": "le passage est garde",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "11 Garder un passage",
+   "verification": "ni plantage ni blocage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "12 YouTube refuse",
+   "verification": "un lien touche dehors a tout de suite une reponse dans Durus",
+   "ok": true,
+   "detail": "['Vendredi 25 décembre', '16 Rajab 1448', 'Réglages', 'Aujourd’hui', 'Ta semaine', 'Vendredi · aujourd’hui', 'Ton livre, la leçon suivante', '1 h 32', 'Leçon 1 · Explication de « Kitâb at-Tawhîd »', 'الدرس الأول ــ شرح كتاب التوحيد لفضيلة الشيخ محمد بن صالح العثيمين', 'Ibn ’Outheymine', 'La prière pour demander la pluie : définition, statut et lieu', 'Lecture', 'Arrêter la leçon', 'Impossible de vérifier cette vidéo. Réessaie avec une meilleure connexion.', 'Réessayer', 'Aujourd’hui', 'Explorer', 'Mots', 'Mon fil']",
+   "capture": "31-lien-verifie.jpg"
+  },
+  {
+   "etape": "12 YouTube refuse",
+   "verification": "puis la lecon joue, ou une phrase dit pourquoi non",
+   "ok": true,
+   "detail": "['Vendredi 25 décembre', '16 Rajab 1448', 'Réglages', 'Aujourd’hui', 'Ta semaine', 'Vendredi · aujourd’hui', 'Ton livre, la leçon suivante', '1 h 32', 'Leçon 1 · Explication de « Kitâb at-Tawhîd »', 'الدرس الأول ــ شرح كتاب التوحيد لفضيلة الشيخ محمد بن صالح العثيمين', 'Ibn ’Outheymine', 'La prière pour demander la pluie : définition, statut et lieu', 'Lecture', 'Arrêter la leçon', 'Impossible de vérifier cette vidéo. Réessaie avec une meilleure connexion.', 'Réessayer', 'Aujourd’hui', 'Explorer', 'Mots', 'Mon fil']",
+   "capture": null
+  },
+  {
+   "etape": "12 YouTube refuse",
+   "verification": "la reponse reste tant que personne ne l'a lue",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "12 YouTube refuse",
+   "verification": "un lien qui n'est pas une video recoit une phrase",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "12 YouTube refuse",
+   "verification": "« Fermer » enleve la phrase",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "12 YouTube refuse",
+   "verification": "un lien YouTube joue, ou un message le dit",
+   "ok": true,
+   "detail": "['YouTube ne répond pas pour l’instant.', 'Réessayer', 'Prévoir pour demain', 'Réduire la leçon', 'Aimer le bien pour autrui', 'محبة الخير للغير - معالي الشيخ عبد الله المطلق', '’Abdallâh al-Moutlaq', 'Garder', 'Prévoir', 'Télécharger', 'Partager', 'À partir de cette leçon', 'La suite', '10 min', 'Le mérite de l’aumône', '’Abdallâh al-Moutlaq', 'Garder', 'Pour compléter', '1 h 37', 'Leçon 47 · Explication de « Kitâb at-Tawhîd »']",
+   "capture": null
+  },
+  {
+   "etape": "12 YouTube refuse",
+   "verification": "le message est celui de YouTube, pas « lecon disparue » ni « pas de reseau »",
+   "ok": true,
+   "detail": "YouTube ne répond pas pour l’instant.",
+   "capture": null
+  },
+  {
+   "etape": "12 YouTube refuse",
+   "verification": "il propose « Réessayer »",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "12 YouTube refuse",
+   "verification": "il propose « Prévoir pour demain »",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "12 YouTube refuse",
+   "verification": "la lecon de secours est proposee",
+   "ok": null,
+   "detail": "le bouton n'apparait que si la lecon le permet",
+   "capture": null
+  },
+  {
+   "etape": "12 YouTube refuse",
+   "verification": "« Reessayer » redonne un message, pas un ecran vide",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "12 YouTube refuse",
+   "verification": "lecture d'une vraie lecon de YouTube",
+   "ok": null,
+   "detail": "YouTube refuse ce serveur : a voir sur un vrai telephone",
+   "capture": null
+  },
+  {
+   "etape": "12 YouTube refuse",
+   "verification": "ni plantage ni blocage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "12b Sans regarder",
+   "verification": "une carte",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "12b Sans regarder",
+   "verification": "la base se lit",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "12b Sans regarder",
+   "verification": "le mode s'ouvre, ou dit ce qui manque",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "12b Sans regarder",
+   "verification": "la zone du bas",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "12b Sans regarder",
+   "verification": "la lecon continue seule et s'apprend sans second clic",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "12b Sans regarder",
+   "verification": "la petite lecon ne note rien",
+   "ok": true,
+   "detail": "([], [('ac6f3866-2b26-38a5-a7b6-1acfdfecde88', 'new', None, None, 1798171521448, None, 0, 0), ('d70915f6-0270-3785-875d-80079c07e6e5', 'new', None, None, 1798172083542, None, 0, 0), ('d9294647-1691-3972-ab6c-caf4b74bfd9f', 'new', None, None, 1798171521448, None, 0, 0)])",
+   "capture": null
+  },
+  {
+   "etape": "12b Sans regarder",
+   "verification": "deux clics : « Reussi », avec son origine, dans la base",
+   "ok": true,
+   "detail": "([(1, 3, 'tap')], [('ac6f3866-2b26-38a5-a7b6-1acfdfecde88', 'review', 2.3065, 2.118103970459015, 1798345025023, 1798172225023, 1, 0), ('d70915f6-0270-3785-875d-80079c07e6e5', 'new', None, None, 1798172083542, None, 0, 0), ('d9294647-1691-3972-ab6c-caf4b74bfd9f', 'new', None, None, 1798171521448, None, 0, 0)])",
+   "capture": null
+  },
+  {
+   "etape": "12b Sans regarder",
+   "verification": "reculer : la reponse et l'etat de la carte sont annules",
+   "ok": true,
+   "detail": "([], [('ac6f3866-2b26-38a5-a7b6-1acfdfecde88', 'new', None, None, 1798171521448, None, 0, 0), ('d70915f6-0270-3785-875d-80079c07e6e5', 'new', None, None, 1798172083542, None, 0, 0), ('d9294647-1691-3972-ab6c-caf4b74bfd9f', 'new', None, None, 1798171521448, None, 0, 0)])",
+   "capture": null
+  },
+  {
+   "etape": "12b Sans regarder",
+   "verification": "sortir : la carte, cote devant",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "12b Sans regarder",
+   "verification": "rien d'autre n'est note",
+   "ok": true,
+   "detail": "([], [('ac6f3866-2b26-38a5-a7b6-1acfdfecde88', 'new', None, None, 1798171521448, None, 0, 0), ('d70915f6-0270-3785-875d-80079c07e6e5', 'new', None, None, 1798172083542, None, 0, 0), ('d9294647-1691-3972-ab6c-caf4b74bfd9f', 'new', None, None, 1798171521448, None, 0, 0)])",
+   "capture": null
+  },
+  {
+   "etape": "12b Sans regarder",
+   "verification": "ni plantage ni blocage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "13 Mots et cartes",
+   "verification": "les mots gardes",
+   "ok": true,
+   "detail": "",
+   "capture": "39-mots.jpg"
+  },
+  {
+   "etape": "13 Mots et cartes",
+   "verification": "un mot et son sens",
+   "ok": true,
+   "detail": "['Mots', 'Ce soir', 'C’est fait.', 'Si tu veux, il y a encore des cartes.', 'Réviser', 'À apprendre', '3', 'Glisse à droite : je le connais', 'صلاة الاستسقاء تعريفها وحكمها ومكانها', 'Prière de pluie : sa définition, sa règle et son lieu', 'صلاة', 'prière', 'فضل', 'mérite', 'Aimer le bien pour autrui', 'Lecture', 'Arrêter la leçon', 'Aujourd’hui', 'Explorer', 'Mots']",
+   "capture": null
+  },
+  {
+   "etape": "13 Mots et cartes",
+   "verification": "une carte, le sens cache",
+   "ok": true,
+   "detail": "",
+   "capture": "40-carte.jpg"
+  },
+  {
+   "etape": "13 Mots et cartes",
+   "verification": "carte 1 : la reponse",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "13 Mots et cartes",
+   "verification": "carte 2 : la reponse",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "13 Mots et cartes",
+   "verification": "carte 3 : la reponse",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "13 Mots et cartes",
+   "verification": "carte 4 : la reponse",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "13 Mots et cartes",
+   "verification": "la carte « A revoir » est revenue",
+   "ok": true,
+   "detail": "4 reponses pour 3 cartes",
+   "capture": null
+  },
+  {
+   "etape": "13 Mots et cartes",
+   "verification": "Mots se rouvre",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "13 Mots et cartes",
+   "verification": "ni plantage ni blocage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "14 Mon fil",
+   "verification": "ce qui est a venir",
+   "ok": true,
+   "detail": "",
+   "capture": "43-mon-fil.jpg"
+  },
+  {
+   "etape": "14 Mon fil",
+   "verification": "le livre suivi est la",
+   "ok": true,
+   "detail": "['Mon fil', 'À venir', 'Déjà fait', 'Tout', 'Livres suivis', 'Téléchargés', 'Kitâb at-Tawhîd', 'Ibn ’Outheymine', '0 sur 4 leçons', 'Aimer le bien pour autrui', 'Lecture', 'Arrêter la leçon', 'Aujourd’hui', 'Explorer', 'Mots', 'Mon fil']",
+   "capture": "44-mon-fil-livres.jpg"
+  },
+  {
+   "etape": "14 Mon fil",
+   "verification": "la lecon telechargee est la, avec le meme titre",
+   "ok": true,
+   "detail": "['Mon fil', 'À venir', 'Déjà fait', 'Tout', 'Livres suivis', 'Téléchargés', 'Dans le téléphone', '9 min', 'La prière pour demander la pluie : définition, statut et lieu', '’Abdallâh al-Moutlaq', 'Effacer du téléphone', 'Aimer le bien pour autrui', 'Lecture', 'Arrêter la leçon', 'Aujourd’hui', 'Explorer', 'Mots', 'Mon fil']",
+   "capture": "45-mon-fil-telecharges.jpg"
+  },
+  {
+   "etape": "14 Mon fil",
+   "verification": "« Deja fait » montre la ligne du temps",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "14 Mon fil",
+   "verification": "ni plantage ni blocage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "15 Retour",
+   "verification": "le rayon « Livres » s'ouvre",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "15 Retour",
+   "verification": "la liste des livres",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "15 Retour",
+   "verification": "le livre",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "15 Retour",
+   "verification": "retour 1 : la liste des livres",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "15 Retour",
+   "verification": "retour 2 : Explorer",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "15 Retour",
+   "verification": "retour 3 : Aujourd'hui",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "15 Retour",
+   "verification": "retour 4 : on sort de Durus",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "15 Retour",
+   "verification": "ni plantage ni blocage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "16 Rotation",
+   "verification": "couche : Explorer est toujours la",
+   "ok": true,
+   "detail": "couche : True",
+   "capture": "47-couche-explorer.jpg"
+  },
+  {
+   "etape": "16 Rotation",
+   "verification": "« pluie » trouve la lecon",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "16 Rotation",
+   "verification": "la lecon du telephone joue, sans YouTube",
+   "ok": true,
+   "detail": "(True, False, 948, 'La prière pour demander la pluie : définition, statut et lieu, مكتب معالي الشيخ أ.د عبدالله بن محمد المطلق, La prière pour demander la pluie : définition, statut et lieu')",
+   "capture": null
+  },
+  {
+   "etape": "16 Rotation",
+   "verification": "elle avance, puis la pause l'arrete",
+   "ok": true,
+   "detail": "(False, True, 5857, 'La prière pour demander la pluie : définition, statut et lieu, مكتب معالي الشيخ أ.د عبدالله بن محمد المطلق, La prière pour demander la pluie : définition, statut et lieu')",
+   "capture": null
+  },
+  {
+   "etape": "16 Rotation",
+   "verification": "couche : la lecon garde sa place, en pause",
+   "ok": true,
+   "detail": "5857 -> (False, True, 5857, 'La prière pour demander la pluie : définition, statut et lieu, مكتب معالي الشيخ أ.د عبدالله بن محمد المطلق, La prière pour demander la pluie : définition, statut et lieu')",
+   "capture": "49-couche-lecteur.jpg"
+  },
+  {
+   "etape": "16 Rotation",
+   "verification": "ni plantage ni blocage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "17 Coupure de reseau",
+   "verification": "« Sans Internet » s'affiche",
+   "ok": true,
+   "detail": "",
+   "capture": "50-sans-internet.jpg"
+  },
+  {
+   "etape": "17 Coupure de reseau",
+   "verification": "« pluie » trouve la lecon",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "17 Coupure de reseau",
+   "verification": "la lecon du telephone joue, sans YouTube",
+   "ok": true,
+   "detail": "(True, False, 2913, 'La prière pour demander la pluie : définition, statut et lieu, مكتب معالي الشيخ أ.د عبدالله بن محمد المطلق, La prière pour demander la pluie : définition, statut et lieu')",
+   "capture": null
+  },
+  {
+   "etape": "17 Coupure de reseau",
+   "verification": "elle avance, puis la pause l'arrete",
+   "ok": true,
+   "detail": "(False, True, 7705, 'La prière pour demander la pluie : définition, statut et lieu, مكتب معالي الشيخ أ.د عبدالله بن محمد المطلق, La prière pour demander la pluie : définition, statut et lieu')",
+   "capture": null
+  },
+  {
+   "etape": "17 Coupure de reseau",
+   "verification": "la lecon telechargee joue sans reseau",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "17 Coupure de reseau",
+   "verification": "une lecon de YouTube dit qu'il n'y a pas de reseau",
+   "ok": true,
+   "detail": "",
+   "capture": "53-sans-internet-lecteur.jpg"
+  },
+  {
+   "etape": "17 Coupure de reseau",
+   "verification": "le reseau revient : la ligne s'en va seule",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "17 Coupure de reseau",
+   "verification": "ni plantage ni blocage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "18 Processus tue",
+   "verification": "le rayon « Livres » s'ouvre",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "18 Processus tue",
+   "verification": "la liste des livres",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "18 Processus tue",
+   "verification": "le livre est ouvert",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "18 Processus tue",
+   "verification": "Android a ferme Durus",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "18 Processus tue",
+   "verification": "elle rouvre sur le meme livre",
+   "ok": true,
+   "detail": "",
+   "capture": "54-apres-processus-tue.jpg"
+  },
+  {
+   "etape": "18 Processus tue",
+   "verification": "rien ne part seul",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "18 Processus tue",
+   "verification": "ni plantage ni blocage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "19 Sombre",
+   "verification": "Reglages s'ouvre",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "19 Sombre",
+   "verification": "Reglages propose « Clair »",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "19 Sombre",
+   "verification": "Reglages s'ouvre",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "19 Sombre",
+   "verification": "Reglages propose « Sombre »",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "19 Sombre",
+   "verification": "l'ecran devient sombre",
+   "ok": true,
+   "detail": "clarte 175 -> 49 sur 255",
+   "capture": "56-sombre-aujourdhui.jpg"
+  },
+  {
+   "etape": "19 Sombre",
+   "verification": "« pluie » trouve la lecon",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "19 Sombre",
+   "verification": "la lecon du telephone joue, sans YouTube",
+   "ok": true,
+   "detail": "(True, False, 5465, 'La prière pour demander la pluie : définition, statut et lieu, مكتب معالي الشيخ أ.د عبدالله بن محمد المطلق, La prière pour demander la pluie : définition, statut et lieu')",
+   "capture": null
+  },
+  {
+   "etape": "19 Sombre",
+   "verification": "elle avance, puis la pause l'arrete",
+   "ok": true,
+   "detail": "(False, True, 10421, 'La prière pour demander la pluie : définition, statut et lieu, مكتب معالي الشيخ أ.د عبدالله بن محمد المطلق, La prière pour demander la pluie : définition, statut et lieu')",
+   "capture": null
+  },
+  {
+   "etape": "19 Sombre",
+   "verification": "Reglages s'ouvre",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "19 Sombre",
+   "verification": "Reglages propose « Auto »",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "19 Sombre",
+   "verification": "ni plantage ni blocage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "20 Langue arabe",
+   "verification": "Reglages s'ouvre",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "20 Langue arabe",
+   "verification": "Reglages propose « العربية »",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "20 Langue arabe",
+   "verification": "les Reglages passent en arabe",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "20 Langue arabe",
+   "verification": "de droite a gauche",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "20 Langue arabe",
+   "verification": "« pluie » trouve la lecon",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "20 Langue arabe",
+   "verification": "un seul titre, l'original arabe : liste, lecteur et notification",
+   "ok": true,
+   "detail": "notification : صلاة الاستسقاء تعريفها وحكمها ومكانها - معالي الشيخ عبدالله المطلق, مكتب معالي الشيخ أ.د عبدالله بن محمد المطلق, صلاة الاستسقاء تعريفها وحكمها ومكانها - معالي الشيخ عبدالله المطلق",
+   "capture": "62-arabe-lecteur.jpg"
+  },
+  {
+   "etape": "20 Langue arabe",
+   "verification": "Reglages s'ouvre",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "20 Langue arabe",
+   "verification": "Reglages propose « Français »",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "20 Langue arabe",
+   "verification": "retour au francais",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "20 Langue arabe",
+   "verification": "ni plantage ni blocage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "21 Texte a 200 %",
+   "verification": "Aujourd’hui : « Regarder · 1 h 32 » se lit en entier",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "21 Texte a 200 %",
+   "verification": "Explorer : « À découvrir » se lit en entier",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "21 Texte a 200 %",
+   "verification": "Mon fil : « À venir » se lit en entier",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "21 Texte a 200 %",
+   "verification": "Reglages s'ouvre",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "21 Texte a 200 %",
+   "verification": "Reglages : le bas est accessible",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "21 Texte a 200 %",
+   "verification": "« pluie » trouve la lecon",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "21 Texte a 200 %",
+   "verification": "la lecon du telephone joue, sans YouTube",
+   "ok": true,
+   "detail": "(True, False, 6477, 'La prière pour demander la pluie : définition, statut et lieu, مكتب معالي الشيخ أ.د عبدالله بن محمد المطلق, La prière pour demander la pluie : définition, statut et lieu')",
+   "capture": null
+  },
+  {
+   "etape": "21 Texte a 200 %",
+   "verification": "elle avance, puis la pause l'arrete",
+   "ok": true,
+   "detail": "(False, True, 11277, 'La prière pour demander la pluie : définition, statut et lieu, مكتب معالي الشيخ أ.د عبدالله بن محمد المطلق, La prière pour demander la pluie : définition, statut et lieu')",
+   "capture": null
+  },
+  {
+   "etape": "21 Texte a 200 %",
+   "verification": "lecteur : « Garder ce passage » est accessible",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "21 Texte a 200 %",
+   "verification": "ni plantage ni blocage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "22 Petit ecran 320x640",
+   "verification": "Aujourd’hui : « Regarder · 1 h 32 » se lit en entier",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "22 Petit ecran 320x640",
+   "verification": "Explorer : « À découvrir » se lit en entier",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "22 Petit ecran 320x640",
+   "verification": "Mon fil : « À venir » se lit en entier",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "22 Petit ecran 320x640",
+   "verification": "Reglages s'ouvre",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "22 Petit ecran 320x640",
+   "verification": "Reglages : le bas est accessible",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "22 Petit ecran 320x640",
+   "verification": "« pluie » trouve la lecon",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "22 Petit ecran 320x640",
+   "verification": "la lecon du telephone joue, sans YouTube",
+   "ok": true,
+   "detail": "(True, False, 7524, 'La prière pour demander la pluie : définition, statut et lieu, مكتب معالي الشيخ أ.د عبدالله بن محمد المطلق, La prière pour demander la pluie : définition, statut et lieu')",
+   "capture": null
+  },
+  {
+   "etape": "22 Petit ecran 320x640",
+   "verification": "elle avance, puis la pause l'arrete",
+   "ok": true,
+   "detail": "(False, True, 12082, 'La prière pour demander la pluie : définition, statut et lieu, مكتب معالي الشيخ أ.د عبدالله بن محمد المطلق, La prière pour demander la pluie : définition, statut et lieu')",
+   "capture": null
+  },
+  {
+   "etape": "22 Petit ecran 320x640",
+   "verification": "lecteur : « Garder ce passage » est accessible",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "22 Petit ecran 320x640",
+   "verification": "ni plantage ni blocage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "23 Retour a l'ancienne",
+   "verification": "Reglages s'ouvre",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "23 Retour a l'ancienne",
+   "verification": "Reglages propose de revenir a l'ancienne interface",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "23 Retour a l'ancienne",
+   "verification": "l'ancienne interface est revenue",
+   "ok": true,
+   "detail": "",
+   "capture": "81-l-ancienne-interface-est-revenue.jpg"
+  },
+  {
+   "etape": "23 Retour a l'ancienne",
+   "verification": "la nouvelle ne revient pas seule",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "23 Retour a l'ancienne",
+   "verification": "tout ce qui a ete fait dans la nouvelle est garde",
+   "ok": true,
+   "detail": "{'user.db progress': 3, 'user.db saved': 1, 'user.db plan': 1, 'user.db card': 3, 'user.db list_ctx': 3, 'user.db download': 1, 'user.db journal': 4, 'durus.db progress': 3, 'durus.db favorites': 1, 'durus.db contexts': 3, 'durus.db downloads': 1}",
+   "capture": null
+  },
+  {
+   "etape": "23 Retour a l'ancienne",
+   "verification": "7 appuis sur la version montrent « Nouvelle interface »",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "23 Retour a l'ancienne",
+   "verification": "elle se rallume",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "23 Retour a l'ancienne",
+   "verification": "rallumee : tout est encore la",
+   "ok": true,
+   "detail": "{'user.db progress': 3, 'user.db saved': 1, 'user.db plan': 1, 'user.db card': 3, 'user.db list_ctx': 3, 'user.db download': 1, 'user.db journal': 4, 'durus.db progress': 3, 'durus.db favorites': 1, 'durus.db contexts': 3, 'durus.db downloads': 1}",
+   "capture": null
+  },
+  {
+   "etape": "23 Retour a l'ancienne",
+   "verification": "rallumee : le livre suivi est toujours la",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "23 Retour a l'ancienne",
+   "verification": "ni plantage ni blocage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "24 Une personne qui utilise deja Durus",
+   "verification": "l'ancienne interface s'ouvre",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "24 Une personne qui utilise deja Durus",
+   "verification": "durus.db existe",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "24 Une personne qui utilise deja Durus",
+   "verification": "la vie d'essai est ecrite",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "24 Une personne qui utilise deja Durus",
+   "verification": "Ma liste montre la vie d'essai",
+   "ok": true,
+   "detail": "{'Playlist gardee', 'Lecon telechargee', 'A voir 3', 'Chaine Raslan', 'Aimee 1', 'A voir 2', 'Aimee 2', 'Chaine Ibn Baz'}",
+   "capture": null
+  },
+  {
+   "etape": "24 Une personne qui utilise deja Durus",
+   "verification": "ancienne : demarrage mesure",
+   "ok": true,
+   "detail": "{'demarrage_ms': [2046, 1928, 2012, 2002, 2038], 'demarrage_mediane_ms': 2012, 'images': '231', 'images_lentes': '202 (87.45%)', 'p50': '89ms', 'p90': '150ms', 'p99': '300ms'}",
+   "capture": null
+  },
+  {
+   "etape": "24 Une personne qui utilise deja Durus",
+   "verification": "ancienne : images mesurees",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "24 Une personne qui utilise deja Durus",
+   "verification": "ancienne interface : la version est ecrite en bas des Reglages",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "24 Une personne qui utilise deja Durus",
+   "verification": "7 appuis sur la version montrent « Nouvelle interface »",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "24 Une personne qui utilise deja Durus",
+   "verification": "la nouvelle interface s'ouvre",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "24 Une personne qui utilise deja Durus",
+   "verification": "pas de Bienvenue pour qui utilise deja Durus",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "24 Une personne qui utilise deja Durus",
+   "verification": "Mon fil montre ce qui etait « a regarder plus tard »",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "24 Une personne qui utilise deja Durus",
+   "verification": "nouvelle : demarrage mesure",
+   "ok": true,
+   "detail": "{'demarrage_ms': [785, 727, 691, 774, 720], 'demarrage_mediane_ms': 727, 'images': '413', 'images_lentes': '321 (77.72%)', 'p50': '69ms', 'p90': '93ms', 'p99': '121ms'}",
+   "capture": null
+  },
+  {
+   "etape": "24 Une personne qui utilise deja Durus",
+   "verification": "nouvelle : images mesurees",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "24 Une personne qui utilise deja Durus",
+   "verification": "rien n'est perdu en passant a la nouvelle",
+   "ok": true,
+   "detail": "{'user.db progress': 35, 'user.db saved': 5, 'user.db plan': 3, 'user.db list_ctx': 6, 'user.db download': 1, 'user.db journal': 53, 'durus.db progress': 35, 'durus.db favorites': 8, 'durus.db contexts': 6, 'durus.db downloads': 1}",
+   "capture": null
+  },
+  {
+   "etape": "24 Une personne qui utilise deja Durus",
+   "verification": "Reglages s'ouvre",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "24 Une personne qui utilise deja Durus",
+   "verification": "Reglages propose de revenir a l'ancienne interface",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  },
+  {
+   "etape": "24 Une personne qui utilise deja Durus",
+   "verification": "l'ancienne interface est revenue",
+   "ok": true,
+   "detail": "",
+   "capture": "88-l-ancienne-interface-est-revenue.jpg"
+  },
+  {
+   "etape": "24 Une personne qui utilise deja Durus",
+   "verification": "Ma liste montre la meme chose apres le retour",
+   "ok": true,
+   "detail": "disparu : []",
+   "capture": null
+  },
+  {
+   "etape": "24 Une personne qui utilise deja Durus",
+   "verification": "rien n'est perdu au retour",
+   "ok": true,
+   "detail": "{'user.db progress': 35, 'user.db saved': 5, 'user.db plan': 3, 'user.db list_ctx': 6, 'user.db download': 1, 'user.db journal': 53, 'durus.db progress': 35, 'durus.db favorites': 8, 'durus.db contexts': 6, 'durus.db downloads': 1}",
+   "capture": null
+  },
+  {
+   "etape": "24 Une personne qui utilise deja Durus",
+   "verification": "ni plantage ni blocage",
+   "ok": true,
+   "detail": "",
+   "capture": null
+  }
+ ]
+}

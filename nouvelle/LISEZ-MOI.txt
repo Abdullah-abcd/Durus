@@ -1,0 +1,276 @@
+Nouvelle interface : REUSSI, 209 verifications bonnes, 4 non verifiees
+
+00 Installer
+  OK : l'app s'installe
+  OK : le telephone laisse lire les bases (adb root)
+
+01 Allumer
+  OK : l'ancienne interface s'ouvre
+  OK : la nouvelle interface est cachee au depart
+  OK : ancienne interface : la version est ecrite en bas des Reglages
+  OK : 7 appuis sur la version montrent « Nouvelle interface »
+  OK : la nouvelle interface s'affiche
+  OK : ni plantage ni blocage
+
+02 Bienvenue
+  OK : la premiere page  [01-bienvenue.jpg]
+  OK : « Je debute » reste choisi
+  OK : « Commencer » mene a Aujourd'hui
+  OK : elle ne revient pas
+  OK : ni plantage ni blocage
+
+03 Les lecons arrivent
+  non verifie : le catalogue publie est arrive
+      pas de catalogue publie pour cette app : 36 vraies lecons de docs/refonte/echantillon.csv sont deposees dans sa base
+  OK : catalog.db existe
+  OK : durus.db existe
+  OK : user.db existe
+  OK : les lecons sont la
+  OK : ni plantage ni blocage
+
+04 Aujourd'hui
+  OK : une lecon est proposee  [04-aujourdhui.jpg]
+  OK : « Prevoir » ouvre le choix du jour  [05-prevoir.jpg]
+  OK : la feuille se ferme
+  OK : ni plantage ni blocage
+
+05 Explorer et tirage
+  OK : Explorer montre un tirage  [07-explorer.jpg]
+  OK : un tirage est la
+  OK : la fin du tirage propose un nouveau tirage
+  OK : un tirage est la
+  OK : le nouveau tirage est different
+  OK : ni plantage ni blocage
+
+06 Filtre
+  OK : la feuille des filtres  [10-filtre.jpg]
+  OK : le bouton dit combien de lecons
+  OK : le filtre reste ecrit au-dessus des resultats  [12-filtre-resultats.jpg]
+  OK : « Tout effacer » revient au tirage
+  OK : ni plantage ni blocage
+
+07 Matiere
+  OK : la page de la matiere  [13-matiere.jpg]
+  OK : elle a des lecons
+  OK : retour : Explorer
+  OK : ni plantage ni blocage
+
+08 Livre
+  OK : le rayon « Livres » s'ouvre
+  OK : la liste des livres
+  OK : la page du livre  [15-livre.jpg]
+  OK : elle propose de commencer
+  OK : « Suivre » reste allume
+  OK : ni plantage ni blocage
+
+09 Savant
+  OK : le rayon « Savants » s'ouvre
+  OK : la liste des savants
+  OK : la page du savant a ses lecons
+  OK : ni plantage ni blocage
+
+9b Courts, Coran, compilations
+  OK : Courts s'ouvre, avec un court ou une phrase claire
+  OK : un court est montre  [19-courts.jpg]
+  OK : le rayon « Coran » s'ouvre
+  OK : Coran montre les recitateurs  [20-coran.jpg]
+  OK : « fatiha » trouve la sourate  [21-coran-recherche.jpg]
+  OK : la sourate propose les recitateurs  [22-sourate.jpg]
+  OK : le rayon « Compilations » s'ouvre
+  OK : la liste des compilations
+  OK : la compilation  [24-compilation.jpg]
+  OK : ses extraits ont leur titre et leur savant
+  OK : l'extrait joue, ou un message dit pourquoi
+  non verifie : ecouter un extrait  [25-compilation-lecteur.jpg]
+      YouTube refuse ce serveur : « YouTube ne répond pas pour l’instant. »
+  OK : ni plantage ni blocage
+
+10 Lecteur
+  OK : « pluie » trouve la lecon
+  OK : la lecon du telephone joue, sans YouTube
+  OK : elle avance, puis la pause l'arrete
+  OK : le lecteur  [27-lecteur.jpg]
+  OK : un seul titre : liste, lecteur et notification
+  OK : le petit lecteur au-dessus des onglets  [28-petit-lecteur.jpg]
+  OK : il porte le meme titre
+  OK : il rouvre le grand
+  OK : ni plantage ni blocage
+
+11 Garder un passage
+  OK : la feuille montre le texte de la lecon  [29-garder-passage.jpg]
+  OK : un bouton pour garder
+  OK : le passage est garde
+  OK : ni plantage ni blocage
+
+12 YouTube refuse
+  OK : un lien touche dehors a tout de suite une reponse dans Durus  [31-lien-verifie.jpg]
+  OK : puis la lecon joue, ou une phrase dit pourquoi non
+  OK : la reponse reste tant que personne ne l'a lue
+  OK : un lien qui n'est pas une video recoit une phrase
+  OK : « Fermer » enleve la phrase
+  OK : un lien YouTube joue, ou un message le dit
+  OK : le message est celui de YouTube, pas « lecon disparue » ni « pas de reseau »
+  OK : il propose « Réessayer »
+  OK : il propose « Prévoir pour demain »
+  non verifie : la lecon de secours est proposee
+      le bouton n'apparait que si la lecon le permet
+  OK : « Reessayer » redonne un message, pas un ecran vide
+  non verifie : lecture d'une vraie lecon de YouTube
+      YouTube refuse ce serveur : a voir sur un vrai telephone
+  OK : ni plantage ni blocage
+
+12b Sans regarder
+  OK : une carte
+  OK : la base se lit
+  OK : le mode s'ouvre, ou dit ce qui manque
+  OK : la zone du bas
+  OK : la lecon continue seule et s'apprend sans second clic
+  OK : la petite lecon ne note rien
+  OK : deux clics : « Reussi », avec son origine, dans la base
+  OK : reculer : la reponse et l'etat de la carte sont annules
+  OK : sortir : la carte, cote devant
+  OK : rien d'autre n'est note
+  OK : ni plantage ni blocage
+
+13 Mots et cartes
+  OK : les mots gardes  [39-mots.jpg]
+  OK : un mot et son sens
+  OK : une carte, le sens cache  [40-carte.jpg]
+  OK : carte 1 : la reponse
+  OK : carte 2 : la reponse
+  OK : carte 3 : la reponse
+  OK : carte 4 : la reponse
+  OK : la carte « A revoir » est revenue
+  OK : Mots se rouvre
+  OK : ni plantage ni blocage
+
+14 Mon fil
+  OK : ce qui est a venir  [43-mon-fil.jpg]
+  OK : le livre suivi est la  [44-mon-fil-livres.jpg]
+  OK : la lecon telechargee est la, avec le meme titre  [45-mon-fil-telecharges.jpg]
+  OK : « Deja fait » montre la ligne du temps
+  OK : ni plantage ni blocage
+
+15 Retour
+  OK : le rayon « Livres » s'ouvre
+  OK : la liste des livres
+  OK : le livre
+  OK : retour 1 : la liste des livres
+  OK : retour 2 : Explorer
+  OK : retour 3 : Aujourd'hui
+  OK : retour 4 : on sort de Durus
+  OK : ni plantage ni blocage
+
+16 Rotation
+  OK : couche : Explorer est toujours la  [47-couche-explorer.jpg]
+  OK : « pluie » trouve la lecon
+  OK : la lecon du telephone joue, sans YouTube
+  OK : elle avance, puis la pause l'arrete
+  OK : couche : la lecon garde sa place, en pause  [49-couche-lecteur.jpg]
+  OK : ni plantage ni blocage
+
+17 Coupure de reseau
+  OK : « Sans Internet » s'affiche  [50-sans-internet.jpg]
+  OK : « pluie » trouve la lecon
+  OK : la lecon du telephone joue, sans YouTube
+  OK : elle avance, puis la pause l'arrete
+  OK : la lecon telechargee joue sans reseau
+  OK : une lecon de YouTube dit qu'il n'y a pas de reseau  [53-sans-internet-lecteur.jpg]
+  OK : le reseau revient : la ligne s'en va seule
+  OK : ni plantage ni blocage
+
+18 Processus tue
+  OK : le rayon « Livres » s'ouvre
+  OK : la liste des livres
+  OK : le livre est ouvert
+  OK : Android a ferme Durus
+  OK : elle rouvre sur le meme livre  [54-apres-processus-tue.jpg]
+  OK : rien ne part seul
+  OK : ni plantage ni blocage
+
+19 Sombre
+  OK : Reglages s'ouvre
+  OK : Reglages propose « Clair »
+  OK : Reglages s'ouvre
+  OK : Reglages propose « Sombre »
+  OK : l'ecran devient sombre  [56-sombre-aujourdhui.jpg]
+  OK : « pluie » trouve la lecon
+  OK : la lecon du telephone joue, sans YouTube
+  OK : elle avance, puis la pause l'arrete
+  OK : Reglages s'ouvre
+  OK : Reglages propose « Auto »
+  OK : ni plantage ni blocage
+
+20 Langue arabe
+  OK : Reglages s'ouvre
+  OK : Reglages propose « العربية »
+  OK : les Reglages passent en arabe
+  OK : de droite a gauche
+  OK : « pluie » trouve la lecon
+  OK : un seul titre, l'original arabe : liste, lecteur et notification  [62-arabe-lecteur.jpg]
+  OK : Reglages s'ouvre
+  OK : Reglages propose « Français »
+  OK : retour au francais
+  OK : ni plantage ni blocage
+
+21 Texte a 200 %
+  OK : Aujourd’hui : « Regarder · 1 h 32 » se lit en entier
+  OK : Explorer : « À découvrir » se lit en entier
+  OK : Mon fil : « À venir » se lit en entier
+  OK : Reglages s'ouvre
+  OK : Reglages : le bas est accessible
+  OK : « pluie » trouve la lecon
+  OK : la lecon du telephone joue, sans YouTube
+  OK : elle avance, puis la pause l'arrete
+  OK : lecteur : « Garder ce passage » est accessible
+  OK : ni plantage ni blocage
+
+22 Petit ecran 320x640
+  OK : Aujourd’hui : « Regarder · 1 h 32 » se lit en entier
+  OK : Explorer : « À découvrir » se lit en entier
+  OK : Mon fil : « À venir » se lit en entier
+  OK : Reglages s'ouvre
+  OK : Reglages : le bas est accessible
+  OK : « pluie » trouve la lecon
+  OK : la lecon du telephone joue, sans YouTube
+  OK : elle avance, puis la pause l'arrete
+  OK : lecteur : « Garder ce passage » est accessible
+  OK : ni plantage ni blocage
+
+23 Retour a l'ancienne
+  OK : Reglages s'ouvre
+  OK : Reglages propose de revenir a l'ancienne interface
+  OK : l'ancienne interface est revenue  [81-l-ancienne-interface-est-revenue.jpg]
+  OK : la nouvelle ne revient pas seule
+  OK : tout ce qui a ete fait dans la nouvelle est garde
+  OK : 7 appuis sur la version montrent « Nouvelle interface »
+  OK : elle se rallume
+  OK : rallumee : tout est encore la
+  OK : rallumee : le livre suivi est toujours la
+  OK : ni plantage ni blocage
+
+24 Une personne qui utilise deja Durus
+  OK : l'ancienne interface s'ouvre
+  OK : durus.db existe
+  OK : la vie d'essai est ecrite
+  OK : Ma liste montre la vie d'essai
+  OK : ancienne : demarrage mesure
+  OK : ancienne : images mesurees
+  OK : ancienne interface : la version est ecrite en bas des Reglages
+  OK : 7 appuis sur la version montrent « Nouvelle interface »
+  OK : la nouvelle interface s'ouvre
+  OK : pas de Bienvenue pour qui utilise deja Durus
+  OK : Mon fil montre ce qui etait « a regarder plus tard »
+  OK : nouvelle : demarrage mesure
+  OK : nouvelle : images mesurees
+  OK : rien n'est perdu en passant a la nouvelle
+  OK : Reglages s'ouvre
+  OK : Reglages propose de revenir a l'ancienne interface
+  OK : l'ancienne interface est revenue  [88-l-ancienne-interface-est-revenue.jpg]
+  OK : Ma liste montre la meme chose apres le retour
+  OK : rien n'est perdu au retour
+  OK : ni plantage ni blocage
+
+Mesures (telephone virtuel sans carte graphique : a comparer entre elles, pas a un vrai telephone)
+  ancienne : {"demarrage_ms": [2046, 1928, 2012, 2002, 2038], "demarrage_mediane_ms": 2012, "images": "231", "images_lentes": "202 (87.45%)", "p50": "89ms", "p90": "150ms", "p99": "300ms"}
+  nouvelle : {"demarrage_ms": [785, 727, 691, 774, 720], "demarrage_mediane_ms": 727, "images": "413", "images_lentes": "321 (77.72%)", "p50": "69ms", "p90": "93ms", "p99": "121ms"}
