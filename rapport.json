@@ -1,0 +1,173 @@
+{
+ "reussi": true,
+ "scenes": [
+  {
+   "scene": "francais",
+   "ouvert": true,
+   "gestes": [
+    "Passer",
+    "Pour toi",
+    "Accueil",
+    "(331,1801)",
+    "17:55",
+    "retour",
+    "(986,2044)",
+    "Sermon du vendredi depuis la Grande Mosquée de La Mecque par",
+    "Passer du cou vendredi ? || Cheikh #Muhammad_bin_Saleh_bin_U",
+    "Passer du cou vendredi ? || Cheikh #Muhammad_bin_Saleh_bin_U",
+    "Télécharger",
+    "العثيمين Cheikh Mouhammad Ibn Sâlih Al-'Outhaymîn",
+    "تفسير القرآن الكريم للشيخ محمد بن صالح العثيمين",
+    "Réessayer"
+   ],
+   "petits_boutons": [
+    "البدر",
+    "Ibn 'Outheymine",
+    "الجابري",
+    "Masquer les commandes du lecteur",
+    "خطبة الجمعة من الحرم المكي لمعالي الشيخ أ.د. عبدالرحمن السدي",
+    "شؤون الأئمة والمؤذنين شؤون الأئمة والمؤذنين"
+   ],
+   "sans_nom": 7,
+   "paysage": true,
+   "plantage": "",
+   "vide": false,
+   "reussi": true,
+   "strictmode": 62
+  },
+  {
+   "scene": "arabe-sombre",
+   "ouvert": true,
+   "gestes": [
+    "تخطّي",
+    "لك",
+    "الرئيسية",
+    "١٩:٢٠ خطبة الجمعة ٩ رجب ١٤٤٨هـ  من الحرم المكي لمعالي الشيخ ",
+    "٢١:٢١",
+    "إعجاب",
+    "مشاركة",
+    "استماع فقط",
+    "المشاهدة لاحقًا",
+    "أزيلت",
+    "السديس عبد الرحمن بن عبد العزيز السديس",
+    "عبد الرحمن السديس",
+    "(96,2044)",
+    "خطبة الجمعة ٦ رجب ١٤٤٧هـ من الحرم المكي لمعالي الشيخ أ. د. #"
+   ],
+   "petits_boutons": [
+    "اللحيدان",
+    "عبد الرحمن السديس"
+   ],
+   "sans_nom": 4,
+   "paysage": true,
+   "plantage": "",
+   "vide": false,
+   "reussi": true,
+   "strictmode": 33
+  },
+  {
+   "scene": "grand-texte",
+   "ouvert": true,
+   "gestes": [
+    "Skip",
+    "For you",
+    "Home",
+    "19:20",
+    "(529,2169)",
+    "Like",
+    "Listen only",
+    "(1060,1735)",
+    "السديس Shaykh 'Abd ar-Rahmân As-Soudays",
+    "قناة الرسمية للشيخ عبد الرحمن السديس",
+    "(986,2010)",
+    "Friday sermon, Rajab 6, 1447 AH, from the Grand Mosque in Me",
+    "شؤون الأئمة والمؤذنين 11707 videos Subscribe",
+    "Retry"
+   ],
+   "petits_boutons": [
+    "اللحيدان",
+    "قناة الرسمية للشيخ عبد الرحمن السديس",
+    "Hide player controls",
+    "شؤون الأئمة والمؤذنين شؤون الأئمة والمؤذنين"
+   ],
+   "sans_nom": 7,
+   "paysage": true,
+   "plantage": "",
+   "vide": false,
+   "reussi": true,
+   "strictmode": 37
+  },
+  {
+   "scene": "sans-internet",
+   "ouvert": true,
+   "gestes": [
+    "Passer",
+    "Pour toi",
+    "Accueil",
+    "Shorts",
+    "Coran",
+    "Réessayer",
+    "Ma liste",
+    "(850,596)",
+    "Savants préférés",
+    "الشنقيطي",
+    "الجابري Al-Jâbirî",
+    "الجابري",
+    "المدخلي Rabî' Al-Madkhalî",
+    "الأنصاري"
+   ],
+   "petits_boutons": [],
+   "sans_nom": 2,
+   "paysage": true,
+   "plantage": "",
+   "vide": false,
+   "reussi": true,
+   "strictmode": 44
+  },
+  {
+   "scene": "petit-ecran",
+   "ouvert": true,
+   "gestes": [
+    "Passer",
+    "Pour toi",
+    "(360,986)",
+    "J’aime",
+    "Écouter",
+    "(703,1096)",
+    "الفوزان Cheikh Sâlih Al-Fawzân",
+    "(360,1276)",
+    "Le mariage du Prophète, paix et bénédictions sur lui, avec K",
+    "العلامة صالح الفوزان 1489 vidéos S'abonner",
+    "Réessayer",
+    "Playlists",
+    "Retour",
+    "S'abonner"
+   ],
+   "petits_boutons": [],
+   "sans_nom": 7,
+   "paysage": true,
+   "plantage": "",
+   "vide": false,
+   "reussi": true,
+   "strictmode": 40
+  },
+  {
+   "scene": "coran-hors-ligne",
+   "ouvert": true,
+   "onglet": true,
+   "message": true,
+   "apres_reessayer": true,
+   "chargement_auto": true,
+   "enregistre": true,
+   "plantage": "",
+   "reussi": true
+  },
+  {
+   "scene": "lecteur",
+   "ouvert": true,
+   "youtube": false,
+   "plantage": "",
+   "reussi": true
+  }
+ ]
+}
