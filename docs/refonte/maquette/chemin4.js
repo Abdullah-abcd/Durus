@@ -350,7 +350,8 @@ ACT.regler4=()=>{S.first=false;S.src=null;S.askq=1;J().q=0;A4().liste=0;location
 {let att=0;const place=()=>{att=0;const h=document.querySelector('retour-micro'),sh=h&&h.shadowRoot,t=sh&&sh.querySelector('.tout');if(!t)return;
   if(!sh.querySelector('#m4'))sh.append(Object.assign(document.createElement('style'),{id:'m4',textContent:'.tout[data-g]{right:auto;left:max(10px,env(safe-area-inset-left));align-items:flex-start}.tout[data-bas]{bottom:10px}'}));
   const r=route(),m=$('#mini');t.toggleAttribute('data-g',J().lg==='ar'||r.n==='zayd'&&r.a==='1');t.toggleAttribute('data-bas',r.n==='bienvenue');
-  let haut=0;if(!m.hidden&&$('#sheet').hidden){const q=m.getBoundingClientRect();if(q.height)haut=Math.max(0,Math.round(innerHeight-q.top+8-72))}
+  let haut=0;for(const e of [m,$('#toast'),$('#sheet')]){if(!e||e.hidden)continue;const q=e.getBoundingClientRect();if(q.height)haut=Math.max(haut,Math.round(innerHeight-q.top+8-72))}
+  haut=Math.min(haut,Math.max(0,innerHeight-72-64));
   h.style.setProperty('bottom',haut+'px','important')};
  const demande=()=>{att=att||requestAnimationFrame(place)};
  new MutationObserver(demande).observe($('#phone'),{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','dir','class']});

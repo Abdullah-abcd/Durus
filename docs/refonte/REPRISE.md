@@ -99,3 +99,8 @@ Il veut le son sans Internet « meme si c'est pas permis », usage familial. Mes
 - Modèle du fil passé sur Sonnet (demande du propriétaire, 25/12).
 - T-037, étape 24 : la nouvelle tentative de lancement après pm clear n'a jamais dessiné l'app (au logo ~3 min, `am start -W` très probablement sans réponse : étape 186 s au lieu de 8 s). Cause non confirmée (aucun plantage ; pas de trace des fils). Code de « Sans regarder » non exécuté par l'ancienne interface au démarrage. L'essai garde maintenant un fichier `.etat` (lancement, processus, fils Java, journal de l'app) et ne montre plus l'écran d'une étape d'avant : lire ce fichier si cela revient.
 - T-037, étape 24, cause trouvée (.etat du 25/12 01:58) : « Destroy timeout of remove-task » d'Android, 1 s après `pm clear`, tue l'app relancée (« failed to attach »). C'est l'essai, pas l'appli : `depart()` ferme Durus, puis attend 5 s après `pm clear` ; le faux téléphone rejoue le cas. Reste : essai sur téléphone virtuel.
+
+## Point du 25/12, 03:00 UTC
+- Maquette 4 en ligne (artifact be2a15f4, version 1798167315-b660, db + dictation). Attend durus--D-031. Fiche progress durus-maquette-4.
+- Retours de sa part : collection `retours/` de la base de la maquette (à lire à chaque réveil) et réponse à D-031.
+- « Sans regarder » : essai téléphone relancé sur 90d911a ; lire origin/test-report.
