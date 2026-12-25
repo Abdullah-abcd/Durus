@@ -107,3 +107,7 @@ Il veut le son sans Internet « meme si c'est pas permis », usage familial. Mes
 
 ## Point du 25/12, 04:47 UTC
 - « Sans regarder » : essai téléphone virtuel réussi sur 7c2c326 (209 bons, 4 non vérifiés). T-037 fini. Reste : durus--D-031.
+
+## Point du 25/12, 11:55 UTC
+- Faits : 10 cartes (artifact 135b72cb) et 10 designs (artifact 84008c5c). Sources : docs/refonte/maquettes-10/ (sans img.js ; il est dans /tmp, reconstruit depuis maquette 4).
+- Attend durus--D-032 (ses coeurs : collection coeurs/ de chaque artifact ; micro : retours/, merge {lu} dès lecture). NE PAS améliorer l'appli (DEMANDES-5 C, T-043) avant son oui.
