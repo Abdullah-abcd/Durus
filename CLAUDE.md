@@ -41,3 +41,10 @@
 - « Fini » veut dire testé dans plusieurs situations, avec captures. Abdullah ne sert pas de testeur : il utilise.
 - Garde chaque cas trouvé comme test automatique, pour qu'il ne revienne pas.
 - Dis toujours ce qui n'a pas pu être vérifié sur un vrai téléphone.
+
+## Ce fichier : 200 lignes au plus
+- Consigne retirée ou déplacée : le jour même, l'écrire dans le QG (onglet Fait) avec son texte, et le dire à Abdullah.
+- Les détails vont dans des fichiers de contexte, lus seulement au besoin.
+
+## Compact instructions
+Garde les mots exacts des demandes et des décisions d'Abdullah, les tâches ouvertes et ce qu'il a demandé de lui rappeler.
