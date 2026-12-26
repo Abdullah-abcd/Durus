@@ -916,6 +916,25 @@
      "done"
     ]
    ]
+  },
+  {
+   "id": "T-048",
+   "title": "8e demande : 3 cartes, image compacte réglable, rien ne bouge (SES-MOTS-7-cartes.md)",
+   "status": "done",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-26T19:59:21+00:00",
+   "updatedAt": "2026-12-26T21:38:39+00:00",
+   "history": [
+    [
+     "2026-12-26T19:59:21+00:00",
+     "doing"
+    ],
+    [
+     "2026-12-26T21:38:39+00:00",
+     "done"
+    ]
+   ]
   }
  ]
 }

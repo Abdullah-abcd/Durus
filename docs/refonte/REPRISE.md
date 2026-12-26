@@ -123,3 +123,7 @@ Il veut le son sans Internet « meme si c'est pas permis », usage familial. Mes
 ## Point du 26/12, 07:15 UTC
 - Ses cœurs sur le 3e essai : carte A ; image en rectangle. 4e essai (SES-MOTS-6-cartes.md) : artifact 8c047808-0612-4db6-be09-963fbbcf461c, 3 versions de A + 5 présentations du hadith. Sources : maquettes-10/v4.
 - Attend durus--D-035 (cœurs coeurs/v4-… ; micro retours/, merge {lu}). Appli (T-043) : pas avant son oui.
+
+## Point du 26/12, 21:40 UTC
+- 5e essai des cartes (SES-MOTS-7-cartes.md) : artifact f343ab6d-cad9-4643-b774-16808d7253ed (comments déclaré : ne jamais unwatch). Sources : maquettes-10/v5.
+- Attend durus--D-036. Réveil ou passage : lire retours/ sans « lu », coeurs/v5-… (réglages : coeurs/v5-reglages). Appli (T-043) : pas avant son oui.
