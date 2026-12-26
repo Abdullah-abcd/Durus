@@ -21,7 +21,6 @@
 - Accuracy comes before saving tokens: verify against the source, never guess, say what is not confirmed. Done once, right.
 - A `/goal` always ends with a limit, such as "or stop after 20 turns". Answers are always concise.
 - When a hook gives a 🔴 line, copy it at the top of the reply.
-- Never ask the owner to type or paste `/compact` (their request, even if a skill or preference says otherwise): the chat is summarised automatically. Keep the state saved for it.
 - Search before reading, read ranges, let scripts handle large data.
 - When compacting, aim for about 10% of the current size. Keep: goal, decisions and reasons, open tasks, changed files,
   failing builds, next step. Drop tool output and file contents. Never ask the owner to open a new chat for this.
