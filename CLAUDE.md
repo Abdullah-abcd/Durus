@@ -25,6 +25,13 @@
 - When compacting, aim for about 10% of the current size. Keep: goal, decisions and reasons, open tasks, changed files,
   failing builds, next step. Drop tool output and file contents. Never ask the owner to open a new chat for this.
 
+## Hidden memory
+- At the start of a thread and after a compaction, read the QG collection `historique` (this project and `tous`, `open: true`).
+  Write to `historique/<id>` as soon as the owner gives a rule, decision, idea or reminder, and after each finished step:
+  `{project, type, t (200 letters max), at, from, open}`. Types: regle, decision, tache, plan, rappel, promesse, echec, ou,
+  attente, consigne-retiree. Set `open: false` when done. Never a key, password, address or private detail.
+- A request with `planDAbord: true`: build nothing for it; make a `decisions` card with a plan (5 lines max) and wait.
+
 ## QG des projets
 
 - Artifact `b08d2a95-c16c-40f4-9d6e-9e6dc020cebd`. Au début du travail, à chaque étape et à la fin, mets à jour une seule fiche :
