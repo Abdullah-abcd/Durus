@@ -16,14 +16,22 @@
 - The main chat only orchestrates and saves its context. Real work goes to an agent, for a `doing` task, with its T-xxx id
   in the prompt. Tiny things: the main chat does them itself.
 - One agent = one task: it returns a short result and is finished. Never resume or reuse it; stop any that hang.
-  Model: `sonnet` by default, `opus` for hard work (difficult bugs, final review). `fable` only for the founding architecture of an app
-  (structure, cloud, payments, data, security), with a `PRECISION MAX: <reason>` line in the prompt.
+  Model: `sonnet` by default, `opus` for hard work (difficult bugs, final review). `fable` is the expert who thinks and decides: architecture,
+  how to add a feature so it fits the app, which features to add, design and UI, creative work, hard or non-obvious problems.
+  It gives the orders, other models do the tasks. Never to execute or check. Add a `PRECISION MAX: <reason>` line in the prompt.
 - Accuracy comes before saving tokens: verify against the source, never guess, say what is not confirmed. Done once, right.
 - A `/goal` always ends with a limit, such as "or stop after 20 turns". Answers are always concise.
 - When a hook gives a 🔴 line, copy it at the top of the reply.
 - Search before reading, read ranges, let scripts handle large data.
 - When compacting, aim for about 10% of the current size. Keep: goal, decisions and reasons, open tasks, changed files,
   failing builds, next step. Drop tool output and file contents. Never ask the owner to open a new chat for this.
+
+## Hidden memory
+- At the start of a thread and after a compaction, read the QG collection `historique` (this project and `tous`, `open: true`).
+  Write to `historique/<id>` as soon as the owner gives a rule, decision, idea or reminder, and after each finished step:
+  `{project, type, t (200 letters max), at, from, open}`. Types: regle, decision, tache, plan, rappel, promesse, echec, ou,
+  attente, consigne-retiree. Set `open: false` when done. Never a key, password, address or private detail.
+- A request with `planDAbord: true`: build nothing for it; make a `decisions` card with a plan (5 lines max) and wait.
 
 ## QG des projets
 
