@@ -119,3 +119,7 @@ Il veut le son sans Internet « meme si c'est pas permis », usage familial. Mes
 ## Point du 26/12, 03:35 UTC
 - 3e essai des cartes (ses mots : SES-MOTS-5-cartes.md) : artifact 60dd2fd6-9e1c-418c-8e3d-910a5f3c67ee, 5 cartes + onglet formes d'image. Sources : docs/refonte/maquettes-10/v3 (version finie : /mnt/project-files/durus/maquettes-10/v3/).
 - Attend durus--D-034 (coeurs : coeurs/ ; micro : retours/, merge {lu}). Designs v2 (81f13008) pas encore commentés. Appli (T-043) : pas avant son oui.
+
+## Point du 26/12, 07:15 UTC
+- Ses cœurs sur le 3e essai : carte A ; image en rectangle. 4e essai (SES-MOTS-6-cartes.md) : artifact 8c047808-0612-4db6-be09-963fbbcf461c, 3 versions de A + 5 présentations du hadith. Sources : maquettes-10/v4.
+- Attend durus--D-035 (cœurs coeurs/v4-… ; micro retours/, merge {lu}). Appli (T-043) : pas avant son oui.
