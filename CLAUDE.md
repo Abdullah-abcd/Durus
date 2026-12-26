@@ -16,8 +16,9 @@
 - The main chat only orchestrates and saves its context. Real work goes to an agent, for a `doing` task, with its T-xxx id
   in the prompt. Tiny things: the main chat does them itself.
 - One agent = one task: it returns a short result and is finished. Never resume or reuse it; stop any that hang.
-  Model: `sonnet` by default, `opus` for hard work (difficult bugs, final review). `fable` only for the founding architecture of an app
-  (structure, cloud, payments, data, security), with a `PRECISION MAX: <reason>` line in the prompt.
+  Model: `sonnet` by default, `opus` for hard work (difficult bugs, final review). `fable` is the expert who thinks and decides: architecture,
+  how to add a feature so it fits the app, which features to add, design and UI, creative work, hard or non-obvious problems.
+  It gives the orders, other models do the tasks. Never to execute or check. Add a `PRECISION MAX: <reason>` line in the prompt.
 - Accuracy comes before saving tokens: verify against the source, never guess, say what is not confirmed. Done once, right.
 - A `/goal` always ends with a limit, such as "or stop after 20 turns". Answers are always concise.
 - When a hook gives a 🔴 line, copy it at the top of the reply.
