@@ -878,6 +878,25 @@
      "done"
     ]
    ]
+  },
+  {
+   "id": "T-046",
+   "title": "6e demande : 5 nouveaux layouts de cartes + formes de l'image (SES-MOTS-5-cartes.md)",
+   "status": "done",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-26T01:35:19+00:00",
+   "updatedAt": "2026-12-26T03:32:14+00:00",
+   "history": [
+    [
+     "2026-12-26T01:35:19+00:00",
+     "doing"
+    ],
+    [
+     "2026-12-26T03:32:14+00:00",
+     "done"
+    ]
+   ]
   }
  ]
 }

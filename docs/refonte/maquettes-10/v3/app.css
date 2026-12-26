@@ -1,0 +1,222 @@
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;background:#07090A;overflow-x:clip}
+:root{--barre:92px;--nom:26px;--H:min(calc(100svh - var(--barre) - var(--nom) - 6px),680px);--g:clamp(8px,calc((100svh - 520px)*.09),18px);--ih:clamp(60px,13.5svh,104px)}
+body{margin:0;color:#EEF1F2;font:14px/20px Fig,system-ui,sans-serif;padding-bottom:calc(var(--barre) + 12px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+p,h1,ol{margin:0;padding:0}ol{list-style:none}button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:2px solid #EEF1F2;outline-offset:2px}
+[hidden]{display:none!important}
+.nom{height:var(--nom);line-height:var(--nom);text-align:center;font-size:13px;font-weight:500;color:#A3ADB5}
+.nom b{color:#EEF1F2;margin-right:6px}
+/* barre du haut : la croix vers le QG a sa place, elle ne couvre rien */
+.top{position:relative}.top>span{position:absolute;left:8px;top:0;height:var(--nom);display:flex;align-items:center}
+.top>span a{position:relative;width:var(--nom)!important;height:var(--nom)!important;background:#1B2125;color:#A3ADB5!important}
+.top>span a::after{content:"";position:absolute;inset:-2px -9px}
+.credits{max-width:412px;margin:20px auto 0;padding:0 16px;font-size:12px;line-height:18px;color:#8B959C;text-align:center}
+.credits a{color:inherit}
+/* barre du bas : cartes + image + coeur, puis cas ; la colonne de droite est réservée au micro */
+nav{position:fixed;left:0;right:0;bottom:var(--micro,0px);z-index:20;background:#0E1113;border-top:1px solid #262D32;padding:0 62px env(safe-area-inset-bottom) 4px}
+nav>div{display:flex;max-width:520px;margin:auto}
+.onglets{height:46px;align-items:center;padding-right:10px}.onglets>span{display:flex;flex:1}
+.onglets button{flex:1;height:43px;font-size:16px;font-weight:600;color:#8B959C;position:relative}
+.onglets button i{display:flex;align-items:center;justify-content:center;width:32px;height:32px;margin:auto;border-radius:10px;font-style:normal}
+.onglets button svg{width:20px;height:20px;display:block}
+.onglets [aria-pressed=true] i{background:#EEF1F2;color:#0E1113}
+.onglets .coeur{flex:none;width:48px;height:43px;font-size:28px;line-height:1;color:#FF7A90}
+.cas{height:45px;border-top:1px solid #1B2125}
+.cas button{flex:1 1 0;font-size:12px;line-height:14px;color:#8B959C;border-bottom:3px solid transparent;min-width:0}
+.cas button[aria-pressed=true]{color:#EEF1F2;font-weight:600;border-color:#EEF1F2}
+.vide .cas button{visibility:hidden}.vide .onglets::after{content:"";flex:none;width:48px}
+@media(max-width:345px){.cas button{font-size:11px}}
+
+/* ---- la carte ---- */
+.e{--v:#4ED08B;--vf:#16281F;--s:#171C1F;--s2:#101416;--l:#2A3237;--b:#EEF1F2;--gr:#A0AAB1;--f:#7A858D;--ti:#4B555C;
+ position:relative;display:flex;flex-direction:column;width:calc(100% - 12px);max-width:400px;height:var(--H);min-height:420px;margin:0 auto;background:#0E1113;border-radius:24px;box-shadow:0 0 0 1px #20262A;overflow:hidden;overflow:clip;text-align:center;touch-action:manipulation}
+.h{flex:none;height:26px;padding:4px 20px 0;display:flex;align-items:center;gap:10px;font-size:11px;color:var(--f)}
+.h i{flex:1;height:3px;border-radius:2px;background:var(--l);overflow:hidden}
+.h i::after{content:"";display:block;height:100%;width:var(--p,35%);background:#5F6A72;border-radius:2px;transition:width .3s}
+.h span{min-width:30px;text-align:right;font-variant-numeric:tabular-nums}
+.c{flex:1;min-height:0;display:flex;flex-direction:column;padding:var(--g) 14px 0;gap:var(--g);cursor:pointer}
+.bt{flex:none;position:relative;height:72px;margin:0 14px}
+.bt button{position:absolute;top:8px;height:52px;border-radius:18px;font-size:17px;font-weight:600;border:1px solid #434C54;left:0;width:100%}
+.bt .non{width:calc(50% - 5px);color:#C3CBD0}.bt .oui{left:auto;right:0;width:calc(50% - 5px);background:var(--v);border-color:var(--v);color:#08120D}
+.bt .plein{width:100%}
+/* devant = le dos moins des éléments : la même page, on cache seulement */
+.k{transition:opacity .15s}
+.e:not(.dos) .k{opacity:0;visibility:hidden;transition:none}
+.e.dos .voir{opacity:0;visibility:hidden}.e:not(.dos) .bt .k{pointer-events:none}
+/* le petit trait attend à la place exacte de la réponse */
+.pl{position:relative}
+.e:not(.dos) .pl::after,.li:not(.vu)::after{content:"";position:absolute;left:50%;top:50%;width:24px;height:2px;margin:-1px 0 0 -12px;border-radius:1px;background:var(--ti)}
+.ar{font-family:Nas,"Noto Naskh Arabic",serif;direction:rtl}
+.v{color:var(--v);font-weight:inherit}
+.m{color:var(--v);font-size:44px;line-height:64px}
+.t,.d{color:var(--gr);font-size:15px;line-height:21px;text-wrap:balance}
+.d .v{color:#CBD2D6}
+.p{font-size:23px;line-height:38px;text-wrap:balance}
+.n{color:var(--gr);font-size:13px;line-height:20px;flex:none}
+.n b{display:block;color:var(--v);font-size:11px;line-height:16px;font-weight:600;letter-spacing:.08em}
+.n .ar{font-size:18px;line-height:18px;color:var(--b);display:inline-block;vertical-align:-1px}
+.q{font-size:19px;line-height:26px;font-weight:600;text-wrap:balance}.q small{font-size:15px;font-weight:400;color:var(--gr);white-space:nowrap}
+.r{font-size:17px;line-height:25px;text-wrap:balance}.ra{font-size:20px;line-height:32px;color:var(--gr);margin-top:8px;text-wrap:balance}
+.g{color:var(--v);opacity:.6;font:700 38px/20px Georgia,serif;height:20px;padding-top:6px;flex:none}
+.ha{font-size:23px;line-height:38px;text-wrap:balance}.hf{color:var(--gr);font-size:15px;line-height:21px;margin-top:4px;text-wrap:balance}
+.src{font-size:11px;line-height:16px;color:var(--f);flex:none}.hs{text-transform:uppercase;letter-spacing:.05em;margin-top:8px;text-wrap:balance}
+.z1,.z2,.z,.t1,.cl,.hd,.dr{display:flex;flex-direction:column;justify-content:center;position:relative;flex:none}
+/* image : une place fixe, la forme choisie dedans */
+.ph{flex:1 1 var(--ih);min-height:var(--ih);max-height:240px;container-type:size;display:flex;justify-content:center;align-items:center;margin-bottom:4px}
+.ph .sh{height:min(100cqh,100cqw / var(--r))}
+.sh{display:block;position:relative;overflow:hidden;height:100%;flex:none;background:#1B1614}
+.sh img{position:absolute;display:block;max-width:none}
+/* mot nouveau : étiquette posée sur le bloc + fin trait vert autour */
+.tag{position:absolute;z-index:2;left:50%;top:0;transform:translate(-50%,-50%);font-size:10.500px;font-weight:700;letter-spacing:.08em;line-height:18px;padding:0 9px;border-radius:9px;color:#08120D;background:var(--v)}
+.A.nv .z1,.B.nv .z,.D.nv .z1,.E.nv .cl:first-of-type{padding-top:20px}
+.C.nv .t1{padding-top:16px}
+.nv .bl::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #4ED08B80;pointer-events:none}
+@keyframes vient{from{opacity:0}}
+.nv .a1{animation:vient .3s .1s both}.nv .a2{animation:vient .3s .5s both}.nv .a3{animation:vient .3s .9s both}.nv .a4{animation:vient .3s 1.3s both}.nv .a5{animation:vient .3s 1.7s both}
+@media(prefers-reduced-motion:reduce){.nv [class*=a]{animation:none!important}.k,.h i::after{transition:none}}
+/* question et hadith : vers le milieu, jamais vers le pouce */
+.question .c,.hadith .c{padding-top:clamp(10px,5svh,52px)}
+
+/* ===== A · deux blocs ===== */
+.A .z1,.A .z2{background:var(--s);border-radius:22px;padding:10px 14px}
+.A .z1{min-height:clamp(92px,17svh,132px)}.A .z2{min-height:clamp(116px,21svh,168px)}
+.A.question .z1,.A.hadith .z1,.A.liste .z1{min-height:92px}
+.A.question .z2,.A.hadith .z2{padding:16px 14px}
+/* ===== B · un seul bloc, trait court au milieu ===== */
+.B .z{background:var(--s);border-radius:24px;padding:12px 14px}
+.B .sep{flex:none;width:44%;height:1px;background:#313A40;margin:var(--sh,10px) auto var(--sb,14px)}
+.B.question .sep{--sh:16px;--sb:16px}.B.hadith .sep{--sh:13px;--sb:12px}
+.B.question .z,.B.hadith .z{padding:20px 14px}
+/* ===== C · titre libre + un bloc ===== */
+.C .m{font-size:54px;line-height:76px}
+.C .t1{min-height:clamp(96px,17svh,124px)}
+.C .z2{background:var(--s);border-radius:22px;padding:12px 14px;min-height:clamp(116px,21svh,168px)}
+.C .q{font-size:21px;line-height:29px}
+.C.question .t1,.C.hadith .t1{min-height:88px}
+.C.question .z2,.C.hadith .z2{padding:18px 14px}
+/* ===== D · un bloc par idée : la traduction juste sous son arabe, même teinte ===== */
+.D .z1,.D .z2{background:var(--s);border-radius:22px;padding:10px 14px}
+.D .z1{min-height:clamp(92px,17svh,132px)}.D .z2{min-height:clamp(116px,21svh,168px)}
+.D.question .z1,.D.hadith .z1,.D.liste .z1{min-height:84px}
+.D.question .z2,.D.hadith .z2{padding:14px 14px}
+.D .dr{margin-top:4px}
+.D .ra,.D .hf{margin-top:0}.D .dr .hs{margin-top:4px}
+/* ===== E · cadres : un cadre fin, deux cases ===== */
+.E .z{border:1px solid #3A444B;border-radius:24px}
+.E .cl{padding:10px 14px}.E .cl+.cl,.E .rg li{border-top:1px solid #3A444B}
+.E .cl:first-child{min-height:clamp(92px,17svh,132px)}.E .cl+.cl{min-height:clamp(116px,21svh,168px)}
+.E .m{font-size:48px;line-height:68px}.E .p,.E .ha{font-size:24px;line-height:40px}
+.E.question .cl+.cl,.E.hadith .cl+.cl{padding:16px 14px}
+.E.nv .z{border-color:#4ED08B80}.E.nv .cl+.cl{border-color:#4ED08B40}
+
+/* ===== listes : dans l'ordre, une touche = le point suivant, sur la même carte ===== */
+.liste .c{padding-top:clamp(8px,2.5svh,28px)}
+.liste .q{font-size:17px;line-height:23px}
+.no{font-style:normal;color:var(--v);font-weight:600}
+.outils{display:flex;gap:6px;align-items:center}
+.lg,.son{position:relative;display:flex;align-items:center;height:20px;border-radius:10px;background:#1B2125;color:var(--gr)}
+.lg::after,.son::after{content:"";position:absolute;inset:-12px -4px}
+.lg span{min-width:26px;line-height:20px;border-radius:10px;font-size:12px;font-weight:600;padding:0 6px}
+.lg span[lang]{font-size:15px;line-height:18px;padding-bottom:2px}
+.lg[aria-pressed=false] span:first-child,.lg[aria-pressed=true] span:last-child{background:#EEF1F2;color:#0E1113}
+.son{width:30px;justify-content:center}.son svg{width:14px;height:14px}.son[aria-pressed=true]{background:var(--vf);color:var(--v)}
+/* façon 1 : un point à la fois, en grand, au même endroit */
+.st{align-items:stretch}
+.st .no{display:block;font-size:13px;line-height:18px;flex:none}
+.pr,.se{display:block}.e.vus .st .pl::after{display:none}
+.pile{display:grid;flex:1}.pile>*{grid-area:1/1;align-self:center;visibility:hidden}.pile>.ici{visibility:visible}
+.pr.fr{font-size:18px;line-height:25px;text-wrap:balance}.pr.ar{font-size:25px;line-height:40px;text-wrap:balance}
+.se.fr{font-size:14px;line-height:20px;color:var(--gr);text-wrap:balance;margin-top:4px}.se.ar{font-size:19px;line-height:30px;color:var(--gr);text-wrap:balance;margin-top:4px}
+.A .st,.C .st{padding:12px 14px 14px!important;min-height:0!important;flex:0 1 auto}
+.A .st .pile,.C .st .pile{min-height:clamp(120px,24svh,190px)}
+.D .st{min-height:0;padding:12px 14px}.D .st .hd .pile{min-height:clamp(84px,15svh,120px)}.D .st .hd .pile>*{align-self:end}
+.D .st .dr{margin-top:0}.D .st .dr .pile{min-height:clamp(40px,8svh,64px)}.D .st .dr .pile>*{align-self:start}
+.rail{flex:none;display:flex;justify-content:center;gap:6px;height:12px;align-items:center}
+.rail i{width:22px;height:4px;border-radius:2px;background:var(--l);transition:background .15s}.rail i.vu{background:var(--v)}
+.C .rail i{width:6px;height:6px;border-radius:3px}
+.D .rail i{width:100%;flex:1}.D .rail{gap:4px;padding:0 22px}
+/* façon 2 : la liste se remplit, ligne après ligne ; les lignes ne bougent pas */
+.rg{flex:1;display:grid;grid-auto-rows:minmax(min-content,1fr);min-height:0;align-self:stretch}
+.rg li{display:flex;min-height:0}
+.li{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 26px;min-height:0}
+.li .no{position:absolute;left:6px;top:50%;margin-top:-10px;font-size:13px;line-height:20px;width:14px;text-align:center}
+.li .x{display:block}.li .pr.fr{font-size:14px;line-height:18px}.li .pr.ar{font-size:19px;line-height:24px}
+.li .se{display:none;margin-top:0}.li .se.fr{font-size:12.500px;line-height:16px}.li .se.ar{font-size:16px;line-height:22px}
+.sous{flex:none;display:flex;padding:2px 10px;border-top:1px solid var(--l)}
+.sous .se.fr{font-size:12.500px;line-height:16px;margin:0}.sous .se.ar{font-size:16px;line-height:22px;margin:0}
+@media(min-height:780px){.li .se{display:block}.sous,.sous .se{display:none}}
+.B.liste .z{flex:1;min-height:0;padding:12px 8px 6px;justify-content:flex-start;max-height:560px}
+.B.liste .sep{--sh:12px;--sb:2px}
+.E.liste .z{flex:1;min-height:0;justify-content:flex-start;max-height:560px}
+.E.liste .cl:first-child{min-height:0;padding:10px 14px}
+.E .li{padding:4px 28px}.E .li .no{left:10px}
+.liste .c{padding-bottom:2px}
+
+/* ---- petits écrans (hauteur) ---- */
+@media(max-height:620px){:root{--nom:22px;--g:7px}.h{height:22px;padding-top:2px}.bt{height:60px}.bt button{height:48px;top:6px}
+ .m{font-size:40px;line-height:54px}.C .m{font-size:46px;line-height:62px}.E .m{font-size:42px;line-height:56px}
+ .p,.ha,.E .p,.E .ha{font-size:22px;line-height:34px}.t,.d,.hf{font-size:14px;line-height:19px}
+ .n b{display:inline;margin-right:6px}.n{line-height:18px}
+ .A .z1,.A .z2,.C .z2{padding-block:6px}.A .z1{min-height:84px}.A .z2,.C .z2{min-height:104px}.C .t1{min-height:84px}
+ .E .cl{padding-block:6px}.E .cl:first-child{min-height:84px}.E .cl+.cl{min-height:104px}
+ .B .z{padding-block:8px}.B .sep{--sh:7px;--sb:10px}
+ .D .z1,.D .z2{padding-block:6px}.D .z1{min-height:84px}.D .z2{min-height:104px}.D .dr{margin-top:2px}
+ .r{font-size:16px;line-height:23px}.ra{line-height:29px;margin-top:4px}.hs{letter-spacing:0;font-size:10.500px;margin-top:4px}
+ .liste .q{font-size:15.500px;line-height:20px}.li .pr.fr{font-size:13px;line-height:16px}.li .pr.ar{font-size:17px;line-height:20px}
+ .B.liste .z{padding:8px 6px 4px}.E.liste .cl:first-child{padding:6px 12px}.A.liste .z1,.D.liste .z1{min-height:60px}.C.liste .t1{min-height:60px}
+ .A .st .pile,.C .st .pile{min-height:112px}.pr.ar{font-size:23px;line-height:36px}.se.ar{line-height:27px}}
+
+/* ---- grands écrans (hauteur) : plus gros, pour lire sans effort ---- */
+@media(min-height:700px){.m{font-size:50px;line-height:72px}.C .m{font-size:60px;line-height:84px}.E .m{font-size:54px;line-height:76px}
+ .p,.ha,.E .p,.E .ha{font-size:26px;line-height:43px}.t,.d,.hf{font-size:16px;line-height:23px}
+ .q{font-size:21px;line-height:29px}.C .q{font-size:23px;line-height:31px}.q small{font-size:16px}
+ .r{font-size:18px;line-height:27px}.ra{font-size:22px;line-height:35px}
+ .n{font-size:14px}.src{font-size:12px}
+ .liste .q{font-size:18px;line-height:24px}.pr.fr{font-size:20px;line-height:28px}.pr.ar{font-size:27px;line-height:44px}.se.fr{font-size:15px;line-height:21px}.se.ar{font-size:21px;line-height:33px}
+ .bt{height:76px}.bt button{height:56px}}
+@media(min-height:780px){.li .pr.fr{font-size:16px;line-height:21px}.li .pr.ar{font-size:21px;line-height:28px}.li .se.fr{font-size:13px;line-height:17px}.li .se.ar{font-size:17px;line-height:23px}}
+@media(min-height:700px) and (max-height:779px){.li .pr.fr{font-size:15.500px;line-height:20px}}
+/* note : place pour les lettres arabes qui descendent ; mot nouveau : l'image cède la place de l'étiquette */
+.n{padding-bottom:7px}.D .hd{padding-bottom:2px}.e.nv{--ih:clamp(56px,11svh,104px)}
+/* mot + image sur écran court : les blocs se serrent sur leur texte, l'image prend la place */
+@media(orientation:portrait) and (max-height:700px){
+ .e:is(.mot,.neuf) .z1,.e:is(.mot,.neuf) .t1,.e:is(.mot,.neuf) .cl:first-child{min-height:84px}
+ .e:is(.mot,.neuf) .z2,.e:is(.mot,.neuf) .cl+.cl{min-height:96px}
+}
+/* ---- téléphone couché : les boutons passent à droite, toujours visibles ---- */
+@media(orientation:landscape) and (max-height:500px){
+ :root{--barre:76px;--nom:28px;--g:6px;--ih:64px;--H:calc(100svh - var(--barre) - var(--nom) - 6px)}
+ .e.nv{--ih:64px}
+ body{padding-bottom:calc(var(--barre) + env(safe-area-inset-bottom))}
+ .onglets{height:40px}.onglets button{height:40px}.onglets .coeur{height:40px}.cas{height:35px}
+ .e{display:grid;grid-template-columns:minmax(0,1fr) 108px;grid-template-rows:22px minmax(0,1fr);min-height:0;max-width:540px}
+ .e .h{grid-column:1/-1;height:22px;padding-top:2px}
+ .e .c{padding-top:4px;padding-bottom:6px;overflow-y:auto;justify-content:safe center}
+ .e .c>*{flex-shrink:0}.e .ph{flex:0 0 var(--ih);min-height:var(--ih)}.e.liste .z{flex:none}
+ .e .bt{height:auto;margin:0 8px 0 0}
+ .e .bt button{top:auto;bottom:8px;left:0;width:100%;height:52px}
+ .e .bt .non{bottom:68px}
+}
+/* ---- la page des images ---- */
+#img{width:calc(100% - 12px);max-width:400px;margin:0 auto;background:#0E1113;border-radius:24px;box-shadow:0 0 0 1px #20262A;padding:14px 12px 12px;text-align:center}
+.av{display:flex;align-items:center;justify-content:center;gap:10px;height:104px}
+.av .tt{position:relative;height:72px;aspect-ratio:400/397;border-radius:6px;overflow:hidden;flex:none;background:#1B1614}
+.av .tt img{display:block;width:100%;height:100%}
+.av .tt b{position:absolute;box-shadow:0 0 0 200px #07090AB3;outline:1.500px dashed #EEF1F2;outline-offset:-1px;border-radius:2px}
+.av>svg{width:20px;height:20px;color:#8B959C;flex:none}
+.av .ap{height:92px;display:flex;align-items:center}
+.av .ap .sh{height:92px}
+.aide{font-size:12px;line-height:16px;color:#8B959C;margin:6px 0 10px}
+.gr{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tu{background:#171C1F;border-radius:16px;position:relative;display:flex;flex-direction:column;min-width:0}
+.tu.oui{box-shadow:inset 0 0 0 1.500px #EEF1F2}
+.tu .ch{display:flex;align-items:center;justify-content:center;height:68px;padding-top:8px;width:100%}
+.tu .ch .sh{height:52px}
+.tu .bas{display:flex;align-items:center;height:40px;padding-left:10px}
+.tu .bas span{flex:1;text-align:left;font-size:11.500px;line-height:14px;color:#C3CBD0;pointer-events:none}
+.tu .coeur{flex:none;width:40px;height:40px;font-size:22px;line-height:1;color:#FF7A90}
+.tu .ch::after{content:"";position:absolute;inset:0 40px 0 0}.tu .ch::before{content:"";position:absolute;inset:0 0 40px 0}
+/* panneau du micro ouvert : la barre monte au-dessus, la carte rapetisse d'autant (rien ne bouge dedans) */
+.micro .e{transform:scale(var(--ech));transform-origin:top center}.micro .credits{visibility:hidden}
+@media(max-width:345px){.tu .ch .sh{height:44px}.av .ap,.av .ap .sh{height:80px}}
+@media(max-width:345px){.tu .bas{padding-left:8px}.tu .bas span{font-size:11px}.tu .coeur{width:34px;font-size:20px}}
