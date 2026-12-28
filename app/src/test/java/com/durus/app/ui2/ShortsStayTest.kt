@@ -88,7 +88,7 @@ class ShortsStayTest : StudyTest() {
     private fun ends(id: ExtractId) { fake.place.value = Place(60_000, 60_000); fake.play.value = ShortPlay(id.toString(), Stage.ENDED) }
     private fun pass(ms: Long) { compose.mainClock.advanceTimeBy(ms); compose.waitForIdle() }
     /** The clock of the screen is moved by hand. */
-    private fun countdown() { compose.mainClock.autoAdvance = false; ends(allowed); pass(100) }
+    private fun countdown() { waitFor("Rester sur la leçon"); compose.mainClock.autoAdvance = false; ends(allowed); pass(100) }
 
     @Test fun `the extract says where it comes from, and Rester goes on at the same moment`() {
         ready(); waitFor("Rester sur la leçon"); waitFor("Extrait à 2:10 d’une leçon de", substring = true); look("stay-playing")
