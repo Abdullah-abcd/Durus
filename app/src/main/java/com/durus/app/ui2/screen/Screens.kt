@@ -16,6 +16,8 @@ fun ScreenOf(route: Route) = when (route) {
     Route.Explore -> ExploreScreen()
     Route.Words -> WordsScreen()
     Route.Thread -> ThreadScreen()
+    Route.Paths -> PathsScreen()
+    is Route.Path -> PathScreen(route.id)
     Route.Welcome -> WelcomeScreen()
     is Route.Subject -> SubjectScreen(route.id)
     is Route.Scholar -> ScholarScreen(route.id)

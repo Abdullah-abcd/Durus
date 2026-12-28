@@ -125,10 +125,10 @@ class ShellTest : Ui2Test() {
     }
 
     @Test fun `closed by Android behind - tab, page, scroll and player come back`() {
-        open(); tab("Mon fil"); go { open(Route.Channel("b")) }
+        open(); tab("Sentiers"); go { open(Route.Channel("b")) }
         compose.onNodeWithTag("list").performScrollToNode(hasText("Channel(id=b) ligne 30"))
         killAndReturn()
-        compose.onNodeWithText("Mon fil").assertIsSelected(); compose.onNodeWithText("Channel(id=b) ligne 30").assertIsDisplayed()
+        compose.onNodeWithText("Sentiers").assertIsSelected(); compose.onNodeWithText("Channel(id=b) ligne 30").assertIsDisplayed()
         go { openPlayer() }; killAndReturn(); compose.onNodeWithTag("player").assertIsDisplayed()
     }
 
@@ -237,22 +237,22 @@ class ShellTest : Ui2Test() {
     @Test fun `Arabic - the tabs start on the right`() {
         open("ar")
         fun x(name: String) = compose.onNode(hasText(name) and androidx.compose.ui.test.SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Tab)).fetchSemanticsNode().boundsInRoot.left
-        assertTrue(x("اليوم") > x("استكشف") && x("استكشف") > x("مساري"))
+        assertTrue(x("اليوم") > x("المسارات") && x("المسارات") > x("استكشف"))
     }
 
     @Test fun `every page opens, with a way back and big enough buttons`() {
         open(screen = { ScreenOf(it) })
         go { open(Route.Welcome) }; checkTouchTargets(); back(); assertEquals(Route.Today, shell.current) // its own button, « Commencer »
-        for (r in listOf(Route.Subject("s"), Route.Scholar("s"), Route.Biography("s"), Route.Sources("s"), Route.Book("b"), Route.Channel("c"), Route.Compilation("c"), Route.Shorts(), Route.Quran, Route.Reciter("r"), Route.Surah(2), Route.Cards(), Route.Settings)) {
+        for (r in listOf(Route.Subject("s"), Route.Scholar("s"), Route.Biography("s"), Route.Sources("s"), Route.Book("b"), Route.Channel("c"), Route.Compilation("c"), Route.Thread, Route.Path("s"), Route.Shorts(), Route.Quran, Route.Reciter("r"), Route.Surah(2), Route.Cards(), Route.Settings)) {
             go { open(r) }; checkTouchTargets(); compose.onNodeWithContentDescription(if (r is Route.Cards) "Quitter" else "Retour").performClick(); compose.waitForIdle(); assertEquals(Route.Today, shell.current)
         }
         compose.onNodeWithContentDescription("Réglages").performClick(); compose.waitForIdle()
         compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(hasText("Revenir à l’ancienne interface")); compose.onNodeWithText("Revenir à l’ancienne interface").assertExists()
     }
 
-    @Test fun `text at 200 percent - the four tabs stay whole`() {
+    @Test fun `text at 200 percent - the five tabs stay whole`() {
         open(fontScale = 2f, screen = { ScreenOf(it) })
-        for (t in listOf("Aujourd’hui", "Explorer", "Mots", "Mon fil")) tab(t)
+        for (t in listOf("Aujourd’hui", "Sentiers", "Shorts", "Mots", "Explorer")) tab(t)
         checkNoCutText(); checkTouchTargets()
     }
 }

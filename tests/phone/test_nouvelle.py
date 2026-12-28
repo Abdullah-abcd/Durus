@@ -20,6 +20,7 @@ ANCIENNE = ("progress(video_id TEXT PRIMARY KEY, position INTEGER, duration INTE
             "contexts(key TEXT PRIMARY KEY, title TEXT, items TEXT, idx INTEGER, position INTEGER, duration INTEGER, updated INTEGER, finished INTEGER)", "kv(k TEXT PRIMARY KEY, v TEXT)", "channels(url TEXT PRIMARY KEY, id TEXT, name TEXT, avatar TEXT)",
             "downloads(video_id TEXT PRIMARY KEY, title TEXT, channel_id TEXT, channel_name TEXT, scholar TEXT, duration INTEGER, published INTEGER, audio TEXT, thumb TEXT, subs TEXT, size INTEGER, done INTEGER, total INTEGER, status TEXT, added INTEGER, collection TEXT, collection_title TEXT, position INTEGER NOT NULL DEFAULT 0)")
 PLUIE = N.ICI_TEL
+ONGLETS = ("today", "paths", "onglet_shorts", "words", "explore")
 
 class Faux:
     def __init__(s, panne=""):
@@ -128,7 +129,7 @@ class Faux:
         dos = [(T("ui2_back"), lambda: s.retour(), 0)] if len(s.pile) > 1 else []
         L = s.lecons()
         ligne = lambda l: (s.nom_(l), s.jouer(l[0], s.nom_(l)), 0)
-        if P == "today": r += [(T("ui2_today"), rien, 0), (T("ui2_settings"), s.aller("set"), 0)] + ([(T("ui2_day_watch", "9 min"), rien, 0), (T("ui2_day_plan"), s.mettre(feuille="jour"), 0)] if L else [(T("ui2_day_coming"), rien, 0)])
+        if P == "today": r += [(T("ui2_thread"), s.aller("thread"), 0), (T("ui2_today"), rien, 0), (T("ui2_settings"), s.aller("set"), 0)] + ([(T("ui2_day_watch", "9 min"), rien, 0), (T("ui2_day_plan"), s.mettre(feuille="jour"), 0)] if L else [(T("ui2_day_coming"), rien, 0)])
         if P == "explore":
             r += [(T("ui2_explore"), rien, 0), (T("ui2_search_hint"), s.mettre(saisie=True), 0), (T("ui2_filters"), s.mettre(feuille="filtres"), 0), ("Croyance" if s.langue == "fr" else "العقيدة", s.mettre(sujet="aqida"), 0)]
             if s.sujet: r += [(T("ui2_see_all"), s.aller("matiere"), 0)]
@@ -148,8 +149,11 @@ class Faux:
         if P == "savant": r += dos + [("Ibn ’Outheymine", rien, 0), (T("ui2_his_lessons"), rien, 0)]
         if P == "words":
             C = s.sql("user", "SELECT surface, sense_fr FROM card"); r += [(T("ui2_words"), rien, 0), (T("ui2_words_review"), lambda: (s.mettre(cartes=list(C), ouverte=False)(), s.pile.append("cartes")), 0), (T("ui2_words_learn"), rien, 0)] + [(x, rien, 0) for c in C for x in c]
+        if P == "paths": r += [(T("ui2_paths_title"), rien, 0), (T("ui2_paths_all"), rien, 0), (T("ui2_paths_wudu"), s.aller("path"), 0)]
+        if P == "path": r += dos + [(T("ui2_paths_start"), rien, 0)]
+        if P == "onglet_shorts": r += [(T("ui2_short_none"), rien, 0)]
         if P == "thread":
-            r += [(T("ui2_thread"), rien, 0), (T("ui2_thread_coming"), s.mettre(fil="coming"), 0), (T("ui2_thread_done"), s.mettre(fil="done"), 0)] + [(T("ui2_thread_" + k), s.mettre(fil=k), 0) for k in ("books", "saved")]
+            r += dos + [(T("ui2_thread"), rien, 0), (T("ui2_thread_coming"), s.mettre(fil="coming"), 0), (T("ui2_thread_done"), s.mettre(fil="done"), 0)] + [(T("ui2_thread_" + k), s.mettre(fil=k), 0) for k in ("books", "saved")]
             if s.fil == "books" and s.suivi(): r += [("Kitâb at-Tawhîd", rien, 0)]
             if s.fil == "saved": r += [(PLUIE["fr"], rien, 0)]
             if s.fil == "done": r += [(T("ui2_thread_line"), rien, 0)]
@@ -157,11 +161,11 @@ class Faux:
         if P == "set":
             r += dos + [(T("ui2_set_language"), rien, 0)] + [(m, s.mettre(langue=k), 0) for k, m in (("fr", "Français"), ("ar", "العربية"))] + [(T("ui2_set_light"), s.mettre(sombre=False), 0), (T("ui2_set_auto"), s.mettre(sombre=False), 0), (T("ui2_set_dark"), s.mettre(sombre=s.panne != "clair"), 0)]
             r += [("Reglage %d" % i, rien, 0) for i in range(20)] + ([] if s.panne == "enferme" else [(T("ui2_leave"), s.quitter, 0)])
-        bas = [(T(f"ui2_{k}"), s.tab(k), s.pile[0] == k or len(s.pile) > 1 and s.racine() == k) for k in ("today", "explore", "words", "thread")]
+        bas = [(T(cle), s.tab(k), s.pile[0] == k or len(s.pile) > 1 and s.racine() == k) for k, cle in zip(ONGLETS, N.ONGLETS)]
         if s.joue: r = r + [("\0" + s.vrai_titre(), s.mettre(lecteur=True), 0), ("\0" + T("ui2_close_player"), lambda: None, 0)]
         return r, bas[::-1] if s.langue == "ar" else bas
     def vrai_titre(s): return next((s.nom_(l) for l in s.lecons() if l[0] == PLUIE["id"]), PLUIE["fr"])
-    def racine(s): return next((p for p in reversed(s.pile) if p in ("today", "explore", "words", "thread")), None)
+    def racine(s): return next((p for p in reversed(s.pile) if p in ONGLETS), None)
     def tab(s, k):
         def f():
             """Un autre onglet : comme on l'a laisse. Le meme : sa premiere page ou on l'avait laissee, puis tout en haut."""

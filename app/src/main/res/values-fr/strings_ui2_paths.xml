@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui2_paths_title">Sentiers</string>
+    <string name="ui2_paths_all">Tous les sentiers</string>
+    <string name="ui2_paths_here">Tu es ici</string>
+    <string name="ui2_paths_resume">Reprendre</string>
+    <string name="ui2_paths_start">Commencer</string>
+    <string name="ui2_paths_again">Revoir depuis le début</string>
+    <string name="ui2_paths_finished">Sentier terminé</string>
+    <string name="ui2_paths_lesson">Leçon %1$s</string>
+    <string name="ui2_paths_count">%1$s leçons sur %2$s</string>
+    <string name="ui2_paths_locked">Verrouillé</string>
+    <string name="ui2_paths_locked_word">Termine d’abord la leçon précédente.</string>
+    <string name="ui2_paths_fundamentals">Les fondements</string>
+    <string name="ui2_paths_wudu">Les ablutions</string>
+    <string name="ui2_paths_prayer">La prière</string>
+    <string name="ui2_paths_hadith">Le hadith</string>
+    <string name="ui2_paths_arabic">L’arabe</string>
+    <string name="ui2_tab_shorts">Shorts</string>
+</resources>

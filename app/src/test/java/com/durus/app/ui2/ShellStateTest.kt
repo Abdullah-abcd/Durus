@@ -47,11 +47,16 @@ class ShellStateTest {
     @Test fun `kept and found again, for every kind of screen`() {
         val all = listOf(
             Route.Welcome, Route.Subject("s"), Route.Scholar("s"), Route.Biography("s"), Route.Sources("s"), Route.Book("b"), Route.Channel("c"),
-            Route.Compilation("c"), Route.Shorts(), Route.Shorts("v"), Route.Quran, Route.Reciter("r"), Route.Surah(2), Route.Cards(), Route.Cards("v"), Route.Settings,
+            Route.Compilation("c"), Route.Thread, Route.Path("p"), Route.Shorts("v"), Route.Quran, Route.Reciter("r"), Route.Surah(2), Route.Cards(), Route.Cards("v"), Route.Settings,
         )
-        s.select(Tab.THREAD); all.forEach(s::open); s.openPlayer()
+        s.select(Tab.PATHS); all.forEach(s::open); s.openPlayer()
         val back = ShellState.restore(s.save())
-        assertEquals(Tab.THREAD, back.tab); assertTrue(back.playerOpen); assertEquals(listOf<Route>(Route.Thread) + all, back.stack(Tab.THREAD))
+        assertEquals(Tab.PATHS, back.tab); assertTrue(back.playerOpen); assertEquals(listOf<Route>(Route.Paths) + all, back.stack(Tab.PATHS))
+    }
+
+    @Test fun `the shorts tab keeps the tabs, a short opened from a page takes the whole phone`() {
+        s.select(Tab.SHORTS); assertEquals(Tab.SHORTS, s.tab); assertTrue(s.atShortsTab); assertFalse(s.fullScreen)
+        s.select(Tab.EXPLORE); s.open(Route.Shorts("v")); assertEquals(Tab.EXPLORE, s.tab); assertTrue(s.fullScreen)
     }
 
     @Test fun `a damaged or unknown state opens Aujourd'hui`() {

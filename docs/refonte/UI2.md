@@ -81,3 +81,9 @@ Le son des cartes passe par `ClipSource` (`ui2/cards/ClipSource.kt`) : une sourc
 - Premier plan : `CardsScreen` le dit à `CardsModel.inFront` ; sans lui rien ne démarre. Les limites d'attente (3 s pour une voix, 1,5 s pour un son) sont dans `EyesFreeRun`, pas dans les voix.
 - Reculer efface la note et remet la carte. La ligne du jour (`journal`) ne s'efface jamais : une réponse par silence ne l'écrit qu'une fois la personne revenue.
 - Par-dessus le verrou : seulement dans `EyesFreeWindow`, pendant ce mode.
+
+## Sentiers (T-051)
+- Cinq onglets : Aujourd'hui, Sentiers, Shorts, Mots, Explorer. « Mon fil » n'a plus d'onglet : bouton sur Aujourd'hui.
+- `assets/paths.json` : photo (28/12) de playlists d'une chaîne officielle de la liste blanche (ids, titres de la chaîne, durées). Rien d'autre ; la personne n'y ajoute rien. Ordre = celui du numéro écrit par la chaîne dans le titre quand la playlist le mélange (prière, fondements, arabe).
+- Progression = `progress.done` de chaque vidéo (`data/Paths.kt`). La liste donnée au lecteur commence par `book:` : la suivante s'enchaîne.
+- L'onglet Shorts est `Route.Shorts()` avec les onglets (`ShellState.atShortsTab`) ; ouvert depuis une page, il reste plein écran.
