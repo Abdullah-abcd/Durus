@@ -27,7 +27,9 @@ class SmallPartsTest {
 
     @Test fun `patience inside the player`() {
         assertEquals(listOf(1_000L, 2_000L, 4_000L, 8_000L, 8_000L), (1..5).map { PatientLoading.delayMs(null, it) })
-        assertNull(PatientLoading.delayMs(null, 16))
+        assertNull("a server in trouble: new links after two minutes", PatientLoading.delayMs(503, 16))
+        assertNotNull("no connection: the lesson waits half an hour", PatientLoading.delayMs(null, 225))
+        assertNull(PatientLoading.delayMs(null, 226))
         assertNull("a refused link is not asked again", PatientLoading.delayMs(403, 1))
         assertNotNull(PatientLoading.delayMs(503, 1))
     }

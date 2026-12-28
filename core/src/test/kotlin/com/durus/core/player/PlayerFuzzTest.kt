@@ -16,6 +16,8 @@ class PlayerFuzzTest {
         val timers = mutableMapOf<TimerKind, PlayId>()
         val ids = mutableSetOf<PlayId>()
         val sounding = mutableSetOf<PlayId>()
+        /** Starved by a cut and left with its lesson: silent now, but it sounds by itself when the data comes. */
+        var held: PlayId? = null
         val newLinks = mutableListOf<Long>()
         val seen = mutableSetOf<Pair<String, String>>()
     }
@@ -123,16 +125,24 @@ class PlayerFuzzTest {
         if (e is Event.TimerFired) w.timers.remove(e.kind)
         if (e is Event.PlayerError || e is Event.PlayerEnded || e is Event.PlayerLost) w.sounding.remove(e.playId)
         if (e is Event.Transitioned) { w.sounding.clear(); if (before.wantPlay) w.sounding += e.playId }
+        if (e is Event.PlayerError || e is Event.PlayerEnded || e is Event.PlayerLost) { if (w.held == e.playId) w.held = null }
+        if (e is Event.Transitioned) w.held = null
         for (x in step.effects) when (x) {
             Effect.CancelTimers -> w.timers.clear()
             is Effect.Schedule -> { assertTrue(x.delayMs >= 0); w.timers[x.kind] = x.playId }
-            is Effect.Prepare -> { w.sounding.clear(); if (x.play) w.sounding += x.playId }
+            is Effect.Prepare -> { w.held = null; w.sounding.clear(); if (x.play) w.sounding += x.playId }
             is Effect.ShowEmbed -> if (x.play) w.sounding += x.playId
             is Effect.PlayerPlay -> w.sounding += x.playId
-            is Effect.PlayerPause -> w.sounding -= x.playId
-            is Effect.PlayerStop -> w.sounding -= x.playId
+            is Effect.PlayerPause -> { w.sounding -= x.playId; if (w.held == x.playId) w.held = null }
+            is Effect.PlayerStop -> { w.sounding -= x.playId; if (w.held == x.playId) w.held = null }
             else -> Unit
         }
+        val now = after.phase
+        if (e is Event.PositionTick && before.phase is Phase.Buffering && now is Phase.WaitingNetwork && now.play.prepared) {
+            w.sounding -= now.play.id; w.held = now.play.id
+        }
+        if (now is Phase.Playing && now.play.id == w.held) { w.sounding += now.play.id; w.held = null }
+        w.held?.let { assertTrue("$it left in the player: ${after.phase} after $e", now is Phase.WaitingNetwork && now.play.id == it) }
         assertTrue("two sounds: ${w.sounding}", w.sounding.size <= 1)
         when (val p = after.phase) {
             Phase.Idle, is Phase.Paused, is Phase.Blocked, is Phase.WaitingNetwork, is Phase.Ended ->

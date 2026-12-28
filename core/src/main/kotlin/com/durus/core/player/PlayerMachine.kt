@@ -41,6 +41,8 @@ object PlayerMachine {
     const val SKIP_BLOCKED_MS = 4_000L
     const val RESOLVE_TIMEOUT_MS = 25_000L
     const val BLIND_RETRY_MS = 5 * 60_000L
+    /** How long a player starved by a cut keeps its lesson: it keeps the phone awake. Then it is emptied, the place kept. */
+    const val HOLD_MS = 30 * 60_000L
     const val RECOVERY_WINDOW_MS = 60_000L
     const val MAX_RECOVERIES = 3
     const val LINK_MARGIN_MS = 10 * 60_000L
@@ -204,7 +206,9 @@ private class Reduction(var s: PlayerState, private val now: Long) {
             if (old.video.videoId == new.videoId) { save(old, SaveCause.Pause); emit(Effect.PlayerStop(old.id)); null } else old
         }
         is Phase.Embed -> { save(p.play, SaveCause.Pause); emit(Effect.PlayerStop(p.play.id)); null }
-        is Phase.WaitingNetwork, is Phase.Blocked, is Phase.Ended, Phase.Idle -> null
+        // Left in the player, it would sound again when the network returns.
+        is Phase.WaitingNetwork -> { if (p.play.prepared) emit(Effect.PlayerStop(p.play.id)); null }
+        is Phase.Blocked, is Phase.Ended, Phase.Idle -> null
     }
 
     private fun newId(): PlayId = PlayId(s.nextPlayId).also { s = s.copy(nextPlayId = s.nextPlayId + 1) }
@@ -318,7 +322,7 @@ private class Reduction(var s: PlayerState, private val now: Long) {
 
     private fun resume(play: Playback, tapped: Boolean) {
         s = s.copy(wantPlay = true)
-        val p = play.copy(tapped = play.tapped || tapped)
+        val p = play.copy(tapped = play.tapped || tapped, cutSince = null)
         if (!p.prepared) return restart(p)
         emit(Effect.PlayerPlay(p.id))
         s = s.copy(phase = Phase.Buffering(p.copy(tickAt = null), since = now))
@@ -351,6 +355,7 @@ private class Reduction(var s: PlayerState, private val now: Long) {
             is Phase.WaitingNetwork -> {
                 s = s.copy(wantPlay = false)
                 emit(Effect.CancelTimers)
+                if (p.play.prepared) emit(Effect.PlayerPause(p.play.id))
                 pausedAs(p.play, by)
             }
             is Phase.Embed -> {
@@ -506,8 +511,13 @@ private class Reduction(var s: PlayerState, private val now: Long) {
         val p = s.phase
         when (kind) {
             TimerKind.Retry -> if (p is Phase.WaitingNetwork) {
-                if (s.net.validated || now - p.play.lastTryAt >= PlayerMachine.BLIND_RETRY_MS) tryAgain(p.play)
-                else waitNetwork(p.play)
+                if (!s.net.validated && p.play.prepared && now - (p.play.cutSince ?: now) >= PlayerMachine.HOLD_MS) {
+                    emit(Effect.PlayerStop(p.play.id))
+                    setPlay(p.play.copy(prepared = false))
+                }
+                val play = requireNotNull(s.phase.play)
+                if (s.net.validated || now - play.lastTryAt >= PlayerMachine.BLIND_RETRY_MS) tryAgain(play)
+                else waitNetwork(play)
             }
             TimerKind.ResolveTimeout -> if (p is Phase.Resolving) {
                 if (p.ready != null) prepare(p.play.copy(posKnown = true, rewind = false), p.outgoing) // the database is stuck
@@ -557,12 +567,15 @@ private class Reduction(var s: PlayerState, private val now: Long) {
     private fun waitNetwork(play: Playback, notBefore: Long? = null) {
         if (!s.wantPlay) return pausedAs(play, s.pausedBy)
         val delay = max(PlayerMachine.backoff(play.netTries), (notBefore ?: 0) - now)
-        s = s.copy(phase = Phase.WaitingNetwork(play.copy(netTries = play.netTries + 1, tickAt = null), play.netTries, now + delay))
+        val waiting = play.copy(netTries = play.netTries + 1, tickAt = null, cutSince = play.cutSince ?: now)
+        s = s.copy(phase = Phase.WaitingNetwork(waiting, play.netTries, now + delay))
         emit(Effect.Schedule(play.id, TimerKind.Retry, delay))
     }
 
     private fun tryAgain(play: Playback) {
         emit(Effect.CancelTimers)
+        // New links are needed first: the old ones must not start playing meanwhile.
+        if (play.prepared && play.media?.let { PlayerMachine.isFresh(it, now) } != true) emit(Effect.PlayerStop(play.id))
         restart(play)
     }
 
@@ -662,6 +675,11 @@ private class Reduction(var s: PlayerState, private val now: Long) {
             is Event.PlayerReady -> {
                 p.play?.let { if (e.durationMs > 0) setPlay(it.copy(durMs = e.durationMs)) }
                 (s.phase as? Phase.Buffering)?.let { startPlaying(it.play) }
+                // The player got through by itself, before Android said that the network was back.
+                (s.phase as? Phase.WaitingNetwork)?.takeIf { it.play.prepared }?.let {
+                    emit(Effect.CancelTimers)
+                    startPlaying(it.play)
+                }
             }
             is Event.PlayerBuffering -> if (p is Phase.Playing) s = s.copy(phase = Phase.Buffering(p.play, since = now))
             is Event.PositionTick -> when (p) {
@@ -682,7 +700,7 @@ private class Reduction(var s: PlayerState, private val now: Long) {
 
     private fun startPlaying(play: Playback) {
         // The 10 s that restart a finished lesson are 10 s of playback, not of waiting.
-        val p = if (play.restart) play.copy(savedAt = now) else play
+        val p = (if (play.restart) play.copy(savedAt = now) else play).copy(cutSince = null)
         s = s.copy(phase = Phase.Playing(p, healthySince = now))
     }
 
@@ -710,8 +728,8 @@ private class Reduction(var s: PlayerState, private val now: Long) {
         } else if (s.net.validated) {
             stalled(save(play, SaveCause.Pause))
         } else {
-            emit(Effect.PlayerStop(play.id))
-            waitNetwork(save(play, SaveCause.Pause).copy(prepared = false))
+            // The player keeps what it holds and goes on waiting: the lock screen and the headset still have the lesson.
+            waitNetwork(save(play, SaveCause.Pause))
         }
     }
 
@@ -752,7 +770,9 @@ private class Reduction(var s: PlayerState, private val now: Long) {
                 })
             }
             is Phase.Ended -> setPlay(p.play.copy(prepared = false))
-            is Phase.Resolving, is Phase.WaitingNetwork, is Phase.Blocked, Phase.Idle -> Unit
+            // It gave up while waiting: start over when the network is back, with new links if these were refused.
+            is Phase.WaitingNetwork -> setPlay(p.play.copy(prepared = false, media = p.play.media.takeIf { failure.cls == FailureClass.Network }))
+            is Phase.Resolving, is Phase.Blocked, Phase.Idle -> Unit
         }
     }
 
@@ -767,7 +787,8 @@ private class Reduction(var s: PlayerState, private val now: Long) {
             }
             is Phase.Paused -> if (p.play.prepared) setPlay(emptied(p.play))
             is Phase.Ended -> setPlay(p.play.copy(prepared = false, media = null))
-            is Phase.Resolving, is Phase.WaitingNetwork, is Phase.Blocked, is Phase.Embed, Phase.Idle -> Unit
+            is Phase.WaitingNetwork -> setPlay(p.play.copy(prepared = false))
+            is Phase.Resolving, is Phase.Blocked, is Phase.Embed, Phase.Idle -> Unit
         }
     }
 

@@ -178,7 +178,59 @@ class PlayerTransitionsTest {
     @Test fun bufferingWithoutBytesNorNetwork() = hand {
         buffering(); send(Event.NetChanged(NetState(false)))
         tick(57_000, 1); now += 12_000; tick(57_000, 1)
-        at<Phase.WaitingNetwork>(); one<Effect.PlayerStop>()
+        // The player keeps the lesson: the lock screen and the headset still have it.
+        at<Phase.WaitingNetwork>(); none<Effect.PlayerStop>(); assertTrue(p.prepared)
+        send(Event.NetChanged(NetState(true)))
+        assertEquals(57_000, one<Effect.Prepare>().startAtMs)
+    }
+
+    private fun Hand.cutShort() = apply {
+        buffering(); send(Event.NetChanged(NetState(false)))
+        tick(57_000, 1); now += 12_000; tick(57_000, 1)
+    }
+
+    @Test fun aVeryLongCutEmptiesThePlayer() = hand {
+        cutShort(); val old = id
+        now += PlayerMachine.HOLD_MS - 1; timer(TimerKind.Retry)
+        // The five minutes without a try are over: one more try, the player keeps waiting.
+        at<Phase.Buffering>()
+        tick(57_000, 1); now += 12_000; tick(57_000, 1)
+        now += 1; timer(TimerKind.Retry)
+        assertEquals(Effect.PlayerStop(old), one<Effect.PlayerStop>()); assertFalse(p.prepared); at<Phase.WaitingNetwork>()
+    }
+
+    @Test fun thePlayerGetsThroughBeforeAndroidSaysSo() = hand {
+        cutShort(); ready()
+        at<Phase.Playing>(); one<Effect.CancelTimers>()
+    }
+
+    @Test fun pausedDuringACutThenResumed() = hand {
+        cutShort(); val old = id
+        send(Event.Want(false))
+        assertEquals(Effect.PlayerPause(old), one<Effect.PlayerPause>()); at<Phase.Paused>()
+        send(Event.Want(true))
+        assertEquals(Effect.PlayerPlay(old), one<Effect.PlayerPlay>())
+    }
+
+    @Test fun anotherLessonDuringACutSilencesTheWaitingOne() = hand {
+        cutShort(); val old = id
+        send(Event.Play(b, listOf(a, b)))
+        assertEquals(Effect.PlayerStop(old), one<Effect.PlayerStop>())
+    }
+
+    @Test fun oldLinksDoNotPlayWhileNewOnesAreAsked() = hand {
+        buffering(); send(Event.NetChanged(NetState(false)))
+        tick(57_000, 1); now += 12_000; tick(57_000, 1)
+        error(FailureClass.ExpiredLink)
+        at<Phase.WaitingNetwork>(); assertFalse(p.prepared)
+        send(Event.NetChanged(NetState(true)))
+        at<Phase.Resolving>()
+    }
+
+    @Test fun serviceLostDuringACut() = hand {
+        cutShort(); send(Event.PlayerLost(id, p.epoch))
+        send(Event.Want(false)); send(Event.Want(true))
+        one<Effect.Prepare>()
     }
 
     @Test fun bufferingThatMovesIsPlaying() = hand {
