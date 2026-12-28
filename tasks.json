@@ -136,6 +136,21 @@
      "doing"
     ]
    ]
+  },
+  {
+   "id": "T-008",
+   "title": "Essayer un chat de famille sur un serveur gratuit",
+   "status": "doing",
+   "note": "Essai seulement (carte « Oui aux 3 » du 28/12). essais/chat, branche claude/project-thread-2os25w. Aucun paiement, faux messages, rien dans l'appli.",
+   "agent": "",
+   "createdAt": "2026-12-28T04:28:36+00:00",
+   "updatedAt": "2026-12-28T04:28:36+00:00",
+   "history": [
+    [
+     "2026-12-28T04:28:36+00:00",
+     "doing"
+    ]
+   ]
   }
  ]
 }
