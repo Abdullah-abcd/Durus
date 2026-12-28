@@ -148,3 +148,4 @@ Il veut le son sans Internet « meme si c'est pas permis », usage familial. Mes
 - Pas fait : test avant/après, pop-up hadith, sentiers d'autres savants (seulement 3 chaînes marquées officielles).
 - Maven Central répond 429 sur cette machine : miroir dans ~/.gradle/init.d (hors dépôt).
 - Testeur : 5 défauts (sentier reverrouillé à la relecture, Shorts qui coupait la leçon, mini-lecteur absent, « suivant » passant les verrous, « Rester » sur leçon déjà commencée) corrigés dans 3bbf55a. Reste : « à partir de ce moment » (recherche) peut finir une leçon neuve en sautant près de la fin.
+- 28/12, 05:35 UTC : la version publiée à la famille (main, c7046eb) est reprise dans cette branche (fe28e32). Différences voulues du nouveau lecteur : il reprend dès que le réseau revient, sans limite de 30 min ; les nouveaux écrans ui2 n'ont pas les nouveautés des écrans de main.
