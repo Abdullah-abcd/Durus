@@ -1205,15 +1205,19 @@
   {
    "id": "T-063",
    "title": "Appli d'essai à part de la nouvelle interface (APK en fichier du projet, rien pour la famille)",
-   "status": "doing",
-   "note": "",
+   "status": "done",
+   "note": "APK dans les fichiers du projet (apercu/), jamais essayé sur un téléphone",
    "agent": "",
    "createdAt": "2026-12-28T08:53:22+00:00",
-   "updatedAt": "2026-12-28T08:53:22+00:00",
+   "updatedAt": "2026-12-28T09:58:06+00:00",
    "history": [
     [
      "2026-12-28T08:53:22+00:00",
      "doing"
+    ],
+    [
+     "2026-12-28T09:58:06+00:00",
+     "done"
     ]
    ]
   }
