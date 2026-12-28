@@ -1,4 +1,3 @@
-
 /*
  * retour-micro : un petit micro en bas à droite d'une maquette, pour donner ses retours à la voix.
  * Un seul fichier, sans dépendance. Usage : RetourMicro.init({maquette: 'nom', projet: 'nom'})
@@ -12,6 +11,7 @@
   const ETATS = {
     charge: 'Je me prépare', ecoute: 'Je t’écoute', pause: 'En pause', fin: 'Je finis d’écrire',
     geste: 'Clique, je reprends', sans: 'Dicte avec le micro de ton clavier',
+    veille: 'En pause · dis « reprends »', touche: 'En pause · un appui pour reprendre', coupe: 'Micro coupé · un appui pour parler',
     grand: 'Le micro coupe le grand écran', envoi: 'J’envoie', envoye: 'Envoyé', recu: 'Reçu',
   };
   const ERREURS = {
@@ -21,6 +21,7 @@
   };
   /* l'appli Claude (PC) : le navigateur n'y prête pas le micro aux pages */
   const APPLI = /Electron|Claude\//i.test(navigator.userAgent);
+  const APPLI_TEL = /; wv\)|\bClaude\b/.test(navigator.userAgent); // l'appli Claude du téléphone : pas de micro du navigateur non plus
   const TEL = matchMedia('(pointer:coarse)').matches; // doigt : téléphone ou tablette
   const EN = () => /^en/i.test(document.documentElement.lang);
   const QG = 'https://claude.ai/artifact/NoUeosrXK3NUNL4QkJaaSQ#decisions';
@@ -98,12 +99,18 @@
   .etat[data-e=ecoute]>i,.etat[data-e=envoye]>i,.etat[data-e=recu]>i{background:currentColor}
   .etat[data-e=ecoute]>i{animation:souffle 1.6s ease-in-out infinite}
   .etat[data-e=geste]>i{background:#e08a1e}
+  .etat[data-e=veille],.etat[data-e=touche],.etat[data-e=coupe]{color:var(--encre);font-weight:600}
+  .etat[data-e=veille]>i,.etat[data-e=touche]>i{background:#e08a1e}
+  .barre[data-e=veille]{border-color:#e08a1e}
+  .encore{max-width:100%;padding:3px 10px;border-radius:14px;background:var(--carte);border:1px solid var(--trait);color:var(--doux);font-size:12.5px;line-height:16px}
   .etat[data-e=sans]>i{display:none}
   @keyframes souffle{50%{opacity:.35}}
   .mot{color:var(--rouge)}
-  .petit{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 0 0 8px;border-left:1px solid var(--trait);
+  .petit{position:relative;display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 0 0 8px;border-left:1px solid var(--trait);
     color:var(--encre);font-weight:600;white-space:nowrap}
   .petit::after{content:"";position:absolute;inset:-7px -10px -7px 0} /* zone d'appui : 34 px de haut */
+  .petit[hidden]{display:none}
+  a.petit{text-decoration:none}
   .petit:disabled{opacity:.5;cursor:default}
   /* la barre */
   .barre{display:flex;align-items:center;width:100%;min-height:50px;padding:2px 2px 2px 15px;border-radius:25px;
@@ -144,6 +151,12 @@
   .mini .m2 svg{width:19px;height:19px;stroke-width:2.300}
   .mini.garde .m2::before{content:"";position:absolute;right:4px;top:4px;width:7px;height:7px;border-radius:50%;background:#e08a1e}
   .mini button:disabled{opacity:.5}
+  .mini[data-e=veille] .m2{color:#c9730c}
+  .mini[data-e=veille]{box-shadow:0 0 0 2px #e08a1e,0 3px 10px -4px #0006}
+  /* sous la petite barre : ce qu'il peut dire, ou qu'il faut un appui */
+  .bulle{position:absolute;right:0;top:36px;display:grid;gap:1px;width:max-content;max-width:min(230px,100vw - 24px);padding:7px 11px;border-radius:12px;background:var(--carte);color:var(--encre);
+    box-shadow:0 0 0 1px var(--trait),0 6px 18px -6px #0007;font:400 12.5px/16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;pointer-events:none}
+  .bulle b{font-size:14px;line-height:19px;font-weight:600}.bulle span{color:var(--doux)}
   .reduire{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:var(--carte);color:var(--doux);border:1px solid var(--trait);box-shadow:0 3px 10px -4px #0005}
   .reduire::after{content:"";position:absolute;inset:-6px -3px -3px}
   .reduire svg{width:15px;height:15px}
@@ -153,13 +166,14 @@
   <div class="tout" role="group" aria-label="Retour à la voix">
     <div class="mot" role="alert" hidden><span></span><button type="button" class="petit reessayer">Réessayer</button></div>
     <section class="envois" aria-label="Tes retours envoyés" hidden><header>Tes retours envoyés<button type="button" class="range" aria-label="Fermer la liste">${svg('x')}</button></header><div class="liste"></div></section>
-    <div class="arrive" hidden>${svg('coche')}<span role="status"></span><button type="button" class="petit voir">Voir</button></div>
+    <div class="arrive" hidden>${svg('coche')}<span role="status"></span><button type="button" class="petit voir">Voir</button><button type="button" class="petit redire" hidden>Prévenir</button><a class="petit versQG" hidden target="_blank" rel="noopener" href="${QG}">Ouvrir le QG</a></div>
     <div class="haut">
       <a class="croix bas" hidden target="_blank" rel="noopener" href="${QG}" aria-label="Retour au QG" title="Retour au QG">${svg('x')}</a>
       <button type="button" class="plein" hidden></button>
       <button type="button" class="reduire" aria-label="Réduire (le micro continue)" title="Réduire (le micro continue)" hidden>${svg('reduire')}</button>
       <div class="etat" hidden><i></i><span role="status"></span><button type="button" class="petit bascule"></button></div>
     </div>
+    <div class="encore" hidden>Le micro écoute encore, juste pour ça. « Stop micro » le coupe.</div>
     <div class="barre" hidden>
       <textarea rows="1" dir="auto" enterkeyhint="enter" aria-label="Ton retour"></textarea>
       <button type="button" class="fermer" aria-label="Fermer (tes mots restent)" title="Fermer">${svg('x')}</button>
@@ -171,7 +185,19 @@
     <button type="button" class="m1" aria-label="Grand écran"></button>
     <button type="button" class="m2" aria-label="Voir et envoyer mon retour" title="Voir et envoyer mon retour">${svg('mic')}</button>
     <button type="button" class="m3" aria-label="Pause"></button>
+    <div class="bulle" role="status" hidden></div>
   </div>`;
+
+  /* ---------- Pause, reprise et arrêt à la voix ----------
+     Un ordre ne compte que s'il est seul : du silence avant, toute la phrase, du silence après. Sinon c'est du texte.
+     Pendant qu'il dicte il faut deux mots (« pause micro »). En pause, « reprends » ou « stop » suffit. Même règle que sources/ui50.js du QG. */
+  const voxN=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const voxCmd=(t,paus)=>{const s=voxN(t).replace(/^(?:(?:hey|he|eh|e|ey|ok|et) )?(?:claude|claud|clode|clod|cloud) (?=.)/,'').replace(/ (?:s il (?:te|vous) plait|stp|merci|claude)$/,''),M='(?:micros?|mikro|mic|microphone)',E='(?:'+M+'|ecoute|dictee)',L='(?:(?:le|la|l|ton|mon|du|au|sur|de|d) )*',is=r=>new RegExp('^(?:'+r+')$').test(s);
+   if(is('(?:en |sur )?(?:pauses?|poses?) '+L+E+'|'+M+' (?:en |sur )?(?:pauses?|pose)|(?:mets?|mettez|mettre|mais) '+L+'(?:'+E+' )?(?:en|sur) (?:pause|pose)(?: '+L+E+')?|(?:mets?|mettez|fais|faire) '+L+'(?:'+E+' )?pause(?: '+L+E+')?'))return'pause';
+   if(is('(?:stop|stoppes?|stopper|arretes?|arreter|arretez|coupes?|couper|coupez|eteins|eteint|eteindre) '+L+'(?:'+E+'|ecouter)|'+M+' stop')||paus&&is('stop|arrete'))return'stop';
+   return paus&&is('(?:(?:tu peux|on|je|vas y|allez|allez y) )?(?:reprends?|reprendre|reprenez|reprenons|reprent)(?: '+L+E+')?|'+M+' reprends?')?'reprise':''};
+  const AVANT = 500, APRES = 500, STABLE = 1200; // silence avant ; après une phrase finie ; après des mots pas encore finis
+  const VEILLE_MAX = 600000; // en pause, le micro n'attend pas « reprends » plus de 10 minutes
 
   /* attend une promesse, mais pas plus de ms */
   const auPlus = (p, ms, sinon) => {
@@ -218,6 +244,9 @@
     let dict = null, sansMicro = false;
     let etatDict = 'idle';   // dernier état annoncé par Claude, même si c'est la maquette qui parle
     let session = null;      // notre écoute : {attend, brut, dit, cible}. null = les mots entendus ne sont pas pour nous
+    let veille = false;      // en pause à la voix : le navigateur écoute encore, juste pour « reprends » et « stop »
+    let parVoix = '';        // 'touche' ou 'coupe' : ce que dit la pause demandée à la voix quand il faut un appui
+    let ordre = neufOrdre(), tVeille = 0, navOk = false, paroleOk = false;
     let arret = null;        // arrêt en cours (les derniers mots arrivent encore)
     let refuse = false, essais = 0, tRelance = 0, tCalme = 0, tEnvoye = 0, tBascule = 0, tOuvert = -1e9, tAppui = 0, tRond = 0;
 
@@ -227,12 +256,39 @@
     const suivis = new Set(), dernier = () => envois.find(e => e.id === mien) || envois[0]; // son envoi à lui, pas celui d'un autre onglet
     const lireEnvois = () => { try { const l = JSON.parse(localStorage.getItem(HISTO)); return Array.isArray(l) ? l.filter(e => e && typeof e.id === 'string' && typeof e.texte === 'string' && Number.isFinite(e.at)) : []; } catch { return []; } };
     envois = lireEnvois();
+    /* Prévenir Claude : un commentaire « envoyé à Claude » sur la maquette réveille le fil qui l'a mise en ligne.
+       true = prévenu ; false = pas prévenu, et il le voit ; undefined = en route (gardé 'vol' : une page rechargée entre-temps ne sait pas) */
+    const dits = new Map();
+    let com = null, filCom = '', refus = false; // refus : réessayer ne servirait à rien
+    const chargeCom = envoyer ? null : Promise.resolve().then(() => window.claude?.use?.('comments')).then(c => { com = c || null; if (com) dessiner(); }).catch(() => {});
+    const court = (t, n) => t.length > n ? t.slice(0, n).replace(/[\uD800-\uDBFF]$/, '') + '…' : t;
+    const propre = t => String(t).replace(/[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/g, ' ');
+    async function prevenir(e) {
+      if (envoyer || dits.get(e.id) || dits.has(e.id) && dits.get(e.id) === undefined) return;
+      dits.set(e.id, undefined);
+      let dit = false;
+      try {
+        if (!com) await auPlus(chargeCom, 3000);
+        if (com) {
+          const text = propre('RETOUR DE MAQUETTE. Abdullah vient de donner un retour dans « ' + court(maquette, 80) + ' »' + (e.ecran ? ', écran « ' + court(e.ecran, 80) + ' »' : '') + ' :\n« ' + court(e.texte, 900) + ' »\n'
+            + 'Texte entier : retours/' + e.id + ' dans la base de cette maquette (absent : son envoi n’a pas fini, il va réessayer).\n'
+            + 'Fil qui tient cette maquette : lis tous les retours/ sans « lu », écris {lu: heure UTC} dessus, puis corrige la maquette. Il peut en ajouter : relis-les avant de rendre ta version. Règles : /channel_private/retour-micro.md. Tout autre fil ne fait rien.');
+          const ici = async () => com.sendToClaude({ anchor: await com.anchorFor(document.querySelector('main') || document.body), text });
+          const r = await (filCom ? com.sendToClaude({ threadId: filCom, text }).catch(x => { if (!/not_found|reply_limit/.test(x?.code)) throw x; filCom = ''; return ici(); }) : ici());
+          filCom = r?.threadId || filCom; dit = true; refus = false;
+        }
+      } catch (x) { refus = !/^(consent_required|unavailable|upstream_error|rate_limited)$/.test(x?.code || ''); }
+      dits.set(e.id, dit);
+      const m = envois.find(x => x.id === e.id);
+      if (m) { noterEnvoi(m); if (!dit && m.id === mien) { finRecu = Math.max(finRecu, Date.now() + 60000); setTimeout(dessiner, 60100); } }
+      dessiner();
+    }
     /* un envoi connu est complété, jamais raccourci : « reçu » et « lu » ne se perdent pas */
     function noterEnvoi(...l) {
       const m = new Map();
       for (const e of [...lireEnvois(), ...envois, ...l]) {
         const v = m.get(e.id);
-        m.set(e.id, { id: e.id, texte: e.texte, at: e.at, ecran: e.ecran || v?.ecran || '', sur: !!(e.sur || v?.sur), lu: !!(e.lu || v?.lu) });
+        m.set(e.id, { id: e.id, texte: e.texte, at: e.at, ecran: e.ecran || v?.ecran || '', sur: !!(e.sur || v?.sur), lu: !!(e.lu || v?.lu), dit: dits.get(e.id) === true || e.dit === true || v?.dit === true || (dits.has(e.id) ? dits.get(e.id) ?? 'vol' : e.dit ?? v?.dit) });
       }
       envois = [...m.values()].sort((a, b) => b.at - a.at).slice(0, 10);
       for (let n = envois.length; n; n--) try { localStorage.setItem(HISTO, JSON.stringify(envois.slice(0, n))); return n; } catch { /* plein : on garde les plus récents */ }
@@ -243,7 +299,7 @@
       return jour + t.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     };
     const compte = t => { const n = mots(t).filter(m => /[\p{L}\p{N}]/u.test(m)).length; return n.toLocaleString('fr-FR') + (n > 1 ? ' mots' : ' mot'); };
-    const phrase = e => (e.lu ? 'Claude l’a lu' : e.sur ? 'Reçu' : 'Envoyé, pas encore confirmé') + ' · ' + heure(e.at) + ' · ' + compte(e.texte);
+    const phrase = (e, tout) => !tout && e.dit === false && !e.lu && e.sur ? 'Claude n’est pas prévenu' : !tout && e.dit === 'vol' && !dits.has(e.id) && !e.lu && e.sur ? 'Claude n’est peut-être pas prévenu' : (e.lu ? 'Claude l’a lu' : e.sur ? e.dit === true ? 'Claude est prévenu' : 'Reçu' : 'Envoyé, pas encore confirmé') + ' · ' + heure(e.at) + ' · ' + compte(e.texte);
     /* relit dans la base : c'est là que Claude lit. Vrai seulement si le texte entier y est */
     const base = async () => window.claude?.use ? auPlus(Promise.resolve(claude.use('db')).catch(() => null), 10000, null) : null;
     async function verifier(db, id, t) {
@@ -287,7 +343,7 @@
       l.replaceChildren(...envois.map(e => {
         const a = document.createElement('article'), h = document.createElement('div'), p = document.createElement('p'), c = document.createElement('button');
         a.dataset.id = e.id; h.className = e.sur ? '' : 'non';
-        h.append(Object.assign(document.createElement('span'), { textContent: phrase(e) }), c);
+        h.append(Object.assign(document.createElement('span'), { textContent: phrase(e, true) }), c);
         c.type = 'button'; c.className = 'petit'; c.textContent = 'Copier';
         c.onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(e.texte); ok = true; } catch { getSelection().selectAllChildren(p); } c.textContent = ok ? 'Copié' : 'Fais Ctrl+C'; setTimeout(() => { c.textContent = 'Copier'; }, 2500); };
         p.dir = 'auto'; p.textContent = e.texte; a.append(h, p);
@@ -332,9 +388,9 @@
           if (ecouter === true && ouvert) { forcer = true; reprendre(); forcer = false; } // même appui : start() l'exige
           return await p;
         }
-        const parlait = ouvert && voulu;
+        const parlait = ouvert && voulu && !veille;
         if (TEL && parlait && dict && navNon) { dire2('Ici, c’est le micro ou le plein écran. Mets pause, puis plein écran.'); return; } // il parle : on ne le coupe pas
-        if (session || arret) await arreter(); // ses derniers mots d'abord, puis le grand écran
+        if ((session || arret) && !veille) await arreter(); // ses derniers mots d'abord, puis le grand écran
         if (avantGrand) await avantGrand(); // les micros de la maquette aussi
         sortieVoulue = false; if (!echec) message = '';
         await (racinePage.requestFullscreen || racinePage.webkitRequestFullscreen).call(racinePage);
@@ -495,9 +551,13 @@
     const couper = () => { if (moteur === nav && nav) nav.couper(); else session.dit = session.brut; };
     function recevoir(text, fini) {
       if (!session || session.attend) return;
-      const t = reste(text), o = session.cible || d;
+      if (session.muet) return;
+      const garde = ecouterOrdre(text, fini);
+      if (veille) return;
+      const t = garde ? '' : reste(text), o = session.cible || d;
       session.brut = fini ? '' : text || '';
       if (fini) session.dit = '';
+      if (garde) { d.part = ''; change(); return; }
       if (o === d && t.trim()) touche = true;
       if (compose && o === d) attente.push([t, fini]); else entendre(o, t, fini);
       if (change()) tDicte = Date.now();
@@ -587,6 +647,59 @@
       if (e.repeat) return e.preventDefault(); // touche restée enfoncée (par exemple en ouvrant)
       if (e.ctrlKey || e.metaKey) { e.preventDefault(); partir(); }
     });
+
+    /* ---------- Les ordres à la voix ---------- */
+    function neufOrdre() { return { n: '', at: 0, t0: 0, avant: 0, fini: false, garde: null, t: 0, muet: false }; }
+    /* vrai = la phrase est peut-être un ordre : on la garde de côté au lieu de l'écrire */
+    function ecouterOrdre(text, fini) {
+      const n = voxN(text), v = ordre, tot = Date.now();
+      if (!n || !session || session.cible || arret) return false;
+      if (v.fini) { rendreOrdre(); v.avant = v.at; v.t0 = tot; v.n = ''; v.fini = false; }
+      if (!v.t0) v.t0 = tot;
+      if (n !== v.n) { v.n = n; v.at = tot; clearTimeout(v.t); v.t = 0; }
+      v.fini = fini;
+      // il a tapé derrière la phrase, un accent est en cours, ou le début est déjà parti : c'est du texte
+      const k = !veille && (compose || d.apres || session.dit) ? '' : voxCmd(n, veille);
+      if (!k || k === 'pause' && veille || v.avant && v.t0 - v.avant < AVANT) { clearTimeout(v.t); v.t = 0; return false; }
+      if (fini) { clearTimeout(v.t); if (!veille) v.garde = text; v.t = setTimeout(obeir, veille ? 0 : APRES, k, session); return true; }
+      if (!v.t) v.t = setTimeout(obeir, veille ? 700 : STABLE, k, session);
+      return false;
+    }
+    /* il a continué à parler : ce n'était pas un ordre, ses mots reviennent */
+    function rendreOrdre() {
+      const t = ordre.garde;
+      if (t === null) return;
+      ordre.garde = null; clearTimeout(ordre.t); ordre.t = 0;
+      entendre(d, t, true); change();
+    }
+    async function obeir(k, s) {
+      if (!ouvert || arret || session && session !== s && moteur !== nav) return;
+      ordre.t = 0;
+      if (!veille && (d.apres || compose)) { rendreOrdre(); return; } // il vient de taper dedans
+      ordre.garde = null;
+      if (!veille) { d.part = ''; change(); }
+      try { navigator.vibrate?.(40); } catch { /* idem */ }
+      if (k === 'reprise') return finVeille();
+      if (k === 'pause' && moteur === nav && nav) { if (session) couper(); ordre = neufOrdre(); return enVeille(); }
+      if (session) session.muet = true; // les derniers mots qui arrivent encore sont l'ordre lui-même
+      const m = message;
+      parVoix = k === 'stop' ? 'coupe' : 'touche';
+      await arreter();
+      if (k !== 'pause' || !ouvert || voulu || session || document.hidden || echec || message !== m) return dessiner();
+      // la dictée de Claude ne repart que d'un appui. Si le navigateur a déjà le droit d'écouter, c'est lui qui attend « reprends »
+      if (nav && !navNon && !APPLI_TEL && (navOk || paroleOk)) { parVoix = ''; insiste = false; colle = voulu = true; enVeille(); demarrer(); }
+    }
+    function enVeille() {
+      veille = true; clearTimeout(tVeille);
+      tVeille = setTimeout(() => { if (veille) { parVoix = 'touche'; arreter(); } }, VEILLE_MAX);
+      if (session && !session.attend) montrer('veille');
+    }
+    /* reprendre, à la voix ou d'un appui : la même case, la même écoute. Ce qu'elle a entendu en pause n'est pas écrit */
+    function finVeille() {
+      veille = false; clearTimeout(tVeille); clearTimeout(ordre.t); ordre = neufOrdre();
+      if (session && !session.attend) { couper(); return montrer('ecoute'); }
+      montrer('charge'); if (!session) demarrer();
+    }
 
     /* ---------- Le micro ---------- */
     const Reco = !APPLI && (window.SpeechRecognition || window.webkitSpeechRecognition);
@@ -701,8 +814,9 @@
       if (!dict && !auNav) return montrer(sansMicro || TEL ? 'sans' : 'charge');
       if (dict && etatDict !== 'idle') dict.stop().catch(() => {}); // la maquette avait le micro : on le reprend proprement
       moteur = auNav ? nav : dict; colle = auNav;
-      const s = session = { attend: true, brut: '', dit: '', cible: null };
-      if (etat !== 'geste') montrer('charge');
+      const s = session = { attend: true, brut: '', dit: '', cible: null, muet: false };
+      parVoix = ''; if (moteur !== nav || !nav) { clearTimeout(ordre.t); ordre = neufOrdre(); }
+      if (etat !== 'geste' && etat !== 'veille') montrer('charge');
       let p;
       try { p = Promise.resolve(moteur.start()); } catch (e) { p = Promise.reject(e); }
       p.catch(e => {
@@ -718,14 +832,15 @@
       if (state === 'idle') { if (!session.attend) finie(reason || 'stopped'); return; }
       if (state === 'finishing') { if (!session.attend) montrer('fin'); return; }
       session.attend = false;
-      if (state !== 'listening') return montrer('charge');
-      refuse = false;
+      if (state !== 'listening') { if (etat !== 'veille') montrer('charge'); return; }
+      refuse = false; if (moteur === nav) navOk = true;
       if (!echec && message !== colleMot) message = '';
       clearTimeout(tCalme); tCalme = setTimeout(() => { essais = 0; }, 5000);
-      montrer('ecoute');
+      montrer(veille ? 'veille' : 'ecoute');
     }
     const poser = () => {
       const o = session?.cible || d;
+      if (ordre.t && !veille && !session?.muet) { clearTimeout(ordre.t); ordre.t = 0; if (voulu && !d.apres && !compose) { d.part = ''; ordre.garde = null; ordre.fin = voxCmd(ordre.n); } } // l'écoute se coupe juste après l'ordre : c'est aussi un silence
       if (o !== d || !compose) sceller(o);
       else if (attente.length) attente.at(-1)[1] = true; // un accent est en cours : la phrase sera rangée juste après
       else attente.push([d.part, true]);
@@ -734,7 +849,12 @@
     /* une écoute se termine. S'il n'a pas demandé la pause, on relance */
     function finie(raison) {
       poser();
+      if (ordre.fin) { const k = ordre.fin; ordre.fin = ''; obeir(k, null); if (k === 'stop' || !veille) return; }
       if (!voulu) return;
+      if (veille && raison !== 'stopped' && raison !== 'upstream_error') { // le navigateur ne peut pas attendre « reprends » : un appui suffira
+        if (raison === 'nav_refus') { navNon = true; navOk = paroleOk = false; }
+        parVoix = 'touche'; arreter(); return montrer('pause');
+      }
       const dire = m => { if (!echec) message = m; }; // « Pas envoyé » passe avant
       const arreterLa = m => { voulu = false; dire(m); montrer('pause'); };
       if (raison === 'not_granted') { refuse = true; return arreterLa(ERREURS.not_granted); }
@@ -748,16 +868,16 @@
       if (raison === 'unavailable') { dict = null; sansMicro = true; return montrer('sans'); }
       if (raison === 'no_gesture') return montrer('geste'); // Claude exige un appui : le prochain, n'importe où, relance
       if (!['stopped', 'hidden', 'time_limit'].includes(raison)) dire(ERREURS[raison] || ERREURS.upstream_error);
-      montrer('charge');
+      if (!veille) montrer('charge');
       if (document.hidden) return; // relancé au retour sur la page
       tRelance = setTimeout(demarrer, [300, 1000, 3000, 8000, 15000][Math.min(essais++, 4)]);
     }
     /* libère vraiment le micro, après les derniers mots (2,5 s au plus, comme le QG) */
     function arreter() {
-      voulu = colle = false;
-      clearTimeout(tRelance);
+      voulu = colle = veille = false;
+      clearTimeout(tRelance); clearTimeout(tVeille); clearTimeout(ordre.t); ordre = neufOrdre();
       if (arret) return arret;
-      if (!session) { if (etat === 'charge' || etat === 'geste') montrer('pause'); return Promise.resolve(); }
+      if (!session) { if (['charge', 'geste', 'ecoute', 'veille'].includes(etat)) montrer('pause'); return Promise.resolve(); }
       const s = session;
       montrer('fin');
       return arret = auPlus(Promise.resolve(moteur?.stop()).catch(() => {}), 2500).then(() => {
@@ -767,7 +887,7 @@
         if (voulu) demarrer(); // il a rouvert entre-temps
       });
     }
-    const reprendre = expres => { voulu = true; insiste = expres === true || insiste && etat === 'geste'; if (!echec && message !== colleMot) message = ''; essais = 0; demarrer(); };
+    const reprendre = expres => { voulu = true; parVoix = ''; insiste = expres === true || insiste && etat === 'geste'; if (!echec && message !== colleMot) message = ''; essais = 0; demarrer(); };
 
     /* relance au premier geste, où qu'il soit : sans prendre la main sur ce qu'il fait */
     const geste = e => {
@@ -781,7 +901,12 @@
       if (!champPage() && !TEL) champ.focus({ preventScroll: true });
     }, 0), true);
     addEventListener('keydown', geste, true);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) demarrer(); });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) return demarrer();
+      // page cachée : tout se coupe. La dictée de Claude le fait d'elle-même ; le navigateur, non
+      if (veille) { parVoix = 'touche'; arreter(); } else if (session && nav && moteur === nav) nav.stop();
+    });
+    if (nav && !APPLI_TEL) Promise.resolve(window.claude?.use?.('permissions')).then(p => p?.state?.('speech')).then(e => { paroleOk = (e?.state ?? e) === 'granted'; }).catch(() => {});
 
     (async () => {
       const lent = setTimeout(() => { sansMicro = true; if (ouvert && voulu) montrer('sans'); }, 10000);
@@ -813,7 +938,7 @@
     function fermer() {
       clearTimeout(tEnvoye);
       const dedans = !!racine.activeElement;
-      ouvert = alerte = liste = false;
+      ouvert = alerte = liste = false; parVoix = '';
       if (envoi === 'envoye') envoi = '';
       if (!echec) message = '';
       arreter();
@@ -864,6 +989,7 @@
     /* Le texte part figé ; le micro reste allumé et tout ce qui vient après l'appui commence un nouveau retour */
     async function partir() {
       if (lot) return;
+      if (ordre.garde !== null) ordre.garde = null; // l'ordre qu'il vient de dire n'est pas dans son retour
       finirAccent();
       if (!texte().trim()) return;
       clearTimeout(tEnvoye);
@@ -883,6 +1009,7 @@
       garder();
       const retour = { id: l.essai.id, texte: t, at: Date.now(), maquette, projet, ecran: l.ecran, de: 'micro' };
       let ok = false, tard = false;
+      prevenir(retour); // tout de suite : Claude n'accepte ce message que juste après son appui
       const bon = v => v === true || !envoyer && v;
       try {
         const p = Promise.resolve((envoyer || versBase)(retour));
@@ -908,12 +1035,12 @@
       }
       mien = retour.id;
       lot = null; garder(); suivre();
-      envoi = 'envoye'; finRecu = Date.now() + 16000; dessiner();
-      clearTimeout(tRecu); tRecu = setTimeout(dessiner, 16100);
+      envoi = 'envoye'; finRecu = Date.now() + (dits.get(retour.id) === false ? 60000 : 16000); dessiner();
+      clearTimeout(tRecu); tRecu = setTimeout(dessiner, finRecu - Date.now() + 100);
       tEnvoye = setTimeout(() => {
         envoi = '';
         // on ne ferme que s'il a vraiment fini : rien dit, rien tapé, micro en pause ou absent
-        if (ouvert && !touche && !texte().trim() && etat !== 'grand' && (!voulu || etat === 'sans')) fermer(); else dessiner();
+        if (ouvert && !touche && !texte().trim() && etat !== 'grand' && (!voulu || veille || etat === 'sans')) fermer(); else dessiner();
       }, 1600);
     }
 
@@ -921,17 +1048,32 @@
     function arriver() {
       const der = dernier(), arrive = $('.arrive'), dit = der ? phrase(der) : '', tard = Date.now() > finRecu;
       arrive.hidden = liste || !der || !!envoi || echec || !!essai || tard && (!ouvert || !!texte().trim());
-      arrive.classList.toggle('non', !der?.sur);
+      const vol = !!der && dits.has(der.id) && dits.get(der.id) === undefined, pas = !!der?.sur && !der.lu && (der.dit === false || der.dit === 'vol' && (!vol || $('.redire').disabled)), redire = !!com && !refus;
+      arrive.classList.toggle('non', !der?.sur || pas);
+      $('.redire').hidden = !pas || !redire && !$('.redire').disabled;  $('.versQG').hidden = !pas || !$('.redire').hidden; $('.voir').hidden = pas && !ouvert;
       if (arrive.querySelector('span').textContent !== dit) arrive.querySelector('span').textContent = dit;
     }
 
     /* ---------- Dessin ---------- */
-    const montrer = e => { etat = e; dessiner(); };
+    const montrer = e => { if (e === 'ecoute' && etat !== e) astuce(); etat = e; dessiner(); };
+    /* téléphone : les trois premières fois, il apprend ce qu'il peut dire */
+    let finAstuce = 0;
+    function astuce() {
+      if (!TEL || finAstuce) return;
+      finAstuce = 1;
+      try { const n = +localStorage.getItem(PETIT + '-astuce') || 0; if (n > 2) return; localStorage.setItem(PETIT + '-astuce', n + 1); } catch { /* idem */ }
+      finAstuce = Date.now() + 6000; setTimeout(dessiner, 6100);
+    }
+    const BULLE = {
+      veille: ['En pause · dis « reprends »', 'Le micro écoute encore, juste pour ça. « Stop micro » le coupe.'],
+      touche: ['En pause', 'Touche ▶ pour reprendre.'], coupe: ['Micro coupé', 'Touche ▶ pour parler.'],
+      astuce: ['Dis « pause micro »', 'ou « stop micro »'],
+    };
     function dessiner() {
       rond.hidden = ouvert;
       const der = dernier(), garde = !!lot || !!texte().trim(), frais = !!der && Date.now() - der.at < 864e5;
       rond.classList.toggle('garde', garde);
-      rond.classList.toggle('recu', !garde && frais && der.sur);
+      rond.classList.toggle('recu', !garde && frais && der.sur && (der.lu || der.dit !== false && (der.dit !== 'vol' || dits.has(der.id))));
       arriver();
       $('.envois').hidden = !liste;
       if (liste) dessinerListe();
@@ -940,15 +1082,18 @@
       const mini = reduit();
       bMini.hidden = !mini;
       if (mini) {
-        const [m1, , m3] = bMini.children, joue = etat === 'pause' || etat === 'geste' || etat === 'grand';
+        const [m1, , m3] = bMini.children, joue = etat === 'pause' || etat === 'veille' || etat === 'geste' || etat === 'grand';
         m1.hidden = grandNon;
         if (m1.dataset.s !== sens) { m1.dataset.s = sens; m1.innerHTML = svg(sens); m1.title = plein.title; m1.setAttribute('aria-label', plein.title); }
         const nom = joue ? 'Reprendre' : 'Pause';
         if (m3.title !== nom) { m3.innerHTML = svg(joue ? 'play' : 'pause'); m3.title = nom; m3.setAttribute('aria-label', nom); tBascule = Date.now(); }
         m3.disabled = etat === 'fin';
         bMini.dataset.e = etat; bMini.classList.toggle('garde', garde);
-        bMini.children[1].title = ETATS[etat] + '. Voir et envoyer mon retour';
+        bMini.children[1].title = ETATS[etat === 'pause' && parVoix || etat] + '. Voir et envoyer mon retour';
         rangerMini();
+        const b = $('.bulle'), v = etat === 'veille' ? 'veille' : etat === 'pause' ? parVoix : etat === 'ecoute' && Date.now() < finAstuce ? 'astuce' : '';
+        b.hidden = !v;
+        if (v && b.dataset.v !== v) { b.dataset.v = v; b.replaceChildren(...BULLE[v].map((t, i) => Object.assign(document.createElement(i ? 'span' : 'b'), { textContent: t }))); }
       } else posMini = null;
       plein.hidden = grandNon || mini || !ouvert && !!envoi;
       $('.reduire').hidden = !ouvert || mini || sansMicro || etat === 'sans';
@@ -957,17 +1102,19 @@
       mot.hidden = !message || !ouvert && !alerte;
       if (mot.firstChild.textContent !== message) mot.firstChild.textContent = message;
       $('.reessayer').hidden = !echec;
-      const vue = envoi === 'envoye' && der?.sur ? 'recu' : envoi || etat;
+      const voix = etat === 'pause' && parVoix || etat, vue = envoi === 'envoye' && der?.sur ? 'recu' : envoi || voix;
+      $('.encore').hidden = !ouvert || mini || etat !== 'veille';
       barre.dataset.e = etat; etiquette.dataset.e = vue;
       const l = etiquette.querySelector('span');
       if (l.textContent !== ETATS[vue]) l.textContent = ETATS[vue];
-      const joue = etat === 'pause' || etat === 'geste' || etat === 'grand';
+      const joue = etat === 'pause' || etat === 'veille' || etat === 'geste' || etat === 'grand';
       bascule.hidden = !ouvert || etat === 'sans'; // reste là pendant l'envoi : le micro aussi
       bascule.disabled = etat === 'fin';
       const nom = etat === 'grand' ? 'Parler' : joue ? 'Reprendre' : 'Pause';
       bascule.title = etat === 'grand' ? 'Quitte le grand écran, puis écoute' : '';
+      if (etat === 'ecoute') bascule.title = 'Ou dis « pause micro » ou « stop micro »';
       if (bascule.textContent !== nom) { bascule.innerHTML = svg(joue ? 'play' : 'pause') + nom; if (!mini) tBascule = Date.now(); }
-      champ.placeholder = etat === 'ecoute' ? 'Parle, j’écris' : 'Ton retour';
+      champ.placeholder = etat === 'ecoute' ? 'Parle, ou « pause micro »' : 'Ton retour';
       taille(); hauteur();
     }
     function theme() {
@@ -1031,6 +1178,13 @@
     }, true);
     $('.fermer').onclick = fermer;
     $('.voir').onclick = $('.range').onclick = voir;
+    $('.redire').onclick = async () => {
+      const d = dernier(), b = $('.redire'); if (!d || b.disabled) return;
+      b.disabled = true; // il reste à sa place pendant l'envoi : un deuxième appui n'ouvre pas le QG
+      const p = prevenir(d); noterEnvoi(d); dessiner(); await p; b.disabled = false; dessiner();
+      $('.versQG').style.pointerEvents = 'none'; setTimeout(() => { $('.versQG').style.pointerEvents = ''; }, 600);
+      if (!racine.activeElement) $(b.hidden ? $('.versQG').hidden ? '.voir' : '.versQG' : '.redire').focus({ preventScroll: true });
+    };
     $('.plein').onclick = bMini.children[0].onclick = grand;
     bMini.children[1].onclick = () => { if (glisseMini) return; petit = false; if (!TEL) try { localStorage.setItem(PETIT, '0'); } catch { /* idem */ } tOuvert = performance.now(); dessiner(); ecrire(); if (!TEL) champ.focus({ preventScroll: true }); };
     $('.reduire').onclick = () => { petit = true; try { localStorage.setItem(PETIT, '1'); } catch { /* idem */ } champ.blur(); dessiner(); };
@@ -1046,7 +1200,7 @@
     bascule.onclick = bMini.children[2].onclick = () => {
       if (glisseMini) return;
       if (Date.now() - tBascule < 450) return; // double appui : ne pas annuler ce qu'il vient de faire
-      if (etat === 'grand') { if (enGrand()) grand(true); else { reprendre(true); } } else if (etat === 'pause' || etat === 'geste') reprendre(); else arreter();
+      if (etat === 'veille') finVeille(); else if (etat === 'grand') { if (enGrand()) grand(true); else { reprendre(true); } } else if (etat === 'pause' || etat === 'geste') reprendre(); else arreter();
     };
     /* nos boutons ne prennent pas le curseur à la maquette (ni à la case) */
     racine.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
@@ -1191,4 +1345,3 @@
 
   window.RetourMicro = { init, contexte: t => contexte(t) };
 })();
-

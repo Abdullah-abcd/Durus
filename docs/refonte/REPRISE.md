@@ -138,3 +138,6 @@ Il veut le son sans Internet « meme si c'est pas permis », usage familial. Mes
 - Retours du 28/12 sur les 10 designs : DEMANDES-7.md (lus, marqué `lu`).
 - Maquette 11 « le sentier » (une seule appli) : artifact e7022ab5-6d34-4bb3-bfb7-c07c6d9fc4b6, sources `maquette-11/`. Attend son avis : base `retours/` (micro). Appli (T-043) : pas avant son oui.
 - Chat famille gratuit (lu 28/12, pas essayé) : Supabase gratuit (base 500 Mo, pause après 1 semaine sans activité, données gardées) ou Cloudflare ; FCM gratuit pour les notifications ; les fichiers Firebase demandent la formule payante.
+
+## Point du 28/12, 04:15 UTC
+- Avis dans la maquette 11 : le micro prévient maintenant le fil (capacité `comments`, `micro.js` de la v5). Au réveil : lire `retours/` sans `lu`, marquer `lu`, fermer l’attente. Pas encore vu avec sa vraie voix.
