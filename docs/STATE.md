@@ -570,3 +570,6 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 ## Publication de la version prête (28/12, son oui : carte « Oui aux 3 »)
 - Branche claude/project-thread-jcpth9 = 45k2r6 + main. data/scholars.json, scholar_meta.json et whitelist.json = ceux de main (D-025 = Non).
 - essai_savants.py vise la nouvelle liste (non publiée) : ses échecs sur les noms retirés sont attendus ici.
+- **Publié : v1.0.109** (28/12 05:07 UTC, main c7046eb, build 109). Essais sur ce commit : téléphone, lecture, écrans (2e passage ;
+  1er : `fenetre-sur-autre-app` raté une fois, Android disait « en pause » au premier relevé alors que la position avançait).
+  Pas essayé sur un vrai téléphone. Pas d'agent testeur en plus : même code qu'au 23/12, seule la reprise de main change.
