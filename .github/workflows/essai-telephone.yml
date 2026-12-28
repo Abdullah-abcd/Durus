@@ -42,6 +42,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         if: ${{ !inputs.apk }}
         with: { gradle-version: "8.14.3" }
+      - run: mkdir -p ~/.gradle/init.d && cp .github/miroir.gradle ~/.gradle/init.d/  # Maven Central repond 429
       - name: Compiler (cle de test, jamais publiee)
         if: ${{ !inputs.apk }}
         run: |
@@ -91,6 +92,7 @@ jobs:
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.14.3" }
+      - run: mkdir -p ~/.gradle/init.d && cp .github/miroir.gradle ~/.gradle/init.d/  # Maven Central repond 429
       - name: Compiler (cle de test, jamais publiee ; sans le mode strict, qui fausserait les mesures)
         run: |
           set -o pipefail; mkdir -p /tmp/nouvelle

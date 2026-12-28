@@ -1,0 +1,13 @@
+// Essais GitHub seulement : Maven Central repond souvent 429 (« trop de demandes »). Le miroir officiel de Google d'abord,
+// pour les dependances de Gradle et pour l'Android que Robolectric telecharge pendant les tests.
+def miroir = 'https://maven-central.storage-download.googleapis.com/maven2/'
+beforeSettings { s ->
+    s.pluginManagement.repositories { maven { url = miroir }; google(); gradlePluginPortal() }
+    s.dependencyResolutionManagement.repositories { maven { url = miroir } }
+}
+allprojects {
+    tasks.withType(Test).configureEach {
+        systemProperty 'robolectric.dependency.repo.id', 'miroir'
+        systemProperty 'robolectric.dependency.repo.url', miroir
+    }
+}
