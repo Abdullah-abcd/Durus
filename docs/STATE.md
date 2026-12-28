@@ -626,3 +626,10 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
   (essai-maj, Android 14 depuis 1.0.87) ne s'est pas reproduite ; sa cause reste inconnue.
 - Fragiles : Maven Central répond parfois 429 à la compilation ; le témoin des Shorts dépend d'un ancien défaut qui n'apparaît pas toujours.
 - Jamais essayé sur un vrai téléphone.
+
+## T-063 : « Durus essai », la nouvelle interface à côté de l'app (28/12, branche wt/apercu, non publié)
+- Type de build `apercu` (`com.durus.app.apercu`, `app/src/apercu`) : aucune mise à jour, aucun signalement envoyé, pas de sauvegarde
+  Android, pas d'ouverture des liens YouTube (le partage reste), dossier `Download/Durus essai`, ouvre la nouvelle interface.
+- Catalogue : aucune branche `catalog` publiée ; il est fabriqué ici et mis dans l'APK (333 chaînes, 321 657 vidéos, sans classement des images).
+- Refaire : `scripts/apercu.sh <dossier privé de la clé> <dossier de travail>`. Clé jetable et APK : dossier des fichiers du projet, `durus/apercu/`.
+- Pas essayé sur un téléphone (ni virtuel) ; installation du catalogue essayée en test JVM (25 s).

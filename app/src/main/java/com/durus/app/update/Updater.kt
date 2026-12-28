@@ -77,6 +77,7 @@ object Updater {
 
     /** Ok(null): the server answered, there is nothing new. Fail: it did not answer. */
     suspend fun look(): Outcome<Update?> = outcome("update_check") {
+        if (com.durus.app.core.Apercu.on) return@outcome null // never updates itself
         withContext(Dispatchers.IO) {
             val family = "https://api.github.com/repos/${BuildConfig.GITHUB_REPO}/releases/latest"
             val url = if (com.durus.app.core.AppGraph.settings.current.trialVersions) family.replace("/latest", "?per_page=20") else family
@@ -100,7 +101,7 @@ object Updater {
      * Older downloaded versions are deleted.
      */
     suspend fun prefetch(context: Context, update: Update) = withContext(Dispatchers.IO) {
-        runCatching { download(context, update) {} }
+        if (!com.durus.app.core.Apercu.on) runCatching { download(context, update) {} }
     }
 
     /**
@@ -108,6 +109,7 @@ object Updater {
      * never returns: it returns only when the Install button must come back.
      */
     suspend fun downloadAndInstall(context: Context, requested: Update, onProgress: (Float) -> Unit = {}) {
+        if (com.durus.app.core.Apercu.on) return
         // A newer version may have been published since the banner appeared: take the newest.
         onProgress(-1f)
         val update = check()?.takeIf { it.versionCode >= requested.versionCode } ?: requested
@@ -240,6 +242,7 @@ object Updater {
 
     @Synchronized
     private fun installWithSession(context: Context, apk: File) {
+        if (com.durus.app.core.Apercu.on) return
         if (lastApk?.path != apk.path) { lastApk = apk; retried = false }
         // Each attempt starts clean, exactly as after closing and reopening the app.
         currentSession = 0

@@ -25,6 +25,8 @@ class DownloadStorage(private val context: Context) {
         val folders = subFolders.map(::clean)
         val name = clean(fileName)
         if (treeUri != null) {
+            // The same folder may have been chosen in the real app: the trial app keeps to a folder of its own.
+            @Suppress("NAME_SHADOWING") val folders = if (com.durus.app.core.Apercu.on) listOf(com.durus.app.core.Apercu.folder) + folders else folders
             var dir = DocumentFile.fromTreeUri(context, Uri.parse(treeUri)) ?: error("Folder not available")
             for (f in folders) dir = dir.findFile(f)?.takeIf { it.isDirectory } ?: dir.createDirectory(f) ?: error("Cannot create $f")
             dir.findFile(name)?.delete()
@@ -37,14 +39,14 @@ class DownloadStorage(private val context: Context) {
             val values = ContentValues().apply {
                 put(MediaStore.Downloads.DISPLAY_NAME, name)
                 put(MediaStore.Downloads.MIME_TYPE, mime)
-                put(MediaStore.Downloads.RELATIVE_PATH, (listOf(Environment.DIRECTORY_DOWNLOADS, "Durus") + folders).joinToString("/"))
+                put(MediaStore.Downloads.RELATIVE_PATH, (listOf(Environment.DIRECTORY_DOWNLOADS, com.durus.app.core.Apercu.folder) + folders).joinToString("/"))
                 if (partial) put(MediaStore.Downloads.IS_PENDING, 1)
             }
             val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: error("Cannot save")
             return Target(uri, context.contentResolver.openOutputStream(uri)!!)
         }
         // Android 8-9: the app's own folder (no permission needed).
-        val dir = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), (listOf("Durus") + folders).joinToString("/"))
+        val dir = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), (listOf(com.durus.app.core.Apercu.folder) + folders).joinToString("/"))
         dir.mkdirs()
         val file = File(dir, if (partial) name + PART else name)
         return Target(Uri.fromFile(file), file.outputStream())

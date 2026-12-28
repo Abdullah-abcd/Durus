@@ -30,6 +30,7 @@ class DurusApp : Application(), Configuration.Provider, ImageLoaderFactory {
         com.durus.app.core.CrashReporter.install(this)
         NewPipe.init(Http.Downloader, Localization("en", "GB"), ContentCountry("GB"))
         AppGraph.init(this)
+        com.durus.app.core.Apercu.openOnNewInterface()
         AppGraph.io.launch { com.durus.app.core.CrashReporter.collect(this@DurusApp); com.durus.app.core.Telemetry.flush() }
         // Downloads left waiting (job dropped by Android) start again.
         AppGraph.downloads.kick()

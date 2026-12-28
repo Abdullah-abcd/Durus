@@ -28,6 +28,7 @@ android {
         versionName = "1.0.$appVersionCode"
         buildConfigField("String", "GITHUB_REPO", "\"$ghRepo\"")
         buildConfigField("boolean", "STRICT", "$strict")
+        buildConfigField("boolean", "APERCU", "false")
     }
 
     // The signing key is created by the GitHub workflow and protected by the
@@ -42,6 +43,16 @@ android {
                 keyAlias = "durus"
                 this.keyPassword = keyPassword
             }
+        }
+    }
+
+    // The throwaway key of the trial app. Without it the APK is not signed: never the family's key, never the test key.
+    System.getenv("APERCU_KEYSTORE")?.let { path ->
+        signingConfigs.create("apercu") {
+            storeFile = file(path)
+            storePassword = System.getenv("APERCU_PASSWORD")
+            keyAlias = "essai"
+            this.keyPassword = System.getenv("APERCU_PASSWORD")
         }
     }
 
@@ -62,9 +73,21 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
         }
+        // « Durus essai »: the hidden new interface, beside the real app, to try it on a real phone (scripts/apercu.sh).
+        // Never updates itself, sends nothing, signed with a throwaway key kept outside the repository.
+        create("apercu") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".apercu"
+            versionNameSuffix = "-essai"
+            buildConfigField("boolean", "APERCU", "true")
+            signingConfig = signingConfigs.findByName("apercu")
+            matchingFallbacks += "release"
+        }
     }
 
     sourceSets["main"].assets.srcDir("$rootDir/data")
+    // The catalogue carried by the trial app (catalogue.zip, built by scripts/apercu.sh, never in the repository).
+    (findProperty("apercuAssets") as String?)?.let { dir -> sourceSets.maybeCreate("apercu").assets.srcDir(dir) }
 
     compileOptions {
         isCoreLibraryDesugaringEnabled = true

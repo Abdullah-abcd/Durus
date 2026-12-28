@@ -26,13 +26,14 @@ object Telemetry {
     fun send(kind: String, text: String): Boolean = runCatching { keep(kind, text) && flush() }.getOrDefault(false)
 
     /** Only writes it on the phone. False if that was not possible. */
-    fun keep(kind: String, text: String): Boolean = queue.add(kind, message(kind, text))
+    fun keep(kind: String, text: String): Boolean = !Apercu.on && queue.add(kind, message(kind, text))
 
     /** Sends what is waiting (app start, network back, new report). */
-    fun flush(): Boolean = queue.flush(::post)
+    fun flush(): Boolean = Apercu.on || queue.flush(::post)
 
     /** A diagnostic, at most [max] a day of the same [tag]. Returns at once, from any thread. */
     fun daily(tag: String, text: String, max: Int = 5) {
+        if (Apercu.on) return
         AppGraph.io.launch {
             runCatching {
                 // Not in the database: it may be the very thing that fails.

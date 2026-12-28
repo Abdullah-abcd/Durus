@@ -144,7 +144,8 @@ object AppGraph {
         val client = CatalogClient(
             db, store, root, key, BuildConfig.VERSION_CODE,
             // "catalog_url" in the settings: another address, to try a catalogue before it is published.
-            addresses = { settingsStore.text("catalog_url")?.takeIf { it.startsWith("https://") }?.let { listOf(it.trimEnd('/')) } ?: CatalogClient.addresses(BuildConfig.GITHUB_REPO) },
+            // The trial app carries its own catalogue and asks for none.
+            addresses = { if (Apercu.on) emptyList() else settingsStore.text("catalog_url")?.takeIf { it.startsWith("https://") }?.let { listOf(it.trimEnd('/')) } ?: CatalogClient.addresses(BuildConfig.GITHUB_REPO) },
             http = { http.files },
         )
         val opened = PublishedCatalogue(
@@ -153,6 +154,10 @@ object AppGraph {
             onError = { BackgroundErrors.note(it) },
         )
         opened.open()
+        if (Apercu.on && app.assets.list("")?.contains(com.durus.app.data.catalogdb.CarriedCatalogue.ASSET) == true) outcome("carried_catalogue") {
+            val done = com.durus.app.data.catalogdb.CarriedCatalogue.install(store) { app.assets.open(com.durus.app.data.catalogdb.CarriedCatalogue.ASSET) }
+            android.util.Log.i("Apercu", "carried catalogue: $done")
+        }.orReport()
         _published.value = opened
         return opened
     }
