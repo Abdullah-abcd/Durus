@@ -12,6 +12,7 @@ import com.durus.app.data.repo.LibraryRepository.Companion.SHORTS
 import com.durus.app.data.repo.SettingsRepository.ClipEnd
 import com.durus.app.player2.AppMedia
 import com.durus.app.player2.Steps
+import com.durus.app.ui.clips.ClipFollow
 import com.durus.app.ui2.data.AppTitles
 import com.durus.core.catalog.Authorized
 import com.durus.core.catalog.ExtractId
@@ -61,6 +62,8 @@ object Playback {
         val ended: Boolean = false,
         /** Waiting for data after a seek or a resume: a spinner is shown, never a frozen picture. */
         val buffering: Boolean = false,
+        /** The network is cut: the machine tries again by itself until it comes back. */
+        val waitingNetwork: Boolean = false,
         /** Looking for the next episode of the series after the end. */
         val findingNext: Boolean = false,
         /** What plays next, with a few seconds to cancel or start it now (autoplay). */
@@ -107,6 +110,10 @@ object Playback {
     /** Playbacks up to this one were there before the last order. */
     private var ignoredUpTo = 0L
     private var startJob: Job? = null
+    /** The video asked for cannot be asked to YouTube: no network. */
+    private var offline = false
+    /** The app is not on screen (screen off, another app). The small window counts as on screen. */
+    private var hidden = false
     private var queueJob: Job? = null
     private var countdownJob: Job? = null
     /** Ends and near ends already dealt with. */
@@ -155,7 +162,7 @@ object Playback {
         val item = new.current ?: return
         if (_state.value.upNext != null) controller.cancelCountdown()
         startJob?.cancel(); queueJob?.cancel()
-        asked = new; refused = null; follow = null
+        asked = new; refused = null; follow = null; offline = false
         _state.update { it.copy(endChoices = null, findingNext = false) }
         render()
         startJob = scope.launch {
@@ -165,12 +172,13 @@ object Playback {
                     is Outcome.Fail -> {
                         val cls = classify(ErrorSignal(answer.cause.error, answer.cause.message)).cls
                         refused = if (cls == FailureClass.Refused) NETWORK_REFUSED else answer.cause.message
+                        offline = cls == FailureClass.Network && !PlayerParts.isRefusal(answer.cause)
                         render()
                         if (PlayerParts.isRefusal(answer.cause) || cls != FailureClass.Network) return@launch
                         com.durus.app.core.NetworkState.returns.drop(1).first() // goes on by itself
                     }
                 }
-                refused = null
+                refused = null; offline = false
                 render()
             }
         }
@@ -207,7 +215,7 @@ object Playback {
         val ctx = list ?: return
         val next = follow
         queueJob = scope.launch {
-            val items = if (ctx.key == SHORTS && clipEnd != ClipEnd.NEXT) listOfNotNull(ctx.current) else ctx.items
+            val items = if (ctx.key == SHORTS) ClipFollow.queue(ctx.items, ctx.current, clipEnd == ClipEnd.NEXT, !hidden) else ctx.items
             val queue = (items + listOfNotNull(next?.ctx?.current)).distinctBy { it.videoId }
                 .mapNotNull { parts.permissions.permit(it, tapped = false).orNull() }
             controller.setQueue(queue, kindOf(ctx))
@@ -304,7 +312,14 @@ object Playback {
             else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
     }
 
-    fun visibility(visibility: Visibility) = controller.visibility(visibility)
+    /** Hidden, the machine only gets the clip on screen: it must never go through the whole list with nobody looking. */
+    fun visibility(visibility: Visibility) {
+        val gone = visibility == Visibility.Background
+        val changed = gone != hidden
+        hidden = gone
+        if (changed && list?.key == SHORTS) fillQueue()
+        controller.visibility(visibility)
+    }
 
     // ---- What the machine says --------------------------------------------------------------------------------------
 
@@ -410,6 +425,7 @@ object Playback {
                 },
                 ended = asked == null && now == PlayerView.Status.Ended,
                 buffering = now == PlayerView.Status.Buffering,
+                waitingNetwork = if (asked != null) offline else now == PlayerView.Status.WaitingNetwork,
                 upNext = if (asked == null) it.upNext else null,
             )
         }

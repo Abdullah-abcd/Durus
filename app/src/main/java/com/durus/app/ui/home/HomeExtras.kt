@@ -199,6 +199,27 @@ fun BooksRow(books: List<Book>, onOpen: (Book) -> Unit) {
     }
 }
 
+/** The subjects that have complete courses at this level: a tap opens the courses of that subject. */
+@Composable
+fun CourseSubjectsRow(level: com.durus.app.data.hub.Level, onOpen: (com.durus.app.data.hub.CourseSubject) -> Unit) {
+    val list = com.durus.app.data.hub.Courses.subjectsAt(level)
+    LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        items(list, key = { it.id }) { s ->
+            Column(
+                Modifier.width(112.dp).height(96.dp).clip(RoundedCornerShape(14.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xFF24201A), Color(0xFF141210))))
+                    .clickable { onOpen(s) }.padding(10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+            ) {
+                androidx.compose.material3.Icon(com.durus.app.ui.series.subjectIcon(s.id), null, tint = Color(level.color), modifier = Modifier.size(24.dp))
+                Spacer(Modifier.height(8.dp))
+                Text(s.title.get(), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, lineHeight = 16.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
 /** Small links to My list instead of full rows (watch later, favourites, downloads). */
 @Composable
 fun MyListChips(entries: List<Pair<String, Int>>, onOpen: () -> Unit) {

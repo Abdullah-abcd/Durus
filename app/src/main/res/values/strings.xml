@@ -397,4 +397,15 @@
     <string name="storage_full">Your phone is full: free some space, or your place in the lessons will not be saved.</string>
     <string name="link_not_in_durus">This channel is not in Durus.</string>
     <string name="link_not_checked">Could not check this video. Try again when the connection is better.</string>
+    <string name="waiting_network">No connection. It will start again by itself.</string>
+    <string name="setting_small_window">Small window</string>
+    <string name="setting_small_window_desc">Leave Durus during a video (WhatsApp…): it goes on in a small window</string>
+    <string name="search_in_list">Search in this list</string>
+    <string name="search_quran">Reciter or surah</string>
+    <string name="quran_reciters">Reciters</string>
+    <string name="quran_surahs">Surahs</string>
+    <string name="quran_pick_voice">%1$s: choose a reciter</string>
+    <string name="search_surah">Surah: name or number</string>
+    <string name="books_by_level">Book explanations by level</string>
+    <string name="no_course_level">No complete course here yet at this level.</string>
 </resources>

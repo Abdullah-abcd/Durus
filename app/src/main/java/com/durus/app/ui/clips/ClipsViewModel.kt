@@ -23,15 +23,16 @@ class ClipsViewModel(app: Application) : AndroidViewModel(app) {
 
     private var builtAt = System.currentTimeMillis()
 
+    /** The clip on screen: whatever is put in a new order, it does not move. */
+    @Volatile var onScreen: String? = null
+
     /** Coming back to the tab after a while: a fresh order, clips already passed go to the end. */
-    fun refreshIfOld(currentIndex: Int) {
+    fun refreshIfOld() {
         if (System.currentTimeMillis() - builtAt < 10 * 60_000L) return
         builtAt = System.currentTimeMillis()
         viewModelScope.launch {
             val fresh = ranked()
-            val keep = _clips.value.orEmpty().take(currentIndex + 1)
-            val known = keep.mapTo(HashSet()) { it.id }
-            _clips.value = keep + fresh.filter { it.id !in known }
+            _clips.value = ClipFollow.refreshed(_clips.value.orEmpty(), fresh, onScreen) { it.id }
         }
     }
 
@@ -108,7 +109,9 @@ class ClipsViewModel(app: Application) : AndroidViewModel(app) {
     init {
         viewModelScope.launch {
             val first = ranked()
-            if (first.isNotEmpty()) _clips.value = first
+            val held = com.durus.app.player.Playback.state.value.context
+                ?.takeIf { it.key == com.durus.app.data.repo.LibraryRepository.SHORTS }?.current?.videoId
+            if (first.isNotEmpty()) _clips.value = ClipFollow.firstOnTop(first, held) { it.id }
             val found = AppGraph.catalog.fetchShorts(AppGraph.library.subscribedChannelUrls())
             val current = _clips.value.orEmpty()
             if (found > 0 || current.isEmpty()) {

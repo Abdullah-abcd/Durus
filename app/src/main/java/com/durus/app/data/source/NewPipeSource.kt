@@ -113,7 +113,7 @@ class NewPipeSource {
 
     fun downloadInfo(videoId: String): DownloadInfo {
         val info = YoutubeCalls.labelled(YoutubeLabel(GateRequest(GatePriority.Background), streamsOnly = true, oldCatalogue = true)) {
-            org.schabi.newpipe.extractor.stream.StreamInfo.getInfo(yt, "https://www.youtube.com/watch?v=$videoId")
+            VideoDetails.read(videoId)
         }
         val audio = info.audioStreams
             .filter { it.isUrl && it.deliveryMethod == org.schabi.newpipe.extractor.stream.DeliveryMethod.PROGRESSIVE_HTTP }
@@ -129,7 +129,7 @@ class NewPipeSource {
     /** Title and channel of a single video (for links shared from outside). */
     fun videoItem(videoId: String): QueueItem {
         val info = YoutubeCalls.labelled(YoutubeLabel(GateRequest(GatePriority.Aux), streamsOnly = true)) {
-            org.schabi.newpipe.extractor.stream.StreamInfo.getInfo(yt, "https://www.youtube.com/watch?v=$videoId")
+            VideoDetails.read(videoId)
         }
         val channelId = info.uploaderUrl?.substringAfter("/channel/", "")?.takeIf { it.startsWith("UC") }.orEmpty()
         return QueueItem(videoId, info.name, info.uploaderName.orEmpty(), info.duration, channelId,

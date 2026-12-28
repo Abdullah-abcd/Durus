@@ -1,5 +1,6 @@
-• Mise à jour : si tu annules ou quittes l'écran d'installation, le bouton revient tout de suite
-• En quittant une vidéo, elle glisse en douceur vers le petit lecteur en bas
-• Nouveau mot « Durus » : le U est un vrai livre ouvert
-• Nouvelle icône : un livre ouvert dans une étoile
-• Quand YouTube bloque ton réseau, Durus essaie tout seul un autre chemin. Si ça ne suffit pas, il te dit de passer du Wi-Fi à la 4G et reprend tout seul
+• Petite fenêtre : la vidéo continue quand tu vas sur WhatsApp (réglage « Petite fenêtre »)
+• Shorts : la page ne descend plus toute seule, un geste = une vidéo
+• Coran : une barre pour chercher un récitateur ou une sourate
+• Historique, Continuer à regarder et favoris : « Voir plus » ouvre toute la liste, avec une recherche
+• Explications de livres et cours complets rangés par niveau : débutant, intermédiaire, avancé
+• Vidéos : quand le réseau revient, la lecture reprend toute seule, au même endroit

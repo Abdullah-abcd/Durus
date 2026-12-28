@@ -37,6 +37,8 @@ class SettingsRepository(private val kv: KvDao) {
         val autoplay: Boolean = true,
         /** This phone receives trial versions before the family (7 taps on the version in Settings). */
         val trialVersions: Boolean = false,
+        /** Leaving the app during a video: it goes on in a small window. */
+        val smallWindow: Boolean = true,
     )
 
     private val _settings = MutableStateFlow(load())
@@ -58,6 +60,7 @@ class SettingsRepository(private val kv: KvDao) {
         episodeButtons = saved["episode_buttons"] != "0",
         autoplay = saved["autoplay"] != "0",
         trialVersions = saved["trial_versions"] == "1",
+        smallWindow = saved["small_window"] != "0",
         // First start: titles in the phone's language when it is French or English.
         titleLanguage = (saved["title_language"] ?: java.util.Locale.getDefault().language.takeIf { it == "fr" || it == "en" } ?: "")
             .takeIf { it.isNotEmpty() },
@@ -74,6 +77,7 @@ class SettingsRepository(private val kv: KvDao) {
     fun setSpeedSteps(steps: List<Float>) = update { kv.put("speed_steps", steps.sorted().joinToString(",")); it.copy(speedSteps = steps.sorted()) }
     fun setAutoplay(on: Boolean) = update { kv.put("autoplay", if (on) "1" else "0"); it.copy(autoplay = on) }
     fun setTrialVersions(on: Boolean) = update { kv.put("trial_versions", if (on) "1" else "0"); it.copy(trialVersions = on) }
+    fun setSmallWindow(on: Boolean) = update { kv.put("small_window", if (on) "1" else "0"); it.copy(smallWindow = on) }
     fun setEpisodeButtons(on: Boolean) = update { kv.put("episode_buttons", if (on) "1" else "0"); it.copy(episodeButtons = on) }
     fun setMaxQuality(h: Int) = update { kv.put("max_quality", h.toString()); it.copy(maxQuality = h) }
     fun setSkipButtons(on: Boolean) = update { kv.put("skip_buttons", if (on) "1" else "0"); it.copy(skipButtons = on) }

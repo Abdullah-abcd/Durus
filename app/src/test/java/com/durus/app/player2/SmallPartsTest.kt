@@ -1,6 +1,9 @@
 package com.durus.app.player2
 
 import com.durus.core.player.BlockReason
+import com.durus.core.player.ErrorSignal
+import com.durus.core.player.FailureClass
+import com.durus.core.player.classify
 import com.durus.core.player.PlayerView
 import com.durus.core.player.PlayerView.Status
 import com.durus.app.player2.PlaybackService.Companion.work
@@ -49,5 +52,16 @@ class SmallPartsTest {
         assertEquals(Work.Now, work(PlayerView(Status.Ended), true))
         assertEquals(Work.None, work(PlayerView(Status.Blocked, wantPlay = true, reason = BlockReason.BotCheck), false))
         assertEquals(Work.None, work(PlayerView(Status.Paused), false))
+    }
+
+    /** From the old RecoveryTest (removed with the old player): a cut is waited for, the rest is not. */
+    @Test fun `a cut of the network is not taken for a bad video`() {
+        fun cls(e: Throwable) = classify(ErrorSignal(e, e.message.orEmpty())).cls
+        listOf(
+            java.net.UnknownHostException("a"), java.net.ConnectException("a"), java.net.SocketTimeoutException("a"),
+            javax.net.ssl.SSLHandshakeException("Wi-Fi login page"), RuntimeException(java.io.IOException(java.net.UnknownHostException("a"))),
+        ).forEach { assertEquals(it.toString(), FailureClass.Network, cls(it)) }
+        assertNotEquals(FailureClass.Network, cls(IllegalStateException("No playable stream")))
+        assertNotEquals(FailureClass.Network, cls(org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException("bot")))
     }
 }

@@ -1,6 +1,7 @@
 package com.durus.app.player2
 
 import com.durus.app.core.BoundedMap
+import com.durus.app.data.source.VideoDetails
 import com.durus.app.net.YoutubeCalls
 import com.durus.app.net.YoutubeLabel
 import com.durus.core.catalog.ExtractId
@@ -26,6 +27,7 @@ import org.schabi.newpipe.extractor.stream.AudioTrackType
 import org.schabi.newpipe.extractor.stream.DeliveryMethod
 import org.schabi.newpipe.extractor.stream.Stream
 import org.schabi.newpipe.extractor.stream.StreamExtractor
+import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.extractor.stream.VideoStream
 
@@ -67,6 +69,7 @@ class NewPipeEngine(private val clock: Clock = Clock.System) : StreamEngine {
     }
 
     private fun fetch(videoId: String): Found {
+        VideoDetails.trial(videoId)?.let { i -> return read(i).also { cache[videoId] = it } }
         val extractor = ServiceList.YouTube.getStreamExtractor("https://www.youtube.com/watch?v=$videoId")
         try {
             extractor.fetchPage()
@@ -77,22 +80,33 @@ class NewPipeEngine(private val clock: Clock = Clock.System) : StreamEngine {
         }
     }
 
-    private fun read(e: StreamExtractor): Found {
-        val videoOnly = e.videoOnlyStreams.orEmpty()
-        val audio = e.audioStreams.orEmpty()
-        val muxed = e.videoStreams.orEmpty()
-        val link = (videoOnly.asSequence() + audio + muxed).firstOrNull { it.isUrl }?.content ?: e.hlsUrl.orEmpty()
+    private fun read(e: StreamExtractor) = found(
+        e.videoOnlyStreams.orEmpty(), e.audioStreams.orEmpty(), e.videoStreams.orEmpty(), e.hlsUrl, e.dashMpdUrl,
+        e.streamType, e.length, e.uploaderUrl, e.name,
+    )
+
+    /** The trial build's answer (see [VideoDetails.trial]). */
+    private fun read(i: StreamInfo) = found(
+        i.videoOnlyStreams.orEmpty(), i.audioStreams.orEmpty(), i.videoStreams.orEmpty(), i.hlsUrl, i.dashMpdUrl,
+        i.streamType, i.duration, i.uploaderUrl.orEmpty(), i.name,
+    )
+
+    private fun found(
+        videoOnly: List<VideoStream>, audio: List<AudioStream>, muxed: List<VideoStream>, hlsUrl: String?, dashUrl: String?,
+        type: StreamType, length: Long, uploaderUrl: String, name: String,
+    ): Found {
+        val link = (videoOnly.asSequence() + audio + muxed).firstOrNull { it.isUrl }?.content ?: hlsUrl.orEmpty()
         return Found(
             video = videoOnly.filter { it.isPlainFile() }.mapNotNull(::track),
             audio = audio.filter { it.isPlainFile() }.mapNotNull(::track),
             muxed = muxed.filter { it.isPlainFile() },
             otfVideo = videoOnly.filter { it.deliveryMethod == DeliveryMethod.DASH && it.itagItem != null },
             otfAudio = audio.filter { it.deliveryMethod == DeliveryMethod.DASH && it.itagItem != null },
-            hls = e.hlsUrl?.ifEmpty { null }, dash = e.dashMpdUrl?.ifEmpty { null },
-            live = e.streamType == StreamType.LIVE_STREAM || e.streamType == StreamType.AUDIO_LIVE_STREAM,
-            durationSec = e.length.coerceAtLeast(0), expiresAtMs = expiry(link),
-            channelId = e.uploaderUrl.substringAfter("/channel/", "").takeIf { it.startsWith("UC") }.orEmpty(),
-            title = e.name, at = clock.now(),
+            hls = hlsUrl?.ifEmpty { null }, dash = dashUrl?.ifEmpty { null },
+            live = type == StreamType.LIVE_STREAM || type == StreamType.AUDIO_LIVE_STREAM,
+            durationSec = length.coerceAtLeast(0), expiresAtMs = expiry(link),
+            channelId = uploaderUrl.substringAfter("/channel/", "").takeIf { it.startsWith("UC") }.orEmpty(),
+            title = name, at = clock.now(),
         )
     }
 

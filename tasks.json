@@ -125,15 +125,19 @@
   {
    "id": "T-007",
    "title": "Réparer l'installation de la mise à jour qui tourne en boucle",
-   "status": "doing",
+   "status": "done",
    "note": "",
    "agent": "",
    "createdAt": "2026-12-22T18:34:53+00:00",
-   "updatedAt": "2026-12-22T18:34:53+00:00",
+   "updatedAt": "2026-12-22T20:25:13+00:00",
    "history": [
     [
      "2026-12-22T18:34:53+00:00",
      "doing"
+    ],
+    [
+     "2026-12-22T20:25:13+00:00",
+     "done"
     ]
    ]
   },
@@ -996,6 +1000,169 @@
    "history": [
     [
      "2026-12-28T04:28:25+00:00",
+     "doing"
+    ]
+   ]
+  },
+  {
+   "id": "T-053",
+   "title": "Vidéo : repartir seule après une longue coupure (QG T-040)",
+   "status": "done",
+   "note": "[id sur main avant fusion : T-010]",
+   "agent": "",
+   "createdAt": "2026-12-22T20:25:08+00:00",
+   "updatedAt": "2026-12-22T20:25:08+00:00",
+   "history": [
+    [
+     "2026-12-22T20:25:08+00:00",
+     "doing"
+    ],
+    [
+     "2026-12-22T20:25:08+00:00",
+     "done"
+    ]
+   ]
+  },
+  {
+   "id": "T-054",
+   "title": "Essai sur téléphone virtuel : vérifier la langue (QG T-015)",
+   "status": "done",
+   "note": "[id sur main avant fusion : T-011]",
+   "agent": "",
+   "createdAt": "2026-12-22T20:25:08+00:00",
+   "updatedAt": "2026-12-22T20:25:08+00:00",
+   "history": [
+    [
+     "2026-12-22T20:25:08+00:00",
+     "doing"
+    ],
+    [
+     "2026-12-22T20:25:08+00:00",
+     "done"
+    ]
+   ]
+  },
+  {
+   "id": "T-055",
+   "title": "Copier la liste publiée de savants et chaînes (BatchShuyukh output/) dans l'appli",
+   "status": "done",
+   "note": "branche claude/project-thread-ue0sds [id sur main avant fusion : T-008]",
+   "agent": "",
+   "createdAt": "2026-12-22T20:37:55+00:00",
+   "updatedAt": "2026-12-22T20:37:55+00:00",
+   "history": [
+    [
+     "2026-12-22T20:37:55+00:00",
+     "doing"
+    ]
+   ]
+  },
+  {
+   "id": "T-056",
+   "title": "Vidéo en petite fenêtre (PiP) quand on va sur WhatsApp",
+   "status": "done",
+   "note": "[id sur main avant fusion : T-012]",
+   "agent": "",
+   "createdAt": "2026-12-23T20:40:54+00:00",
+   "updatedAt": "2026-12-23T23:05:51+00:00",
+   "history": [
+    [
+     "2026-12-23T20:40:54+00:00",
+     "doing"
+    ],
+    [
+     "2026-12-23T23:05:51+00:00",
+     "done"
+    ]
+   ]
+  },
+  {
+   "id": "T-057",
+   "title": "Shorts : ne plus défiler ni sauter jusqu'à l'épisode 100",
+   "status": "done",
+   "note": "[id sur main avant fusion : T-013]",
+   "agent": "",
+   "createdAt": "2026-12-23T20:40:54+00:00",
+   "updatedAt": "2026-12-23T23:05:52+00:00",
+   "history": [
+    [
+     "2026-12-23T20:40:54+00:00",
+     "doing"
+    ],
+    [
+     "2026-12-23T23:05:52+00:00",
+     "done"
+    ]
+   ]
+  },
+  {
+   "id": "T-058",
+   "title": "Coran : barre de recherche, et « Cheikh » retiré devant « Coran et récitations »",
+   "status": "done",
+   "note": "[id sur main avant fusion : T-014]",
+   "agent": "",
+   "createdAt": "2026-12-23T20:40:54+00:00",
+   "updatedAt": "2026-12-23T23:05:52+00:00",
+   "history": [
+    [
+     "2026-12-23T20:40:54+00:00",
+     "doing"
+    ],
+    [
+     "2026-12-23T23:05:52+00:00",
+     "done"
+    ]
+   ]
+  },
+  {
+   "id": "T-059",
+   "title": "Historique, Continuer, favoris : recherche et Voir plus",
+   "status": "done",
+   "note": "[id sur main avant fusion : T-015]",
+   "agent": "",
+   "createdAt": "2026-12-23T20:40:54+00:00",
+   "updatedAt": "2026-12-23T23:05:52+00:00",
+   "history": [
+    [
+     "2026-12-23T20:40:54+00:00",
+     "doing"
+    ],
+    [
+     "2026-12-23T23:05:52+00:00",
+     "done"
+    ]
+   ]
+  },
+  {
+   "id": "T-060",
+   "title": "Explications de livres et cours complets par niveau",
+   "status": "done",
+   "note": "[id sur main avant fusion : T-016]",
+   "agent": "",
+   "createdAt": "2026-12-23T20:40:54+00:00",
+   "updatedAt": "2026-12-23T23:05:52+00:00",
+   "history": [
+    [
+     "2026-12-23T20:40:54+00:00",
+     "doing"
+    ],
+    [
+     "2026-12-23T23:05:52+00:00",
+     "done"
+    ]
+   ]
+  },
+  {
+   "id": "T-061",
+   "title": "Publier la version prête (6 demandes), oui du 28/12",
+   "status": "doing",
+   "note": "liste de savants inchangée [id sur main avant fusion : T-017]",
+   "agent": "",
+   "createdAt": "2026-12-28T04:27:55+00:00",
+   "updatedAt": "2026-12-28T04:27:55+00:00",
+   "history": [
+    [
+     "2026-12-28T04:27:55+00:00",
      "doing"
     ]
    ]

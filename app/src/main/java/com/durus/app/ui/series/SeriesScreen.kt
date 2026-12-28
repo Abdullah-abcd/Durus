@@ -30,7 +30,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.outlined.PushPin
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.durus.app.R
 import com.durus.app.core.AppGraph
 import com.durus.app.data.hub.Course
@@ -61,10 +61,11 @@ import com.durus.app.ui.theme.Accent
 
 /**
  * The official series, by level (beginner, intermediate, advanced) then by subject, with how many of
- * them you finished ("Fiqh · 1 / 3 finished"): a clear goal inside each subject. Books of the level first.
+ * them you finished ("Fiqh · 1 / 3 finished"): a clear goal inside each subject. Books of the level first,
+ * unless the user comes for the courses ([subject] not null: that subject on top, "" = all of them).
  */
 @Composable
-fun SeriesScreen(start: Level, nav: Navigator) {
+fun SeriesScreen(start: Level, nav: Navigator, subject: String? = null) {
     var level by rememberSaveable { mutableStateOf(start) }
     val series by rememberCached("series.all", emptyList<com.durus.app.data.model.QueueContext>(), ttlMs = 60_000L) {
         AppGraph.library.allSeries()
@@ -75,14 +76,10 @@ fun SeriesScreen(start: Level, nav: Navigator) {
                 Text(stringResource(R.string.scholar_prefs_short), color = Accent)
             }
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Level.entries.forEach { l ->
-                FilterChip(selected = l == level, onClick = { level = l }, label = { Text(l.title.get()) })
-            }
-        }
+        com.durus.app.ui.components.LevelPicker(level) { level = it }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             val books = Book.entries.filter { it.level == level }
-            item(key = "books-$level") {
+            fun booksOfLevel() = item(key = "books-$level") {
                 Column {
                     SectionTitle(stringResource(R.string.book_explanations), boxed = true,
                         leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.MenuBook) }, trailing = {
@@ -94,6 +91,7 @@ fun SeriesScreen(start: Level, nav: Navigator) {
                     if (books.isNotEmpty()) com.durus.app.ui.home.BooksRow(books) { nav.open(Screen.BookPage(it)) }
                 }
             }
+            if (subject == null) booksOfLevel()
             // Then the courses, said plainly, subject by subject.
             item(key = "courses-head-$level") {
                 Column(Modifier.padding(top = 12.dp)) {
@@ -103,9 +101,11 @@ fun SeriesScreen(start: Level, nav: Navigator) {
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
                 }
             }
-            Courses.subjects.filter { level == Level.BEGINNER || !it.onlyBeginner }.forEach { subject ->
-                item(key = "${subject.id}-$level") { SubjectRow(subject, level, series, nav) }
+            // The subject just chosen on Home comes first.
+            Courses.subjectsAt(level).sortedBy { it.id != subject }.forEach { s ->
+                item(key = "${s.id}-$level") { SubjectRow(s, level, series, nav, asked = s.id == subject) }
             }
+            if (subject != null) booksOfLevel()
         }
     }
 }
@@ -115,8 +115,9 @@ fun SeriesScreen(start: Level, nav: Navigator) {
  * user's scholars and the great scholars first; checked to be real courses. "1 / 3 finished".
  */
 @Composable
-private fun SubjectRow(subject: CourseSubject, level: Level, started: List<com.durus.app.data.model.QueueContext>, nav: Navigator) {
-    val list by rememberCached("courses3.${subject.id}.$level", emptyList<Course>(), ttlMs = 3_600_000L) {
+private fun SubjectRow(subject: CourseSubject, level: Level, started: List<com.durus.app.data.model.QueueContext>, nav: Navigator,
+                       asked: Boolean = false) {
+    val found by rememberCached<List<Course>?>("courses3.${subject.id}.$level", null, ttlMs = 3_600_000L) {
         val candidates = com.durus.app.data.hub.ScholarRank.sort(
             Courses.of(subject).filter { it.level == level && Book.of(it.ref.name) == null }) { it.channel }
         val scholars = HashSet<String>(); val books = HashSet<String>()
@@ -132,7 +133,19 @@ private fun SubjectRow(subject: CourseSubject, level: Level, started: List<com.d
         }
         out
     }
-    if (list.isEmpty()) return
+    val list = found.orEmpty()
+    // The subject the user asked for always answers: a wheel, or "nothing here".
+    if (list.isEmpty()) {
+        if (asked) Column {
+            SectionTitle(subject.title.get(), boxed = true, leading = { com.durus.app.ui.components.SectionIcon(subjectIcon(subject.id)) })
+            if (found == null) Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                androidx.compose.material3.CircularProgressIndicator(color = Accent)
+            } else com.durus.app.ui.components.CenteredMessage(stringResource(
+                // Without network, nothing could be searched: not the same as "there is none".
+                if (com.durus.app.core.NetworkState.online.collectAsStateWithLifecycle().value) R.string.no_course_level else R.string.error_loading))
+        }
+        return
+    }
     val path = list.take(3)
     var more by rememberSaveable("more-${subject.id}-$level") { mutableStateOf(false) }
     val byKey = started.associateBy { it.key }

@@ -179,23 +179,35 @@ class LibraryRepository(
         },
     ) { it.save(sample, list, lastPlayId, speed) }
 
-    fun removeFromContinue(key: String) = change(
-        old = { contextDao.delete(key) },
-        shown = { _continueWatching.value = contextDao.unfinished(20).filter { it.key != SHORTS } },
-    ) { it.removeList(key) }
+    fun removeFromContinue(key: String, done: () -> Unit = {}) {
+        change(
+            old = { contextDao.delete(key) },
+            shown = { _continueWatching.value = contextDao.unfinished(20).filter { it.key != SHORTS } },
+        ) { it.removeList(key) }
+        writer.submit { done() }
+    }
 
     /** Removes a single video from the history (series keep their progress). */
-    fun removeFromHistory(videoId: String) = change(
-        old = {
-            contextDao.recent(300).filter { it.items.size == 1 && it.current?.videoId == videoId }.forEach { contextDao.delete(it.key) }
-            com.durus.app.data.hub.Signals.forget(videoId)
-        },
-        shown = { _continueWatching.value = contextDao.unfinished(20).filter { it.key != SHORTS } },
-    ) { it.forget(videoId) }
+    fun removeFromHistory(videoId: String, done: () -> Unit = {}) {
+        change(
+            old = {
+                contextDao.recent(1_000).filter { it.items.size == 1 && it.current?.videoId == videoId }.forEach { contextDao.delete(it.key) }
+                com.durus.app.data.hub.Signals.forget(videoId)
+            },
+            shown = { _continueWatching.value = contextDao.unfinished(20).filter { it.key != SHORTS } },
+        ) { it.forget(videoId) }
+        writer.submit { done() } // after the change: the writer keeps the order
+    }
 
     /** Every series ever started (playlists, channels), finished ones included. */
     fun allSeries(): List<QueueContext> =
         reading({ contextDao.recent(300) }) { it.recent(300) }.orEmpty().filter { it.key != SHORTS && it.items.size > 1 }
+
+    /** Everything watched, newest first (the full history page). */
+    fun recentLists(limit: Int) = recentContexts(limit).filter { it.key != SHORTS }
+
+    /** Everything begun and not finished (the full "Continue watching" page). */
+    fun unfinished(limit: Int) = reading({ contextDao.unfinished(limit) }) { it.unfinished(limit) }.orEmpty().filter { it.key != SHORTS }
 
     fun recentContexts(limit: Int): List<QueueContext> = reading({ contextDao.recent(limit) }) { it.recentlyWatched(limit) }.orEmpty()
 

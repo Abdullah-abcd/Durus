@@ -6,6 +6,8 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Rational
 import com.durus.app.core.orReport
+import com.durus.app.data.repo.LibraryRepository
+import com.durus.app.player.Playback
 import com.durus.core.util.outcome
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -15,6 +17,19 @@ object Pip {
     val showing = MutableStateFlow(false)
     /** The new interface: its player is open over the tabs (the old one has a screen for that). */
     val playerOpen = MutableStateFlow(false)
+
+    /**
+     * Is there a moving picture on this screen worth keeping? Also while it waits for data or for the next
+     * lesson ([going]: the person did not pause): leaving at that second must not lose the video.
+     */
+    fun wanted(state: Playback.UiState, allowed: Boolean, audioOnly: Boolean, onPlayer: Boolean, onClips: Boolean, going: Boolean = false): Boolean {
+        val waiting = going && (state.buffering || state.loading || state.waitingNetwork)
+        if (!allowed || audioOnly || !(state.isPlaying || waiting) || state.error != null && !waiting) return false
+        if (going && state.loading) return if (state.context?.key == LibraryRepository.SHORTS) onClips else onPlayer
+        val clip = state.playing?.key == LibraryRepository.SHORTS
+        return if (clip) onClips else onPlayer && state.playing?.current != null &&
+            state.playing.current?.videoId == state.context?.current?.videoId
+    }
 
     /** Android refuses, by a crash, a window longer than 2.39 : 1. Unknown size: 16 : 9. */
     fun ratio(width: Int, height: Int): Pair<Int, Int> = when {
