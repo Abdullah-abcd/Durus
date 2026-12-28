@@ -2,7 +2,6 @@ const $ = (id) => document.getElementById(id);
 // Le lien personnel porte la clé après le #. On la garde puis on l'enlève de l'adresse.
 const neuve = location.hash.slice(1);
 if (/^[0-9a-f]{48}$/.test(neuve)) {
-  if (localStorage.cle !== neuve) localStorage.clear();
   localStorage.cle = neuve;
   history.replaceState(null, "", location.pathname);
 }
@@ -10,13 +9,25 @@ const cle = localStorage.cle;
 const lire = (k, d) => { try { return JSON.parse(localStorage[k]) ?? d; } catch { return d; } };
 const garder = (k, v) => { try { localStorage[k] = JSON.stringify(v); } catch { /* téléphone plein : le serveur garde tout */ } };
 
-let { moi, membres } = lire("etat", { moi: null, membres: [] });
-let messages = lire("messages", []);
-let attente = lire("attente", []); // pas encore reçus par le serveur
+// Tout est rangé par personne : un autre lien ouvert sur le même téléphone ne mélange rien,
+// et un nouveau lien pour la même personne retrouve ses messages pas encore partis.
+let { moi, membres } = lire(`etat:${cle}`, { moi: null, membres: [] });
+let messages = moi ? lire(`messages:${moi.id}`, []) : [];
+// Un rangement par message en attente : deux onglets ne s'écrasent pas.
+const attente = () => !moi ? [] : Object.keys(localStorage).filter((k) => k.startsWith(`attente:${moi.id}:`))
+  .map((k) => lire(k, null)).filter(Boolean).sort((x, y) => x.quand - y.quand);
+const cleAttente = (m) => `attente:${moi.id}:${m.cid}`;
+function mettreEnAttente(a, texte, fichier) {
+  const m = { cid: crypto.randomUUID(), a, texte, fichier, quand: Date.now() };
+  try { localStorage[cleAttente(m)] = JSON.stringify(m); return true; }
+  catch { alert("Téléphone plein : le message n'est pas gardé."); return false; }
+}
+const brouillons = new Map(); // ce qu'on tape reste dans sa conversation
 let ouvert; // undefined = liste, null = groupe Famille, nombre = personne
 
-const api = (chemin, opt = {}) =>
-  fetch(chemin, { ...opt, headers: { authorization: `Bearer ${cle}`, ...opt.headers }, signal: AbortSignal.timeout(20000) });
+// Les fichiers ont 10 minutes (réseau lent), le reste 20 secondes.
+const api = (chemin, opt = {}, delai = 20000) =>
+  fetch(chemin, { ...opt, headers: { authorization: `Bearer ${cle}`, ...opt.headers }, signal: AbortSignal.timeout(delai) });
 
 function el(balise, texte, classe) {
   const e = document.createElement(balise);
@@ -38,10 +49,19 @@ function texteAvecLiens(parent, texte) {
 }
 
 async function telecharger(m) {
-  const r = await api(`/api/fichiers/${m.fichier}`);
-  if (!r.ok) return alert("Fichier pas disponible. Réessaie.");
+  let contenu;
+  $("reseau").textContent = "réception du fichier…";
+  try {
+    const r = await api(`/api/fichiers/${m.fichier}`, {}, 600000);
+    if (!r.ok) throw new Error();
+    contenu = await r.blob();
+  } catch {
+    return alert("Fichier pas disponible. Réessaie.");
+  } finally {
+    $("reseau").textContent = "";
+  }
   const a = el("a");
-  a.href = URL.createObjectURL(await r.blob());
+  a.href = URL.createObjectURL(contenu);
   a.download = m.fnom;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
@@ -58,14 +78,17 @@ function dessiner() {
       const dernier = messages.filter((m) => dans(m, conv)).at(-1);
       const b = el("button");
       b.append(el("b", conv === null ? "👨‍👩‍👧 Famille" : nomDe(conv)), el("small", dernier ? dernier.texte || dernier.fnom : "Aucun message"));
-      b.onclick = () => { ouvert = conv; history.pushState({}, ""); dessiner(); };
+      b.onclick = () => { history.pushState({}, ""); ouvrir(conv); };
       const li = el("li"); li.append(b); return li;
     }));
     return;
   }
   $("titre").textContent = ouvert === null ? "Famille" : nomDe(ouvert);
-  const enBas = fil.parentElement;
-  const lignes = [...messages.filter((m) => dans(m, ouvert)), ...attente.filter((m) => m.a === ouvert).map((m) => ({ ...m, de: moi.id, enAttente: true }))];
+  const vue = fil.parentElement;
+  // On ne redescend que si on était déjà en bas (ou à l'ouverture) : la lecture n'est pas interrompue.
+  const suivre = fil.dataset.conv !== String(ouvert) || vue.scrollHeight - vue.scrollTop - vue.clientHeight < 80;
+  fil.dataset.conv = String(ouvert);
+  const lignes = [...messages.filter((m) => dans(m, ouvert)), ...attente().filter((m) => m.a === ouvert).map((m) => ({ ...m, de: moi.id, enAttente: true }))];
   fil.replaceChildren(...lignes.map((m) => {
     const li = el("li", undefined, m.de === moi.id ? "moi" : "");
     if (ouvert === null && m.de !== moi.id) li.append(el("b", nomDe(m.de)));
@@ -78,7 +101,7 @@ function dessiner() {
     li.append(el("time", m.enAttente ? "⏳ pas encore parti" : new Date(m.quand).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })));
     return li;
   }));
-  enBas.scrollTop = enBas.scrollHeight;
+  if (suivre) vue.scrollTop = vue.scrollHeight;
 }
 
 let enCours = false, encore = false;
@@ -90,15 +113,16 @@ async function synchroniser() {
     const e = await api("/api/etat");
     if (e.status === 401) return fermer("Ce lien ne marche plus. Demande un nouveau lien.");
     if (!e.ok) throw new Error();
+    const avant = moi?.id;
     ({ moi, membres } = await e.json());
-    garder("etat", { moi, membres });
+    garder(`etat:${cle}`, { moi, membres });
+    if (avant !== moi.id) messages = lire(`messages:${moi.id}`, []);
     // D'abord envoyer ce qui attend, dans l'ordre ; le même cid ne crée jamais de doublon.
-    while (attente.length) {
-      const r = await api("/api/messages", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(attente[0]) });
-      if (r.status >= 500 || r.status === 429) throw new Error();
-      if (!r.ok) alert("Un message a été refusé : " + attente[0].texte);
-      attente.shift();
-      garder("attente", attente);
+    for (const m of attente()) {
+      const r = await api("/api/messages", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(m) });
+      if (r.status >= 500 || r.status === 429 || r.status === 401) throw new Error();
+      if (!r.ok) alert("Un message a été refusé : " + m.texte);
+      localStorage.removeItem(cleAttente(m));
     }
     for (;;) {
       const r = await api(`/api/messages?apres=${messages.at(-1)?.id ?? 0}`);
@@ -107,7 +131,7 @@ async function synchroniser() {
       messages.push(...neufs);
       if (neufs.length < 500) break;
     }
-    garder("messages", messages);
+    garder(`messages:${moi.id}`, messages);
     $("reseau").textContent = "";
   } catch {
     $("reseau").textContent = "hors ligne";
@@ -118,13 +142,20 @@ async function synchroniser() {
   }
 }
 
-let ws;
+let ws, dernierPong = 0;
 function brancher() {
   if (ws && ws.readyState <= 1) return;
-  ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/direct`, ["durus", cle]);
-  ws.onopen = () => synchroniser();
-  ws.onmessage = (e) => { if (e.data !== "pong") synchroniser(); };
-  ws.onclose = (e) => { if (e.code !== 4001) $("reseau").textContent = "hors ligne"; };
+  const w = ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/direct`, ["durus", cle]);
+  dernierPong = Date.now();
+  w.onopen = () => synchroniser();
+  w.onmessage = (e) => { dernierPong = Date.now(); if (e.data !== "pong") synchroniser(); };
+  w.onclose = (e) => { if (w === ws && e.code !== 4001) $("reseau").textContent = "hors ligne"; };
+}
+// Une connexion peut mourir sans le dire : sans réponse, on la jette et on relit par le réseau normal.
+function veiller() {
+  if (ws && Date.now() - dernierPong > 25000) { ws.close(); ws = null; brancher(); synchroniser(); return; }
+  if (ws?.readyState === 1) ws.send("ping"); else brancher();
+  if (attente().length) synchroniser();
 }
 function fermer(message) {
   $("liste").replaceChildren(el("li", message));
@@ -132,17 +163,23 @@ function fermer(message) {
   $("fil").hidden = $("saisie").hidden = $("retour").hidden = true;
 }
 
+function ouvrir(conv) {
+  if (ouvert !== undefined) brouillons.set(ouvert, $("texte").value);
+  ouvert = conv;
+  $("texte").value = conv === undefined ? "" : brouillons.get(conv) ?? "";
+  delete $("fil").dataset.conv;
+  dessiner();
+}
 $("retour").onclick = () => history.back();
-onpopstate = () => { ouvert = undefined; dessiner(); };
+onpopstate = () => ouvrir(undefined);
 
 $("saisie").onsubmit = (e) => {
   e.preventDefault();
   const texte = $("texte").value.trim();
-  if (!texte) return;
-  attente.push({ cid: crypto.randomUUID(), a: ouvert, texte, fichier: null });
-  garder("attente", attente);
+  if (!texte || !mettreEnAttente(ouvert, texte, null)) return;
   $("texte").value = "";
   dessiner();
+  $("fil").parentElement.scrollTop = $("fil").parentElement.scrollHeight;
   synchroniser();
 };
 
@@ -154,14 +191,13 @@ $("fichier").onchange = async () => {
   const id = crypto.randomUUID(), a = ouvert;
   $("reseau").textContent = "envoi du fichier…";
   try {
-    const r = await api(`/api/fichiers/${id}?nom=${encodeURIComponent(f.name)}&type=${encodeURIComponent(f.type)}`, { method: "PUT", body: f });
+    const r = await api(`/api/fichiers/${id}?nom=${encodeURIComponent(f.name)}&type=${encodeURIComponent(f.type)}`, { method: "PUT", body: f }, 600000);
     if (!r.ok) throw new Error();
   } catch {
     $("reseau").textContent = "";
     return alert("Le fichier n'est pas parti. Réessaie.");
   }
-  attente.push({ cid: crypto.randomUUID(), a, texte: "", fichier: id });
-  garder("attente", attente);
+  if (!mettreEnAttente(a, "", id)) return;
   synchroniser();
 };
 
@@ -192,5 +228,7 @@ else {
   synchroniser();
   addEventListener("online", () => { brancher(); synchroniser(); });
   addEventListener("visibilitychange", () => { if (!document.hidden) { brancher(); synchroniser(); } });
-  setInterval(() => { if (ws?.readyState === 1) ws.send("ping"); else brancher(); if (attente.length) synchroniser(); }, 15000);
+  setInterval(veiller, 10000);
+  // Garde la page sur le téléphone : elle s'ouvre aussi sans internet.
+  navigator.serviceWorker?.register("sw.js");
 }

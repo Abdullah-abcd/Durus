@@ -64,6 +64,42 @@ const sortie = process.argv[2] || os.tmpdir();
     await a.p.goBack();
     await a.p.locator("#liste").getByText("rien que pour toi").waitFor();
     console.log("ok réouverture et message à une seule personne");
+    // Cas trouvés par le testeur (28/12).
+    await a.p.locator("#liste button", { hasText: "Essai-Sœur" }).click();
+    await a.p.fill("#texte", "brouillon privé");
+    await a.p.goBack();
+    await famille(a.p);
+    assert.equal(await a.p.inputValue("#texte"), "");
+    await a.p.goBack();
+    console.log("ok un brouillon privé ne passe pas dans le groupe");
+
+    await b.p.goBack(); await famille(b.p); await famille(a.p);
+    // Même téléphone : Papa écrit hors ligne dans deux onglets, puis le lien de Sœur est ouvert.
+    const a2 = await a.ctx.newPage(); await a2.goto(U); await famille(a2);
+    await a.p.evaluate(() => navigator.serviceWorker.ready);
+    await a.ctx.setOffline(true);
+    await dire(a.p, "onglet un"); await dire(a2, "onglet deux");
+    await a2.close();
+    await a.p.reload(); await famille(a.p);
+    await a.p.getByText("onglet un").waitFor(); await a.p.getByText("onglet deux").waitFor();
+    console.log("ok hors ligne : la page se rouvre, deux onglets ne perdent rien");
+    await a.p.close();
+    await a.ctx.setOffline(false);
+    const soeurSurLeMeme = await a.ctx.newPage(); await soeurSurLeMeme.goto(lb); await famille(soeurSurLeMeme);
+    await soeurSurLeMeme.waitForTimeout(2000);
+    assert.equal(await b.p.getByText("onglet un").count(), 0, "rien ne doit partir sous un autre nom");
+    const la2 = await inviter("Essai-Papa");
+    const neuf = await a.ctx.newPage(); await neuf.goto(la2);
+    await b.p.getByText("onglet un").waitFor({ timeout: 30000 }); await b.p.getByText("onglet deux").waitFor();
+    assert.match(await b.p.locator("#fil li", { hasText: "onglet un" }).textContent(), /Essai-Papa/);
+    console.log("ok jamais envoyé sous un autre nom ; un nouveau lien ne perd pas les messages en attente");
+
+    for (let i = 0; i < 30; i++) await dire(b.p, `ligne ${i}`);
+    await famille(neuf); await neuf.getByText("ligne 29").waitFor();
+    await neuf.evaluate(() => { document.querySelector("main").scrollTop = 0; });
+    await dire(b.p, "arrive pendant la lecture"); await neuf.getByText("arrive pendant la lecture").waitFor({ state: "attached" });
+    assert.equal(await neuf.evaluate(() => document.querySelector("main").scrollTop), 0);
+    console.log("ok un message qui arrive n'interrompt pas la lecture");
     assert.deepEqual(erreurs, []);
     console.log("ok aucune erreur dans la page");
   } finally {

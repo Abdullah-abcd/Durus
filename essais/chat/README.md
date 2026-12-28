@@ -8,4 +8,4 @@ Cloudflare Workers + Durable Objects (SQLite), offre gratuite. Page web d'essai,
 - Sauvegarde : `GET /api/admin/export` (messages ; les fichiers se relisent un à un).
 - En ligne : `npx wrangler deploy` puis `npx wrangler secret put CLE_ADMIN`. Demande un compte Cloudflare (son oui, ses conditions).
 
-Pas fait : notifications, chiffrement de bout en bout (l'hébergeur peut lire), intégration dans l'application Android, copie automatique hors de Cloudflare.
+Pas fait : envoi d’un fichier sans internet (il faut réessayer), notifications, chiffrement de bout en bout (l'hébergeur peut lire), intégration dans l'application Android, copie automatique hors de Cloudflare.
