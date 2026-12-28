@@ -10,7 +10,7 @@ Le dépôt est **public** : tout ce qui y est poussé peut être lu et copié, m
 | Lancer `build.yml` à la main | Publie, **depuis n'importe quelle branche** |
 | Lancer `automation.yml` à la main depuis une branche | Peut pousser **toute la branche** sur `main` (`HEAD:main`) |
 
-Déjà automatique : toutes les 6 h, `build.yml` publie si le moteur YouTube a une nouvelle version ; chaque heure,
+Déjà automatique, sur minuterie : `build.yml` publie si le moteur YouTube a une nouvelle version ;
 `automation.yml` ramasse les messages et peut mettre à jour `data/innertube_clients.json` sur `main`.
 Ne publient rien : `essai-telephone.yml`, `essai-maj.yml`, `claude-md.yml`.
 
@@ -30,8 +30,3 @@ Ne publient rien : `essai-telephone.yml`, `essai-maj.yml`, `claude-md.yml`.
 ## Code
 - Une nouvelle permission Android, un nouveau serveur ou une nouvelle bibliothèque : dire pourquoi, et demander.
 - Jamais de contrôle ou de hook désactivé pour passer.
-
-## À confirmer
-- `allowBackup="true"` : Android peut copier l'historique dans la sauvegarde Google du téléphone. Voulu ou non : à confirmer.
-- Le texte libre d'un signalement peut contenir un détail privé et devient public. Prévenir l'utilisateur : à confirmer.
-- Une copie de secours du mot de passe de signature existe-t-elle ailleurs que dans GitHub ? À confirmer.

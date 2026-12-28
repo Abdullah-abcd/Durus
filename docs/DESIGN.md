@@ -23,8 +23,3 @@ Icônes ou images plutôt que du texte. Jamais l'air d'un prototype. Un appui va
 
 ## Avant de changer le dessin
 Reprendre un design éprouvé et les composants de `ui/components/`. Un changement visible se montre au propriétaire avant d'être publié.
-
-## À confirmer
-- La refonte en cours sur une autre branche peut changer ces règles : à confirmer avec le propriétaire quand elle sera validée.
-- Taille minimale des boutons (48 dp est la recommandation d'Android) : à confirmer comme règle du projet.
-- Relecture des textes arabes de l'interface par quelqu'un qui parle arabe : à confirmer.

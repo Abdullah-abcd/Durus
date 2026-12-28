@@ -5,8 +5,8 @@
 ## Agents
 - Tiny things: the main chat does them itself. Real work goes to an agent, for a `doing` task, with its T-xxx id in the prompt.
 - One agent = one task: it returns a short result and is finished. Never resume or reuse it; stop any that hang.
-- `sonnet` by default, `opus` for hard work (difficult bugs, final review).
-- `fable` is the expert who thinks and decides: architecture, how to add a feature so it fits the app, which features to add,
+- Choose by role: the standard model (`sonnet`) by default, the strong one (`opus`) for hard work (difficult bugs, final review).
+- The expert (`fable`, the most capable) thinks and decides: architecture, how to add a feature so it fits the app, which features to add,
   design and UI, creative work, hard or non-obvious problems. It gives the orders, other models do the tasks.
   Never to execute or check. Add a `PRECISION MAX: <reason>` line in the prompt.
 - A `/goal` always ends with a limit, such as "or stop after 20 turns".
