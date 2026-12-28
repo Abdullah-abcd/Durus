@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -94,6 +95,32 @@ class CardScreensTest : Ui2Test() {
     @Test fun `cards, 200 percent, small phone`() = look("200", w = 320, h = 640, font = 2f)
     @Test fun `cards, Arabic`() = look("ar", "ar", dark = true)
     @Test fun `cards, English, phone on its side`() = look("side", "en", 740, 360)
+
+    /** Front and back of « Serré »: nothing moves when the answer comes. */
+    private fun serre(name: String, card: com.durus.core.cards.Card, dark: Boolean = true) {
+        rig.put(card); cards(w = 360, h = 720, dark = dark); wait("Voir le sens"); compose.mainClock.advanceTimeBy(1_000)
+        val sentence = { compose.onNode(androidx.compose.ui.test.SemanticsMatcher("sentence") { n -> n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().any { it.text == CardRig.VOWELS } }).fetchSemanticsNode().boundsInRoot }
+        val picture = { compose.onNodeWithTag("card_picture").fetchSemanticsNode().boundsInRoot }
+        val before = sentence() to picture()
+        shoot("serre-$name-front"); checkTouchTargets(); checkNoCutText()
+        touch("Voir le sens"); wait("Je sais"); compose.mainClock.advanceTimeBy(1_000)
+        assertEquals(before, sentence() to picture())
+        shoot("serre-$name-back"); checkTouchTargets(); checkNoCutText()
+    }
+    private val chapter get() = CardRig.word("بَاب", "بَابًا", "un chapitre", picture = picture, state = CardState.REVIEW)
+    @Test fun `serre card - a word`() = serre("word", chapter)
+    @Test fun `serre card - a new word`() = serre("new", chapter.copy(state = CardState.NEW, memory = null, lastReviewAt = null))
+    @Test fun `serre card - light`() = serre("light", chapter, dark = false)
+    @Test fun `serre card - a kept sentence`() = serre("phrase", com.durus.core.cards.Card.ofSentence(com.durus.core.words.Sentence(CardRig.VOWELS, 0, 9_000, 0, 9_300), "aaaaaaaaaaa", 5, "Aujourd’hui, nous lisons un nouveau chapitre.", true)!!.copy(imagePath = picture))
+
+    @Test fun `the meaning is green in the translation only where it is written`() {
+        val green = androidx.compose.ui.graphics.Color.Green
+        val found = { t: String, sense: String -> marked(t, sense, green).spanStyles.map { t.substring(it.start, it.end) } }
+        assertEquals(listOf("chapitre"), found("Nous lisons un nouveau chapitre.", "un chapitre"))
+        assertEquals(listOf("Book"), found("Book one", "notebook / book"))
+        assertEquals(emptyList<String>(), found("Nous lisons.", "lire"))
+        assertEquals(emptyList<String>(), found("Les chapitres", "chapitre"))
+    }
 
     @Test fun `new words - the end shows them, and offers 5 more`() {
         rig.put(*CardRig.ten(picture).mapIndexed { i, c -> c.copy(state = CardState.NEW, memory = null, lastReviewAt = null, dueAt = 0, createdAt = 1_000L + i) }.toTypedArray())
