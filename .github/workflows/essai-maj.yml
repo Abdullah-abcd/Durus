@@ -2,7 +2,7 @@ name: Essai de la mise a jour
 
 # Mise a jour depuis l'app sur un Android virtuel, avec un faux serveur de versions (tests/phone/essai_maj.py).
 # Compare le code d'avant la correction (AVANT) et celui de la branche. Ne publie aucune version ;
-# Travail « garde-tout » : la version de la famille (1.0.87, celle de la Release) remplie, puis la nouvelle par-dessus, rien ne
+# Travail « garde-tout » : la version de la famille (1.0.87 et 1.0.109, celles des Releases) remplie, puis la nouvelle par-dessus, rien ne
 # doit manquer (tests/phone/garde_tout.py ; lire maj-garde-<api>/LISEZ-MOI.txt). Resultat : branche maj-report. Les adresses de test sont mises dans une copie du code, sur la machine de test seulement.
 on:
   push:
@@ -14,7 +14,7 @@ on:
     inputs:
       ref: { type: string, required: true }
       codes: { type: string, required: true, description: "JSON list: avant, apres" }
-      apk: { type: string, required: true, description: "artifact with the signed APK to publish: tried over the real 1.0.87" }
+      apk: { type: string, required: true, description: "artifact with the signed APK to publish: tried over the real 1.0.87 and 1.0.109" }
 
 permissions:
   contents: read
@@ -25,8 +25,8 @@ concurrency:
 
 env:
   AVANT: 6a85aa2
-  # The version on the family's phones before the rebuild. Stays 87 later too: it is the last one that has only durus.db.
-  FAMILLE: "87"
+  # The versions the family may still have. 87: published before 28/12. 109: published on 28/12.
+  FAMILLES: "87 109"
   # The certificate that signed it (public, not a secret; the same line is in release.yml).
   CERTIFICAT: f396263575d43b0320492ef2d94960b0263364f11a333e7541161a189c7d8c2c
 
@@ -66,13 +66,15 @@ jobs:
         run: |
           O=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           cert() { "$O/apksigner" verify --print-certs "$1" | grep -oP -m1 'SHA-256 digest: \K\w+'; }
-          gh release download "v$FAMILLE" -R "$GITHUB_REPOSITORY" --pattern "durus-1.0.$FAMILLE.apk" -O /tmp/apk/famille.apk
-          [ "$(cert /tmp/apk/famille.apk)" = "$CERTIFICAT" ] || { echo "::error::La 1.0.$FAMILLE de la Release n'a pas la cle attendue"; exit 1; }
-          # Android wants one key for both versions. On a branch the new one has this machine's throwaway test key, so the same
-          # code of 1.0.87 is signed again with it: no secret here. release.yml tries the two real signatures (input apk).
-          cp /tmp/apk/famille.apk /tmp/apk/famille-cle-de-test.apk
-          "$O/apksigner" sign --ks ~/.android/debug.keystore --ks-pass pass:android /tmp/apk/famille-cle-de-test.apk
-          [ "$(cert /tmp/apk/famille-cle-de-test.apk)" = "$(cert /tmp/apk/nouvelle.apk)" ] || { echo "::error::Les deux versions n'ont pas la meme cle de test"; exit 1; }
+          for f in $FAMILLES; do
+            gh release download "v$f" -R "$GITHUB_REPOSITORY" --pattern "durus-1.0.$f.apk" -O /tmp/apk/famille-$f.apk
+            [ "$(cert /tmp/apk/famille-$f.apk)" = "$CERTIFICAT" ] || { echo "::error::La 1.0.$f de la Release n'a pas la cle attendue"; exit 1; }
+            # Android wants one key for both versions. On a branch the new one has this machine's throwaway test key, so the same
+            # published code is signed again with it: no secret here. release.yml tries the two real signatures (input apk).
+            cp /tmp/apk/famille-$f.apk /tmp/apk/famille-$f-cle-de-test.apk
+            "$O/apksigner" sign --ks ~/.android/debug.keystore --ks-pass pass:android /tmp/apk/famille-$f-cle-de-test.apk
+            [ "$(cert /tmp/apk/famille-$f-cle-de-test.apk)" = "$(cert /tmp/apk/nouvelle.apk)" ] || { echo "::error::Les deux versions n'ont pas la meme cle de test"; exit 1; }
+          done
       - uses: actions/upload-artifact@v4
         with: { name: apk-essai, path: /tmp/apk, retention-days: 3 }
 
@@ -116,6 +118,9 @@ jobs:
       fail-fast: false
       matrix:
         api: [30, 34, 36]
+        famille: [87, 109]
+    env:
+      FAMILLE: "${{ matrix.famille }}"
     steps:
       # The script of today, even when release.yml publishes an older code again (inputs.ref).
       - uses: actions/checkout@v4
@@ -126,13 +131,13 @@ jobs:
         with: { name: "${{ inputs.apk }}", path: /tmp/publie }
       - name: Choisir les deux APK (vraies signatures avant une publication)
         run: |
-          if [ -d /tmp/publie ]; then mv /tmp/apk/famille.apk /tmp/ancienne.apk; mv /tmp/publie/*.apk /tmp/nouvelle.apk
-          else mv /tmp/apk/famille-cle-de-test.apk /tmp/ancienne.apk; mv /tmp/apk/nouvelle.apk /tmp/nouvelle.apk; fi
+          if [ -d /tmp/publie ]; then mv /tmp/apk/famille-$FAMILLE.apk /tmp/ancienne.apk; mv /tmp/publie/*.apk /tmp/nouvelle.apk
+          else mv /tmp/apk/famille-$FAMILLE-cle-de-test.apk /tmp/ancienne.apk; mv /tmp/apk/nouvelle.apk /tmp/nouvelle.apk; fi
       - name: Autoriser l'acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: Remplir la 1.0.87, mettre a jour, comparer
+      - name: Remplir la version de la famille, mettre a jour, comparer
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
@@ -147,7 +152,7 @@ jobs:
         run: cat /tmp/garde/LISEZ-MOI.txt >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "maj-garde-${{ matrix.api }}", path: /tmp/garde, retention-days: 14 }
+        with: { name: "maj-garde-${{ matrix.api }}-${{ matrix.famille }}", path: /tmp/garde, retention-days: 14 }
 
   rapport:
     needs: [essai, garde-tout]

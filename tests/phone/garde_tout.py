@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Essai « garde tout » : la mise a jour depuis la version de la famille (1.0.87) ne perd rien (ARCHITECTURE.md §4.5, §5.6).
+"""Essai « garde tout » : la mise a jour depuis la version de la famille (1.0.87 ou 1.0.109, variable FAMILLE) ne perd rien (ARCHITECTURE.md §4.5, §5.6).
   essayer <ancienne.apk> <nouvelle.apk> <sortie>         : sur le telephone virtuel branche (il faut « adb root »)
   remplir <durus.db>                                     : met la vie d'essai dans une base de la 1.0.87
   comparer <durus.db d'avant> <user.db> <settings.pb>    : la regle seule, sans telephone
@@ -11,6 +11,8 @@ import json, os, re, shutil, sqlite3, subprocess, sys, time, zipfile
 import xml.etree.ElementTree as ET
 
 PKG = "com.durus.app"
+# La version de depart : celle qui est sur les telephones (87 : la derniere d'avant ; 109 : publiee le 28/12).
+FAMILLE = int(os.environ.get("FAMILLE", "87"))
 DATA = f"/data/data/{PKG}"
 JOUR = 86_400_000
 
@@ -307,14 +309,14 @@ def essai():
 
     # --- 1. la version de la famille, remplie
     adb("uninstall", PKG); r = adb("install", "-g", ANCIENNE, t=300)
-    if not dire("1.0.87 : installee", "Success" in r and version() == 87, r.strip()[-300:]): return
+    if not dire(f"1.0.{FAMILLE} : installee", "Success" in r and version() == FAMILLE, r.strip()[-300:]): return
     uid = (re.search(r"(?:userId|appId)=(\d+)", sh(f"dumpsys package {PKG}")) or [0, ""])[1]
     regle = lambda t, quoi: sh(f"{t} -I OUTPUT ! -o lo -m owner --uid-owner {uid} -j {quoi}").strip()
     ferme = [regle(t, "REJECT") and regle(t, "DROP") for t in ("iptables", "ip6tables")]
     if not uid or any(ferme): note(f"iptables : {ferme} ; wifi et donnees coupes"); sh("svc wifi disable; svc data disable")
     dire("Internet ferme a Durus (rien n'est envoye)", None, "adresse par adresse" if uid and not any(ferme) else "telephone hors ligne : l'Accueil est celui sans internet")
     lancer(); fermer(); d = bases("0-vide")
-    if not dire("1.0.87 : a cree durus.db", os.path.exists(f"{d}/durus.db")): shot("1.0.87-vide"); return
+    if not dire(f"1.0.{FAMILLE} : a cree durus.db", os.path.exists(f"{d}/durus.db")): shot(f"1.0.{FAMILLE}-vide"); return
     now = int(sh("date +%s")) * 1000 - 60_000
     p = remplir(f"{d}/durus.db", now); titres = set(p["titres"]); noms = MIENS(p["kv"])
     open(f"{OUT}/essai.m4a", "wb").write(SON); adb("push", f"{OUT}/essai.m4a", "/data/local/tmp/essai.m4a"); os.remove(f"{OUT}/essai.m4a")
@@ -322,17 +324,17 @@ def essai():
     # Le contenu seul est remplace : le fichier garde son proprietaire et ses droits.
     sh(f"cat /data/local/tmp/durus.db > {DATA}/databases/durus.db; rm -f {DATA}/databases/durus.db-wal {DATA}/databases/durus.db-shm; "
        f"cp /data/local/tmp/essai.m4a {DATA}/files/essai.m4a; chown {uid}:{uid} {DATA}/files/essai.m4a; restorecon {DATA}/files/essai.m4a; rm /data/local/tmp/durus.db")
-    lancer(); ecran_avant = vu("1.0.87", titres)
+    lancer(); ecran_avant = vu(f"1.0.{FAMILLE}", titres)
     montre = set().union(*ecran_avant.values())
-    dire("1.0.87 : montre la vie d'essai", {"A voir 3", "Aimee 2", "Playlist gardee", "Chaine Ibn Baz", "Lecon telechargee"} <= montre, sorted(montre))
-    plantages("1.0.87"); fermer(); d = bases("1-avant")
+    dire(f"1.0.{FAMILLE} : montre la vie d'essai", {"A voir 3", "Aimee 2", "Playlist gardee", "Chaine Ibn Baz", "Lecon telechargee"} <= montre, sorted(montre))
+    plantages(f"1.0.{FAMILLE}"); fermer(); d = bases("1-avant")
     avant = ancien(f"{d}/durus.db"); depose = ancien(f"{OUT}/bases/0-vide/durus.db")
-    dire("1.0.87 : a garde ce qui a ete depose", all(avant[k] == depose[k] for k in avant if k != "reglages") and all(avant["reglages"].get(k) == p["kv"][k] for k in noms),
+    dire(f"1.0.{FAMILLE} : a garde ce qui a ete depose", all(avant[k] == depose[k] for k in avant if k != "reglages") and all(avant["reglages"].get(k) == p["kv"][k] for k in noms),
          {k: len(v) for k, v in avant.items()})
 
     # --- 2. la nouvelle version par-dessus
     date = installee_le(); r = adb("install", "-r", NOUVELLE, t=300); code = version()
-    if not dire("Mise a jour : Android l'accepte par-dessus", "Success" in r and code > 87 and installee_le() == date, f"version {code} ; {r.strip()[-300:]}"): return
+    if not dire("Mise a jour : Android l'accepte par-dessus", "Success" in r and code > FAMILLE and installee_le() == date, f"version {code} ; {r.strip()[-300:]}"): return
     lancer(); shot("nouvelle-ouverture"); meme_ecran("Nouvelle version", titres, ecran_avant); plantages("Nouvelle version"); fermer(); d = bases("2-apres")
     if refonte: compare("Nouvelle version", d, avant, noms)
     reste = ancien(f"{d}/durus.db")
@@ -363,15 +365,15 @@ def essai():
 
     # --- 5. revenir a la 1.0.87
     r = adb("install", "-r", ANCIENNE, t=300)
-    dire("Retour : Android refuse d'installer la 1.0.87 par-dessus, et rien n'est touche", "DOWNGRADE" in r and version() == code, r.strip()[-300:])
+    dire(f"Retour : Android refuse d'installer la 1.0.{FAMILLE} par-dessus, et rien n'est touche", "DOWNGRADE" in r and version() == code, r.strip()[-300:])
     genre = sh("getprop ro.build.type").strip()
-    r = adb("install", "-r", "-d", ANCIENNE, t=300); revenu = "Success" in r and version() == 87
+    r = adb("install", "-r", "-d", ANCIENNE, t=300); revenu = "Success" in r and version() == FAMILLE
     dire(f"Retour force (option -d), possible parce que ce telephone est de type « {genre} » ; sur un vrai telephone Android le refuse : il faut "
          "publier l'ancien code sous un numero plus grand", None, r.strip()[-300:])
     if not revenu: return dire("Retour : l'ancien code sur les donnees de la nouvelle version", None, "non verifie : retour force refuse")
-    lancer(); ecran_retour = meme_ecran("Retour a la 1.0.87", titres, ecran_avant, {cible["t"]}); plantages("Retour a la 1.0.87"); fermer(); d = bases("5-retour")
-    dire("Retour a la 1.0.87 : la lecon retiree ne revient pas", cible["t"] not in ecran_retour["Ma liste"])
-    revenue = ancien(f"{d}/durus.db"); dire("Retour a la 1.0.87 : ses donnees sont entieres", all(attendu[k] == revenue[k] for k in attendu if k != "reglages"))
+    lancer(); ecran_retour = meme_ecran(f"Retour a la 1.0.{FAMILLE}", titres, ecran_avant, {cible["t"]}); plantages(f"Retour a la 1.0.{FAMILLE}"); fermer(); d = bases("5-retour")
+    dire(f"Retour a la 1.0.{FAMILLE} : la lecon retiree ne revient pas", cible["t"] not in ecran_retour["Ma liste"])
+    revenue = ancien(f"{d}/durus.db"); dire(f"Retour a la 1.0.{FAMILLE} : ses donnees sont entieres", all(attendu[k] == revenue[k] for k in attendu if k != "reglages"))
 
     # --- 6. ecoute dans la 1.0.87 revenue, puis de nouveau la nouvelle version
     now = int(sh("date +%s")) * 1000 - 1000; l = p["livre"][4]; aimee = p["tard"][0]
