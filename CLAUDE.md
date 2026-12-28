@@ -17,7 +17,7 @@ Ce projet possède l'application de la famille (Android). La liste des savants v
 - Ne désactive jamais un contrôle ou un hook pour passer.
 - Réponds en français simple et court : il est sur téléphone. Une ligne 🔴 donnée par un hook : recopie-la en haut de la réponse.
 - Un projet par sujet : sers-toi du travail des autres et demande-leur par le QG, sans refaire ni modifier ce qui est à eux.
-- Améliore en continu la façon de travailler, sans le demander : corrige à la source ce qui coûte, rate ou se répète, vérifie que c'est mieux, retire ce qui ne sert plus.
+- « Mieux » veut dire les six à la fois : plus vite, moins de tokens, meilleur résultat, moins d'étapes, plus précis, moins d'effort pour lui. Améliore sans fin et sans le demander : corrige à la source, cherche dehors ce que d'autres ont déjà fait (lis et essaie à part, respecte la licence), garde seulement ce qui prouve qu'il est meilleur, retire le reste ; chaque vrai échec devient un contrôle.
 
 ## Où est l'état (jamais écrit ici : il change)
 - `python3 .claude/brief.py`, puis `python3 .claude/tasks.py list`, au début et après chaque compactage. `docs/STATE.md` est long : `grep`
