@@ -147,3 +147,4 @@ Il veut le son sans Internet « meme si c'est pas permis », usage familial. Mes
 - Essais ici : core + appli verts. Pas vu sur un vrai téléphone. Rien sur main : publier demande un nouveau oui.
 - Pas fait : test avant/après, pop-up hadith, sentiers d'autres savants (seulement 3 chaînes marquées officielles).
 - Maven Central répond 429 sur cette machine : miroir dans ~/.gradle/init.d (hors dépôt).
+- Testeur : 5 défauts (sentier reverrouillé à la relecture, Shorts qui coupait la leçon, mini-lecteur absent, « suivant » passant les verrous, « Rester » sur leçon déjà commencée) corrigés dans 3bbf55a. Reste : « à partir de ce moment » (recherche) peut finir une leçon neuve en sautant près de la fin.
