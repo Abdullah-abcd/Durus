@@ -6,7 +6,7 @@ Le dépôt est **public** : tout ce qui y est poussé peut être lu et copié, m
 | Geste | Effet |
 |---|---|
 | Push sur `main` | `build.yml` publie une version, proposée à toute la famille |
-| Push sur `main` avec `[skip ci]` | Pas de version, mais `data/whitelist.json` et `data/innertube_clients.json` sont lus en direct par l'app |
+| Push sur `main` avec `[skip ci]` | Pas de version tout de suite (la prochaine publication automatique l'emportera), mais `data/whitelist.json` et `data/innertube_clients.json` sont lus en direct par l'app |
 | Lancer `build.yml` à la main | Publie, **depuis n'importe quelle branche** |
 | Lancer `automation.yml` à la main depuis une branche | Peut pousser **toute la branche** sur `main` (`HEAD:main`) |
 

@@ -21,6 +21,7 @@ attente, consigne-retiree. Set `open: false` when done. Never a key, password, a
 - Au début du travail, à chaque étape et à la fin, une seule fiche : `chats/durus` =
   `{project: "Durus", name, state: working|waiting|done|ready|paused, now: "8 mots au plus", skills: ["skills en cours"], updatedAt}`.
 - Une fois par étape terminée : `progress` avec `chat` (nom de ce chat). Chaque tâche a `desc` (le but, en une phrase simple) et `chat`.
+- Une question = une fiche `decisions` ou `actions`, jamais cachée dans le texte. Le travail continue pendant ce temps.
 - Une action a toujours `expect: ["ce qu'il voit si c'est bon"]` et `otherwise: "quoi faire sinon"`.
 
 ## Changer CLAUDE.md
