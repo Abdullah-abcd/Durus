@@ -545,6 +545,7 @@ def _():
 
 @etape("15 Retour")
 def _():
+    aller("ui2_today")  # « Mon fil » est une page ouverte sur Aujourd'hui : revenir a sa premiere page avant de compter les retours
     rayon("ui2_books"); b = voir(LE_LIVRE); il_faut("la liste des livres", b); toucher(b); il_faut("le livre", voir("ui2_book_follow"))
     retour(); verifie("retour 1 : la liste des livres", voir(LE_LIVRE) and not cherche("ui2_book_follow")); retour(); verifie("retour 2 : Explorer", attendre(lambda: (o := onglet("ui2_explore")) and o.choisi, 10))
     retour(); verifie("retour 3 : Aujourd'hui", attendre(lambda: (o := onglet("ui2_today")) and o.choisi, 10)); retour(); verifie("retour 4 : on sort de Durus", attendre(lambda: not devant(), 10)); ouvrir()
