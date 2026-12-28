@@ -954,6 +954,51 @@
      "done"
     ]
    ]
+  },
+  {
+   "id": "T-050",
+   "title": "Nouvelle interface cachée : carte Serré dans l'appli",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-28T04:28:25+00:00",
+   "updatedAt": "2026-12-28T04:28:25+00:00",
+   "history": [
+    [
+     "2026-12-28T04:28:25+00:00",
+     "doing"
+    ]
+   ]
+  },
+  {
+   "id": "T-051",
+   "title": "Nouvelle interface cachée : sentiers (listes du savant, progression)",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-28T04:28:25+00:00",
+   "updatedAt": "2026-12-28T04:28:25+00:00",
+   "history": [
+    [
+     "2026-12-28T04:28:25+00:00",
+     "doing"
+    ]
+   ]
+  },
+  {
+   "id": "T-052",
+   "title": "Nouvelle interface cachée : Shorts avec Rester (3 s)",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-28T04:28:25+00:00",
+   "updatedAt": "2026-12-28T04:28:25+00:00",
+   "history": [
+    [
+     "2026-12-28T04:28:25+00:00",
+     "doing"
+    ]
+   ]
   }
  ]
 }
