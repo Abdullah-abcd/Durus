@@ -1201,6 +1201,21 @@
      "done"
     ]
    ]
+  },
+  {
+   "id": "T-063",
+   "title": "Appli d'essai à part de la nouvelle interface (APK en fichier du projet, rien pour la famille)",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-28T08:53:22+00:00",
+   "updatedAt": "2026-12-28T08:53:22+00:00",
+   "history": [
+    [
+     "2026-12-28T08:53:22+00:00",
+     "doing"
+    ]
+   ]
   }
  ]
 }
