@@ -133,3 +133,11 @@ Il veut le son sans Internet « meme si c'est pas permis », usage familial. Mes
 - Attend sa réponse : aucune décision Durus ouverte (passation/durus) ; avis sur les 10 designs (artifact 81f13008) pas donné.
 - Prochaine étape : la prochaine maquette part de « Serré » ; vert « nouveau » clair et saturé, non fluo. Appli (T-043) : seulement après un nouveau oui.
 - Pièges : le micro de la maquette v5 (f343ab6d) réveille encore l'ANCIEN fil : le nouveau projet doit faire `watch` sur ses maquettes et lire retours/. Dans tasks.json, plusieurs tâches « doing » (T-007, 012, 013, 021-024, 038) sont anciennes : à revoir, rien ne tourne. Autres pièges : passation/durus.
+
+## Point du 28/12, 03:30 UTC
+- Retours du 28/12 sur les 10 designs : DEMANDES-7.md (lus, marqué `lu`).
+- Maquette 11 « le sentier » (une seule appli) : artifact e7022ab5-6d34-4bb3-bfb7-c07c6d9fc4b6, sources `maquette-11/`. Attend son avis : base `retours/` (micro). Appli (T-043) : pas avant son oui.
+- Chat famille gratuit (lu 28/12, pas essayé) : Supabase gratuit (base 500 Mo, pause après 1 semaine sans activité, données gardées) ou Cloudflare ; FCM gratuit pour les notifications ; les fichiers Firebase demandent la formule payante.
+
+## Point du 28/12, 04:15 UTC
+- Avis dans la maquette 11 : le micro prévient maintenant le fil (capacité `comments`, `micro.js` de la v5). Au réveil : lire `retours/` sans `lu`, marquer `lu`, fermer l’attente. Pas encore vu avec sa vraie voix.

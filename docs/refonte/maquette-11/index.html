@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<title>Durus, le sentier (maquette)</title>
+<meta name="claude:search" content="Maquette cliquable d’une appli d’apprentissage pour une famille : sentiers de leçons, extraits courts, chat de famille, cartes de mémorisation et recherche. Tout y est simulé.">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <main id="ecran"></main>
+  <div id="bandeau" hidden></div>
+  <div id="mini" hidden></div>
+  <nav id="onglets" aria-label="Onglets"></nav>
+  <div id="feuille" hidden></div>
+</div>
+<script src="app.js"></script>
+<script src="micro.js"></script>
+<script>if(window.RetourMicro)RetourMicro.init({maquette:'durus-sentier-v1',projet:'Durus',qg:false,bas:Math.max(86,innerHeight-170)});</script>
+</body>
+</html>
