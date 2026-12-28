@@ -7,7 +7,7 @@ Islamic science and native Arabic, without effort. Answer the owner in French, s
 - **Publish.** A push to `main` publishes the app to his family. Even with `[skip ci]`, a changed `data/whitelist.json` on
   `main` reaches installed phones. Running `build.yml` by hand publishes from any branch. Work on a `claude/...` branch.
 - Pay, delete, or send anything to anyone. If you find an error after his yes, tell him and ask again.
-- Never commit a password, key, token or private detail: this repo is public.
+- Never commit a password, key, token or private detail: this repo is public. Put nothing private in the QG either.
 - Religious content only from a cited source, never from memory. Unknown = « non confirmé ». See `docs/PRODUCT.md`.
 - Never switch off a check or a hook to get past it.
 
@@ -33,7 +33,7 @@ automatic test. The owner is not the tester. Always say what was not checked on 
 ## QG (artifact `b08d2a95-c16c-40f4-9d6e-9e6dc020cebd`)
 Keep card `chats/durus` up to date at the start, each step and the end. A question is a `decisions` or `actions` card, never hidden in
 text; work goes on meanwhile. Write rules, decisions, ideas and reminders to `historique` as soon as he gives them.
-Read `docs/METHODE.md` before the first write there: it has the exact formats.
+Read `docs/METHODE.md` before the first write there and before launching an agent: it has the exact formats.
 
 ## Read when needed
 - `docs/PRODUCT.md` what and why · `docs/DESIGN.md` anything he sees · `docs/SECURITY.md` keys, data, publishing

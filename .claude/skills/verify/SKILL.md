@@ -7,7 +7,7 @@ description: Vérifie un changement de Durus avant de dire « fini » - contrôl
 
 But : prouver que ça marche pour quelqu'un qui utilise l'app, pas seulement que ça compile.
 
-**Interdit ici :** pousser ou fusionner sur `main`, lancer `build.yml` (il publie depuis n'importe quelle branche), créer une release.
+**Interdit ici :** pousser ou fusionner sur `main`, lancer `build.yml` (il publie depuis n'importe quelle branche) ou `automation.yml` (depuis une branche, il peut la pousser entière sur `main`), créer une release.
 Vérifié ne veut pas dire publié : la publication attend le oui du propriétaire.
 
 ## 1. Contrôles rapides, ici
