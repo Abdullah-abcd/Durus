@@ -570,3 +570,8 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 ## Publication de la version prête (28/12, son oui : carte « Oui aux 3 »)
 - Branche claude/project-thread-jcpth9 = 45k2r6 + main. data/scholars.json, scholar_meta.json et whitelist.json = ceux de main (D-025 = Non).
 - essai_savants.py vise la nouvelle liste (non publiée) : ses échecs sur les noms retirés sont attendus ici.
+
+## Mesure (28/12, branch claude/project-thread-ct1f9u, not on main)
+- `mesure/`: script measure copied from qg (workflow mesure.yml, read-only) + `durus.json`, `distance.py`, `liste.sha256`.
+- A yes to change whitelist/scholar files also updates `mesure/liste.sha256` (`sha256sum data/whitelist.json data/scholars.json data/scholar_meta.json`).
+- Merge to main only with their yes, and with [skip ci] (a plain push on main publishes).

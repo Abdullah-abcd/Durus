@@ -1,0 +1,15 @@
+{
+ "chiffres": [
+  {"id": "cas", "nom": "Cas du but sans preuve automatique (sur 6)", "sens": "descend",
+   "cmd": "python3 mesure/distance.py cas"},
+  {"id": "pannes", "nom": "Problèmes signalés par de vrais téléphones en 14 jours (0 peut aussi vouloir dire : personne ne l'ouvre)", "sens": "descend",
+   "cmd": "python3 mesure/distance.py pannes"}
+ ],
+ "controles": [
+  {"id": "mesure", "faute": "la mesure elle-même ne marche plus", "cmd": "python3 mesure/test_mesure.py", "ne_le": "2026-12-28"},
+  {"id": "chaine-retiree", "faute": "la chaîne retirée UCIJb7cFk_LP88IYaC-UO32g est revenue (D-027)", "ne_le": "2026-12-28",
+   "cmd": "test -d data && test -d app/src && ! grep -rqF UCIJb7cFk_LP88IYaC-UO32g data app/src"},
+  {"id": "liste-approuvee", "faute": "la liste en ligne a changé sans mettre à jour son empreinte, qui demande son oui", "ne_le": "2026-12-28",
+   "cmd": "sha256sum -c --quiet mesure/liste.sha256"}
+ ]
+}
