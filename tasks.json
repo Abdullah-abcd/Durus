@@ -1166,6 +1166,25 @@
      "doing"
     ]
    ]
+  },
+  {
+   "id": "T-062",
+   "title": "Nouvelle interface : corriger les échecs de l'essai de lecture vidéo (lecteur player2)",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-28T06:05:42+00:00",
+   "updatedAt": "2026-12-28T06:05:45+00:00",
+   "history": [
+    [
+     "2026-12-28T06:05:42+00:00",
+     "todo"
+    ],
+    [
+     "2026-12-28T06:05:45+00:00",
+     "doing"
+    ]
+   ]
   }
  ]
 }
