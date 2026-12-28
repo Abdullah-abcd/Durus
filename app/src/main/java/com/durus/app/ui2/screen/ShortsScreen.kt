@@ -1,13 +1,25 @@
 package com.durus.app.ui2.screen
 
 import androidx.compose.foundation.background
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -70,6 +82,7 @@ import com.durus.app.R
 import com.durus.app.ui2.component.ArabicText
 import com.durus.app.ui2.component.InkIconButton
 import com.durus.app.ui2.component.LocalMessages
+import com.durus.app.ui2.component.durationText
 import com.durus.app.ui2.component.sameOrder
 import com.durus.app.ui2.data.LocalLearner
 import com.durus.app.ui2.data.LocalStudy
@@ -83,12 +96,14 @@ import com.durus.app.ui2.nav.LocalOnline
 import com.durus.app.ui2.nav.LocalShell
 import com.durus.core.progress.dayOf
 import java.time.LocalDate
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** What a finger can do on a short. */
 class ShortsActions(
-    val back: () -> Unit = {}, val toggle: (Int) -> Unit = {}, val again: () -> Unit = {}, val keep: (ShortUi) -> Unit = {}, val plan: (ShortUi) -> Unit = {},
+    /** Null: this screen is the first of its tab, there is nothing to go back to. */ val back: (() -> Unit)? = {}, val toggle: (Int) -> Unit = {}, val again: () -> Unit = {}, val keep: (ShortUi) -> Unit = {}, val plan: (ShortUi) -> Unit = {},
     val share: (ShortUi) -> Unit = {}, val who: (ShortUi) -> Unit = {}, val another: () -> Unit = {}, val retry: () -> Unit = {},
+    /** « Rester sur la leçon ». */ val stay: (ShortUi) -> Unit = {},
 )
 
 @Composable
@@ -115,30 +130,41 @@ fun ShortsScreen(startId: String?) {
     ShortsContent(
         state, play, { place.value },
         ShortsActions(
-            back = { shell.back() },
+            back = if (shell.stack(shell.tab).size > 1) ({ shell.back(); Unit }) else null,
+            stay = { s ->
+                val piece = s.piece; val lesson = s.whole
+                if (piece != null && lesson != null) {
+                    // Where the extract is, in the time of the lesson. The same film: its links are already known.
+                    val heard = if (play.id == s.item.videoId && play.stage == Stage.ENDED) piece.seconds * 1000L else model.placeOf(s.item.videoId)
+                    val at = piece.startSec * 1000L + heard.coerceIn(0, piece.seconds * 1000L)
+                    source.pause(); study.act("short_stay") { study.hands.stay(lesson, at) }; shell.openPlayer()
+                }
+            },
             toggle = { i ->
                 touched = true
                 if (play.id != ui?.pack?.getOrNull(i)?.item?.videoId || play.stage == Stage.NOTHING) model.start(i)
                 else when (play.stage) { Stage.PLAYING, Stage.LOADING -> source.pause(); Stage.PAUSED -> source.resume(); else -> source.again() }
             },
             again = source::again,
-            keep = { s -> val on = !s.video.kept; study.inOrder("keep") { study.hands.keep(s.item, on) }; messages.show(context.getString(if (on) R.string.ui2_kept else R.string.ui2_unkept)) },
-            plan = { s -> source.pause(); planning = s.item.videoId }, share = { s -> source.pause(); sharing.lesson(s.video) },
+            keep = { s -> s.lesson?.let { lesson -> val on = !s.video.kept; study.inOrder("keep") { study.hands.keep(lesson, on) }; messages.show(context.getString(if (on) R.string.ui2_kept else R.string.ui2_unkept)) } },
+            plan = { s -> source.pause(); planning = s.item.videoId }, share = { s -> source.pause(); val piece = s.piece; if (piece == null) sharing.lesson(s.video) else sharing.extract(s.video.title, s.video.scholar, piece) },
             who = { s -> s.who?.let(hands::go) }, another = { touched = true; model.another() }, retry = model::retry,
         ),
         // One already in the player goes on; else it starts, unless the person has just come back to the app.
         onPage = { i -> if (i == null) source.pause() else if (now.id != ui?.pack?.getOrNull(i)?.item?.videoId) { if (touched) model.start(i) else touched = true } },
+        covered = shell.playerOpen || planning != null, tabs = !shell.current.fullScreen,
     ) { source.Film(it) }
 
     planning?.let { id ->
         val s = ui?.pack?.firstOrNull { it.item.videoId == id }
-        if (s == null) { LaunchedEffect(ui) { if (ui != null) planning = null } } else {
+        val lesson = s?.lesson
+        if (s == null || lesson == null) { LaunchedEffect(ui) { if (ui != null) planning = null } } else {
             val lessons = learner?.now?.collectAsStateWithLifecycle()?.value
             PlanSheet(
-                id, learner?.today() ?: dayOf(study.clock.now(), study.zone()), s.video.kept, lessons?.plannedDay(id)?.day,
+                lesson.videoId, learner?.today() ?: dayOf(study.clock.now(), study.zone()), s.video.kept, lessons?.plannedDay(lesson.videoId)?.day,
                 PlanActions(
-                    day = { _, day: LocalDate -> study.inOrder("plan") { study.hands.schedule(s.item, day) } }, later = { study.inOrder("plan") { study.hands.keep(s.item, true) } },
-                    remove = { study.inOrder("plan") { study.hands.keep(s.item, false) } },
+                    day = { _, day: LocalDate -> study.inOrder("plan") { study.hands.schedule(lesson, day) } }, later = { study.inOrder("plan") { study.hands.keep(lesson, true) } },
+                    remove = { study.inOrder("plan") { study.hands.keep(lesson, false) } },
                 ),
             ) { planning = null }
         }
@@ -147,15 +173,19 @@ fun ShortsScreen(startId: String?) {
 
 private val PLAYED = setOf(Stage.PLAYING, Stage.PAUSED, Stage.ENDED)
 
-/** [onPage]: the page that stopped under the eyes; null, the end. [place] is read by the bar alone. [film]: the video, over its picture. */
+/**
+ * [onPage]: the page that stopped under the eyes; null, the end. [place] is read by the bar alone. [film]: the video, over its picture.
+ * [covered]: the player or a sheet is over the screen, nothing goes on by itself.
+ */
 @Composable
-fun ShortsContent(state: Page<ShortsUi>, play: ShortPlay, place: () -> Place, actions: ShortsActions, onPage: (Int?) -> Unit = {}, film: @Composable (Modifier) -> Unit = {}) {
+fun ShortsContent(state: Page<ShortsUi>, play: ShortPlay, place: () -> Place, actions: ShortsActions, onPage: (Int?) -> Unit = {}, covered: Boolean = false, tabs: Boolean = false, film: @Composable (Modifier) -> Unit = {}) {
     CompositionLocalProvider(LocalContentColor provides OnPicture.text) {
-        Box(Modifier.fillMaxSize().background(Color.Black).testTag("shorts")) {
+        // With a tab bar below, the bar of Android is already behind it.
+        Box(Modifier.fillMaxSize().background(Color.Black).then(if (tabs) Modifier.consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)) else Modifier).testTag("shorts")) {
             when (state) {
                 Page.Waiting -> { Top(null, actions); Turn(Modifier.align(Alignment.Center)) }
                 Page.Failed -> { Top(null, actions); Middle(DurusIcons.Retry, stringResource(R.string.ui2_error), null, stringResource(R.string.ui2_retry), actions.retry) }
-                is Page.Ready -> Pack(state.value, play, place, actions, onPage, film)
+                is Page.Ready -> Pack(state.value, play, place, actions, onPage, covered, film)
                 else -> {
                     Top(null, actions)
                     val online = LocalOnline.current
@@ -167,7 +197,7 @@ fun ShortsContent(state: Page<ShortsUi>, play: ShortPlay, place: () -> Place, ac
 }
 
 @Composable
-private fun BoxScope.Pack(ui: ShortsUi, play: ShortPlay, place: () -> Place, actions: ShortsActions, onPage: (Int?) -> Unit, film: @Composable (Modifier) -> Unit) {
+private fun BoxScope.Pack(ui: ShortsUi, play: ShortPlay, place: () -> Place, actions: ShortsActions, onPage: (Int?) -> Unit, covered: Boolean, film: @Composable (Modifier) -> Unit) {
     val scope = rememberCoroutineScope(); val reduced = Durus.reducedMotion
     val n = ui.pack.size
     val pager = rememberPagerState { n + 1 }
@@ -180,19 +210,48 @@ private fun BoxScope.Pack(ui: ShortsUi, play: ShortPlay, place: () -> Place, act
         snapshotFlow { pager.settledPage }.collect { settled(it.takeIf { p -> p < n }) }
     }
     fun go(page: Int) { scope.launch { if (reduced) pager.scrollToPage(page) else pager.animateScrollToPage(page) } }
-    VerticalPager(pager, Modifier.fillMaxSize(), key = { i -> ui.pack.getOrNull(i)?.item?.videoId ?: "end" }) { page ->
+    // At the end of an extract: 3 seconds to stay, then the next one. Never with TalkBack or without animations: there, only a touch.
+    val context = LocalContext.current; val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val talkBack = remember { context.getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true }
+    val due = ui.pack.getOrNull(pager.settledPage)?.takeIf { it.stays && !covered && !reduced && !talkBack && play.id == it.item.videoId && play.stage == Stage.ENDED }?.item?.videoId
+    var stopped by rememberSaveable { mutableStateOf<String?>(null) }
+    var left by remember { mutableStateOf<Int?>(null) }
+    /** The finger that is down has stopped a countdown: it does nothing else on the picture. */
+    var stopping by remember { mutableStateOf(false) }
+    LaunchedEffect(due, stopped) {
+        left = null
+        val id = due?.takeIf { it != stopped } ?: return@LaunchedEffect
+        for (s in 3 downTo 1) { left = s; delay(1_000) }
+        left = null; stopped = id
+        // Not behind the back of a person who has left the app.
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) go(pager.settledPage + 1)
+    }
+    // Heard again: its end asks again.
+    LaunchedEffect(play.id, play.stage) { if (play.stage == Stage.PLAYING && play.id == stopped) stopped = null }
+    val touches = Modifier.pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            stopping = left != null
+            if (stopping) { stopped = play.id; left = null }
+        }
+    }
+    val inner = ShortsActions(actions.back, { if (!stopping) actions.toggle(it) else stopping = false }, actions.again, actions.keep, actions.plan, actions.share, actions.who, actions.another, actions.retry, actions.stay)
+    VerticalPager(pager, Modifier.fillMaxSize().then(touches), key = { i -> ui.pack.getOrNull(i)?.item?.videoId ?: "end" }) { page ->
         val s = ui.pack.getOrNull(page)
-        if (s == null) End(ui.more, actions) else {
+        if (s == null) End(ui.more, inner) else {
             val here = play.id == s.item.videoId
-            One(s, if (here) play else ShortPlay(), if (here) place else ({ Place() }), page, n, actions, film.takeIf { here }) { go(page + 1) }
+            One(s, if (here) play else ShortPlay(), if (here) place else ({ Place() }), page, n, inner, film.takeIf { here }, left.takeIf { due == s.item.videoId }) { go(page + 1) }
         }
     }
     Top(if (pager.currentPage < n) (pager.currentPage + 1) to n else null, actions)
 }
 
-/** One short: its picture, the film over it, the words at the bottom. It stops at its end; only a touch goes on. */
+/**
+ * One short: its picture, the film over it, the words at the bottom. A short of a channel stops at its end: only a touch goes on.
+ * An extract with a long lesson offers to stay on it; [left] seconds before the next one, at its end.
+ */
 @Composable
-private fun One(s: ShortUi, play: ShortPlay, place: () -> Place, page: Int, count: Int, actions: ShortsActions, film: (@Composable (Modifier) -> Unit)?, onNext: () -> Unit) {
+private fun One(s: ShortUi, play: ShortPlay, place: () -> Place, page: Int, count: Int, actions: ShortsActions, film: (@Composable (Modifier) -> Unit)?, left: Int?, onNext: () -> Unit) {
     val huge = Durus.textSize.isHuge
     /** The phone on its side. */
     val low = LocalConfiguration.current.screenHeightDp < 480
@@ -219,15 +278,18 @@ private fun One(s: ShortUi, play: ShortPlay, place: () -> Place, page: Int, coun
                     }
                 }
                 val buttons = @Composable {
-                    Side(if (s.video.kept) DurusIcons.KeepFilled else DurusIcons.Keep, stringResource(if (s.video.kept) R.string.ui2_keep_remove else R.string.ui2_keep), if (s.video.kept) Amber else OnPicture.text) { actions.keep(s) }
-                    Side(DurusIcons.Calendar, stringResource(R.string.ui2_day_plan)) { actions.plan(s) }
+                    if (s.lesson != null) {
+                        Side(if (s.video.kept) DurusIcons.KeepFilled else DurusIcons.Keep, stringResource(if (s.video.kept) R.string.ui2_keep_remove else R.string.ui2_keep), if (s.video.kept) Amber else OnPicture.text) { actions.keep(s) }
+                        Side(DurusIcons.Calendar, stringResource(R.string.ui2_day_plan)) { actions.plan(s) }
+                    }
                     Side(DurusIcons.Share, stringResource(R.string.ui2_share)) { actions.share(s) }
                 }
-                if (low) Row(Modifier.align(Alignment.TopEnd).padding(end = Space.s), horizontalArrangement = Arrangement.spacedBy(Space.s)) { buttons() }
+                // Very large words and two wide buttons below: the small ones side by side, to keep their size.
+                if (low || huge && s.stays) Row(Modifier.align(Alignment.TopEnd).padding(end = Space.s), horizontalArrangement = Arrangement.spacedBy(Space.s)) { buttons() }
                 else Column(Modifier.align(if (huge) Alignment.TopEnd else Alignment.BottomEnd).padding(end = Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) { buttons() }
             }
             Column(Modifier.fillMaxWidth().padding(start = Space.screen, end = Space.screen, top = Space.m, bottom = Space.l)) {
-                Column(if (huge) Modifier.heightIn(max = if (low) 48.dp else 150.dp).verticalScroll(rememberScrollState()) else Modifier) {
+                Column(if (huge) Modifier.heightIn(max = if (low) 48.dp else if (s.stays) 48.dp else 150.dp).verticalScroll(rememberScrollState()) else Modifier) {
                     Text(sameOrder(s.video.title), color = OnPicture.text, style = Type.section, maxLines = if (huge) Int.MAX_VALUE else if (low) 1 else 3, overflow = TextOverflow.Ellipsis)
                     s.video.titleAr?.takeIf { !huge && !low }?.let { ArabicText(it, color = OnPicture.text.copy(alpha = 0.85f), maxLines = 1) }
                 }
@@ -238,9 +300,21 @@ private fun One(s: ShortUi, play: ShortPlay, place: () -> Place, page: Int, coun
                     Text(sameOrder(s.video.scholar), Modifier.weight(1f, fill = false), color = OnPicture.text, style = Type.kicker, maxLines = if (huge) 2 else 1, overflow = TextOverflow.Ellipsis)
                     if (s.who != null) Icon(DurusIcons.Right, null, Modifier.size(16.dp), tint = OnPicture.text)
                 }
+                val piece = s.piece
+                if (piece != null && s.stays) Text(
+                    s.whole?.durationSec?.takeIf { it > 0 }?.let { stringResource(R.string.ui2_stay_from, clockText(piece.startSec * 1000L), durationText(it)) } ?: stringResource(R.string.ui2_stay_from_unknown, clockText(piece.startSec * 1000L)),
+                    color = OnPicture.text, style = Type.small, maxLines = if (huge) 3 else 2, overflow = TextOverflow.Ellipsis,
+                )
                 Line(place)
                 val done = stage == Stage.ENDED
-                Wide(stringResource(R.string.ui2_short_next), if (done) Amber else Color(0x29FFFFFF), if (done) OnAmber else OnPicture.text, onNext, DurusIcons.Down)
+                val stay = s.stays && stage != Stage.NO_NETWORK
+                val next = @Composable { modifier: Modifier -> Wide(stringResource(R.string.ui2_short_next), if (done && !stay) Amber else Color(0x29FFFFFF), if (done && !stay) OnAmber else OnPicture.text, onNext, DurusIcons.Down, modifier) }
+                val rest = @Composable { modifier: Modifier -> Wide(left?.let { stringResource(R.string.ui2_stay_count, it.toString()) } ?: stringResource(R.string.ui2_stay), Amber, OnAmber, { actions.stay(s) }, DurusIcons.PlayFilled, modifier) }
+                when {
+                    !stay -> next(Modifier)
+                    low -> Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) { rest(Modifier.weight(2f)); next(Modifier.weight(1f)) }
+                    else -> { rest(Modifier); next(Modifier.padding(top = Space.s)) }
+                }
             }
         }
     }
@@ -261,7 +335,8 @@ private fun BoxScope.Still(s: ShortUi) {
 private fun BoxScope.Top(number: Pair<Int, Int>?, actions: ShortsActions) = Row(
     Modifier.align(Alignment.TopCenter).fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing).padding(Space.xs), verticalAlignment = Alignment.CenterVertically,
 ) {
-    InkIconButton(DurusIcons.Back, stringResource(R.string.ui2_back), actions.back, tint = OnPicture.text)
+    val back = actions.back
+    if (back != null) InkIconButton(DurusIcons.Back, stringResource(R.string.ui2_back), back, tint = OnPicture.text) else Spacer(Modifier.size(Space.touch))
     if (number != null) Text("${number.first} / ${number.second}", Modifier.weight(1f).padding(end = Space.touch), color = OnPicture.text, style = Type.strong, textAlign = TextAlign.Center)
 }
 
@@ -271,7 +346,7 @@ private fun End(more: Boolean, actions: ShortsActions) = Box(Modifier.fillMaxSiz
     Column(Modifier.widthIn(max = 420.dp).verticalScroll(rememberScrollState()).padding(horizontal = Space.screen), horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(DurusIcons.Check, null, Modifier.size(48.dp), tint = Amber)
         Text(stringResource(R.string.ui2_short_end), Modifier.padding(top = Space.m, bottom = Space.xl), color = OnPicture.text, style = Type.section, textAlign = TextAlign.Center)
-        Wide(stringResource(R.string.ui2_cards_finish), Amber, OnAmber, actions.back)
+        actions.back?.let { Wide(stringResource(R.string.ui2_cards_finish), Amber, OnAmber, it) }
         if (more) Wide(stringResource(R.string.ui2_short_more), Color.Transparent, OnPicture.text.copy(alpha = 0.85f), actions.another, modifier = Modifier.padding(top = Space.s))
     }
 }
