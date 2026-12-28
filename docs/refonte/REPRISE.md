@@ -141,3 +141,9 @@ Il veut le son sans Internet « meme si c'est pas permis », usage familial. Mes
 
 ## Point du 28/12, 04:15 UTC
 - Avis dans la maquette 11 : le micro prévient maintenant le fil (capacité `comments`, `micro.js` de la v5). Au réveil : lire `retours/` sans `lu`, marquer `lu`, fermer l’attente. Pas encore vu avec sa vraie voix.
+
+## Point du 28/12, 05:30 UTC (« Oui aux 3 », point 1)
+- PR 14 (maquette 11) réunie ici. Construit, caché derrière les 7 appuis : carte « Serré » (cards/SerreCard.kt), sentiers (assets/paths.json, 5 listes de la chaîne officielle de Raslân), onglets Aujourd'hui · Sentiers · Shorts · Mots · Explorer (« Mon fil » sur Aujourd'hui), Shorts avec « Rester » (extraits des compilations, 3 s).
+- Essais ici : core + appli verts. Pas vu sur un vrai téléphone. Rien sur main : publier demande un nouveau oui.
+- Pas fait : test avant/après, pop-up hadith, sentiers d'autres savants (seulement 3 chaînes marquées officielles).
+- Maven Central répond 429 sur cette machine : miroir dans ~/.gradle/init.d (hors dépôt).
