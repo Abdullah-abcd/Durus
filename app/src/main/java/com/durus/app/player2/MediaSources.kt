@@ -70,7 +70,7 @@ class MediaSources(
     private fun dash(manifest: String, item: MediaItem, data: DataSource.Factory): MediaSource =
         DashMediaSource.Factory(DefaultDashChunkSource.Factory(data), data)
             .setLoadErrorHandlingPolicy(PatientLoading())
-            .createMediaSource(DashManifestParser().parse(Uri.EMPTY, manifest.byteInputStream()), item.buildUpon().setUri(Uri.EMPTY).build())
+            .createMediaSource(DashManifestParser().parse(Uri.EMPTY, manifest.byteInputStream()), item.buildUpon().setUri(MANIFEST).build())
 
     private class Style(val rangeInAddress: Boolean, val requestNumber: Boolean)
 
@@ -96,6 +96,11 @@ class MediaSources(
         DataSource.Factory { factory.createDataSource().apply { addTransferListener(bytes) } }
 
     companion object {
+        /**
+         * Never loaded: the manifest is given. But Media3 reads an empty address as a file on the phone, and then keeps only
+         * one second ahead before it loads again: the first cut of the network stops the lesson.
+         */
+        private val MANIFEST by lazy { Uri.parse("https://manifest.invalid/") }
         private const val CONNECT_MS = 8_000
         private const val READ_MS = 15_000
         private val RANGES = Style(rangeInAddress = true, requestNumber = true)
@@ -148,12 +153,13 @@ class PatientLoading(private val live: Boolean = false) : DefaultLoadErrorHandli
     override fun getMinimumLoadableRetryCount(dataType: Int) = Int.MAX_VALUE
 
     companion object {
-        private const val MAX_ERRORS = 15 // about two minutes: then the links are asked again
+        private const val MAX_ERRORS = 15 // a server in trouble: about two minutes, then the links are asked again
+        private const val MAX_CUT_ERRORS = 225 // no connection: half an hour, the lesson waits where it is (lock screen too)
 
         /** Null: stop trying this link. [errorCount] starts at 1. */
         fun delayMs(httpStatus: Int?, errorCount: Int): Long? = when {
             httpStatus != null && httpStatus != 408 && httpStatus !in 500..599 -> null
-            errorCount > MAX_ERRORS -> null
+            errorCount > (if (httpStatus == null) MAX_CUT_ERRORS else MAX_ERRORS) -> null
             else -> (1_000L shl (errorCount - 1).coerceIn(0, 3))
         }
     }

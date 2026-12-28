@@ -105,6 +105,8 @@ data class Playback(
     val tickAt: Long? = null,
     val listenedMs: Double = 0.0,
     val netTries: Int = 0,
+    /** Since when the network is missing; null once it plays again. */
+    val cutSince: Long? = null,
     val lastTryAt: Long = 0,
     val stalls: Int = 0,
     /** Times of the automatic new links in the last minute. */

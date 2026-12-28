@@ -27,6 +27,10 @@ object NetworkState {
     val returns: StateFlow<Int> = _returns.asStateFlow()
 
     private var last: Network? = null
+    private var manager: ConnectivityManager? = null
+
+    /** No internet right now. The phone is asked too: [online] only says so a few seconds later. */
+    fun cut(): Boolean = !online.value || manager.let { it != null && it.activeNetwork == null }
     private var state = LinkState(true)
     private lateinit var scope: CoroutineScope
     private var check: Job? = null
@@ -34,6 +38,7 @@ object NetworkState {
     fun init(context: Context, io: CoroutineScope) {
         scope = io
         val cm = context.getSystemService(ConnectivityManager::class.java)
+        manager = cm
         state = LinkState(cm.getNetworkCapabilities(cm.activeNetwork)
             ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true)
         _online.value = state.online

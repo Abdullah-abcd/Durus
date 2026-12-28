@@ -615,3 +615,8 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - Différence voulue par la refonte (ARCHITECTURE.md §3) : après 30 min de coupure, on attend encore (main : « Réessayer »).
 - Tâches de main renumérotées T-053 à T-061 (numéros déjà pris ici).
 - Pas rejoué sur téléphone virtuel ni réel. essai_lecteur.py écrit pour l'ancien lecteur.
+
+## T-062 : essai de lecture avec le nouveau lecteur (28/12)
+- Causes trouvées : adresse vide du manifeste (Media3 1.11 la prend pour un fichier du téléphone : 1 s d'avance) ; lecteur vidé à la
+  coupure (écran verrouillé sans leçon) ; lien ouvert sans réseau abandonné ; script qui nommait l'ancien service.
+- Réparé, avec des tests. Le lecteur garde la leçon 30 min pendant une coupure. **À confirmer par l'essai CI `essai-lecteur`.**
