@@ -127,3 +127,9 @@ Il veut le son sans Internet « meme si c'est pas permis », usage familial. Mes
 ## Point du 26/12, 21:40 UTC
 - 5e essai des cartes (SES-MOTS-7-cartes.md) : artifact f343ab6d-cad9-4643-b774-16808d7253ed (comments déclaré : ne jamais unwatch). Sources : maquettes-10/v5.
 - Attend durus--D-036. Réveil ou passage : lire retours/ sans « lu », coeurs/v5-… (réglages : coeurs/v5-reglages). Appli (T-043) : pas avant son oui.
+
+## Point du 28/12, 03:10 UTC : PASSATION (le travail continue dans le projet « Durus »)
+- État : rien dans l'appli, rien publié. Carte 2 « Serré » = base des prochaines maquettes (CARTE-VALIDEE.md, SES-MOTS-8-cartes.md). D-036 et D-037 appliquées.
+- Attend sa réponse : aucune décision Durus ouverte (passation/durus) ; avis sur les 10 designs (artifact 81f13008) pas donné.
+- Prochaine étape : la prochaine maquette part de « Serré » ; vert « nouveau » clair et saturé, non fluo. Appli (T-043) : seulement après un nouveau oui.
+- Pièges : le micro de la maquette v5 (f343ab6d) réveille encore l'ANCIEN fil : le nouveau projet doit faire `watch` sur ses maquettes et lire retours/. Dans tasks.json, plusieurs tâches « doing » (T-007, 012, 013, 021-024, 038) sont anciennes : à revoir, rien ne tourne. Autres pièges : passation/durus.
