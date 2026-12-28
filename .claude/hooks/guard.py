@@ -14,8 +14,8 @@ elif tool == "SendMessage":
         no("Un agent fait une seule tache puis il est ferme. Lance un nouvel agent avec le modele voulu.")
 elif tool in ("Agent", "Task"):
     model = i.get("model") or ""
-    if "fable" in model.lower() and "PRECISION MAX:" not in i.get("prompt", ""):
-        no("Fable est reserve a l'architecture complete d'une application et aux verifications extremement difficiles. Si c'est le cas, ajoute au prompt une ligne 'PRECISION MAX: <raison>'. Sinon sonnet ou opus.")
+    if "fable" in model.lower() and "MODELE CHER:" not in i.get("prompt", ""):
+        no("Le modele le plus cher sert a reflechir (architecture, idee neuve, decision qui touche beaucoup de choses), jamais a implementer, tester, corriger ni chercher. Si c'est le cas, ajoute au prompt une ligne 'MODELE CHER: <raison>' et annonce-le avec \U0001F7E3. Sinon un modele moins cher.")
     ids = set(re.findall(r"\bT-\d{3,}\b", i.get("description", "") + " " + i.get("prompt", "")))
     try: doing = {t["id"] for t in json.load(open(path, encoding="utf-8"))["tasks"] if t["status"] == "doing"}
     except (OSError, ValueError, KeyError): doing = set()
