@@ -1,5 +1,7 @@
 # Prompts à donner à l'autre IA (projet BatchShuyukh)
 
+> Archive : ce sujet appartient au projet Savants (chaînes, biographies) et Compilations. Depuis Durus, ne pas lancer ces textes : demander par le QG, et reprendre leurs résultats.
+
 L'app Durus lit ces fichiers depuis le dépôt Durus (dossier `data/`). L'autre projet les produit,
 Abdullah les dépose, l'app les récupère toute seule.
 

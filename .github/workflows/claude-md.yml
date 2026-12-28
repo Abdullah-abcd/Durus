@@ -1,0 +1,15 @@
+name: Taille de CLAUDE.md
+on:
+  push:
+    paths: ["CLAUDE.md", ".github/workflows/claude-md.yml"]
+permissions:
+  contents: read
+jobs:
+  taille:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          n=$(wc -l < CLAUDE.md)
+          echo "CLAUDE.md : $n lignes (200 au plus)"
+          [ "$n" -le 200 ] || { echo "::error::CLAUDE.md dépasse 200 lignes : déplacer des détails et prévenir Abdullah."; exit 1; }

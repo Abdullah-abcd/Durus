@@ -1,5 +1,7 @@
 # Prompt: find all scholars' channels (run in Claude Code, needs a YouTube Data API key)
 
+> Archive : ce sujet appartient au projet Savants. Depuis Durus, ne pas lancer ces textes : demander par le QG, et reprendre leurs résultats.
+
 OBJECTIF
 Construire la liste blanche la plus complète possible de chaînes YouTube de savants salafis (Arabie Saoudite + savants salafis internationaux connus, ex. Égypte, Yémen, Koweït, Jordanie, etc.), pour une app de type YouTube. Échelle visée : plusieurs milliers de chaînes. Tu ne t'arrêtes PAS à 50, 100 ou 1000. Tu continues par lots jusqu'à épuisement réel des pistes.
 

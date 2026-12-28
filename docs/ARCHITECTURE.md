@@ -1,5 +1,7 @@
 # Durus — architecture
 
+Serves the goal at the top of `CLAUDE.md`: the family learns, memorises and practises without effort.
+
 Goal: a codebase that stays clean while features keep being added. Simple, no heavy frameworks
 (no Hilt, no Room/KSP: plain SQLite with migrations, manual dependency graph).
 

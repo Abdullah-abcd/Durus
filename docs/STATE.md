@@ -1,5 +1,8 @@
 # Durus — project state (handoff file)
 
+**Goal (fixed point, `CLAUDE.md`):** everyone in the owner's family helps one another, shares and loves knowledge, memorises and practises it,
+learns Arabic, and becomes a scholar, without effort. This file is the history and state.
+
 Read this first in any new session. Last update: 2026-12-20.
 
 ## Vision
@@ -555,3 +558,15 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
   looked for is cancelled by the cross, Back or another surah (read in the code, no automatic test: needs the real network).
 - Proof for T-013: the control job films the old version (it scrolls by itself, clips 10, 25, 13, 10); the new one stays on its clip.
 - To try only some screens: `[essai: fenetre, niveaux+coran]` in the commit message.
+
+## Open questions (to confirm with the owner)
+- How to measure "scholar level" and "native Arabic".
+- Who reviews religious texts and translations before publishing; an Arabic speaker for the Arabic UI texts.
+- Rule on music in videos already accepted; date and content of the public version.
+- Redesign on another branch may change `docs/DESIGN.md` rules. Is 48 dp the minimum button size for this project?
+- `allowBackup="true"` (history may go to the Google backup): wanted? Warn users that free text in a report becomes public?
+- Is there a backup copy of the signing password outside GitHub?
+
+## Publication de la version prête (28/12, son oui : carte « Oui aux 3 »)
+- Branche claude/project-thread-jcpth9 = 45k2r6 + main. data/scholars.json, scholar_meta.json et whitelist.json = ceux de main (D-025 = Non).
+- essai_savants.py vise la nouvelle liste (non publiée) : ses échecs sur les noms retirés sont attendus ici.
