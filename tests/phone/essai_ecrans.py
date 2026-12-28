@@ -266,7 +266,7 @@ def essai_coran():
     # Le groupe « Coran et récitations » n'est pas une personne : son nom seul, dans l'onglet Coran et sur sa page.
     onglet("Accueil"); onglet("Coran"); champ = next((n for n in noeuds() if "EditText" in n[3]), None)
     if champ: toucher(champ, 1); sh("input keyevent 123; for i in 1 2 3 4 5 6 7 8; do input keyevent 67; done"); time.sleep(1); sh("input keyevent 111"); time.sleep(1)
-    n = chercher_en_bas(r"Coran et récitations", 12); photo("coran-groupe"); ici = [x for x in textes() if "récitations" in x]
+    n = chercher_en_bas(r"Coran et récitations", 12, bas=.88); photo("coran-groupe")  # le dernier de la liste : rien a faire defiler plus loin; ici = [x for x in textes() if "récitations" in x]
     if n: toucher(n, 4)
     page = [x for x in textes() if "récitations" in x]; etape("coran-groupe-nom", n and ici and page and set(ici + page) == {"Coran et récitations"}, {"onglet": ici, "page": page}); retour()
     # Une sourate choisie, puis un recitateur cherche par son nom : la sourate reste choisie.
