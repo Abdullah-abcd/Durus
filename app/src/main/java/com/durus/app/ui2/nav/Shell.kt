@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -81,16 +83,20 @@ fun Shell(
     player: @Composable () -> Unit, screen: @Composable (Route) -> Unit,
 ) {
     CompositionLocalProvider(LocalShell provides state, LocalMessages provides messages, LocalOnline provides online) {
-        SystemBarIcons(darkIcons = !Durus.colors.isDark && !state.playerOpen && !state.current.onBlack)
-        val full = state.current.fullScreen
+        val light = !Durus.colors.isDark
+        // Under the tab of the shorts, the buttons of Android sit on the tabs, not on black.
+        SystemBarIcons(darkIcons = light && !state.playerOpen && !state.current.onBlack, darkNavigation = light && !state.playerOpen && (!state.current.onBlack || state.atShortsTab))
+        val full = state.fullScreen
         val typing = keyboardOpen()
         // Opened from a search: the keyboard would stay over half of the lesson.
         val focus = LocalFocusManager.current; val keyboard = LocalSoftwareKeyboardController.current
         LaunchedEffect(state.playerOpen) { if (state.playerOpen) { focus.clearFocus(); keyboard?.hide() } }
         Box(Modifier.fillMaxSize().background(Durus.colors.background)) {
             Column(Modifier.fillMaxSize().imePadding()) {
-                Screens(state, Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(sides), screen)
-                if (mini != null && !full && !state.playerOpen && !typing) MiniPlayer(mini, state::openPlayer, miniActions.onPlayPause, miniActions.onClose, Modifier.windowInsetsPadding(sides))
+                // The tabs already stand above the buttons of Android: the shorts must not keep that space a second time.
+                val above = if (state.atShortsTab && !typing) Modifier.consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)) else Modifier
+                Screens(state, Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(sides).then(above), screen)
+                if (mini != null && !full && !state.atShortsTab && !state.playerOpen && !typing) MiniPlayer(mini, state::openPlayer, miniActions.onPlayPause, miniActions.onClose, Modifier.windowInsetsPadding(sides))
                 // The player and an open sheet have their own bar.
                 if (!state.playerOpen) MessageBar(if (full && !typing) Modifier.navigationBarsPadding() else Modifier)
                 if (!full && !typing) TabBar(state)
@@ -122,7 +128,7 @@ private fun keyboardOpen(): Boolean {
     return remember(density) { derivedStateOf { ime.value.getBottom(density) > 0 } }.value
 }
 
-/** One NavDisplay. The stacks of the four tabs stay ready behind, with their scroll, their texts and their ViewModels. */
+/** One NavDisplay. The stacks of the tabs stay ready behind, with their scroll, their texts and their ViewModels. */
 @Composable
 private fun Screens(state: ShellState, modifier: Modifier, screen: @Composable (Route) -> Unit) {
     val entries = Tab.entries.associateWith { tab ->
@@ -151,13 +157,14 @@ private fun TabBar(state: ShellState) {
     Row(
         Modifier.testTag("tabs").fillMaxWidth().background(c.surface).drawBehind { drawLine(c.line, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }
             .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-            .padding(4.dp).selectableGroup(),
+            .padding(horizontal = 2.dp, vertical = 4.dp).selectableGroup(),
     ) {
         for (tab in Tab.entries) {
             val on = tab == state.tab
-            // The four words stay whole and on one line: their size stops at 14 dp, the rest of the page follows the person's choice.
+            // The five words stay whole and on one line: their size stops at 12 dp (11 on a narrow phone), the rest of the page follows the person's choice.
             val density = LocalDensity.current
-            val size = with(density) { if (Type.tiny.fontSize.toPx() > 14.dp.toPx()) 14.dp.toSp() else Type.tiny.fontSize }
+            val most = if (LocalConfiguration.current.screenWidthDp < 340) 11.dp else 12.dp
+            val size = with(density) { if (Type.tiny.fontSize.toPx() > most.toPx()) most.toSp() else Type.tiny.fontSize }
             Column(
                 Modifier.weight(1f).clip(Radius.button)
                     .selectable(on, remember { MutableInteractionSource() }, ripple(), role = Role.Tab) { state.select(tab) }

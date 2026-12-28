@@ -45,6 +45,7 @@ import com.durus.app.ui2.component.LoadingState
 import com.durus.app.ui2.component.LocalMessages
 import com.durus.app.ui2.component.PrimaryButton
 import com.durus.app.ui2.component.QuietButton
+import com.durus.app.ui2.component.SecondaryButton
 import com.durus.app.ui2.component.SectionTitle
 import com.durus.app.ui2.component.Segments
 import com.durus.app.ui2.component.StepState
@@ -142,9 +143,11 @@ fun TodayContent(state: TodayUi, actions: TodayActions = TodayActions(), update:
                     EmptyState(DurusIcons.Verified, stringResource(R.string.ui2_day_all_seen), action = stringResource(R.string.ui2_day_find), onAction = { shell.open(Route.Explore) })
                 }
                 if (hero != null) part("path") { Path(state.path, state.lessonWords, actions.play) }
+                // Its own tab before: this is the way to it.
+                part("thread") { SecondaryButton(stringResource(R.string.ui2_thread), { shell.open(Route.Thread) }, Modifier.padding(top = Space.m).testTag("to-thread"), DurusIcons.Thread) }
                 if (state.subjects.isNotEmpty()) part("ask") { Ask(state.subjects, actions.choose) }
                 if (state.next.isNotEmpty()) {
-                    part("next") { SectionTitle(stringResource(R.string.ui2_day_next), link = stringResource(R.string.ui2_thread), onLink = { shell.open(Route.Thread) }) }
+                    part("next") { SectionTitle(stringResource(R.string.ui2_day_next)) }
                     state.next.forEach { (v) ->
                         part("n:${v.id}", "video") { VideoRow(v, { actions.playRow(v.id) }) { InkIconButton(DurusIcons.Calendar, stringResource(R.string.ui2_day_plan), { planning = v.id }) } }
                     }

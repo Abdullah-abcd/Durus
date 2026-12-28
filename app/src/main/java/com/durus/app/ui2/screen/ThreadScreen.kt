@@ -76,7 +76,6 @@ import com.durus.app.ui2.design.Type
 import com.durus.app.ui2.nav.LocalShell
 import com.durus.app.ui2.nav.Route
 import com.durus.app.ui2.nav.ScreenFrame
-import com.durus.app.ui2.nav.Tab
 import com.durus.app.ui2.nav.part
 import com.durus.core.rec.OpenedFrom
 import java.time.LocalDate
@@ -118,7 +117,7 @@ fun ThreadContent(state: ThreadUi, actions: ThreadActions = ThreadActions(), sho
     val shell = LocalShell.current
     // In a narrow phone, the words before the picture.
     val thumb = if (LocalConfiguration.current.screenWidthDp < 400) 88.dp else 108.dp
-    ScreenFrame(stringResource(R.string.ui2_thread), tab = Tab.THREAD, list = list) {
+    ScreenFrame(stringResource(R.string.ui2_thread), list = list) {
         when (state.phase) {
             Phase.LOADING -> { part("loading") { LoadingState() }; return@ScreenFrame }
             Phase.BROKEN -> { part("broken") { ErrorState(actions.retry) }; return@ScreenFrame }

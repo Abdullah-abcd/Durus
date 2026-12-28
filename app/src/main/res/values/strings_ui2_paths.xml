@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui2_paths_title">Paths</string>
+    <string name="ui2_paths_all">All paths</string>
+    <string name="ui2_paths_here">You are here</string>
+    <string name="ui2_paths_resume">Resume</string>
+    <string name="ui2_paths_start">Start</string>
+    <string name="ui2_paths_again">Start again from the beginning</string>
+    <string name="ui2_paths_finished">Path finished</string>
+    <string name="ui2_paths_lesson">Lesson %1$s</string>
+    <string name="ui2_paths_count">%1$s of %2$s lessons</string>
+    <string name="ui2_paths_locked">Locked</string>
+    <string name="ui2_paths_locked_word">Finish the lesson before it first.</string>
+    <string name="ui2_paths_fundamentals">The fundamentals</string>
+    <string name="ui2_paths_wudu">Wudu</string>
+    <string name="ui2_paths_prayer">Prayer</string>
+    <string name="ui2_paths_hadith">Hadith</string>
+    <string name="ui2_paths_arabic">Arabic</string>
+    <string name="ui2_tab_shorts">Shorts</string>
+</resources>

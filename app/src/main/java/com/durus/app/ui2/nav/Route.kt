@@ -6,12 +6,13 @@ import com.durus.app.R
 import com.durus.app.ui2.design.DurusIcons
 import kotlinx.serialization.Serializable
 
-/** The four tabs, always in this order. */
+/** The five tabs, always in this order. « Mon fil » has no tab: Aujourd'hui leads to it. */
 enum class Tab(val label: Int, val icon: ImageVector, val root: Route) {
     TODAY(R.string.ui2_today, DurusIcons.Today, Route.Today),
-    EXPLORE(R.string.ui2_explore, DurusIcons.Explore, Route.Explore),
+    PATHS(R.string.ui2_paths_title, DurusIcons.Path, Route.Paths),
+    SHORTS(R.string.ui2_tab_shorts, DurusIcons.Short, Route.Shorts()),
     WORDS(R.string.ui2_words, DurusIcons.Words, Route.Words),
-    THREAD(R.string.ui2_thread, DurusIcons.Thread, Route.Thread),
+    EXPLORE(R.string.ui2_explore, DurusIcons.Explore, Route.Explore),
 }
 
 enum class ShelfKind { BOOKS, SCHOLARS, COMPILATIONS }
@@ -22,7 +23,7 @@ enum class ShelfKind { BOOKS, SCHOLARS, COMPILATIONS }
  */
 @Serializable
 sealed interface Route : NavKey {
-    /** No tabs, no mini-player: the screen has the whole phone. */
+    /** No tabs, no mini-player: the screen has the whole phone. Not so for the first screen of a tab ([ShellState.fullScreen]). */
     val fullScreen: Boolean get() = false
     /** Black in both themes: the icons of Android are light. */
     val onBlack: Boolean get() = false
@@ -31,6 +32,9 @@ sealed interface Route : NavKey {
     @Serializable data object Explore : Route
     @Serializable data object Words : Route
     @Serializable data object Thread : Route
+    /** « Sentiers », and one of them. */
+    @Serializable data object Paths : Route
+    @Serializable data class Path(val id: String) : Route
 
     @Serializable data object Welcome : Route { override val fullScreen get() = true }
     @Serializable data class Subject(val id: String) : Route

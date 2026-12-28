@@ -35,6 +35,10 @@ class ShellState internal constructor(saved: Saved? = null) {
     }
     fun stack(tab: Tab): List<Route> = stacks.getValue(tab)
     val current: Route get() = stack(tab).last()
+    /** The first screen of the tab of the shorts: black, but with the tabs under it. */
+    val atShortsTab: Boolean get() = tab == Tab.SHORTS && stack(tab).size == 1
+    /** No tabs, no mini-player. */
+    val fullScreen: Boolean get() = current.fullScreen && !atShortsTab
 
     private val _again = MutableSharedFlow<Tab>(extraBufferCapacity = 1)
     /** The tab touched again on its first screen: back to the top (Explorer: search and filters away too). See [OnTabAgain]. */
@@ -43,7 +47,8 @@ class ShellState internal constructor(saved: Saved? = null) {
     /** Another screen in this tab. Already in the stack: back to it, never twice the same. The player goes small. */
     fun open(route: Route) {
         playerOpen = false
-        Tab.entries.firstOrNull { it.root == route }?.let { tab = it; popToRoot(it); return }
+        // The shorts opened from a page are a page over it (« retour » comes back there): their tab is only reached by its button.
+        Tab.entries.firstOrNull { it != Tab.SHORTS && it.root == route }?.let { tab = it; popToRoot(it); return }
         val stack = stacks.getValue(tab)
         val at = stack.indexOf(route)
         if (at < 0) stack.add(route) else stack.removeRange(at + 1, stack.size)

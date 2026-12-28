@@ -318,6 +318,10 @@ def aller(cle):
         elif essai == 5: fermer(); ouvrir()
         else: retour(); devant() or ouvrir()
     il_faut(f"l'onglet « {dit(cle)} » s'ouvre", False, [x.texte for x in ecran()][:25])
+def mon_fil():
+    """Plus d'onglet depuis les sentiers : un bouton d'Aujourd'hui y mene."""
+    aller("ui2_today"); appuyer("ui2_thread", loin=True); il_faut("« Mon fil » s'ouvre depuis Aujourd'hui", voir("ui2_thread_coming"))
+ONGLETS = ("ui2_today", "ui2_paths_title", "ui2_tab_shorts", "ui2_words", "ui2_explore")
 def depuis_explorer(mot, titre):
     """Cherche une lecon et l'ouvre, comme une personne."""
     aller("ui2_explore"); appuyer("ui2_search_hint"); sh(f"input text {mot}"); souffler(1); sh("input keyevent 66")
@@ -529,10 +533,15 @@ def _():
 
 @etape("14 Mon fil")
 def _():
-    aller("ui2_thread"); montre("ce qui est a venir", "ui2_thread_coming", 20, "mon-fil"); appuyer("ui2_thread_books")
+    mon_fil(); montre("ce qui est a venir", "ui2_thread_coming", 20, "mon-fil"); appuyer("ui2_thread_books")
     verifie("le livre suivi est la", voir(LE_LIVRE), [b.texte for b in ecran()][:20], capture("mon-fil-livres")[0]); appuyer("ui2_thread_saved")
     verifie("la lecon telechargee est la, avec le meme titre", voir(exact(ICI_TEL["fr"])), [b.texte for b in ecran()][:20], capture("mon-fil-telecharges")[0]); appuyer("ui2_thread_done")
     souffler(2); capture("mon-fil-deja-fait"); verifie("« Deja fait » montre la ligne du temps", voir("ui2_thread_line", "ui2_thread_so_far", "ui2_thread_begins", s=15))
+
+@etape("14b Sentiers")
+def _():
+    aller("ui2_paths_title"); montre("les sentiers prepares", "ui2_paths_all", 30, "sentiers")
+    b = trouver("ui2_paths_wudu"); il_faut("le sentier des ablutions", b); toucher(b); montre("le sentier : son livre et son bouton", "ui2_paths_start", 20, "sentier")
 
 @etape("15 Retour")
 def _():
@@ -581,15 +590,15 @@ def en_francais():
 def _():
     global langue
     choisir(exact("العربية")); langue = "ar"; il_faut("les Reglages passent en arabe", voir("ui2_set_language", s=30)); capture("arabe-reglages"); aller("ui2_today"); capture("arabe-aujourdhui")
-    L = ecran(); o = [onglet(k, L) for k in ("ui2_today", "ui2_explore", "ui2_words", "ui2_thread")]; verifie("de droite a gauche", all(o) and [b.x for b in o] == sorted((b.x for b in o), reverse=True))
+    L = ecran(); o = [onglet(k, L) for k in ONGLETS]; verifie("de droite a gauche", all(o) and [b.x for b in o] == sorted((b.x for b in o), reverse=True))
     depuis_explorer("pluie", ICI_TEL["ar"]); attendre(lambda: lecteur()[0], 40); media("pause"); voir("ui2_player_small"); L = ecran()
     verifie("un seul titre, l'original arabe : liste, lecteur et notification", cherche(exact(ICI_TEL["ar"]), L) and lecteur()[3].startswith(net(ICI_TEL["ar"])), f"notification : {lecteur()[3]}", capture("arabe-lecteur")[0])
-    aller("ui2_explore"); voir("ui2_discover"); capture("arabe-explorer"); aller("ui2_words"); capture("arabe-mots"); aller("ui2_thread"); capture("arabe-mon-fil")
+    aller("ui2_explore"); voir("ui2_discover"); capture("arabe-explorer"); aller("ui2_words"); capture("arabe-mots"); aller("ui2_paths_title"); capture("arabe-sentiers"); mon_fil(); capture("arabe-mon-fil")
 
 def tour(prefixe):
-    """Les quatre onglets, les Reglages et le lecteur : tout doit s'ouvrir, et le bouton principal etre entier a l'ecran."""
-    for cle, principal_, attendu in (("ui2_today", "ui2_day_watch", re.compile("|".join(motif(k).pattern for k in ("ui2_day_watch", "ui2_day_watch_plain", "ui2_day_resume")))), ("ui2_explore", "ui2_discover", "ui2_discover"), ("ui2_words", None, None), ("ui2_thread", "ui2_thread_coming", "ui2_thread_coming")):
-        aller(cle); capture(f"{prefixe}-{nom(dit(cle))}")
+    """Les onglets, Mon fil, les Reglages et le lecteur : tout doit s'ouvrir, et le bouton principal etre entier a l'ecran."""
+    for cle, principal_, attendu in (("ui2_today", "ui2_day_watch", re.compile("|".join(motif(k).pattern for k in ("ui2_day_watch", "ui2_day_watch_plain", "ui2_day_resume")))), ("ui2_explore", "ui2_discover", "ui2_discover"), ("ui2_words", None, None), ("ui2_paths_title", None, None), ("ui2_thread", "ui2_thread_coming", "ui2_thread_coming")):
+        mon_fil() if cle == "ui2_thread" else aller(cle); capture(f"{prefixe}-{nom(dit(cle))}")
         if attendu: b = trouver(attendu); verifie(f"{dit(cle)} : « {b.texte if b else dit(principal_)} » se lit en entier", b and b.x1 >= 0 and b.x2 <= LARGE)
     reglages(); capture(f"{prefixe}-reglages"); verifie("Reglages : le bas est accessible", trouver("ui2_leave", 25)); ouvrir_telechargee(); capture(f"{prefixe}-lecteur"); verifie("lecteur : « Garder ce passage » est accessible", trouver("ui2_cards_add"))
 @etape("21 Texte a 200 %", lambda: (sh("settings put system font_scale 1.0"), souffler(3), quitter_lecteur()))
@@ -601,7 +610,7 @@ def _(): sh("wm size 640x1280; wm density 320"); calme(); souffler(4); ouvrir();
 def _():
     a = donnees("avant-retour"); ouvrir(); eteindre(); aussi = "la nouvelle ne revient pas seule"; b = donnees("ancienne"); ouvrir(); verifie(aussi, ancienne_deja_la() and not cherche("ui2_explore"))
     rien_perdu("tout ce qui a ete fait dans la nouvelle est garde", a, b); allumer(); il_faut("elle se rallume", attendre(lambda: onglet("ui2_today"), 40)); c = donnees("rallumee"); rien_perdu("rallumee : tout est encore la", a, c)
-    ouvrir(); aller("ui2_thread"); appuyer("ui2_thread_books"); verifie("rallumee : le livre suivi est toujours la", voir(LE_LIVRE))
+    ouvrir(); mon_fil(); appuyer("ui2_thread_books"); verifie("rallumee : le livre suivi est toujours la", voir(LE_LIVRE))
 
 # ---------------------------------------------------------------- une personne qui utilise deja Durus, et les mesures
 
@@ -632,7 +641,7 @@ def _():
     poser(f, "databases/durus.db"); os.remove(f); sh(f"rm -f {DATA}/databases/user.db* {DATA}/files/datastore/*"); ouvrir(); avant = ma_liste(); capture("vie-ancienne")
     il_faut("Ma liste montre la vie d'essai", len(avant) >= 4, avant); mesurer("ancienne", lambda: toucher(voir("home", s=30)))
     a = donnees("vie-avant"); ouvrir(); allumer(); il_faut("la nouvelle interface s'ouvre", attendre(lambda: onglet("ui2_today"), 40)); verifie("pas de Bienvenue pour qui utilise deja Durus", not cherche("ui2_welcome_title")); capture("vie-aujourdhui")
-    aller("ui2_thread"); verifie("Mon fil montre ce qui etait « a regarder plus tard »", trouver(exact("A voir 1")) or trouver(exact("A voir 3"), sens=-1)); capture("vie-mon-fil"); m = mesurer("nouvelle", lambda: aller("ui2_explore"))
+    mon_fil(); verifie("Mon fil montre ce qui etait « a regarder plus tard »", trouver(exact("A voir 1")) or trouver(exact("A voir 3"), sens=-1)); capture("vie-mon-fil"); m = mesurer("nouvelle", lambda: aller("ui2_explore"))
     b = donnees("vie-nouvelle"); rien_perdu("rien n'est perdu en passant a la nouvelle", a, b); ouvrir(); eteindre(); apres = ma_liste(); capture("vie-retour")
     verifie("Ma liste montre la meme chose apres le retour", avant <= apres, f"disparu : {sorted(avant - apres)}"); rien_perdu("rien n'est perdu au retour", b, donnees("vie-retour"))
 

@@ -161,14 +161,14 @@ fun animationsOff(): Boolean {
 
 /** Dark icons of the system bars on a light screen, light ones on a dark screen (and over the player). As before when it goes. */
 @Composable
-fun SystemBarIcons(darkIcons: Boolean) {
+fun SystemBarIcons(darkIcons: Boolean, darkNavigation: Boolean = darkIcons) {
     val view = LocalView.current
     val window = (view.context as? Activity)?.window ?: return
-    DisposableEffect(darkIcons) {
+    DisposableEffect(darkIcons, darkNavigation) {
         val bars = WindowCompat.getInsetsController(window, view)
         val before = bars.isAppearanceLightStatusBars to bars.isAppearanceLightNavigationBars
         bars.isAppearanceLightStatusBars = darkIcons
-        bars.isAppearanceLightNavigationBars = darkIcons
+        bars.isAppearanceLightNavigationBars = darkNavigation
         onDispose { bars.isAppearanceLightStatusBars = before.first; bars.isAppearanceLightNavigationBars = before.second }
     }
 }
