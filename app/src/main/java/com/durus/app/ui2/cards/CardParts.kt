@@ -41,6 +41,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -55,7 +57,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.durus.app.R
@@ -129,71 +130,67 @@ fun SentenceText(sentence: String, word: String?, size: Int, modifier: Modifier 
 
 /** The picture of the lesson; without one, the name of the scholar on green, or the green alone. */
 @Composable
-fun CardPicture(videoId: String, imagePath: String?, scholarAr: String?, modifier: Modifier, small: Boolean = false, images: List<String> = remember(videoId, imagePath) { listOfNotNull(imagePath) + if (videoId.isBlank()) emptyList() else youtubeImages(videoId) }) {
+fun CardPicture(videoId: String, imagePath: String?, scholarAr: String?, modifier: Modifier, small: Boolean = false, shape: Shape? = null, zoom: Float = 1f, images: List<String> = remember(videoId, imagePath) { listOfNotNull(imagePath) + if (videoId.isBlank()) emptyList() else youtubeImages(videoId) }) {
     val c = Durus.colors
     var attempt by remember(images) { mutableIntStateOf(0) }
     val url = images.getOrNull(attempt)
-    Box(modifier.clip(if (small) Radius.tile else Radius.card).background(if (url == null) c.seal else OnPicture.empty), contentAlignment = Alignment.Center) {
-        if (url != null) AsyncImage(url, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, onError = { attempt++ })
+    Box(modifier.clip(shape ?: if (small) Radius.tile else Radius.card).background(if (url == null) c.seal else OnPicture.empty), contentAlignment = Alignment.Center) {
+        if (url != null) AsyncImage(url, null, Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom }, contentScale = ContentScale.Crop, onError = { attempt++ })
         else if (scholarAr != null) Text(scholarAr, Modifier.padding(horizontal = Space.m), color = c.onSeal, style = Type.calligraphy(if (small || Durus.textSize.isHuge) 16 else 28), maxLines = 2, overflow = TextOverflow.Ellipsis)
         else Icon(DurusIcons.Words, null, Modifier.size(if (small) 28.dp else 40.dp), tint = c.onSeal.copy(alpha = 0.7f))
     }
 }
 
-/** « Lent » · « Réécouter » · « En boucle ». [main]: the size of the amber button, 72 dp in front and 56 behind. */
+/** « Lent » · « Réécouter » · « En boucle », one low row: the same place in front and behind. */
 @Composable
-fun SoundButtons(sound: SoundUi, main: Dp, onSlow: () -> Unit, onReplay: () -> Unit, onLoop: () -> Unit, modifier: Modifier = Modifier) {
+fun SoundButtons(sound: SoundUi, onSlow: () -> Unit, onReplay: () -> Unit, onLoop: () -> Unit, modifier: Modifier = Modifier) {
     val on = stringResource(R.string.ui2_cards_on); val off = stringResource(R.string.ui2_cards_off)
     val slowly: @Composable (Modifier) -> Unit = { m ->
-        Choice(stringResource(R.string.ui2_cards_slow), sound.slow, if (sound.slow) on else off, onSlow, m) { color -> Text(stringResource(R.string.ui2_cards_slow_x), Modifier.clearAndSetSemantics { }, color = color, style = fixed(Type.tiny)) }
+        Choice(stringResource(R.string.ui2_cards_slow), sound.slow, if (sound.slow) on else off, onSlow, m) { color -> Text(stringResource(R.string.ui2_cards_slow_x), Modifier.clearAndSetSemantics { }, color = color, style = Type.tiny) }
     }
-    val again: @Composable () -> Unit = { Replay(sound, main, onReplay, Modifier.widthIn(min = main + 36.dp)) }
-    val looped: @Composable (Modifier) -> Unit = { m -> Choice(stringResource(R.string.ui2_cards_loop), sound.loop, if (sound.loop) on else off, onLoop, m) { color -> Icon(DurusIcons.Repeat, null, Modifier.size(22.dp), tint = color) } }
+    val again: @Composable (Modifier) -> Unit = { m -> Replay(sound, onReplay, m) }
+    val looped: @Composable (Modifier) -> Unit = { m -> Choice(stringResource(R.string.ui2_cards_loop), sound.loop, if (sound.loop) on else off, onLoop, m) { color -> Icon(DurusIcons.Repeat, null, Modifier.size(20.dp), tint = color) } }
     // Very big letters: three names do not fit on one line.
-    if (Durus.textSize.isHuge) Column(modifier.widthIn(max = 420.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        again(); Row { slowly(Modifier.weight(1f)); looped(Modifier.weight(1f)) }
-    } else Row(modifier.widthIn(max = 420.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { slowly(Modifier.weight(1f)); again(); looped(Modifier.weight(1f)) }
+    if (Durus.textSize.isHuge) Column(modifier.widthIn(max = 420.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+        again(Modifier.fillMaxWidth()); Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) { slowly(Modifier.weight(1f)); looped(Modifier.weight(1f)) }
+    } else Row(modifier.widthIn(max = 420.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.CenterVertically) {
+        slowly(Modifier.weight(1f)); again(Modifier.weight(1.6f)); looped(Modifier.weight(1f))
+    }
 }
-
-/** Inside a round button the text does not grow: its name is written under it. */
-@Composable
-private fun fixed(style: androidx.compose.ui.text.TextStyle) = with(androidx.compose.ui.platform.LocalDensity.current) { style.copy(fontSize = 13.dp.toSp(), lineHeight = 18.dp.toSp()) }
 
 @Composable
 private fun Choice(label: String, chosen: Boolean, state: String, onClick: () -> Unit, modifier: Modifier, inside: @Composable (Color) -> Unit) {
     val c = Durus.colors
     val touch = remember { MutableInteractionSource() }
+    val color = if (chosen) c.background else c.text2
     Column(
-        modifier.pressScale(touch).clip(Radius.button).toggleable(chosen, touch, ripple(), role = Role.Switch) { onClick() }.semantics { stateDescription = state }.padding(vertical = Space.xs),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier.pressScale(touch).clip(Radius.button).background(if (chosen) c.text else Color.Transparent).border(1.5.dp, if (chosen) c.text else c.line, Radius.button)
+            .toggleable(chosen, touch, ripple(), role = Role.Switch) { onClick() }.semantics { stateDescription = state }.heightIn(min = 52.dp).padding(horizontal = Space.xs, vertical = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Box(
-            Modifier.size(52.dp).background(if (chosen) c.text else Color.Transparent, Radius.pill).border(1.5.dp, if (chosen) c.text else c.line, Radius.pill),
-            contentAlignment = Alignment.Center,
-        ) { inside(if (chosen) c.background else c.text2) }
-        Text(label, color = if (chosen) c.text else c.text2, style = Type.tiny, textAlign = TextAlign.Center)
+        inside(color)
+        Text(label, color = color, style = Type.tiny, textAlign = TextAlign.Center)
     }
 }
 
 @Composable
-private fun Replay(sound: SoundUi, size: Dp, onClick: () -> Unit, modifier: Modifier) {
+private fun Replay(sound: SoundUi, onClick: () -> Unit, modifier: Modifier) {
     val c = Durus.colors
     val touch = remember { MutableInteractionSource() }
     val waiting = sound.step == SoundStep.WAITING
     val playing = sound.step == SoundStep.PLAYING
     // Waiting: the edge breathes. Never a wheel.
     val breath = if (waiting && !Durus.reducedMotion) rememberInfiniteTransition(label = "wait").animateFloat(0.25f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "wait") else null
-    Column(
-        modifier.pressScale(touch).clip(Radius.tile).clickable(touch, ripple(), role = Role.Button, onClick = onClick).padding(vertical = Space.xs),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+    Row(
+        modifier.pressScale(touch).clip(Radius.button)
+            .drawBehind {
+                if (waiting || playing) drawRoundRect(c.amber.copy(alpha = breath?.value ?: 1f), cornerRadius = CornerRadius(14.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(5.dp.toPx()))
+            }
+            .padding(4.dp).clip(Radius.button).background(c.amber).clickable(touch, ripple(), role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = Space.xs),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier.size(size + 12.dp).drawBehind {
-                if (waiting || playing) drawCircle(c.amber.copy(alpha = breath?.value ?: 1f), this.size.minDimension / 2 - 1.5.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
-            }.padding(6.dp).background(c.amber, Radius.pill),
-            contentAlignment = Alignment.Center,
-        ) { Icon(DurusIcons.Sound, null, Modifier.size(size * 0.42f), tint = c.onAmber) }
-        Text(stringResource(R.string.ui2_cards_replay), color = c.text, style = Type.tiny, textAlign = TextAlign.Center)
+        Icon(DurusIcons.Sound, null, Modifier.size(20.dp), tint = c.onAmber)
+        Text(stringResource(R.string.ui2_cards_replay), color = c.onAmber, style = Type.tiny, textAlign = TextAlign.Center)
     }
 }
 
