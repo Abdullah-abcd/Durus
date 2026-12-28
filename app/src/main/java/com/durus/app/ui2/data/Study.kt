@@ -65,6 +65,8 @@ interface Hands {
     suspend fun play(list: QueueContext, index: Int, from: OpenedFrom, draw: DrawPlace? = null)
     /** A lesson never begun starts at this moment; one that was left goes on where it was. */
     suspend fun playFrom(lesson: QueueItem, atMs: Long) = play(QueueContext.single(lesson), 0, OpenedFrom.ELSEWHERE)
+    /** « Rester » on an extract: the lesson goes on from the moment heard, even if it was begun elsewhere. */
+    suspend fun stay(lesson: QueueItem, atMs: Long) = playFrom(lesson, atMs)
     /** Asks for what is missing. [asked]: by a touch, so at once; else only when it is old. */
     suspend fun refresh(asked: Boolean) {}
 

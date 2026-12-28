@@ -105,6 +105,8 @@ open class PersonHands(
         learner().open(QueueContext.single(lesson), OpenedFrom.ELSEWHERE, atMs = atMs.takeIf { !begun })
     }
 
+    override suspend fun stay(lesson: QueueItem, atMs: Long) = learner().open(QueueContext.single(lesson), OpenedFrom.ELSEWHERE, atMs = atMs)
+
     override suspend fun play(list: QueueContext, index: Int, from: OpenedFrom, draw: DrawPlace?) {
         if (list.items.size == 1) learner().play(list.items[0].videoId, from, draw = draw, otherwise = list)
         else learner().open(list.copy(index = index), from, draw = draw)

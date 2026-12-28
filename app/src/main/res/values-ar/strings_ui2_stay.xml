@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The new interface: « Rester » on the whole lesson of an extract, in the shorts. -->
+<resources>
+    <string name="ui2_stay">ابقَ مع الدرس</string>
+    <string name="ui2_stay_count">تبقى؟ التالي بعد %1$s</string>
+    <string name="ui2_stay_from">مقطع عند %1$s من درس مدته %2$s</string>
+    <string name="ui2_stay_from_unknown">مقطع عند %1$s من درس</string>
+</resources>

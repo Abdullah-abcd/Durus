@@ -20,6 +20,8 @@ import com.durus.app.data.model.QueueItem
 import com.durus.app.data.repo.ClipsRanker
 import com.durus.app.data.repo.LibraryRepository
 import com.durus.app.data.repo.SeenClips
+import com.durus.core.catalog.Compilation
+import com.durus.core.catalog.ExtractId
 import com.durus.app.player.Playback
 import com.durus.app.ui.player.OfficialPlayerBox
 import com.durus.app.ui2.component.VideoUi
@@ -27,7 +29,9 @@ import com.durus.app.ui2.data.Crossed
 import com.durus.app.ui2.data.Load
 import com.durus.app.ui2.data.RawTitle
 import com.durus.app.ui2.data.Study
+import com.durus.app.ui2.data.info
 import com.durus.app.ui2.data.translated
+import com.durus.app.ui2.data.wholeLesson
 import com.durus.app.ui2.nav.Route
 import com.durus.core.player.BlockReason
 import com.durus.core.util.Outcome
@@ -60,6 +64,8 @@ interface ShortsSource {
     suspend fun fetch() {}
     /** It was on the screen: it comes after the others next time. */
     suspend fun seen(id: String) {}
+    /** Those already on the screen, shorts and extracts. */
+    suspend fun passed(): Set<String> = emptySet()
     /** Watched nearly to its end: it was liked. */
     suspend fun liked(short: QueueItem) {}
 
@@ -87,6 +93,7 @@ object RealShorts : ShortsSource {
     }
     override suspend fun fetch() { AppGraph.catalog.fetchShorts(AppGraph.library.subscribedChannelUrls()) }
     override suspend fun seen(id: String) = withContext(Dispatchers.IO) { SeenClips.add(id); Unit }
+    override suspend fun passed(): Set<String> = withContext(Dispatchers.IO) { SeenClips.get() }
     override suspend fun liked(short: QueueItem) = withContext(Dispatchers.IO) { Signals.record("clip", short); Unit }
 
     override val play: Flow<ShortPlay> get() = combine(Playback.state, AppGraph.player.official.shown.map { it != null }, AppGraph.player.state.map { it.reason == BlockReason.Gone }.distinctUntilChanged()) { p, official, gone ->
@@ -132,10 +139,38 @@ object ShortPacks {
     /** The next six, never one already shown since the screen was opened. [first]: the one that was touched. */
     fun next(best: List<QueueItem>, shown: Set<String>, first: String? = null): List<QueueItem> =
         best.filter { it.videoId !in shown }.distinctBy { it.videoId }.sortedByDescending { it.videoId == first }.take(SIZE)
+
+    /**
+     * The extracts of the compilations, the only shorts whose long lesson is known: one of each compilation in turn, those not yet
+     * passed first. Their words are those of the compilations: the label (French only), else the title of the compilation.
+     */
+    fun extracts(all: List<Compilation>, language: String, passed: Set<String>): List<QueueItem> =
+        (0 until (all.maxOfOrNull { it.segments.size } ?: 0)).flatMap { i -> all.mapNotNull { c -> c.segments.getOrNull(i)?.let { c to i } } }
+            .distinctBy { (c, i) -> c.segments[i].let { Triple(it.v, it.s, it.e) } }
+            .map { (c, i) ->
+                val s = c.segments[i]; val id = ExtractId.of(c, i)
+                val words = (s.labelFr ?: s.label)?.takeIf { language == "fr" }?.replaceFirstChar(Char::uppercase) ?: c.info().title(language)
+                QueueItem(id.toString(), words, s.scholar.orEmpty(), id.seconds.toLong(), s.channel.orEmpty())
+            }
+            .sortedBy { it.videoId in passed }
+
+    /** Two extracts, then a short of the channels; what is left of one follows. */
+    fun mix(extracts: List<QueueItem>, shorts: List<QueueItem>): List<QueueItem> {
+        val two = extracts.chunked(2)
+        return (0 until maxOf(two.size, shorts.size)).flatMap { two.getOrNull(it).orEmpty() + listOfNotNull(shorts.getOrNull(it)) }
+    }
 }
 
-/** One short on the screen. [who]: the page of who speaks, when the app has one. */
-@Immutable data class ShortUi(val item: QueueItem, val video: VideoUi, val who: Route? = null)
+/**
+ * One short on the screen. [who]: the page of who speaks, when the app has one. [piece]: it is an extract of a compilation. [whole]:
+ * its lesson, only when it is allowed. [stays]: that lesson is longer than the extract, « Rester » has a meaning.
+ */
+@Immutable data class ShortUi(
+    val item: QueueItem, val video: VideoUi, val who: Route? = null, val piece: ExtractId? = null, val whole: QueueItem? = null, val stays: Boolean = false,
+) {
+    /** What « Garder » and « Prévoir » act on: never an extract; null: nothing. */
+    val lesson: QueueItem? get() = if (piece == null) item else whole
+}
 
 @Immutable data class ShortsUi(val pack: List<ShortUi>, /** « 6 autres courts ». */ val more: Boolean)
 
@@ -152,30 +187,52 @@ class ShortsModel(private val study: Study, private val source: ShortsSource, pr
     private var current: String? = null
     private var opened = false
 
-    /** What Explorer knows, and the French titles of the catalogue for this pack: the same title here, in the player and in the notification. */
-    private val named: Flow<Pair<Load, Map<String, String?>>> = combine(pack, study.world, ::Pair).mapLatest { (pack, world) ->
-        val lessons = (world as? Load.Ready)?.world?.lessons
-        world to if (pack == null || lessons == null) emptyMap() else outcome("shorts_titles") { lessons.titles(pack.map { it.videoId }).mapValues { it.value.french } }.orReport().orEmpty()
+    private class Named(val load: Load, val french: Map<String, String?>, val whole: Map<String, QueueItem>)
+
+    /**
+     * What Explorer knows, and for this pack: the French titles of the catalogue (the same title here, in the player and in the
+     * notification) and the whole lessons that are allowed.
+     */
+    private val named: Flow<Named> = combine(pack, study.world, ::Pair).mapLatest { (pack, load) ->
+        val w = (load as? Load.Ready)?.world
+        if (pack == null || w == null) return@mapLatest Named(load, emptyMap(), emptyMap())
+        val french = outcome("shorts_titles") { w.lessons.titles(pack.map { it.videoId }).mapValues { it.value.french } }.orReport().orEmpty()
+        val whole = outcome("shorts_whole") {
+            pack.mapNotNull { item -> ExtractId.of(item.videoId)?.let { id -> study.wholeLesson(w, id.video, item.channelId.ifEmpty { null }, item.title)?.let { item.videoId to it } } }.toMap()
+        }.orReport().orEmpty()
+        Named(load, french, whole)
     }
 
-    val state: StateFlow<Page<ShortsUi>> = combine(pack, failed, best, named, study.titles.book) { pack, failed, best, (world, french), titles ->
+    val state: StateFlow<Page<ShortsUi>> = combine(pack, failed, best, named, study.titles.book) { pack, failed, best, named, titles ->
         when {
             pack == null -> if (failed) Page.Failed else Page.Waiting
             pack.isEmpty() -> Page.Missing
             else -> {
-                val w = (world as? Load.Ready)?.world; val here = pack.mapTo(HashSet()) { it.videoId }
-                Page.Ready(ShortsUi(pack.map { one(it, w, french[it.videoId]).let { s -> s.copy(video = s.video.translated(titles)) } }, best.any { it.videoId !in shown && it.videoId !in here }))
+                val w = (named.load as? Load.Ready)?.world; val here = pack.mapTo(HashSet()) { it.videoId }
+                Page.Ready(ShortsUi(pack.map { one(it, w, named).let { s -> s.copy(video = s.video.translated(titles)) } }, best.any { it.videoId !in shown && it.videoId !in here }))
             }
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Page.Waiting)
 
-    private fun one(v: QueueItem, w: Crossed?, french: String?): ShortUi {
+    private fun one(v: QueueItem, w: Crossed?, named: Named): ShortUi {
         val channel = w?.shelf?.channels?.get(v.channelId); val scholar = channel?.scholar?.let { w.shelf.scholars[it] }
+        val who = if (scholar != null) Route.Scholar(scholar.id) else channel?.let { Route.Channel(it.id) }
+        val piece = ExtractId.of(v.videoId)
+        if (piece == null) return ShortUi(
+            v, VideoUi(v.videoId, v.title, scholar?.name(language) ?: channel?.label(language) ?: v.channelName, v.durationSec, scholarAr = scholar?.ar, needsNetwork = w != null && v.videoId !in w.person.downloaded, kept = w?.person?.isSaved(v.videoId) == true, names = RawTitle(v.title, named.french[v.videoId])),
+            who,
+        )
+        val whole = named.whole[v.videoId]
+        // The compilation may give a name, or the id of a scholar.
+        val name = v.channelName.takeIf { it.isNotBlank() }?.let { w?.shelf?.scholars?.get(it)?.name(language) ?: it } ?: channel?.label(language).orEmpty()
         return ShortUi(
-            v, VideoUi(v.videoId, v.title, scholar?.name(language) ?: channel?.label(language) ?: v.channelName, v.durationSec, scholarAr = scholar?.ar, needsNetwork = w != null && v.videoId !in w.person.downloaded, kept = w?.person?.isSaved(v.videoId) == true, names = RawTitle(v.title, french)),
-            if (scholar != null) Route.Scholar(scholar.id) else channel?.let { Route.Channel(it.id) },
+            v, VideoUi(v.videoId, v.title, name, v.durationSec, needsNetwork = w != null && piece.video !in w.person.downloaded, kept = whole != null && w?.person?.isSaved(whole.videoId) == true),
+            who, piece, whole, whole != null && whole.durationSec !in 1..(piece.seconds + NOTHING_MORE),
         )
     }
+
+    /** Where the person stopped in this one, from its start. */
+    fun placeOf(id: String): Long = positions[id] ?: 0
 
     /** [ids]: the pack that was on the screen when Android closed the app; it comes back the same. */
     fun open(ids: List<String>) {
@@ -188,11 +245,13 @@ class ShortsModel(private val study: Study, private val source: ShortsSource, pr
 
     private fun load(ids: List<String>) {
         viewModelScope.launch {
+            // Without its compilations the screen still has the shorts of the channels.
+            val pieces = outcome("shorts_extracts") { withContext(work) { ShortPacks.extracts(study.compilations.all(), language, source.passed()) } }.orReport().orEmpty()
             when (val here = outcome("shorts") { source.known() }) {
                 is Outcome.Ok -> {
-                    best.value = here.value
-                    val byId = here.value.associateBy { it.videoId }
-                    val now = ids.mapNotNull { byId[it] }.ifEmpty { ShortPacks.next(here.value, shown, first) }
+                    best.value = ShortPacks.mix(pieces, here.value)
+                    val byId = best.value.associateBy { it.videoId }
+                    val now = ids.mapNotNull { byId[it] }.ifEmpty { ShortPacks.next(best.value, shown, first) }
                     if (now.isNotEmpty()) give(now)
                 }
                 is Outcome.Fail -> { outcomeFailed(here); return@launch }
@@ -224,11 +283,12 @@ class ShortsModel(private val study: Study, private val source: ShortsSource, pr
     fun at(id: String, place: Place, ended: Boolean) {
         if (current != null && id != current) return
         positions[id] = if (ended) 0 else place.at
-        if (id in liked || !ended && (place.length <= 0 || place.at < place.length * LIKED)) return
+        // An extract is not a short of a channel: it says nothing of the taste.
+        if (ExtractId.of(id) != null || id in liked || !ended && (place.length <= 0 || place.at < place.length * LIKED)) return
         liked += id
         val item = pack.value?.firstOrNull { it.videoId == id } ?: return
         viewModelScope.launch { outcome("shorts_liked") { source.liked(item) }.orReport() }
     }
 
-    private companion object { const val LIKED = 0.7 }
+    private companion object { const val LIKED = 0.7; /** Seconds: less left than that, the extract is the lesson. */ const val NOTHING_MORE = 10 }
 }
