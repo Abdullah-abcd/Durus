@@ -619,4 +619,10 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 ## T-062 : essai de lecture avec le nouveau lecteur (28/12)
 - Causes trouvées : adresse vide du manifeste (Media3 1.11 la prend pour un fichier du téléphone : 1 s d'avance) ; lecteur vidé à la
   coupure (écran verrouillé sans leçon) ; lien ouvert sans réseau abandonné ; script qui nommait l'ancien service.
-- Réparé, avec des tests. Le lecteur garde la leçon 30 min pendant une coupure. **À confirmer par l'essai CI `essai-lecteur`.**
+- Réparé, avec des tests. Le lecteur garde la leçon 30 min pendant une coupure. Confirmé par l'essai CI `essai-lecteur` (16 étapes, b33eb0c).
+
+## Essais virtuels du 28/12 (PR 16, à ne pas fusionner)
+- Réussis : nouvelle interface, lecteur, écrans, mise à jour depuis 1.0.87 et 1.0.109 (Android 11, 14, 16). La panne du 24/12
+  (essai-maj, Android 14 depuis 1.0.87) ne s'est pas reproduite ; sa cause reste inconnue.
+- Fragiles : Maven Central répond parfois 429 à la compilation ; le témoin des Shorts dépend d'un ancien défaut qui n'apparaît pas toujours.
+- Jamais essayé sur un vrai téléphone.
