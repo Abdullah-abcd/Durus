@@ -219,8 +219,12 @@ object Playback {
         }
     }
 
+    /** The new interface: a locked lesson of a path is not opened, from the player, the notification or a headset. */
+    @Volatile var mayOpen: (QueueContext, Int) -> Boolean = { _, _ -> true }
+
     fun next() {
         val ctx = asked ?: list ?: return
+        if (!mayOpen(ctx, ctx.index + 1)) return
         // The next one that may be played: the machine knows it, and may have prepared it.
         val up = if (asked == null) controller.playerState.value.upNext?.videoId else null
         val i = if (up == null) -1 else ctx.items.indexOfFirst { it.videoId == up }

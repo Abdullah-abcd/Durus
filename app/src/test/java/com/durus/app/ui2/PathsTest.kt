@@ -63,6 +63,24 @@ class PathsTest : ScreenTest() {
         assertTrue(all.finished); assertEquals(1f, all.fraction)
     }
 
+    @Test fun `a finished lesson played again does not lock the path`() {
+        fun row(i: Int) = com.durus.app.data.userdb.ProgressRule.apply(null, com.durus.core.player.Sample(salah.lessons[i].id, 1_000, 1_000, com.durus.core.player.SaveCause.Done, 0, 1))
+        val again = com.durus.app.data.userdb.ProgressRule.apply(row(0), com.durus.core.player.Sample(salah.lessons[0].id, 10, 1_000, com.durus.core.player.SaveCause.Restart, 0, 2))
+        assertTrue(!again.done)
+        val p = PathProgress(salah, listOf(again, row(1)).associateBy { it.videoId })
+        assertEquals(listOf(PathStepState.DONE, PathStepState.DONE, PathStepState.HERE, PathStepState.LOCKED), p.states.take(4))
+        assertTrue(com.durus.app.ui2.data.pathOpens(p.queue(0), 1, listOf(again, row(1))))
+    }
+
+    @Test fun `next does not open a locked lesson of a path, and only of a path`() {
+        val heard = listOf(com.durus.app.data.userdb.schema.ProgressRow(salah.lessons[0].id, 1, 1, true, 1, 0, 0))
+        val path = progress(salah, 0).queue(0)
+        assertTrue(com.durus.app.ui2.data.pathOpens(path, 1, heard))
+        assertTrue(!com.durus.app.ui2.data.pathOpens(path, 2, heard))
+        assertTrue(!com.durus.app.ui2.data.pathOpens(path, 1, emptyList()))
+        assertTrue(com.durus.app.ui2.data.pathOpens(path.copy(key = "book:c:b"), 2, emptyList()))
+    }
+
     @Test fun `the player receives the whole path, as a book, so that the next lesson follows`() {
         val q = progress(salah, 2).queue(2)
         assertTrue(q.key.startsWith(com.durus.app.ui2.data.Learner.BOOK)); assertEquals(2, q.index)

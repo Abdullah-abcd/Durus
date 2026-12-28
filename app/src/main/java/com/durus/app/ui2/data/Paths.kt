@@ -29,12 +29,26 @@ fun parsePaths(json: String): List<LearningPath> {
     }
 }
 
+/** Heard to its end once: playing it again (which starts its progress over) does not take that back. */
+private val ProgressRow.everDone get() = done || doneAt != null
+
+/** False: [index] is a lesson of a path that is still locked. Any other list: always true. */
+fun pathOpens(list: QueueContext, index: Int, progress: Collection<ProgressRow>): Boolean {
+    if (!list.key.startsWith(PATH_KEY)) return true
+    val id = list.items.getOrNull(index)?.videoId ?: return true
+    val heard = progress.filter { it.everDone }.mapTo(HashSet()) { it.videoId }
+    val here = list.items.indexOfFirst { it.videoId !in heard }
+    return here < 0 || index <= here || id in heard
+}
+
+private const val PATH_KEY = "${Learner.BOOK}path:"
+
 /** [LOCKED]: after the lesson of « Tu es ici », and not heard yet. */
 enum class PathStepState { DONE, HERE, LOCKED }
 
 /** A path crossed with what the person watched: the progress of each video, as everywhere else in the app. */
 class PathProgress(val path: LearningPath, progress: Map<String, ProgressRow>) {
-    private val heard = path.lessons.map { progress[it.id]?.done == true }
+    private val heard = path.lessons.map { progress[it.id]?.everDone == true }
     /** The first lesson not heard to its end; -1: all of them are. */
     val here: Int = heard.indexOf(false)
     val states: List<PathStepState> = heard.mapIndexed { i, done -> if (done) PathStepState.DONE else if (i == here) PathStepState.HERE else PathStepState.LOCKED }
@@ -51,6 +65,6 @@ class PathProgress(val path: LearningPath, progress: Map<String, ProgressRow>) {
      * its countdown.
      */
     fun queue(index: Int): QueueContext = QueueContext(
-        "${Learner.BOOK}path:${path.id}", path.titleAr, path.lessons.map { QueueItem(it.id, it.title, path.channelName, it.seconds.toLong(), path.channelId, 0) }, index,
+        "$PATH_KEY${path.id}", path.titleAr, path.lessons.map { QueueItem(it.id, it.title, path.channelName, it.seconds.toLong(), path.channelId, 0) }, index,
     )
 }

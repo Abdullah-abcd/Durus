@@ -45,6 +45,7 @@ import com.durus.app.ui2.data.AppStudy
 import com.durus.app.ui2.data.Learner
 import com.durus.app.ui2.data.LocalLearner
 import com.durus.app.ui2.data.LocalStudy
+import com.durus.app.ui2.data.pathOpens
 import com.durus.app.ui2.data.RawTitle
 import com.durus.app.ui2.data.TextChoice
 import com.durus.app.ui2.data.translated
@@ -111,6 +112,7 @@ fun Ui2Root(theme: ThemeMode, links: Navigator) {
     LaunchedEffect(Unit) { Ui2Graph.updates.follow() }
     // Nothing starts by itself here, except the next lesson of a book.
     DisposableEffect(Unit) { Playback.onlyBooksFollow = true; onDispose { Playback.onlyBooksFollow = false } }
+    DisposableEffect(learner) { Playback.mayOpen = { list, i -> pathOpens(list, i, learner.now.value?.person?.progress.orEmpty()) }; onDispose { Playback.mayOpen = { _, _ -> true } } }
     // The size chosen in « Réglages » comes on top of the phone's own.
     val density = LocalDensity.current
     val scale = (choices?.text ?: TextChoice.NORMAL).scale
@@ -125,7 +127,8 @@ private fun Ready(links: Navigator, learner: Learner, choices: Choices?) {
     val online by NetworkState.online.collectAsStateWithLifecycle()
     val playback by Playback.state.collectAsStateWithLifecycle()
     val now by learner.now.collectAsStateWithLifecycle()
-    val item = playback.playing?.current?.takeIf { playback.playing?.key != LibraryRepository.SHORTS }
+    // A short asked for, not loaded yet: the lesson is already leaving.
+    val item = playback.playing?.current?.takeIf { playback.playing?.key != LibraryRepository.SHORTS && playback.context?.key != LibraryRepository.SHORTS }
     // The cross: paused, and out of the way until something plays again.
     var closed by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(playback.isPlaying) { if (playback.isPlaying) closed = null }

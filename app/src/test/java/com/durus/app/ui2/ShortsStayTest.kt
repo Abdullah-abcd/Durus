@@ -131,6 +131,19 @@ class ShortsStayTest : StudyTest() {
         assertEquals(0, compose.onAllNodesWithContentDescription("Retour").fetchSemanticsNodes().size)
     }
 
+    /** Ten minutes of lesson; [saved] seconds: where it was left. */
+    private fun stayed(saved: Long?, at: Long, done: Boolean = false) = com.durus.app.ui2.data.stayAt(
+        saved?.let { com.durus.app.data.userdb.schema.ProgressRow("v", it * 1000, 600_000, done, null, 0, 0) }, at * 1000, 600,
+    )?.div(1000)
+
+    @Test fun `Rester never loses the place of a begun lesson, nor finishes one by a jump`() {
+        assertEquals(100L, stayed(null, 100))
+        assertEquals("near the end of a new one: from its start", null, stayed(null, 540))
+        assertEquals("begun before the extract: where it was left", null, stayed(60, 500))
+        assertEquals("begun after the extract: the extract, the place does not go back", 100L, stayed(400, 100))
+        assertEquals(540L, stayed(600, 540, done = true))
+    }
+
     @Test fun `two extracts then a short`() {
         val e = (1..5).map { QueueItem("e$it", "", "") }; val s = (1..2).map { QueueItem("s$it", "", "") }
         assertEquals(listOf("e1", "e2", "s1", "e3", "e4", "s2", "e5"), ShortPacks.mix(e, s).map { it.videoId })

@@ -12,6 +12,7 @@ import com.durus.app.data.model.QueueItem
 import com.durus.app.ui2.data.translated
 import com.durus.app.ui2.data.Study
 import com.durus.app.ui2.data.Load
+import com.durus.app.ui2.data.pathOpens
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -123,7 +124,7 @@ fun playerUi(l: Learning?, p: Playback.UiState, view: PlayerView, official: Bool
     // Greyed only when it really does not play: offline, the lesson of the page may already be loaded.
     val base = PlayerUi(
         stage, video.copy(needsNetwork = false), p.buffering, gone = view.reason == BlockReason.Gone, official = Exit.Embed in view.exits && piece == null,
-        hasNext = ctx.index < ctx.items.lastIndex, hasPrevious = ctx.index > 0, speed = speed, subtitles = subtitles,
+        hasNext = ctx.index < ctx.items.lastIndex && pathOpens(ctx, ctx.index + 1, l?.person?.progress.orEmpty()), hasPrevious = ctx.index > 0, speed = speed, subtitles = subtitles,
         piece = piece?.let { PieceUi(it, ctx.title, ctx.index, ctx.items, whole) },
     )
     if (l == null) return base

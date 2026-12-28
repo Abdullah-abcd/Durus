@@ -1,6 +1,8 @@
 package com.durus.app.ui2.data
 
+import com.durus.app.data.userdb.ProgressRule
 import com.durus.app.data.userdb.UserDao
+import com.durus.app.data.userdb.schema.ProgressRow
 import com.durus.app.data.repo.LibraryRepository
 import com.durus.core.rec.OpenedFrom
 import com.durus.app.core.AppGraph
@@ -105,12 +107,30 @@ open class PersonHands(
         learner().open(QueueContext.single(lesson), OpenedFrom.ELSEWHERE, atMs = atMs.takeIf { !begun })
     }
 
-    override suspend fun stay(lesson: QueueItem, atMs: Long) = learner().open(QueueContext.single(lesson), OpenedFrom.ELSEWHERE, atMs = atMs)
+    override suspend fun stay(lesson: QueueItem, atMs: Long) {
+        val row = user()?.let { withContext(Dispatchers.IO) { it.progressOf(listOf(lesson.videoId)).firstOrNull() } }
+        learner().open(QueueContext.single(lesson), OpenedFrom.ELSEWHERE, atMs = stayAt(row, atMs, lesson.durationSec))
+    }
 
     override suspend fun play(list: QueueContext, index: Int, from: OpenedFrom, draw: DrawPlace?) {
         if (list.items.size == 1) learner().play(list.items[0].videoId, from, draw = draw, otherwise = list)
         else learner().open(list.copy(index = index), from, draw = draw)
     }
+}
+
+/**
+ * Where « Rester » goes on: at the extract, [atMs]; null: where the lesson was left (its start if never begun). The jump never costs the
+ * person his place, and never makes a lesson count as heard: not forward over a begun lesson, not into the last fifth of a new one.
+ * Back before his place is free: what is saved never goes back by playing.
+ */
+internal fun stayAt(row: ProgressRow?, atMs: Long, durationSec: Long): Long? {
+    val saved = row?.positionMs ?: 0
+    val safe = when {
+        row?.done == true -> true
+        saved > 0 -> atMs <= saved + ProgressRule.BACK_MS
+        else -> durationSec <= 0 || atMs < durationSec * 800
+    }
+    return atMs.takeIf { safe }
 }
 
 private object AppHands : PersonHands(

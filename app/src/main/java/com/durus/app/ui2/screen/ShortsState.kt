@@ -71,6 +71,8 @@ interface ShortsSource {
 
     val play: Flow<ShortPlay> get() = flowOf(ShortPlay())
     val place: Flow<Place> get() = emptyFlow()
+    /** The player holds a lesson, not a short: no short takes its place without a touch. */
+    fun holdsLesson(): Boolean = false
     /** Only this pack is given to the player: it prepares the one after, and never goes on by itself. */
     fun start(pack: List<QueueItem>, index: Int, atMs: Long) {}
     fun resume() {}
@@ -102,6 +104,7 @@ object RealShorts : ShortsSource {
     }.distinctUntilChanged()
     override val place: Flow<Place> get() = AppGraph.player.position.map { p -> if (p == null) Place() else Place(p.posMs, p.durMs.coerceAtLeast(0)) }
     override fun start(pack: List<QueueItem>, index: Int, atMs: Long) = Playback.play(QueueContext(LibraryRepository.SHORTS, "Shorts", pack), index, atMs)
+    override fun holdsLesson() = Playback.state.value.context.let { it != null && it.key != LibraryRepository.SHORTS }
     override fun resume() = Playback.playOrRecover()
     override fun pause() { if (mine()) Playback.player?.pause() }
     override fun again() { if (Playback.state.value.ended) Playback.player?.run { seekTo(0); play() } else Playback.state.value.context?.let { Playback.play(it, it.index) } }

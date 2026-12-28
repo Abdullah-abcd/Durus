@@ -543,3 +543,9 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
   chosen tab unreadable (Material3 now uses `secondary`), version on 4 lines with large text, name cut in the small medallion;
   in the trial: launcher error window over every capture, "landscape" never turned.
 - Checked without a phone: the comparison against the real importer (Robolectric), the whole script against a fake adb.
+
+## Nouvelle interface, retours du testeur (T-051, T-052, branche claude/project-thread-412c6y, non publié)
+- Sentiers : une leçon finie une fois (`doneAt`) reste finie ; « suivant » (`Playback.mayOpen`) n'ouvre pas une leçon fermée.
+- Shorts : avec une leçon dans le lecteur, rien ne démarre sans toucher, et le mini-lecteur reste.
+- « Rester » (`stayAt`) : pas de saut vers l'avant d'une leçon commencée (reprise à sa place), ni dans le dernier cinquième d'une neuve.
+- Tests `ui2.*` verts (523). Pas rejoué sur téléphone virtuel ni réel.

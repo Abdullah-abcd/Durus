@@ -124,6 +124,13 @@ class ShellTest : Ui2Test() {
         compose.onNodeWithContentDescription("Arrêter la leçon").performClick(); compose.onNodeWithTag("mini").assertDoesNotExist()
     }
 
+    @Test fun `a lesson in the player keeps its small player over the shorts`() {
+        open(); mini = MiniUi(Demo.other(null), playing = false); tab("Shorts")
+        compose.onNodeWithTag("mini").assertIsDisplayed()
+        val small = compose.onNodeWithTag("mini").fetchSemanticsNode().boundsInRoot
+        assertTrue(small.bottom <= compose.onNodeWithTag("tabs").fetchSemanticsNode().boundsInRoot.top)
+    }
+
     @Test fun `closed by Android behind - tab, page, scroll and player come back`() {
         open(); tab("Sentiers"); go { open(Route.Channel("b")) }
         compose.onNodeWithTag("list").performScrollToNode(hasText("Channel(id=b) ligne 30"))

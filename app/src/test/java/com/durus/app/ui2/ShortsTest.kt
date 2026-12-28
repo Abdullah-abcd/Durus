@@ -42,6 +42,8 @@ class ShortsTest : StudyTest() {
         override fun start(pack: List<QueueItem>, index: Int, atMs: Long) {
             said += "start ${pack[index].videoId} of ${pack.size} at $atMs"; place.value = Place(atMs, 60_000); play.value = ShortPlay(pack[index].videoId, Stage.PLAYING)
         }
+        var lesson = false
+        override fun holdsLesson() = lesson
         override fun resume() { said += "resume"; play.value = play.value.copy(stage = Stage.PLAYING) }
         override fun pause() { if (play.value.stage == Stage.PLAYING) { said += "pause"; play.value = play.value.copy(stage = Stage.PAUSED) } }
         override fun again() { said += "again"; play.value = play.value.copy(stage = Stage.PLAYING) }
@@ -76,6 +78,13 @@ class ShortsTest : StudyTest() {
         tap("D’autres courts"); waitFor("1 / 6"); waitUntil { fake.starts().size == 7 }; assertEquals(id(6), fake.starts().last())
         for (i in 1..6) { next() }; waitFor("C’est tout pour cette fois"); tap("D’autres courts"); waitFor("1 / 3"); repeat(3) { next() }
         waitFor("C’est tout pour cette fois"); assertEquals("nothing left", 0, count("D’autres courts")); tap("Terminer"); assertEquals(Route.Explore, shell.current)
+    }
+
+    @Test fun `over a lesson in the player, nothing starts before a touch`() {
+        fake.lesson = true
+        open(Route.Shorts()); waitFor("1 / 6"); compose.mainClock.advanceTimeBy(5_000); compose.waitForIdle()
+        assertEquals(emptyList<String>(), fake.starts())
+        next(); waitFor("2 / 6"); waitUntil { fake.starts() == listOf(id(1)) }
     }
 
     @Test fun `the title of the catalogue, as everywhere, not the one of the channel`() {

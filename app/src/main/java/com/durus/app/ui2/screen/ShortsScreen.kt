@@ -117,8 +117,8 @@ fun ShortsScreen(startId: String?) {
     val place = remember(source) { source.place }.collectAsStateWithLifecycle(Place())
     // Kept by a rotation and when Android closes the app: the same six, at the same one.
     var ids by rememberSaveable { mutableStateOf(emptyList<String>()) }
-    /** After a return, nothing starts before a touch. */
-    var touched by remember { mutableStateOf(ids.isEmpty()) }
+    /** After a return, or over a lesson, nothing starts before a touch. */
+    var touched by remember { mutableStateOf(ids.isEmpty() && !source.holdsLesson()) }
     LaunchedEffect(model) { model.open(ids) }
     val ui = (state as? Page.Ready)?.value
     LaunchedEffect(ui?.pack?.map { it.item.videoId }) { ui?.let { u -> ids = u.pack.map { it.item.videoId } } }

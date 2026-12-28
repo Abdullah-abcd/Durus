@@ -96,7 +96,7 @@ fun Shell(
                 // The tabs already stand above the buttons of Android: the shorts must not keep that space a second time.
                 val above = if (state.atShortsTab && !typing) Modifier.consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)) else Modifier
                 Screens(state, Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(sides).then(above), screen)
-                if (mini != null && !full && !state.atShortsTab && !state.playerOpen && !typing) MiniPlayer(mini, state::openPlayer, miniActions.onPlayPause, miniActions.onClose, Modifier.windowInsetsPadding(sides))
+                if (mini != null && !full && !state.playerOpen && !typing) MiniPlayer(mini, state::openPlayer, miniActions.onPlayPause, miniActions.onClose, Modifier.windowInsetsPadding(sides))
                 // The player and an open sheet have their own bar.
                 if (!state.playerOpen) MessageBar(if (full && !typing) Modifier.navigationBarsPadding() else Modifier)
                 if (!full && !typing) TabBar(state)
