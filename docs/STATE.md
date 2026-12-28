@@ -511,3 +511,6 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
   once its session was abandoned. An install still running after 90 s is left alone (up to 10 min more).
 - Trial: `.github/workflows/essai-maj.yml` + `tests/phone/essai_maj.py` (fake release server), report on branch `maj-report`.
 - Not checked: a real phone, a brand's own install screen (Xiaomi, Samsung), Play Protect, a slow install.
+
+## Instructions tidy-up (branch claude/menage, not merged)
+- CLAUDE.md shortened; details moved to docs/METHODE.md. New: docs/PRODUCT.md, docs/DESIGN.md, docs/SECURITY.md, skill `verify`. No app code changed.
