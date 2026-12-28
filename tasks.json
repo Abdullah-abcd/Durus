@@ -935,6 +935,25 @@
      "done"
     ]
    ]
+  },
+  {
+   "id": "T-049",
+   "title": "Maquette 3e essai : ses retours du 28/12 sur les 10 designs (DEMANDES-7.md). Maquette seulement",
+   "status": "done",
+   "note": "Maquette 11 prête (artifact e7022ab5), attend son avis",
+   "agent": "",
+   "createdAt": "2026-12-28T03:14:20+00:00",
+   "updatedAt": "2026-12-28T03:28:46+00:00",
+   "history": [
+    [
+     "2026-12-28T03:14:20+00:00",
+     "doing"
+    ],
+    [
+     "2026-12-28T03:28:46+00:00",
+     "done"
+    ]
+   ]
   }
  ]
 }
