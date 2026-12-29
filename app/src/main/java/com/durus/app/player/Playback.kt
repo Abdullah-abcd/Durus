@@ -485,7 +485,8 @@ object Playback {
     private fun failed(videoId: String, why: String?) {
         if (told == videoId) return
         told = videoId
-        com.durus.app.core.Telemetry.problem("playback failed: $videoId", com.durus.app.core.Problem.PlaybackBlocked(why))
+        // The code before « : » only: an error message can name the phone's address.
+        com.durus.app.core.Telemetry.problem("playback failed: $videoId", com.durus.app.core.Problem.PlaybackBlocked(why?.substringBefore(':')))
     }
 
     /** Short cuts of the network are not told: the lesson comes back by itself. */

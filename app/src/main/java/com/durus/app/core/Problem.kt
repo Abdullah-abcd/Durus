@@ -11,5 +11,5 @@ sealed class Problem(val detail: String) {
     /** [reason]: one of the player's short codes; anything else is not copied. */
     class PlaybackBlocked(reason: String?) : Problem(reason.orEmpty().takeIf { CODE.matches(it) } ?: "other")
 
-    private companion object { val CODE = Regex("[A-Za-z_]{1,30}( [A-Za-z_]{1,30})?") }
+    private companion object { val CODE = Regex("[A-Za-z_]{1,60}( [A-Za-z_]{1,60})?") }
 }

@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.IconButton
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -51,9 +50,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.durus.app.R
+import com.durus.app.core.NetworkState
+import com.durus.app.data.repo.KeptSurah
+import com.durus.app.data.repo.QuranRules
+import com.durus.app.data.repo.Reciter
+import com.durus.app.data.repo.SurahChain
+import com.durus.core.util.Outcome
+import com.durus.core.util.outcome
+import androidx.compose.runtime.produceState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import com.durus.app.core.AppGraph
 import com.durus.app.data.islamic.Surahs
-import com.durus.app.data.model.Video
+import com.durus.app.data.model.QueueItem
 import com.durus.app.data.repo.Recitations
 import com.durus.app.ui.components.TopBar
 import com.durus.app.ui.navigation.Navigator
@@ -65,62 +80,54 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * The Qur'an tab: choose a reciter by his face, then a surah, and listen. The search bar finds both: a
- * reciter opens his page; a surah is kept while the voice is chosen, then it plays.
+ * The Qur'an tab, usable without reading: « continue » on top, the reciters by their faces, then the 114 big numbers.
+ * One touch plays the surah with the reciter heard last (else the one who has the most), and the next ones follow by
+ * themselves. A face opens that reciter's own page.
  */
 @Composable
 fun QuranScreen(nav: Navigator, play: PlayActions) {
-    val reciters by AppGraph.catalog.reciters.collectAsStateWithLifecycle()
+    val quran = rememberQuran(play)
+    val rows by AppGraph.catalog.reciters.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
-    // Surah chosen from the search (0 = none): the next face tapped recites it.
-    var chosen by rememberSaveable { mutableIntStateOf(0) }
-    val player = rememberSurahPlayer(play)
+    val recent = remember(quran.kept, quran.reciters) { QuranRules.recent(quran.kept, quran.reciters) }
+    val current = remember(quran.chosen, recent, quran.reciters) { QuranRules.pick(quran.reciters, quran.chosen, recent?.reciter?.key) }
+    val searching = query.isNotBlank()
+    // "2", "al" or "cheikh" name nobody: no reciter then, rather than all of them.
+    val names = remember(query) { NameMatcher.words(query).any { w -> w.any { it.isLetter() } } }
+    val faces = remember(rows, query) {
+        if (!searching) rows else if (!names) emptyList() else rows.filter { NameMatcher.matches(query, AppGraph.scholars.spellings(it.title)) }
+    }
+    // Reciters who only have a channel inside a group ("Quran and recitations").
+    val channels = remember(rows, query) {
+        if (!names) emptyList() else rows.filter { AppGraph.catalog.isGroup(it.title) }.flatMap { it.channels }
+            .filter { NameMatcher.matches(query, listOf(it.name)) }
+    }
     Column(Modifier.fillMaxSize()) {
         Text(stringResource(R.string.quran_tab), fontSize = 22.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(start = 16.dp, top = 14.dp))
-        Text(stringResource(R.string.quran_choose_reciter), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Text(stringResource(R.string.quran_choose_surah), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp))
-        if (reciters.isEmpty()) {
+        if (rows.isEmpty()) {
             com.durus.app.ui.components.CatalogWaiting(Modifier.fillMaxSize())
             return@Column
         }
         SearchField(query, stringResource(R.string.search_quran)) { query = it }
-        if (chosen > 0) {
-            BackHandler { player.cancel(); chosen = 0 }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
-                .background(Accent.copy(alpha = 0.14f), RoundedCornerShape(14.dp)).padding(start = 14.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                val name = Surahs.names[chosen - 1].let { if (LocalContext.current.resources.configuration.locales[0].language == "ar") it.first else it.second }
-                Text(stringResource(R.string.quran_pick_voice, name), fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                IconButton(onClick = { player.cancel(); chosen = 0 }) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cancel)) }
-            }
-        }
-        val searching = query.isNotBlank()
-        // "2", "al" or "cheikh" name nobody: no reciter then, rather than all of them.
-        val names = remember(query) { NameMatcher.words(query).any { w -> w.any { it.isLetter() } } }
-        val faces = remember(reciters, query, searching) {
-            if (!searching) reciters else if (!names) emptyList() else reciters.filter { NameMatcher.matches(query, AppGraph.scholars.spellings(it.title)) }
-        }
-        // Reciters who only have a channel inside a group ("Quran and recitations").
-        val channels = remember(reciters, query, searching) {
-            if (!names || chosen > 0) emptyList() else reciters.filter { AppGraph.catalog.isGroup(it.title) }.flatMap { it.channels }
-                .filter { NameMatcher.matches(query, listOf(it.name)) }
-        }
-        val surahs = remember(query, searching) { if (searching) Surahs.search(query) else emptyList() }
-        LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize(), contentPadding = PaddingValues(10.dp)) {
-            fun line(key: String, content: @Composable () -> Unit) = item(key = key, span = { GridItemSpan(maxLineSpan) }) { content() }
-            if (searching && faces.isEmpty() && channels.isEmpty() && surahs.isEmpty())
-                line("none") { CenteredMessage(stringResource(R.string.no_results)) }
-            if (searching && (faces.isNotEmpty() || channels.isNotEmpty())) line("reciters") { SectionTitle(stringResource(R.string.quran_reciters)) }
-            items(faces, key = { it.title }) { r ->
-                Box(contentAlignment = Alignment.TopCenter) {
-                    ScholarFace(r.title, nav, size = 72.dp) {
-                        if (chosen > 0) player.play(r, chosen) { chosen = 0 } else nav.open(Screen.ReciterPage(r.title))
-                    }
-                    if (player.busy(r.title)) CircularProgressIndicator(Modifier.padding(top = 32.dp).size(32.dp), color = Accent)
-                }
-            }
+        QuranProblem(quran.player)
+        val focus = LocalFocusManager.current
+        QuranGrid(
+            surahs = remember(query) { if (searching) Surahs.search(query) else (1..Surahs.names.size).toList() },
+            reciters = faces.map { it.title }, current = current?.takeIf { !searching },
+            recent = recent?.takeIf { !searching },
+            dim = { n -> current != null && current.lacks(n) && quran.here(current, n) == null },
+            busy = { n -> quran.player.busy(n) },
+            onContinue = { recent?.let(quran::resume) },
+            onSurah = { n -> focus.clearFocus(); current?.let { quran.player.play(it, n) } },
+            none = searching && faces.isEmpty() && channels.isEmpty() && Surahs.search(query).isEmpty(),
+            face = { title ->
+                ScholarFace(title, nav, size = 72.dp) { nav.open(Screen.ReciterPage(title)) }
+            },
+            label = { com.durus.app.ui.components.scholarLabel(it) },
+        ) {
             items(channels, key = { "c" + it.url }, span = { GridItemSpan(maxLineSpan) }) { ch ->
                 Row(Modifier.fillMaxWidth().clickable { nav.open(Screen.ChannelPage(ch)) }.padding(horizontal = 6.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
@@ -129,55 +136,157 @@ fun QuranScreen(nav: Navigator, play: PlayActions) {
                     Text(ch.name, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 2)
                 }
             }
-            if (surahs.isNotEmpty()) line("surahs") { SectionTitle(stringResource(R.string.quran_surahs)) }
-            items(surahs, key = { "s$it" }, span = { GridItemSpan(maxLineSpan) }) { n ->
-                val focus = LocalFocusManager.current
-                SurahRow(n, busy = false, enabled = true) { focus.clearFocus(); player.cancel(); chosen = n; query = "" }
+        }
+    }
+}
+
+/** The page under the search bar. It reads nothing by itself, so that a test can draw it. */
+@Composable
+fun QuranGrid(
+    surahs: List<Int>, reciters: List<String>, current: Reciter?, recent: KeptSurah?, dim: (Int) -> Boolean, busy: (Int) -> Boolean,
+    onContinue: () -> Unit, onSurah: (Int) -> Unit, none: Boolean, face: @Composable (String) -> Unit, label: @Composable (String) -> String,
+    more: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit = {},
+) {
+    val arabic = LocalContext.current.resources.configuration.locales[0].language == "ar"
+    LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize(), contentPadding = PaddingValues(10.dp)) {
+        fun line(key: String, content: @Composable () -> Unit) = item(key = key, span = { GridItemSpan(maxLineSpan) }) { content() }
+        if (recent != null) line("continue") {
+            Button(onClick = onContinue, modifier = Modifier.fillMaxWidth().padding(6.dp).heightIn(min = 72.dp).testTag("quran-continue"),
+                shape = RoundedCornerShape(18.dp), colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color.Black)) {
+                Icon(Icons.Filled.PlayArrow, null, Modifier.size(40.dp))
+                Spacer(Modifier.width(8.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.ui2_quran_continue), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    val name = Surahs.names[recent.surah - 1].let { if (arabic) it.first else it.second }
+                    Text("${recent.surah} · $name · ${label(recent.reciter.key)}", fontSize = 13.sp, maxLines = 2)
+                }
+            }
+        }
+        if (none) line("none") { CenteredMessage(stringResource(R.string.no_results)) }
+        if (reciters.isNotEmpty()) line("reciters") {
+            androidx.compose.foundation.lazy.LazyRow {
+                items(reciters, key = { it }) { title -> Box(Modifier.width(104.dp), contentAlignment = Alignment.TopCenter) { face(title) } }
+            }
+        }
+        more()
+        // Whose voice the numbers below play.
+        if (surahs.isNotEmpty()) line("surahs") {
+            SectionTitle(stringResource(R.string.quran_surahs) + current?.let { " · " + label(it.key) }.orEmpty())
+        }
+        items(surahs, key = { "s$it" }) { n -> SurahTile(n, arabic, dim(n), busy(n)) { onSurah(n) } }
+    }
+}
+
+/** One surah, found by its number: the number big, the name under it. Dimmed: not known for this reciter, still touchable. */
+@Composable
+private fun SurahTile(n: Int, arabic: Boolean, dim: Boolean, busy: Boolean, onClick: () -> Unit) {
+    val (ar, latin) = Surahs.names[n - 1]
+    Column(
+        Modifier.padding(4.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(onClick = onClick).testTag("surah-$n").fillMaxWidth().heightIn(min = 96.dp).padding(vertical = 6.dp, horizontal = 4.dp)
+            .alpha(if (dim) 0.38f else 1f),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+    ) {
+        if (busy) CircularProgressIndicator(Modifier.size(36.dp), color = Accent)
+        else Text("$n", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+        Text(ar, fontSize = 16.sp, color = Accent, maxLines = 1)
+        if (!arabic) Text(latin, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Why nothing plays, written in the page until the next touch. */
+@Composable
+private fun QuranProblem(player: SurahPlayer) {
+    val text = player.problem ?: return
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+        .background(Accent.copy(alpha = 0.14f), RoundedCornerShape(14.dp)).padding(start = 14.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(text), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        IconButton(onClick = { player.problem = null }) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close)) }
+    }
+}
+
+/** Plays a surah of a reciter: the phone first, else a search; one at a time, the last touch wins. */
+private class SurahPlayer(private val scope: kotlinx.coroutines.CoroutineScope, private val context: android.content.Context, private val play: PlayActions) {
+    var problem by mutableStateOf<Int?>(null)
+    private var now by mutableStateOf<Pair<String, Int>?>(null)
+    private var job: kotlinx.coroutines.Job? = null
+    var all: List<Reciter> = emptyList()
+    var saved: List<QueueItem> = emptyList()
+    var instead = ""
+    var language = ""
+
+    fun busy(n: Int, reciter: String? = null) = now?.let { it.second == n && (reciter == null || it.first == reciter) } == true
+
+    /** With its surah and its reciter, the next surah follows by itself at the end. */
+    fun start(reciter: Reciter, n: Int, item: QueueItem) {
+        problem = null
+        val list = SurahChain.list(reciter.key, n, item)
+        play.playList(list.key, list.title, list.items, 0)
+    }
+
+    fun play(reciter: Reciter, n: Int) {
+        job?.cancel(); now = null; problem = null
+        QuranRules.here(saved, reciter, n, all) { it }?.let { return start(reciter, n, it) }
+        val mine = reciter.key to n
+        now = mine
+        job = scope.launch {
+            val answer = outcome("surah") { QuranRules.find(reciter, QuranRules.instead(all, reciter, n), n, ::search) }
+            if (now === mine) now = null
+            when (answer) {
+                is Outcome.Fail -> problem = if (answer.cause.error is Recitations.Offline) R.string.quran_no_network else R.string.ui2_quran_failed
+                is Outcome.Ok -> answer.value.let { (who, item) ->
+                    if (item == null) problem = R.string.quran_not_found
+                    else {
+                        if (who.key != reciter.key) android.widget.Toast.makeText(context, instead.format(who.label(language)), android.widget.Toast.LENGTH_LONG).show()
+                        start(who, n, item)
+                    }
+                }
             }
         }
     }
+
+    private suspend fun search(reciter: Reciter, n: Int): QueueItem? = withContext(Dispatchers.IO) {
+        AppGraph.catalog.reciters.value.firstOrNull { it.title == reciter.key }?.let { Recitations.find(it, n) }?.toQueueItem()
+    }
 }
 
-/** Finds a surah in a reciter's voice and plays it; one search at a time. */
-private class SurahPlayer(
-    private val scope: kotlinx.coroutines.CoroutineScope, private val context: android.content.Context, private val play: PlayActions,
-) {
-    private var now by mutableStateOf<Pair<String, Int>?>(null)
-    private var job: kotlinx.coroutines.Job? = null
-    val idle get() = now == null
+/** What both pages of this tab read of the phone. */
+private class QuranHere(val reciters: List<Reciter>, val chosen: String?, val kept: String?, val player: SurahPlayer) {
+    fun here(reciter: Reciter, n: Int) = QuranRules.here(player.saved, reciter, n, reciters) { it }
 
-    /** The user changed his mind: the surah being looked for must not start. */
-    fun cancel() { job?.cancel(); now = null }
-    fun busy(reciter: String, surah: Int? = null) = now?.let { it.first == reciter && (surah == null || it.second == surah) } == true
-
-    fun play(row: com.durus.app.data.repo.CatalogRepository.Row?, n: Int, onFound: () -> Unit = {}) {
-        if (now != null) return
-        val mine = row?.title.orEmpty() to n
-        now = mine
-        job = scope.launch {
-            // Cancelled meanwhile: a newer search may be running, it keeps its own circle.
-            val answer = try { withContext(Dispatchers.IO) { findSurah(row, n) } } finally { if (now === mine) now = null }
-            val found = answer.getOrNull()
-            if (found == null) android.widget.Toast.makeText(context, if (answer.exceptionOrNull() is Recitations.Offline) R.string.quran_no_network else R.string.quran_not_found, android.widget.Toast.LENGTH_SHORT).show()
-            else { onFound(); play.playVideo(found) }
-        }
+    fun resume(recent: KeptSurah) {
+        if (NetworkState.cut() && player.saved.none { it.videoId == recent.item.videoId }) player.problem = R.string.quran_no_network
+        else player.start(recent.reciter, recent.surah, recent.item)
     }
 }
 
 @Composable
-private fun rememberSurahPlayer(play: PlayActions): SurahPlayer {
+private fun rememberQuran(play: PlayActions): QuranHere {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    return remember { SurahPlayer(scope, context, play) }
+    val player = remember { SurahPlayer(scope, context, play) }
+    val rows by AppGraph.catalog.reciters.collectAsStateWithLifecycle()
+    val reciters by produceState(emptyList<Reciter>(), rows) { value = withContext(Dispatchers.IO) { rows.map(QuranRules::reciter) } }
+    val downloads by AppGraph.downloads.downloads.collectAsStateWithLifecycle()
+    val saved = remember(downloads, reciters) {
+        QuranRules.recitations(downloads, reciters).map { QueueItem(it.videoId, it.title, it.channelName, it.durationSec, it.channelId) }
+    }
+    val chosen by remember { AppGraph.settingsStore.texts(SurahChain.RECITER) }.collectAsStateWithLifecycle(null)
+    val kept by remember { AppGraph.settingsStore.texts(SurahChain.LAST) }.collectAsStateWithLifecycle(null)
+    player.all = reciters; player.saved = saved
+    player.instead = stringResource(R.string.ui2_quran_instead); player.language = context.resources.configuration.locales[0].language
+    return QuranHere(reciters, chosen, kept, player)
 }
 
-/** One surah: its number, its name, its Arabic name in gold. */
+/** One surah in the list of a reciter: its number big, its name, its Arabic name in gold. */
 @Composable
-private fun SurahRow(n: Int, busy: Boolean, enabled: Boolean, onClick: () -> Unit) {
+private fun SurahRow(n: Int, busy: Boolean, dim: Boolean, onClick: () -> Unit) {
     val (ar, latin) = Surahs.names[n - 1]
-    Row(Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).testTag("surah-$n").heightIn(min = 56.dp)
+        .padding(horizontal = 16.dp, vertical = 8.dp).alpha(if (dim) 0.38f else 1f),
         verticalAlignment = Alignment.CenterVertically) {
-        Text("$n", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(34.dp))
+        Text("$n", fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(52.dp))
         Text(latin, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
         Text(ar, fontSize = 18.sp, color = Accent)
         Spacer(Modifier.width(12.dp))
@@ -188,13 +297,12 @@ private fun SurahRow(n: Int, busy: Boolean, enabled: Boolean, onClick: () -> Uni
 
 /**
  * One reciter: the 114 surahs. A tap plays that surah in his voice (found among his videos, or by a
- * search limited to his channels).
+ * search limited to his channels), and the next ones follow.
  */
 @Composable
 fun ReciterScreen(name: String, nav: Navigator, play: PlayActions) {
-    val rows by AppGraph.catalog.reciters.collectAsStateWithLifecycle()
-    val row = remember(rows, name) { rows.firstOrNull { it.title == name } }
-    val player = rememberSurahPlayer(play)
+    val quran = rememberQuran(play)
+    val reciter = quran.reciters.firstOrNull { it.key == name }
     var query by rememberSaveable { mutableStateOf("") }
     val surahs = remember(query) { Surahs.search(query) }
     Column(Modifier.fillMaxSize()) {
@@ -204,13 +312,14 @@ fun ReciterScreen(name: String, nav: Navigator, play: PlayActions) {
         Text(stringResource(R.string.quran_choose_surah), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         SearchField(query, stringResource(R.string.search_surah)) { query = it }
+        QuranProblem(quran.player)
         if (surahs.isEmpty()) CenteredMessage(stringResource(R.string.no_results))
         LazyColumn(Modifier.fillMaxSize()) {
             items(surahs, key = { it }) { n ->
-                SurahRow(n, busy = player.busy(name, n), enabled = player.idle) { player.play(row, n) }
+                SurahRow(n, busy = quran.player.busy(n, name), dim = reciter != null && reciter.lacks(n) && quran.here(reciter, n) == null) {
+                    reciter?.let { quran.player.play(it, n) }
+                }
             }
         }
     }
 }
-
-private fun findSurah(row: com.durus.app.data.repo.CatalogRepository.Row?, n: Int): Result<Video?> = runCatching { row?.let { Recitations.find(it, n) } }

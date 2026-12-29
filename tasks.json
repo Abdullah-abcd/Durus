@@ -1259,10 +1259,10 @@
    "id": "T-066",
    "title": "Coran (nouvelle interface) : choisir vite la sourate, même sans savoir lire, et enchaîner la suivante ; puis vérifier ses retours sur « Durus essai »",
    "status": "doing",
-   "note": "Coran sans lire (un seul filtre SurahPick, disponibilité mesurée, repli sur le récitateur complet, signalements) et retours B1-B4 faits, testés en JVM (docs/refonte/DEMANDES-9.md). Reste : essai sur téléphone virtuel après le push, puis un vrai téléphone.",
+   "note": "Coran sans lire porté aussi dans l'ancienne page (celle de la famille), testé en JVM. Reste : essai sur téléphone virtuel après le push, puis un vrai téléphone.",
    "agent": "",
    "createdAt": "2026-12-29T10:11:42+00:00",
-   "updatedAt": "2026-12-29T11:10:25+00:00",
+   "updatedAt": "2026-12-29T11:54:22+00:00",
    "history": [
     [
      "2026-12-29T10:11:42+00:00",
