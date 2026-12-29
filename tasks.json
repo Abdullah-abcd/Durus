@@ -1220,6 +1220,21 @@
      "done"
     ]
    ]
+  },
+  {
+   "id": "T-064",
+   "title": "Interface cachée : journée complète = l'étape suivante du sentier (10 à 20 min) + les cartes du jour ; le reste est libre",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-29T03:25:14+00:00",
+   "updatedAt": "2026-12-29T03:25:14+00:00",
+   "history": [
+    [
+     "2026-12-29T03:25:14+00:00",
+     "doing"
+    ]
+   ]
   }
  ]
 }
