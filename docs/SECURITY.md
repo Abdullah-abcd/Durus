@@ -30,3 +30,6 @@ Ne publient rien : `essai-telephone.yml`, `essai-maj.yml`, `claude-md.yml`.
 ## Code
 - Une nouvelle permission Android, un nouveau serveur ou une nouvelle bibliothèque : dire pourquoi, et demander.
 - Jamais de contrôle ou de hook désactivé pour passer.
+
+## Dépôt public : avant une PR ou un commit
+`python3 scripts/verif_publication.py <texte>` : ni prénom (ligne « Requested by »), ni lien claude.ai privé, ni e-mail.
