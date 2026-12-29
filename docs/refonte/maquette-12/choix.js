@@ -255,4 +255,16 @@ const C = {
 };
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-c]'); if (!b) return; const [f, a] = b.dataset.c.split(':'); C[f](a); });
 pas(E.pas);
+/* ---------- le nom de l'écran affiché, pour la page qui montre la maquette (QG). Rien quand elle est ouverte seule. ---------- */
+(async () => {
+  const embed = await window.claude?.use?.('embed').catch(() => null);
+  if (!embed?.emit) return;
+  let dernier = '', t = 0;
+  const dire = () => { const ecran = lieu(); if (ecran === dernier) return; dernier = ecran; try { embed.emit({ ecran }); } catch (e) { /* page seule */ } };
+  const bientot = () => { clearTimeout(t); t = setTimeout(dire, 150); };
+  new MutationObserver(bientot).observe(document.getElementById('page'), { childList: true, subtree: true });
+  document.addEventListener('ecran', bientot);
+  dire();
+})();
+
 })();
