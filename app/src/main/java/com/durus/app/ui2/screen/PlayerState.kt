@@ -1,5 +1,8 @@
 package com.durus.app.ui2.screen
 
+import com.durus.core.progress.PathState
+import com.durus.core.progress.PathStep
+import com.durus.core.progress.DayPath
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.flow
@@ -144,7 +147,9 @@ fun playerUi(l: Learning?, p: Playback.UiState, view: PlayerView, official: Bool
             else -> Saved.RUNNING
         },
         countdown = p.upNext?.let { up -> up.ctx.current?.let { n -> CountdownUi(l.ui(n.videoId) ?: stranger(n, l), up.secondsLeft) } },
-        cards = if (!ended || l.choices.wordsLater == l.today.toEpochDay()) 0 else if (lessonCards > 0) lessonCards else l.waitingCards, lessonCards = lessonCards > 0,
+        // The cards of the day done: those that wait are not pushed any more.
+        cards = if (!ended || l.choices.wordsLater == l.today.toEpochDay()) 0 else if (lessonCards > 0) lessonCards
+            else if (DayPath.of(l.today, l.entries, l.waitingCards).dots.any { it.step == PathStep.WORDS && it.state == PathState.DONE }) 0 else l.waitingCards, lessonCards = lessonCards > 0,
         below = if (under == null) BelowUi() else BelowUi(
             event, under.event.mapNotNull { line(it.id) }, under.next?.let { line(it.video.id) }, under.further.mapNotNull { line(it.id) }, under.complement.mapNotNull { line(it.id) },
             under.plan?.let { line(it.video.id) }, chained && under.plan != null,

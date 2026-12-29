@@ -21,6 +21,9 @@ data class DayPath(val dots: List<PathDot>, val words: Int) {
         /** Up to here, what is left of a lesson is offered whole. */
         const val WHOLE_SECONDS = 20 * 60
 
+        /** At least [seconds] listened in [entries]. */
+        fun takes(entries: List<JournalEntry>, seconds: Long): Boolean = entries.sumOf { it.listened } >= seconds
+
         /** Seconds listened today on the lessons that [counts]. */
         fun listened(today: LocalDate, journal: List<JournalEntry>, counts: (String) -> Boolean = { true }): Long =
             journal.filter { it.day == today && counts(it.ref) }.sumOf { it.listened }

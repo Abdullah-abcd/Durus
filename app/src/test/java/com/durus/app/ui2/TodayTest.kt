@@ -152,6 +152,18 @@ class TodayTest : ScreenTest() {
         assertEquals("p1", none.hero!!.video.id); assertTrue(none.hero!!.video.needsNetwork)
     }
 
+    @Test fun `a lesson of a path merely touched takes no day over`() {
+        val touched = Person(progress = listOf(row("p1", 5, 3_600)), journal = listOf(World.journal(14, "listen", "p1", 5), World.journal(0, "listen", "v7", 900)))
+        val s = on(World.learning(touched))
+        assertNull(s.hero!!.list); assertEquals(PathState.DONE, s.path.first().state)
+    }
+
+    @Test fun `a path left for two weeks is offered, and any lesson counts`() {
+        val old = Person(progress = listOf(row("p1", 900, 3_600)), journal = listOf(World.journal(15, "listen", "p1", 900), World.journal(0, "listen", "v7", 900)))
+        val s = on(World.learning(old))
+        assertEquals("p1", s.hero!!.video.id); assertEquals(PathState.DONE, s.path.first().state)
+    }
+
     @Test fun `several paths - the one used last - and a finished one gives its place`() {
         val two = on(World.learning(walking(more = listOf(row("w1", 60, 600, at = 9)))))
         assertEquals("w1", two.hero!!.video.id); assertFalse(two.hero!!.piece); assertEquals(9, two.hero!!.minutes)

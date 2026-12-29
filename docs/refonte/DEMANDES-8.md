@@ -8,8 +8,10 @@ et ben on a complété […] la journée. Et après, si on veut, on peut regarde
 
 ## Ce qui est choisi (nouvelle interface seulement, écran « Aujourd'hui », T-064)
 - **Journée complète** = la vidéo du jour et les cartes du jour (10 cartes, ou plus aucune : règle déjà là).
-- **La vidéo** = la leçon de « Tu es ici » du sentier utilisé en dernier. Finie, ou 15 min écoutées aujourd'hui.
+- **La vidéo** = la leçon de « Tu es ici » du sentier utilisé en dernier (une leçon finie, ou une minute écoutée : un appui par erreur ne compte pas). Finie, ou 15 min écoutées aujourd'hui.
 - **Leçon longue** (plus de 20 min restantes) : le bouton dit « 15 min » ; le lecteur reprend au même endroit le lendemain.
+- **Sentier laissé deux semaines** : il est encore proposé, mais 15 min de n'importe quelle leçon comptent.
+- **Cartes du jour faites** : le lecteur ne les met plus en avant à la fin d'une leçon.
 - **Sans cartes** : la vidéo suffit.
 - **Aucun sentier commencé, ou le sien fini** : le cours du jour comme avant ; 15 min de n'importe quelle leçon comptent.
 - **Sentier commencé aujourd'hui** : ce qui a été écouté avant, le même jour, compte toujours.
@@ -19,4 +21,6 @@ et ben on a complété […] la journée. Et après, si on veut, on peut regarde
 
 ## Pas fait
 - La fin d'une séance de cartes propose encore « Si tu veux, il y a encore des cartes. » (facultatif, non changé).
+- En vitesse 2×, « 15 min » dure 7 min 30. Une écoute à cheval sur minuit ne complète aucun des deux jours.
+- Effacer la leçon téléchargée qui comptait peut rendre la journée incomplète.
 - Pendant les 15 min, le lecteur ne prévient pas que la journée est faite.

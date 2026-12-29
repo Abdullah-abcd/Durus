@@ -100,11 +100,15 @@ fun subjectName(s: SubjectRow, language: String) = when (language) { "ar" -> s.a
 fun todayUi(l: Learning, firstOpening: Boolean, reopened: Boolean, paths: List<LearningPath> = emptyList()): TodayUi {
     val done = l.entries.filter { it.day == l.today && it.type == JournalType.LESSON_DONE }
     val progress = l.person.progress.associateBy { it.videoId }
-    val path = paths.map { PathProgress(it, progress) }.current()
+    // A lesson merely touched does not make a path the person's: one of its lessons heard to its end, or a minute of one.
+    val path = paths.map { PathProgress(it, progress) }
+        .filter { p -> p.done > 0 || p.path.lessons.any { (progress[it.id]?.positionMs ?: 0) >= PATH_TAKEN_MS } }.current()
     // Once a path was followed before today, its lessons are the video of the day; a lesson kept in the phone too, for a day without
     // Internet. A path begun today takes nothing back from what was watched before it.
     val ids = paths.flatMapTo(HashSet()) { p -> p.lessons.map { it.id } }
-    val onPath = path != null && l.entries.any { it.day < l.today && it.ref in ids }
+    // A path left aside for two weeks is still offered, and no longer the only lesson that counts.
+    val lately = l.entries.filter { it.ref in ids && it.day < l.today && it.day >= l.today.minusDays(PATH_DAYS) }
+    val onPath = path != null && (lately.any { it.type == JournalType.LESSON_DONE } || DayPath.takes(lately, PATH_TAKEN_MS / 1000))
     val counts = { ref: String -> !onPath || ref in ids || l.isSaved(ref) }
     val day = DayPath.of(l.today, l.entries, l.waitingCards, l.choices.wordsLater == l.today.toEpochDay(), counts)
     val watched = day.dots.first().state == PathState.DONE
@@ -181,6 +185,8 @@ private val kickers = mapOf(
     TodayReason.LATER to Kicker.LATER, TodayReason.SUGGESTED to Kicker.SUGGESTED, TodayReason.WELCOME to Kicker.WELCOME,
 )
 private const val NEXT = 2
+private const val PATH_TAKEN_MS = 60_000L
+private const val PATH_DAYS = 14L
 private const val SUBJECTS = 6
 
 /** [read]: the file of « Sentiers ». Unreadable: the day goes on without a path. */
