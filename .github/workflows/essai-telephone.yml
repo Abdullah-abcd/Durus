@@ -27,7 +27,7 @@ jobs:
     # « [essai: ...] » : seulement une partie des ecrans, voir essai-ecrans.yml.
     if: "!contains(github.event.head_commit.message || '', '[essai:')"
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60 # 45 ne suffisait plus : annule a la toute fin, tout ayant reussi (29 dec)
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ inputs.ref }}" }
