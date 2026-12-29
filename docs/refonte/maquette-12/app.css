@@ -515,3 +515,6 @@ section h2{margin-bottom:10px}section .lt h2{margin:0}
 @media (max-width:345px){.gros .chn b{min-width:0;font-size:13.5px}.gros .chn .icone{width:34px}.gros .ensv b{display:none}.gros .viv .tete,.gros .vivant .tete{gap:4px;padding-inline:8px}}
 .ensuite .t{min-width:0;overflow-wrap:anywhere}.lcm{min-width:0;max-width:100%}
 @media (max-width:345px){.gros .ensuite{gap:9px;padding-right:10px}.gros .ensuite .ru{font-size:22px}.gros .ensuite .t b{font-size:15.5px}.gros .nomsourate{font-size:44px}.gros .lc .cmd>button:not(.disque){width:44px}}
+
+/* montrée dans une autre page : le micro de la maquette n'y marche pas */
+body.embarque :is(#haut .mic, [data-c="manque"]), body.embarque retour-micro { display: none !important; }

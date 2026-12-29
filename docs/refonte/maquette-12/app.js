@@ -485,6 +485,8 @@ function miniLecteur(n) {
   const co = S.son === 'coran', c = S.c, l = S.l, m = !co && S.mots, j = co ? c.joue : l.joue;
   return `<div class="mini"><button class="t" data-a="${co ? 'va:lecteurcoran' : 'va:lecteur'}" aria-label="Rouvrir"><i ${img(co ? 'dunes-nuit' : l.im)}>${j ? mic3 : ''}</i><span><b ${m ? 'class="ar" lang="ar"' : ''}>${co ? esc(SOURATES[c.n - 1][1]) : m ? mots[m.i].ar : esc(l.t0)}</b><small>${co ? 'Coran' : m ? mots[m.i].fr : l.compil ? 'Compilation' : `<span id="mtps"></span>`}</small></span></button><button data-a="mini:recule" aria-label="Reculer de 15 secondes">${ic('Moins')}<em>15</em></button><button data-a="mini:joue" aria-label="${j ? 'Pause' : 'Écouter'}">${ic(j ? 'PauseFilled' : 'PlayFilled')}</button><button data-a="mini:stop" aria-label="Arrêter">${ic('Close')}</button><u><i id="mav"></i></u></div>`;
 }
+const NOMF = { moment: 'Envoyer 3 min', wa: 'WhatsApp', passage: 'Coup de main', aide: 'Coup de main', profil: 'À ma façon', reco: 'Recommander', voix: 'Micro', pour: 'Raconte', joindre: 'Joindre', inviter: 'Inviter', phrases: 'Mes phrases', proposer: 'Proposer une vidéo', rate: 'J’ai raté', etape: 'Étape', sentiers: 'Choix du sentier', recit: 'Récitateurs', sens: 'Comprendre' };
+const NOMV = { conv: 'Conversation', ens: 'Vidéo de la semaine', soir: 'Question du soir', arrivee: 'Arrivée dans la famille', fini3: 'Trois minutes finies', recues: 'Vidéos reçues', lecteur: 'Leçon', lecteurcoran: 'Lecture du Coran', cartes: 'Cartes', oreille: 'Sans regarder', zikr: 'Invocations', fini: 'Étape finie', test: 'Test', compils: 'Compilations', shorts: 'Short', chez: 'Chez le proche', chezm: 'Chez le proche', clip: 'Passage reçu' };
 function dessine(garde = true) {
   if (!boite) return;
   const v = vue(), r = E[v.n](v), cle = JSON.stringify(v), z0 = vueEl.querySelector('.zone'), meme = garde && cle === derniere, y = meme && z0 ? z0.scrollTop : 0, yl = meme && vueEl.querySelector('.lignes')?.scrollTop;
@@ -507,8 +509,6 @@ function dessine(garde = true) {
   if (af) q$('#' + af)?.focus({ preventScroll: true });
   if (S.opt.voix && change) { const h = q$('.zone h1')?.textContent || q$('.zone h2')?.textContent; if (h) dire('Lu à voix haute : ' + h); }
   S.anime = false; avance();
-  const NOMF = { moment: 'Envoyer 3 min', wa: 'WhatsApp', passage: 'Coup de main', aide: 'Coup de main', profil: 'À ma façon', reco: 'Recommander', voix: 'Micro', pour: 'Raconte', joindre: 'Joindre', inviter: 'Inviter', phrases: 'Mes phrases', proposer: 'Proposer une vidéo', rate: 'J’ai raté', etape: 'Étape', sentiers: 'Choix du sentier', recit: 'Récitateurs', sens: 'Comprendre' };
-  const NOMV = { conv: 'Conversation', ens: 'Vidéo de la semaine', soir: 'Question du soir', arrivee: 'Arrivée dans la famille', fini3: 'Trois minutes finies', recues: 'Vidéos reçues', lecteur: 'Leçon', lecteurcoran: 'Lecture du Coran', cartes: 'Cartes', oreille: 'Sans regarder', zikr: 'Invocations', fini: 'Étape finie', test: 'Test', compils: 'Compilations', shorts: 'Short', chez: 'Chez le proche', chezm: 'Chez le proche', clip: 'Passage reçu' };
   const ou = S.maj ? 'Mise à jour' : (NOMS[v.n] || NOMV[v.n] || v.n) + (S.feuille ? ', ' + (NOMF[S.feuille.split('/')[0]] || 'menu') : '');
   boite.dispatchEvent(new CustomEvent('ecran', { detail: ou, bubbles: true }));
 }
@@ -760,6 +760,7 @@ function piste(quoi, ev, b, i, tire) {
   if (quoi === 'coran') { S.c.t = f * D_CORAN; S.c.fin = null; } else if (quoi === 'clip') { S.cl.t = f * dClip(); } else if (quoi === 'court') { S.court.t = f * D_COURT; S.court.fin = null; S.court.joue = true; } else if (quoi === 'seg') { const x = S.l.seg[i]; S.l.t = x.d + (ev.detail === 0 ? 0 : f * (x.q[1] - 1)); if (!tire && +i !== S.l.k) return dessine(); } else S.l.t = f * S.l.d;
   avance();
 }
+const TICK = [];
 function tick() {
   const m = performance.now(), dt = topo ? Math.min(1, (m - topo) / 1000) : 0; topo = m;
   if (!boite || !S || document.hidden) return;
@@ -767,6 +768,7 @@ function tick() {
   if (S.maj) return;
   if (S.voix !== null) { S.voix += dt; return avance(); }
   const c = S.c, k = S.court, n = vue().n, l = S.l, z = S.z;
+  TICK.forEach(f => f(dt, n));
   if (S.son === 'coran' && c.joue) {
     if (c.fin !== null) { c.fin -= dt; if (c.fin <= 0) { sourate(c.n % 114 + 1); return dessine(); } }
     else if (c.coeur) { c.pt += dt; if (c.pt >= 3) { c.pt = 0; if (c.ph) { c.ph = 0; if (++c.tour > 3) { c.tour = 1; c.verset++; } } else c.ph = 1; if (n === 'lecteurcoran') return dessine(); } }
@@ -848,6 +850,8 @@ const DEMO = {
   facon: ['.inter', () => { S.feuille = 'profil'; }],
   liste: ['.proch', () => { S.file = [3, 4]; S.dos = true; S.lig = { n: 3, rate: new Set() }; S.pile.push({ n: 'cartes' }); }],
 };
+/* les lots (lot-*.js, chargés avant ce fichier) : chacun ajoute ses écrans (E), ses feuilles (F), ses gestes (A), ses démonstrations (DEMO) et son horloge (TICK) */
+(window.LOTS || []).forEach(f => f({ E, F, A, DEMO, TICK, NOMF, NOMV, get S() { return S; }, get boite() { return boite; }, q$, vue, aller, dessine, dire, quitter, ouvreFilm, leconFilm, compilFilm, joueFilm, pauseFilm, ic, esc, nb, lie, url, img, min, mmss, tete, bt, retour, moi, anneau, gris, pastille, sen, com, ici, GENS, A_QUI, ICONES, PLUS, SENTIERS, COMPILATIONS, CARTES, VIENDRA, carteCompil, sousTitre, motChoisi }));
 return {
   ic, img: n => `url(img/${n}.webp)`, aJour: () => majFaite, demos: Object.keys(DEMO), fondCarte: k => carteFond(CARTES[k]),
   /* départ : {vue, demo, opt: réglages, garder: vrai = ne pas tout remettre à zéro, maj: vrai = la fenêtre de mise à jour} */
