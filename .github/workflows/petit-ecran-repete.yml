@@ -1,0 +1,58 @@
+name: Diagnostic petit ecran
+
+# Rejoue la scene « petit-ecran » : la version proposee et celle de la famille (1.0.109, memes sources), sans signalements.
+# Ne publie rien, n'ecrit rien dans le depot.
+on:
+  push:
+    branches: ["claude/project-thread-2310mj"]
+
+permissions:
+  contents: read
+
+jobs:
+  repete:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [proposee, famille]
+        tour: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Source a essayer
+        run: |
+          if [ "${{ matrix.version }}" = famille ]; then ref=c7046eb; else ref=c78ceba; fi
+          git worktree add /tmp/source $ref
+          cd /tmp/source && python3 "$GITHUB_WORKSPACE/tests/phone/sans_rapports.py"
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.14.3" }
+      - run: mkdir -p ~/.gradle/init.d && cp .github/miroir.gradle ~/.gradle/init.d/
+      - name: Compiler (cle de test)
+        working-directory: /tmp/source
+        run: |
+          gradle :app:assembleRelease -PversionCode=99999 -PghRepo=${{ github.repository }}
+          cp app/build/outputs/apk/release/app-release.apk /tmp/app.apk
+      - name: Autoriser l'acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 scripts/repete_petit_ecran.py /tmp/app.apk com.durus.app /tmp/essai 12
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: petit-ecran-${{ matrix.version }}-${{ matrix.tour }}
+          path: |
+            /tmp/essai/*.log
+            /tmp/essai/petit-ecran-1*.png
