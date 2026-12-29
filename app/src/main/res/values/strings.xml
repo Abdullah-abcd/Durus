@@ -371,7 +371,6 @@
     <string name="follow_course">Follow</string>
     <string name="following">Followed</string>
     <string name="quran_tab">Quran</string>
-    <string name="quran_choose_reciter">Choose a reciter, then a surah.</string>
     <string name="quran_choose_surah">Tap a surah to listen.</string>
     <string name="quran_not_found">This surah was not found for this reciter.</string>
     <string name="quran_no_network">No internet: this surah is not on your phone.</string>
@@ -405,7 +404,6 @@
     <string name="search_quran">Reciter or surah</string>
     <string name="quran_reciters">Reciters</string>
     <string name="quran_surahs">Surahs</string>
-    <string name="quran_pick_voice">%1$s: choose a reciter</string>
     <string name="search_surah">Surah: name or number</string>
     <string name="books_by_level">Book explanations by level</string>
     <string name="no_course_level">No complete course here yet at this level.</string>

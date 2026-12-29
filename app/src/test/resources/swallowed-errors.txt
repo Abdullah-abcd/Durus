@@ -27,7 +27,6 @@ app/src/main/java/com/durus/app/ui/navigation/PlayActions.kt 1
 app/src/main/java/com/durus/app/ui/player/PlayerExit.kt 1
 app/src/main/java/com/durus/app/ui/player/PlayerScreen.kt 6
 app/src/main/java/com/durus/app/ui/playlist/PlaylistViewModel.kt 1
-app/src/main/java/com/durus/app/ui/quran/QuranScreen.kt 1
 app/src/main/java/com/durus/app/ui/scholar/ScholarScreen.kt 1
 app/src/main/java/com/durus/app/ui/search/SearchScreen.kt 1
 app/src/main/java/com/durus/app/ui/settings/SettingsScreen.kt 3

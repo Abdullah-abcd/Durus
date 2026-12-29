@@ -5,6 +5,20 @@ learns Arabic, and becomes a scholar, without effort. This file is the history a
 
 Read this first in any new session. Last update: 2026-12-20.
 
+## T-066 (29/12) : Coran dans l'ancienne page aussi (pas publié)
+`ui/quran/QuranScreen.kt` : continuer, 114 numéros à un appui, sourate suivante enchaînée ; règles communes `data/repo/QuranRules.kt`
+(détails `docs/refonte/DEMANDES-9.md`). Essai `coran_hors_ligne` adapté, pas encore lancé ; rien vu sur un téléphone.
+
+## T-068 (29/12) : publication de la nouvelle interface pas préparée, défaut NON changé
+- Bloquant : aucune branche `catalog` publiée. « Durus essai » portait son catalogue (`assets/catalogue.zip`, 12 Mo) ; l'application publiée n'en a pas :
+  « Aujourd'hui » resterait sur « Les leçons arrivent », sans livres. `catalog.yml` n'est pas sur `main` (lancement à la main impossible tant qu'il n'y est pas),
+  n'a jamais tourné ici, et publier la branche demande son oui.
+- Absent de la nouvelle interface : chaînes suivies et cloche, playlists et vidéos aimées, historique (et l'effacer), signaler une vidéo/chaîne/savant,
+  son seul, boutons de saut, petite fenêtre, lecture auto, boutons d'épisode, SponsorBlock, dossier des téléchargements, genre, réouverture après mise à jour,
+  nouveautés, téléchargement d'une playlist. Les données restent dans le téléphone (ancienne interface intacte).
+- Suite proposée : publier le catalogue, puis une entrée « Ma liste et réglages d'avant » qui réutilise les anciens écrans, puis le défaut (commit à part).
+- Vérifié : tests core/app, `test_nouvelle.py`, `assembleRelease` avec et sans R8 (`verifie_r8.py` : tout est là). Rien sur un téléphone.
+
 ## T-067 (29/12) : compilations sur « Aujourd'hui » (nouvelle interface)
 Bloc « Après ta journée » en bas de `ui2/screen/TodayScreen.kt` (`afterDay` dans `TodayState.kt`) ; essais JVM et faux téléphone verts, pas vu sur un vrai téléphone.
 

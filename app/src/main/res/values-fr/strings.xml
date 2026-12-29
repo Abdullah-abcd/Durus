@@ -370,7 +370,6 @@
     <string name="follow_course">Suivre</string>
     <string name="following">Suivi</string>
     <string name="quran_tab">Coran</string>
-    <string name="quran_choose_reciter">Choisis un récitateur, puis une sourate.</string>
     <string name="quran_choose_surah">Appuie sur une sourate pour l’écouter.</string>
     <string name="quran_not_found">Cette sourate n’a pas été trouvée pour ce récitateur.</string>
     <string name="quran_no_network">Pas d’internet : cette sourate n’est pas sur ton téléphone.</string>
@@ -404,7 +403,6 @@
     <string name="search_quran">Récitateur ou sourate</string>
     <string name="quran_reciters">Récitateurs</string>
     <string name="quran_surahs">Sourates</string>
-    <string name="quran_pick_voice">%1$s : choisis un récitateur</string>
     <string name="search_surah">Sourate : nom ou numéro</string>
     <string name="books_by_level">Livres expliqués par niveau</string>
     <string name="no_course_level">Pas encore de cours complet ici à ce niveau.</string>

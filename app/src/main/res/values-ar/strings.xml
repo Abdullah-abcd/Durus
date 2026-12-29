@@ -370,7 +370,6 @@
     <string name="follow_course">متابعة</string>
     <string name="following">متابَع</string>
     <string name="quran_tab">القرآن</string>
-    <string name="quran_choose_reciter">اختر قارئًا ثم سورة.</string>
     <string name="quran_choose_surah">اضغط على السورة للاستماع.</string>
     <string name="quran_not_found">لم توجد هذه السورة لهذا القارئ.</string>
     <string name="quran_no_network">لا يوجد اتصال: هذه السورة ليست في هاتفك.</string>
@@ -404,7 +403,6 @@
     <string name="search_quran">قارئ أو سورة</string>
     <string name="quran_reciters">القراء</string>
     <string name="quran_surahs">السور</string>
-    <string name="quran_pick_voice">%1$s: اختر قارئًا</string>
     <string name="search_surah">السورة: الاسم أو الرقم</string>
     <string name="books_by_level">شروح الكتب حسب المستوى</string>
     <string name="no_course_level">لا توجد دورة كاملة هنا في هذا المستوى بعد.</string>

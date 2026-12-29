@@ -9,19 +9,17 @@ import com.durus.app.core.NetworkState
 import com.durus.app.core.orReport
 import com.durus.app.data.islamic.SurahPick
 import com.durus.app.data.islamic.Surahs
-import com.durus.app.data.islamic.SurahsKnown
 import com.durus.app.data.model.Download
 import com.durus.app.data.model.QueueItem
 import com.durus.app.data.model.Video
+import com.durus.app.data.repo.QuranRules
 import com.durus.app.data.repo.Recitations
 import com.durus.app.data.repo.SurahChain
 import com.durus.app.ui2.component.VideoUi
 import com.durus.app.ui2.data.NameSearch
 import com.durus.app.ui2.data.Ui2Graph
 import com.durus.core.util.Outcome
-import com.durus.core.util.orNull
 import com.durus.core.util.outcome
-import org.json.JSONObject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -38,16 +36,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** [key]: his name as the white list writes it; [channels]: the only ones where he is looked for. */
-@Immutable data class Reciter(
-    val key: String, val name: String, val ar: String?, val channels: Set<String>, /** His face, when the app has one. */ val photo: String? = null,
-    /** The surahs found for him when we measured; null: not known. */ val known: Set<Int>? = null,
-    /** Whose voice a recitation must be; null: a row of several voices. */ val voice: String? = ar ?: name,
-) {
-    fun lacks(n: Int) = known != null && n !in known
-
-    fun label(language: String) = if (language == "ar") ar ?: name else name
-}
+typealias Reciter = com.durus.app.data.repo.Reciter
 
 /** A recitation with what the player needs. */
 @Immutable data class RecitationUi(val item: QueueItem, val video: VideoUi)
@@ -78,24 +67,17 @@ val LocalQuran = staticCompositionLocalOf<QuranSource> { QuranSource.None }
 object RealQuran : QuranSource {
     override val reciters: Flow<List<Reciter>> get() = AppGraph.catalog.reciters.map { rows ->
         // « Ahmad Ibn Tâlib (…) »: what is between brackets is for the search.
-        rows.map { r ->
-            val scholar = AppGraph.scholars.get(r.title)
-            val photo = scholar?.photo ?: r.channels.firstOrNull { it.official && it.dedicatedTo == r.title }?.avatar
-            val voice = Recitations.voice(r.title)
-            Reciter(r.title, r.title.substringBefore(" ("), scholar?.nameAr, r.channels.mapNotNullTo(HashSet()) { it.id }, photo, SurahsKnown.of(voice), voice)
-        }
+        rows.map(QuranRules::reciter)
     }.flowOn(Dispatchers.IO)
 
     override val chosen: Flow<String?> get() = AppGraph.settingsStore.texts(SurahChain.RECITER)
     override suspend fun choose(reciter: String) { AppGraph.settingsStore.changeText(SurahChain.RECITER) { reciter } }
 
     override val recent: Flow<Recent?> get() = combine(AppGraph.settingsStore.texts(SurahChain.LAST), reciters, saved, NetworkState.online) { kept, all, mine, online ->
-        val (key, item) = kept?.let { outcome("quran_last") { JSONObject(it).let { o -> o.getString("k") to QueueItem.fromJson(o.getJSONObject("i")) } }.orNull() } ?: return@combine null
-        val (n, name) = SurahChain.read(key) ?: return@combine null
-        val reciter = all.firstOrNull { it.key == name && item.channelId in it.channels } ?: return@combine null
+        val (reciter, n, item) = QuranRules.recent(kept, all) ?: return@combine null
         val here = mine.any { it.item.videoId == item.videoId }
         val label = reciter.label(Ui2Graph.learner.language.value)
-        Recent(name, n, RecitationUi(item, VideoUi(item.videoId, item.title, label, item.durationSec, needsNetwork = !online && !here)))
+        Recent(reciter.key, n, RecitationUi(item, VideoUi(item.videoId, item.title, label, item.durationSec, needsNetwork = !online && !here)))
     }.distinctUntilChanged().flowOn(Dispatchers.Default)
 
     override val last: Flow<RecitationUi?> get() = combine(Ui2Graph.learner.now, reciters) { now, all ->
@@ -110,7 +92,7 @@ object RealQuran : QuranSource {
 
     override val saved: Flow<List<RecitationUi>> get() = combine(AppGraph.downloads.downloads, reciters, Ui2Graph.learner.now) { all, reciters, now ->
         val by = reciters.flatMap { r -> r.channels.map { it to r } }.toMap()
-        all.filter { it.status == Download.Status.DONE && it.channelId in by && recitation(it.videoId, it.title, it.channelId) }.map { d ->
+        QuranRules.recitations(all, reciters).map { d ->
             val item = QueueItem(d.videoId, d.title, d.channelName, d.durationSec, d.channelId)
             val name = by.getValue(d.channelId).label(Ui2Graph.learner.language.value)
             // The title of the player and of the notification.
@@ -132,16 +114,13 @@ object RealQuran : QuranSource {
     val chosen: String? = null, val recent: Recent? = null,
 ) {
     /** The one whose surahs the page shows: touched, else chosen before, else heard last, else the first. */
-    fun reciter(touched: String?): Reciter? = listOfNotNull(touched, chosen, recent?.reciter).firstNotNullOfOrNull { k -> reciters.firstOrNull { it.key == k } } ?: ordered.firstOrNull()
+    fun reciter(touched: String?): Reciter? = QuranRules.pick(reciters, touched, chosen, recent?.reciter)
 
-    /** Those who have the most surahs first: the whole Qur'an before a part of it. */
-    val ordered: List<Reciter> by lazy { reciters.sortedByDescending { it.known?.size ?: 0 } }
+    val ordered: List<Reciter> by lazy { QuranRules.ordered(reciters) }
     private val names by lazy { reciters.mapNotNull { it.ar } }
 
     /** The surah [n] of [reciter], when the phone has it. */
-    fun here(reciter: Reciter, n: Int): RecitationUi? = saved.filter { it.item.channelId in reciter.channels }.let { mine ->
-        SurahPick.longest(mine, n, reciter.voice, names, { it.item.title }, { it.item.channelName }, { it.item.durationSec })
-    }
+    fun here(reciter: Reciter, n: Int): RecitationUi? = QuranRules.here(saved, reciter, n, reciters) { it.item }
 
     /** Which surah, by whom, a recitation of the phone surely is; null: it plays alone. */
     fun surahOf(item: QueueItem): Pair<Reciter, Int>? = ordered.filter { item.channelId in it.channels }.firstNotNullOfOrNull { r ->
@@ -149,7 +128,7 @@ object RealQuran : QuranSource {
     }
 
     /** Whom to hear surah [n] from when [reciter] does not have it; null: nobody we know of. */
-    fun instead(reciter: Reciter, n: Int): Reciter? = ordered.firstOrNull { it.key != reciter.key && it.known?.contains(n) == true }
+    fun instead(reciter: Reciter, n: Int): Reciter? = QuranRules.instead(reciters, reciter, n)
 }
 
 /** What was typed: surahs, reciters. */
@@ -182,15 +161,11 @@ class QuranModel(private val source: QuranSource, work: CoroutineDispatcher = Di
         job?.cancel()
         _seek.value = SeekUi(Seek(reciter.key, n))
         job = viewModelScope.launch {
-            var other: Reciter? = null
-            var f = outcome("surah") { source.find(reciter, n) }
-            if (instead != null && f is Outcome.Ok && f.value == null) {
-                other = instead
-                _seek.value = SeekUi(Seek(instead.key, n))
-                f = outcome("surah") { source.find(instead, n) }
-            }
+            val f = outcome("surah") { QuranRules.find(reciter, instead, n, source::find) { _seek.value = SeekUi(Seek(it.key, n)) } }
             _seek.value = when (f) {
-                is Outcome.Ok -> f.value?.let { SeekUi(found = it, asked = Seek((other ?: reciter).key, n), other = other) } ?: SeekUi(end = SeekEnd.NONE)
+                is Outcome.Ok -> f.value.let { (who, item) ->
+                    if (item == null) SeekUi(end = SeekEnd.NONE) else SeekUi(found = item, asked = Seek(who.key, n), other = who.takeIf { it.key != reciter.key })
+                }
                 is Outcome.Fail -> { f.orReport(); SeekUi(end = SeekEnd.FAILED) }
             }
         }

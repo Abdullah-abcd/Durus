@@ -11,6 +11,15 @@
 - La suite automatique saute, sans les chercher, les sourates que ce récitateur n'a pas. Le lecteur affiche « 18 · Al-Kahf ».
 - Aucun texte du Coran, aucune traduction, aucun avis : les noms de `Surahs.kt` et les récitations des chaînes autorisées.
 
+## Coran de l'ancienne interface (celle de la famille)
+La nouvelle reste cachée (pas de catalogue publié) : les mêmes règles sont donc dans l'ancienne page (`ui/quran/QuranScreen.kt`),
+partagées avec la nouvelle (`data/repo/QuranRules.kt`), avec son apparence actuelle (ses maquettes ne sont pas décidées).
+- En haut « Continuer l'écoute », puis les visages en une rangée, puis les 114 grands numéros : un appui joue, avec le dernier
+  récitateur, sinon celui qui a le plus de sourates. La suivante s'enchaîne. Un visage ouvre sa page, comme avant.
+- Sourate non connue chez lui : pâlie ; repli comme sur la nouvelle page. Le téléchargé passe d'abord.
+- Sans Internet ou introuvable : un message écrit dans la page. La recherche d'une sourate la joue directement
+  (plus de « choisis un récitateur » après la recherche).
+
 ## Reconnaître la sourate entière (`data/islamic/SurahPick.kt`, le seul filtre) : limites
 Sont lus le titre, le nom de la chaîne et la durée, pas le son. Refusés : extraits, versets, parties, leçons, répétitions, plusieurs
 sourates, autre lecture que Hafs, autre voix nommée, vidéo trop courte ou trop longue, récitateur ni dans le titre ni dans la chaîne.
