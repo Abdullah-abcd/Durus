@@ -473,9 +473,10 @@
     /* page rechargée avant la réponse : son texte est peut-être déjà dans la base */
     async function dejaArrive() {
       const e = essai;
-      if (!e?.id || envoyer) return;
-      const db = await base(), s = db && await auPlus(Promise.resolve().then(() => db.doc('retours/' + e.id).get()).catch(() => null), 8000, null), v = s?.exists && !s.metadata?.fromCache && s.data();
+      if (!e?.id) return;
+      const db = !envoyer && await base(), s = db && await auPlus(Promise.resolve().then(() => db.doc('retours/' + e.id).get()).catch(() => null), 8000, null), v = s?.exists && !s.metadata?.fromCache && s.data();
       if (v && v.texte === e.texte) arriveTard({ id: e.id, texte: v.texte, at: v.at, ecran: v.ecran }, true);
+      else if (essai === e && !lot && texte().trim()) { echec = true; alerte = !ouvert; message = bande ? 'Pas envoyé' : PAS_ENVOYE; dessiner(); } // page rouverte après un envoi raté : il le voit, avec ses mots
     }
     /* remet un ancien texte devant celui de la case ; rend la longueur ajoutée */
     function remettre(t, ou, quand, e) {
@@ -1030,7 +1031,7 @@
         lot = null; envoi = '';
         const decale = remettre(entier(l.d), l.ecran, l.debut, l.essai);
         garder(); ecrire(decale);
-        echec = true; alerte = !ouvert; message = tard ? TROP_LENT : PAS_ENVOYE;
+        echec = true; alerte = !ouvert; message = tard ? TROP_LENT : bande ? 'Pas envoyé' : PAS_ENVOYE;
         return dessiner();
       }
       mien = retour.id;

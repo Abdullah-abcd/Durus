@@ -1,5 +1,5 @@
-/* Durus, maquette 12, version 3 : l'appli entière. Tout est simulé, sans son ni vraie vidéo.
-   MiniApp.monter(boite, {couleur, liste, ecoute}, départ) la redessine avec les choix faits. */
+/* Durus, maquette 12, version 4 : l'appli entière. Tout est simulé, sans son ni vraie vidéo.
+   MiniApp.monter(boite, {liste}, départ) la redessine avec les choix faits. */
 const MiniApp = (() => {
 'use strict';
 const esc = s => String(s).replace(/ ([?!:;»])/g, '\u00a0$1').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -15,14 +15,16 @@ const PLUS = {
   Gens: '<circle cx="9" cy="8.500" r="3.500"/><path d="M2.800 19.500c.5-3.700 3-5.700 6.200-5.700s5.700 2 6.200 5.700M15.500 5.300a3.300 3.300 0 0 1 0 6.400M17.500 14.200c2.200.7 3.500 2.500 3.800 5.300"/>',
   Bateau: '<path d="M4 15.500h16l-2.200 4H6.200zM12 4v11.500M12 5l5.500 8H12M9.500 8L7 13h2.500"/>', Ajout: '<path d="M12 5v14M5 12h14"/>',
   Main: '<path d="M8 12V6.500a1.500 1.500 0 0 1 3 0V11M11 10.500v-6a1.500 1.500 0 0 1 3 0v6M14 11V6a1.500 1.500 0 0 1 3 0v8.500c0 4-2.300 6.500-5.700 6.500-3 0-4.600-1.300-6-4l-1.800-3.500c-.8-1.700 1.300-2.800 2.500-1.300L8 14.500"/>',
-  Mosquee: '<path d="M5 20v-6.500h14V20M3.500 20h17M6.500 13.500c-.6-3.700 2.500-5 5.500-7.700 3 2.700 6.100 4 5.500 7.700M12 5.800V3M10 20v-2.500a2 2 0 0 1 4 0V20"/>', Jeune: '<path d="M6 4.500V9a2.200 2.200 0 0 0 4.400 0V4.500M8.200 4.500v15M16 19.500v-15c2 1.300 2.700 3.800 2.700 7.500H16M4 20.500L20.500 4"/>',
+  Mosquee: '<path stroke="none" fill="currentColor" fill-rule="evenodd" d="M6.800 21v-7.300h10.400V21h-3.200v-2.600a2 2 0 0 0-4 0V21zM7 12.700c-.7-3.100 2.200-4.600 5-7 2.800 2.400 5.700 3.900 5 7zM2.200 21V9.800h3V21zM18.800 21V9.800h3V21zM1.900 8.800L3.700 5.200 5.500 8.800zM18.500 8.800l1.800-3.600 1.800 3.600z"/><path stroke-width="1.300" d="M13.300 3.600a1.500 1.500 0 1 1-1.300-2.300"/>', Cadenas: '<rect x="5" y="10.500" width="14" height="10" rx="3"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>', Table: '<path d="M4 9h12v4.500a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10.500h1.500a2.500 2.500 0 0 1 0 5H16M3 21h14M8 6V3.500M12 6V3.500"/>', Jeune: '<path d="M6 4.500V9a2.200 2.200 0 0 0 4.400 0V4.500M8.200 4.500v15M16 19.500v-15c2 1.300 2.700 3.800 2.700 7.500H16M4 20.500L20.500 4"/>',
   Muet: '<path d="M4.500 9.500v5h3.300l4.700 4V5.500l-4.700 4zM16 9.500l5 5M21 9.500l-5 5"/>',
   Montee: '<path d="M3 19.500L9.500 7l4 7 2.500-4 5 9.500z"/>', Fichier: '<path d="M7 3h7l4 4v14H7zM14 3v4h4"/>', Image: '<rect x="4" y="5" width="16" height="14" rx="2.500"/><path d="M4 16l4.500-4.500 4 4 2.500-2.500 5 5"/>',
 };
 const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONES[n] || PLUS[n]}</svg>`;
 /* « a-t-il » ne se coupe pas en fin de ligne */
 const nb = s => esc(s).replace(/\S+-t-\S+/g, '<span class="nc">$&</span>');
-const EXT = { fawzan: 'jpeg' }, url = n => `url(img/${n}${EXT[n] ? '.' + EXT[n] : (cfg?.couleur === 'B' ? '-j' : '') + '.webp'})`, img = n => `style="background-image:${url(n)}"`;
+/* les deux derniers mots restent ensemble : jamais un mot seul en dernière ligne */
+const lie = s => esc(s).replace(/ (\S+ \S+)$/, (m, x) => x.length > 24 ? m : ` <span class="lie">${x}</span>`);
+const EXT = { fawzan: 'jpeg' }, url = n => `url(img/${n}${EXT[n] ? '.' + EXT[n] : '.webp'})`, img = n => `style="background-image:${url(n)}"`;
 const simple = s => s.normalize('NFD').replace(/[\u0300-\u036f\u02bf\u02be]/g, '');
 const min = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.round(s % 3600 / 60)).padStart(2, '0')}` : s < 60 ? s + ' s' : Math.round(s / 60) + ' min';
 const mmss = s => (s >= 3600 ? Math.floor(s / 3600) + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') : Math.floor(s / 60)) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
@@ -37,30 +39,49 @@ const COMPIL_DE = { fond: 'aqida-1', priere: 'priere-1', arabe: 'arabe-4', nawaw
 const DISQUES = ['dunes-nuit', 'lac-rose', 'mer', 'monts', 'eau', 'dunes'];
 const D_CORAN = 40, D_COURT = 30, SAUT = 15, D_CLIP = 180, D_BULLE = 7;
 const QUIZ = [['Combien y a-t-il de piliers de la foi ?', 6], ['Combien y a-t-il d’obligations dans les ablutions ?', 6]]; // maquette 11
-/* les vidéos reçues de la famille (exemple) : [de qui, sentier, étape] */
-const RECUES = [['frere', 'wudu', 0], ['pere', 'fond', 3], ['mere', 'priere', 1], ['pere', 'arabe', 0], ['frere', 'fond', 4], ['mere', 'nawawi', 0], ['pere', 'priere', 0], ['frere', 'arabe', 1], ['mere', 'fond', 5], ['pere', 'fond', 0], ['mere', 'fond', 1], ['frere', 'priere', 2], ['pere', 'nawawi', 1], ['mere', 'arabe', 2]];
+/* les vidéos reçues de la famille (exemple) : [de qui, sentier, étape, 1 = envoyée dans la discussion]. Une même vidéo envoyée par deux personnes ne fait qu'une carte */
+const RECUES = [['frere', 'wudu', 0, 1], [['pere', 'frere'], 'fond', 3], ['mere', 'compil', 'priere-1', 1], ['pere', 'arabe', 0], ['frere', 'fond', 4], ['mere', 'nawawi-1', 0], ['pere', 'priere', 0], ['frere', 'arabe', 1], ['mere', 'fond', 5], ['pere', 'fond', 0], ['mere', 'fond', 1], ['frere', 'priere', 2], ['pere', 'nawawi-2', 0], ['mere', 'arabe', 2]];
 /* d'où vient chaque carte : sentier, étape, seconde (moments d'exemple) */
-const SOURCE = [['arabe', 2, 48], ['nawawi', 0, 312], ['fond', 6, 402], ['wudu', 0, 1260], ['nawawi', 4, 96]];
+/* un long livre devient des chapitres qu'on finit : étapes de 20 min au plus, 6 étapes au plus par chapitre, une leçon jamais coupée entre deux chapitres */
+const LIVRES = {}, VUES = ['livres', 'lampe', 'dunes', 'plume', 'lac', 'monts'];
+for (const s of [...SENTIERS]) if (s.pas.length > 12) {
+  const L = []; let c = [];
+  s.pas.forEach((p, j) => { const n = Math.ceil(p[2] / 1200), l = Array.from({ length: n }, (_, k) => [p[0] + (n > 1 ? ', partie ' + (k + 1) : ''), p[1], Math.round(p[2] / n), VUES[(j + k) % 6], j]); if (c.length + n > 6) { L.push(c); c = []; } c = c.concat(l); });
+  L.push(c); LIVRES[s.id] = L.map((_, k) => `${s.id}-${k + 1}`);
+  SENTIERS.splice(SENTIERS.indexOf(s), 1, ...L.map((pas, k) => ({ ...s, id: `${s.id}-${k + 1}`, livre: s.id, chap: k + 1, pas })));
+}
+const partie = (livre, j, t) => { const s = SENTIERS.find(x => x.livre === livre && x.pas.some(p => p[4] === j)); let i = s.pas.findIndex(p => p[4] === j); while (t > s.pas[i][2]) t -= s.pas[i++][2]; return [s.id, i, t]; };
+const SOURCE = [['arabe', 2, 48], partie('nawawi', 0, 312), ['fond', 6, 402], ['wudu', 0, 1260], partie('nawawi', 4, 96)];
 const VIENDRA = 'Texte avec sa source, à venir';
 const sen = id => SENTIERS.find(s => s.id === id), com = id => COMPILATIONS.find(c => c.id === id);
 const duree = c => c.ex.reduce((a, e) => a + e[1], 0), nbSav = c => new Set(c.ex.map(e => e[0])).size;
 const fawzan = n => /Fawz/.test(simple(n)) && !/Abd All/.test(simple(n));
 const savant = n => `<span class="sav">${fawzan(n) ? `<i ${img('fawzan')}></i>` : ''}${esc(simple(n).replace(/^Cheikh /, ''))}</span>`;
+const compilDe = s => COMPIL_DE[s.livre ? s.chap === 1 && s.livre : s.id];
 const mots = CARTES.map((c, k) => ({ ...c, k })).filter(c => c.t === 'mot');
 
 let majFaite = false, boite, cfg, S, topo = 0, fond, vueEl;
 const neuf = () => ({
   pile: [{ n: 'jour' }], faits: { fond: 2 }, avance: { 'fond:2': .35 }, mon: 'fond', sus: new Set(), leconJour: false, file: null, dos: false, lig: null, seules: {},
   l: null, son: null, mots: null, c: { n: 18, t: 0, joue: false, boucle: false, qui: 0, fin: null, coeur: false, ph: 0, pt: 0, tour: 1, verset: 1, suite: 1 }, vus: new Set([1, 67, 78, 87, 112, 113, 114]),
-  z: null, favs: [{ n: 2, t: .86, nom: 'La fin d’Al-Baqara', im: 'lac' }], opt: { gros: false, voix: false, lumiere: true }, jour: null, recits: {}, aides: [], pass: null, pour: new Set(),
+  z: null, favs: [{ n: 2, t: .86, nom: 'La fin d’Al-Baqara', im: 'lac' }], opt: { gros: false, voix: false, lumiere: true, savant: true }, jour: null, recits: {}, aides: [], pass: null, pour: new Set(),
   court: { i: 0, t: 0, joue: true, fin: null }, sujet: null, q: '', feuille: null, voix: null, reprise: null, notif: null, tard: [], pratique: null, maj: null, aMaj: false, test: null, avant: null, anime: false, emporte: 0,
-  nonLu: { famille: 2, frere: 1 }, recu: { vu: [9, 10, 11], aime: [10] }, chatVu: false, choisie: null, ecrit: null, marques: [], cl: null, duo: null, moment: null, msgs: {
+  nonLu: { famille: 2, frere: 1 }, recu: { vu: [9, 10, 11], aime: [10] }, chatVu: false, choisie: null, ecrit: null, glis: 0, petit: null, lot: 0, soir: { n: 0, vu: false, qui: new Set(), fait: false }, phrases: [], connus: new Set(), waM: 'durus', arr: { pas: 0, nom: '', role: null, dit: [] },
+  vote: [['frere', 'wudu', 1, ['frere']], ['mere', 'priere', 1, ['mere', 'pere']], ['pere', 'arabe', 1, ['frere']]],
+  marques: [['fond', 150, 'coeur', 'pere'], ['fond', 330, 'baraka', 'mere'], ['fond', 540, 'voix', 'frere']].map(([s, t, type, k]) => ({ cle: sen(s).pas[2][0], t, type, k, cote: 'lui', d: '0:09' })).concat([[150, 'coeur', 'pere'], [420, 'baraka', 'mere']].map(([t, type, k]) => ({ cle: com('priere-1').t, t, type, k, cote: 'lui' }))),
+   cl: null, duo: null, moment: null, msgs: {
     famille: [{ de: 'mere', x: 'Salam ! J’ai fini l’étape 2.' }, { de: 'mere', com: 'priere-1' }, { de: 'pere', x: 'On en parle ce soir après le repas ?' }],
     pere: [{ de: 'pere', voix: '0:14' }], mere: [{ de: 'mere', x: 'Tu viens manger ce soir ?' }], frere: [{ de: 'moi', x: 'Tu en es où dans le sentier ?' }, { de: 'frere', passage: ['fond', 1, 180, 225] }] },
 });
 const vue = () => S.pile[S.pile.length - 1];
 const resteCartes = () => CARTES.length - S.sus.size, cartesFaites = () => !resteCartes();
-const jourFini = () => S.leconJour && cartesFaites();
+const jourFini = () => S.leconJour && (cartesFaites() || !!S.petit?.carte);
+const chapIci = l => { const L = LIVRES[l].map(sen); return L.find(x => (S.faits[x.id] || 0) < x.pas.length) || L[L.length - 1]; };
+/* un livre ne montre que son chapitre en cours */
+const sentiersVus = () => SENTIERS.filter(s => !s.livre || s.id === (s.livre === sen(S.mon).livre ? S.mon : chapIci(s.livre).id));
+const chapSuivant = s => s.livre && sen(`${s.livre}-${s.chap + 1}`);
+/* le livre qui se remplit d'or, une tranche par chapitre */
+const tranches = s => s.livre ? `<span class="tranches" role="img" aria-label="Chapitres finis du livre">${LIVRES[s.livre].map(id => `<i class="${complet(sen(id)) ? 'on' : id === s.id ? 'ici' : ''}"></i>`).join('')}</span>` : '';
 const ici = s => Math.min(S.faits[s.id] || 0, s.pas.length - 1), complet = s => (S.faits[s.id] || 0) >= s.pas.length;
 const ONGLETS = ['jour', 'sentier', 'coran', 'explorer', 'famille'];
 const NOMS = { jour: 'Aujourd’hui', sentier: 'Sentier', coran: 'Coran', explorer: 'Explorer', famille: 'Famille' };
@@ -84,7 +105,7 @@ const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dim
 const auj = () => S.jour ?? (new Date().getDay() + 6) % 7;
 const semaine = () => { const j = auj(), dem = (j + 1) % 7; return `<div class="semaine" role="img" aria-label="Ta semaine, aujourd’hui ${JOURS[j]}">${JOURS.map((n, i) => `<span class="${i === j ? 'ici' : i === dem ? 'dem' : i < j ? 'pas1' : ''} ${i < j && i !== 1 || i === j && jourFini() ? 'ok' : ''} ${REPERE[i] ? 'rep r-' + REPERE[i] : ''}"><i>${REPERE[i] ? ic(REPERE[i]) : i === j ? ic('Sun') : ''}</i>${n[0].toUpperCase()}</span>`).join('')}</div>`; };
 const annonce = () => { const j = auj(), dem = (j + 1) % 7, l = []; if (REPERE[j]) l.push([REPERE[j], 'Aujourd’hui', j === 4 ? 'Vendredi, la mosquée' : 'Jeûne du ' + JOURS[j], 1]); if (REPERE[dem]) l.push([REPERE[dem], 'Demain', dem === 4 ? 'Vendredi, la mosquée' : 'Jeûne du ' + JOURS[dem], 0]); return l.map(x => `<button class="annonce ${x[3] ? 'vif' : ''}" data-a="dire:Lu à voix haute. Maquette, sans son"><i>${ic(x[0])}</i><span><small>${x[1]}</small><b>${x[2]}</b></span>${ic('Sound')}</button>`).join(''); };
-const pasJour = () => `<div class="pasj">${[['PlayFilled', 'Leçon', S.leconJour, 'reprendre'], ['Words', cartesFaites() ? 'Cartes' : resteCartes() + ' carte' + (resteCartes() > 1 ? 's' : ''), cartesFaites(), 'cartes']].map((p, i) => `<button class="${p[2] ? 'ok' : (i ? S.leconJour : 1) ? 'ici' : ''}" data-a="${p[3]}"><i>${ic(p[2] ? 'Check' : p[0])}</i><b>${p[1]}</b></button>${i ? '' : '<u></u>'}`).join('')}<u></u><span class="${jourFini() ? 'ok' : ''}"><i>${ic(jourFini() ? 'Check' : 'Sun')}</i><b>Fini</b></span></div>`;
+const pasJour = () => `<div class="pasj">${[['PlayFilled', 'Leçon', S.leconJour, 'reprendre'], ['Words', cartesFaites() ? 'Cartes' : S.petit ? '1 carte' : resteCartes() + ' carte' + (resteCartes() > 1 ? 's' : ''), cartesFaites(), 'cartes']].map((p, i) => `<button class="${p[2] ? 'ok' : (i ? S.leconJour : 1) ? 'ici' : ''}" data-a="${p[3]}"><i>${ic(p[2] ? 'Check' : p[0])}</i><b>${p[1]}</b></button>${i ? '' : '<u></u>'}`).join('')}<u></u><span class="${jourFini() ? 'ok' : ''}"><i>${ic(jourFini() ? 'Check' : 'Sun')}</i><b>Fini</b></span></div>`;
 /* les marches : on voit qu'on est monté */
 const marches = (f, n) => { const d = Math.max(0, Math.min(f - 4, n - 7)), k = Math.min(7, n); return `<div class="marches" role="img" aria-label="Étape ${f} sur ${n}">${Array.from({ length: k }, (_, i) => `<i class="${d + i + 1 < f ? 'on' : d + i + 1 === f ? 'on neuve' : ''}" style="--h:${22 + i * 78 / Math.max(1, k - 1)}%"><b>${d + i + 1}</b></i>`).join('')}</div>`; };
 const moment = () => new Date().getHours() < 14 ? 'matin' : 'soir';
@@ -94,12 +115,12 @@ const gris = (l, on = -1, cls = '') => `<span class="gris ${cls}" aria-hidden="t
 /* ---------- écrans : {scene, type: hero | plein | voile | rien, corps, pied, seul: sans onglets, bas: défiler en bas} ---------- */
 const E = {};
 E.jour = () => {
-  const s = sen(S.mon), i = ici(s), p = s.pas[i], jf = jourFini(), ca = S.leconJour && !jf, n = resteCartes(), av = S.avance[s.id + ':' + i] || 0, m = moment(), va = S.son === 'film' && S.l?.joue && S.l.s === s.id;
+  const s = sen(S.mon), i = ici(s), p = s.pas[i], jf = jourFini(), ca = S.leconJour && !jf, n = S.petit ? 1 : resteCartes(), av = S.avance[s.id + ':' + i] || 0, m = moment(), va = S.son === 'film' && S.l?.joue && S.l.s === s.id;
   const haut = `<header class="tete">${toi}<span class="droite">${bt('casque', 'Casque', 'Écouter sans regarder', 'verre')}</span></header>`;
   const milieu = jf ? `<div class="hmil fin1"><h1>Journée complète</h1><p>La science se vit.</p><div class="libre"><button data-a="reprendre"><i ${img(p[3])}>${ic('PlayFilled')}</i>Encore</button><button data-a="sourate:${S.c.n}"><i ${img('dunes-nuit')}>${ic('OpenBook')}</i>Coran</button><button data-a="zikr:${m}"><i ${img(m === 'matin' ? 'dunes' : 'lac')}>${ic(m === 'matin' ? 'Sun' : 'Crescent')}</i>Invocations</button></div></div>`
-    : ca ? `<div class="hmil"><small>Un petit peu à la fois</small><h1>${n > 1 ? 'Tes ' + n + ' cartes' : 'Ta dernière carte'}</h1><button class="geant" data-a="cartes" aria-label="Commencer les cartes">${anneau(S.sus.size / CARTES.length)}<span>${ic('Words')}</span></button><b>Commencer</b></div>`
-    : `<div class="hmil"><small>Ta prochaine étape · ${i + 1} sur ${s.pas.length}</small><h1>${esc(p[0])}</h1>${savant(p[1])}<button class="geant" data-a="reprendre" aria-label="${av ? 'Reprendre' : 'Commencer'} la leçon">${anneau(av)}<span>${va ? mic3 : ic('PlayFilled')}</span></button><b>${av ? 'Reprendre' : 'Commencer'} · ${min(p[2])}</b></div>`;
-  const c = COMPIL_DE[s.id];
+    : ca ? `<div class="hmil"><small>Un petit peu à la fois</small><h1>${n > 1 ? 'Tes ' + n + ' cartes' : S.petit ? 'Une seule carte' : 'Ta dernière carte'}</h1><button class="geant" data-a="cartes" aria-label="Commencer les cartes">${anneau(S.sus.size / CARTES.length)}<span>${ic('Words')}</span></button><b>Commencer</b></div>`
+    : `<div class="hmil"><small>Ta prochaine étape · ${i + 1} sur ${s.pas.length}</small><h1>${esc(p[0])}</h1>${savant(p[1])}<button class="geant" data-a="reprendre" aria-label="${av ? 'Reprendre' : 'Commencer'} la leçon">${anneau(av)}<span>${va ? mic3 : ic('PlayFilled')}</span></button><b>${av ? 'Reprendre' : 'Commencer'} · ${min(p[2])}</b><button class="petitj" data-a="troismin">${ic('Clock')}Que 3 minutes ?</button></div>`;
+  const c = compilDe(s);
   return { scene: jf ? 'village' : ca ? 'lac-rose' : p[3], type: 'hero', corps: `<div class="hero">${haut}${milieu}</div><div class="corps">
     ${jf ? '' : pasJour()}
     <section class="sem">${semaine()}${annonce()}</section>
@@ -110,9 +131,9 @@ E.jour = () => {
 };
 
 /* --- le sentier --- */
-const PAS = 122, PAYS = { fond: 'monts', priere: 'route', wudu: 'eau', arabe: 'lac-rose', nawawi: 'dunes' };
+const PAS = 122, PAYS = { fond: 'monts', priere: 'route', wudu: 'eau', arabe: 'lac-rose', nawawi: 'dunes' }, pays = s => PAYS[s.livre || s.id];
 E.sentier = () => {
-  const s = sen(S.mon), f = S.faits[s.id] || 0, i = ici(s), W = (boite.clientWidth || 340) / (S.opt.gros ? 1.14 : 1), c = COMPIL_DE[s.id], N = [];
+  const s = sen(S.mon), f = S.faits[s.id] || 0, i = ici(s), W = (boite.clientWidth || 340) / (S.opt.gros ? 1.14 : 1), c = compilDe(s), N = [];
   N.push({ k: 'test0' }); if (c) N.push({ k: 'compil' });
   s.pas.forEach((p, j) => N.push({ k: 'pas', j, p })); N.push({ k: 'test1' });
   const H = N.length * PAS + 330, y = n => H - 120 - n * PAS, x = n => (n % 2 ? .27 : .73) * W;
@@ -123,11 +144,11 @@ E.sentier = () => {
     const [a, rond, t, d] = o.k === 'pas' ? [e === 'clos' ? `feuille:etape:${o.j}` : `lecon:${s.id}:${o.j}`, e === 'ici' ? `<i ${img(o.p[3])}></i>${anneau(S.avance[s.id + ':' + o.j] || 0)}<em>${ic('PlayFilled')}</em>` : e === 'ok' ? ic('Check') : o.j + 1, o.p[0], min(o.p[2])]
       : o.k === 'test0' ? ['va:test', ic('Star'), 'Que sais-tu déjà ?', S.avant === null ? '2 questions' : S.avant + ' sur 2'] : o.k === 'test1' ? [e === 'clos' ? 'clos' : 'va:test', ic('Star'), 'Le même test', 'Vois ton progrès'] : [`compil:${c}`, ic('Films'), 'L’essentiel du sentier', min(duree(com(c)))];
     const la = s.id === 'fond' && o.k === 'pas' ? Object.keys(OU).filter(k => OU[k] === o.j) : [];
-    return `<button class="noeud ${e} n-${o.k} ${g ? 'g' : 'd'}" style="${st}" data-a="${a}" ${e === 'ici' && o.k !== 'test0' ? 'id="ici"' : ''}><span class="r">${rond}</span><span class="l">${e === 'ici' && o.k === 'pas' ? '<small class="tu">Tu es ici</small>' : ''}<b>${esc(t)}</b><small>${d}</small>${la.length ? `<span class="la">${la.map(k => moi(k, 'mini1')).join('')}</span>` : ''}${o.k === 'pas' && S.recits[s.id + ':' + o.j] ? `<span class="dit2">${ic('Mic')}Ta voix ${S.recits[s.id + ':' + o.j]}</span>` : ''}</span></button>`;
+    return `<button class="noeud ${e} n-${o.k} ${g ? 'g' : 'd'}" style="${st}" data-a="${a}" ${e === 'ici' && o.k !== 'test0' ? 'id="ici"' : ''}><span class="r">${rond}</span><span class="l">${e === 'ici' && o.k === 'pas' ? '<small class="tu">Tu es ici</small>' : ''}<b>${lie(t)}</b><small>${d}</small>${la.length ? `<span class="la">${la.map(k => moi(k, 'mini1')).join('')}</span>` : ''}${o.k === 'pas' && S.recits[s.id + ':' + o.j] ? `<span class="dit2">${ic('Mic')}Ta voix ${S.recits[s.id + ':' + o.j]}</span>` : ''}</span></button>`;
   }).join('');
-  return { scene: PAYS[s.id], type: 'plein', cl: 'grimpe', corps: `<div class="mhaut">${toi}<button class="pilule" data-a="feuille:sentiers"><b>${s.nom}</b>${ic('Down')}</button><span>${f} sur ${s.pas.length}</span></div>
-    <div class="montee" style="height:${H}px"><div class="sommet"><span>${ic(complet(s) ? 'Check' : 'Lock')}</span><b>${complet(s) ? 'Sentier fini' : 'Au bout'}</b><small>${complet(s) ? 'La suite est ouverte' : 'Tu maîtrises ' + s.nom.replace(/^L/, 'l')}</small></div><svg width="${W}" height="${H}" aria-hidden="true">${seg}</svg>${nd}</div>`,
-    pied: complet(s) ? `<button class="plein" data-a="feuille:sentiers">${ic('Path')}Choisir la suite</button>` : `<button class="plein" data-a="grimper">${ic('PlayFilled')}${S.avance[s.id + ':' + i] ? 'Reprendre' : 'Commencer'} · ${min(s.pas[i][2])}</button>`, vers: '#ici' };
+  return { scene: pays(s), type: 'plein', cl: 'grimpe', corps: `<div class="mhaut">${toi}<button class="pilule" data-a="feuille:sentiers"><b>${s.nom}${s.livre ? `<small>Chapitre ${s.chap}</small>` : ''}</b>${ic('Down')}</button><span>${f} sur ${s.pas.length}</span></div>
+    <div class="montee" style="height:${H}px"><div class="sommet"><span>${ic(complet(s) ? 'Check' : 'Lock')}</span><b>${s.livre ? 'Fin du chapitre ' + s.chap : complet(s) ? 'Sentier fini' : 'Au bout'}</b><small>${complet(s) ? 'La suite est ouverte' : s.livre ? 'Une tranche d’or de plus' : 'Tu maîtrises ' + s.nom.replace(/^L/, 'l')}</small>${tranches(s)}</div><svg width="${W}" height="${H}" aria-hidden="true">${seg}</svg>${nd}</div>`,
+    pied: complet(s) && chapSuivant(s) ? `<button class="plein" data-a="mon:${chapSuivant(s).id}">${ic('Right')}Chapitre ${s.chap + 1}</button>` : complet(s) ? `<button class="plein" data-a="feuille:sentiers">${ic('Path')}Choisir la suite</button>` : `<button class="plein" data-a="grimper">${ic('PlayFilled')}${S.avance[s.id + ':' + i] ? 'Reprendre' : 'Commencer'} · ${min(s.pas[i][2])}</button>`, vers: '#ici' };
 };
 E.test = () => {
   const t = S.test || (S.test = { i: 0, ok: 0, rep: null, apres: complet(sen(S.mon)) }), q = QUIZ[t.i];
@@ -189,7 +210,7 @@ function resultats() {
   const m = simple(S.q).toLowerCase().trim(), suj = S.sujet !== null && SUJETS[S.sujet];
   if (!suj && !m) return vitrine();
   const a = t => simple(t).toLowerCase().includes(m), r = [];
-  SENTIERS.forEach(s => { if (suj ? suj[2].includes(s.id) : a(s.nom)) r.push(rang('mon:' + s.id, s.im, s.nom, 'Sentier · ' + s.pas.length + ' étapes')); });
+  sentiersVus().forEach(s => { if (suj ? suj[2].includes(s.livre || s.id) : a(s.nom)) r.push(rang('mon:' + s.id, s.im, s.nom, (s.livre ? 'Chapitre ' + s.chap : 'Sentier') + ' · ' + s.pas.length + ' étapes')); });
   COMPILATIONS.forEach(c => { if (suj ? suj[3].includes(c.sujet) : a(c.t)) r.push(rang('compil:' + c.id, IMG[c.sujet], c.t, 'Compilation · ' + min(duree(c)))); });
   SENTIERS.slice(0, 4).forEach(s => s.pas.forEach((p, j) => { if (suj ? suj[2].includes(s.id) : a(p[0])) r.push(rang(`lecon:${s.id}:${j}`, p[3], p[0], simple(p[1]) + ' · ' + min(p[2]))); }));
   SEULES.forEach((p, k) => { if (suj ? suj[1] === p[3] : a(p[0])) r.push(rang('seule:' + k, p[3], p[0], simple(p[1]) + ' · ' + min(p[2]))); });
@@ -210,7 +231,9 @@ E.shorts = () => {
 };
 
 /* --- les cartes : mise en page « Serré », rien ne bouge entre devant et dos --- */
-const carteFond = c => c.t === 'mot' ? c.im === 'plume' ? 'lac-rose' : 'lac' : c.t === 'l' ? 'eau' : c.t === 'h' ? 'dunes' : 'monts';
+/* un paysage par sorte de carte : on sait ce que c'est avant de lire */
+const SORTE = { mot: ['lac-rose', 'Text', 'Mot arabe'], q: ['monts', 'Search', 'Question'], l: ['eau', 'Layers', 'Liste'], h: ['dunes', 'OpenBook', 'Hadith'] };
+const carteFond = c => SORTE[c.t][0], sorte = c => `<span class="sorte">${ic(SORTE[c.t][1])}${SORTE[c.t][2]}</span>`;
 const lienSource = k => { const [s, i, t] = SOURCE[k]; return `<button class="lsource" data-a="source:${k}" aria-label="Voir ce moment dans la vidéo"><i ${img(sen(s).pas[i][3])}>${ic('PlayFilled')}</i><span>Vidéo<em> · ${mmss(t)}</em></span></button>`; };
 const redit = a => `<button class="reecoute" data-a="${a}" aria-label="Réécouter">${ic('Sound')}</button>`;
 const sons = (g, c, d) => `<div class="sonl"><span>${g}</span>${c}<span>${d}</span></div>`;
@@ -225,8 +248,8 @@ function listeCarte(c, k) {
 }
 E.cartes = () => {
   if (!S.file?.length) { const jf = jourFini(); return { scene: jf ? 'village' : 'lac-rose', type: 'plein', cl: 'net soir', seul: 1, corps: `<div class="bravo bas1"><h1>${jf ? 'Journée complète' : 'Cartes finies'}</h1><p>${jf ? S.opt.lumiere ? 'Ta famille voit ta lumière.' : 'La science se vit.' : 'Il reste ta leçon du jour.'}</p>${jf ? semaine() + foyer() : ''}</div>`, pied: `<button class="plein" data-a="onglet:jour">${ic('Check')}Terminer</button>${jf ? '' : `<button class="discret" data-a="reprendre">Voir ma leçon</button>`}` }; }
-  const k = S.file[0], c = CARTES[k], d = S.dos, reste = new Set(S.file).size, tot = CARTES.length, ca = d ? '' : 'cache';
-  const haut = `<header class="tete">${bt('retour', 'Close', 'Fermer')}<span class="barres">${CARTES.map((_, i) => `<i class="${i < tot - reste ? 'on' : ''}"></i>`).join('')}</span>${bt('oreille', 'EyeOff', 'Sans regarder')}</header>`;
+  const k = S.file[0], c = CARTES[k], d = S.dos, reste = new Set(S.file).size, tot = S.lot || CARTES.length, ca = d ? '' : 'cache';
+  const haut = `<header class="tete">${bt('retour', 'Close', 'Fermer')}<span class="barres">${Array.from({ length: tot }, (_, i) => `<i class="${i < tot - reste ? 'on' : ''}"></i>`).join('')}</span>${bt('oreille', 'EyeOff', 'Sans regarder')}</header>${sorte(c)}`;
   if (c.t === 'l') { const l = listeCarte(c, k); return { scene: carteFond(c), type: 'voile', seul: 1, corps: haut + l.corps, pied: l.pied }; }
   const mot = c.t === 'mot', h1 = mot ? `<div class="ar motg" lang="ar">${c.ar}</div><p class="sens ${ca}">${c.fr}</p>` : `<div class="quest">${c.q}</div>`;
   const bas = mot ? `<div class="ar phrase" lang="ar">${c.ph}</div><p class="${ca}">${c.d}</p>` : `<p class="rep ${ca}">${c.r}</p><div class="ar phrase cite ${ca}" lang="ar">${c.a}</div>`, rec = Object.values(S.recits)[0];
@@ -236,25 +259,64 @@ E.cartes = () => {
 };
 E.oreille = () => { const o = S.o, c = mots[o.i % mots.length]; return { scene: 'lac', type: 'plein', cl: 'noir', seul: 1, corps: `<header class="tete">${bt('retour', 'Close', 'Fermer')}<h1></h1><span class="icone"></span></header><button class="oeil" data-a="oreille:sais"><span class="halo p${o.ph}">${ic(['Sound', 'Clock', 'Check'][o.ph])}</span><b>${['Écoute', 'Cherche', 'Je sais'][o.ph]}</b><small class="ar" lang="ar">${o.ph === 2 ? '' : c.ar}</small><small>${o.ph === 2 ? c.fr : ''}</small></button><p class="dodot">Touche n’importe où quand tu sais.</p>` }; };
 
-/* --- les vidéos reçues : une seule à la fois ; pas de pastille rouge, pas de classement, le reste attend --- */
+/* --- les vidéos reçues, recommandées ou envoyées dans la discussion : une carte par personne ; pas de pastille rouge, pas de classement, le reste attend --- */
 const aVoir = () => RECUES.map((_, k) => k).filter(k => !S.recu.vu.includes(k));
-const recue = k => { const [de, s, i] = RECUES[k], p = sen(s).pas[i]; return { de, s, i, t0: p[0], qui: p[1], d: p[2], im: p[3] }; };
-const entreeRecues = () => { const l = aVoir(), v = recue(l.length ? l[0] : S.recu.vu[0]); return `<button class="recue1" data-a="va:recues"><i ${img(v.im)}>${ic('PlayFilled')}</i><span><b>Pour toi</b><small>Les vidéos de ta famille</small></span>${ic('Right')}</button>`; };
+const recue = k => { const [q, s, i, chat] = RECUES[k], de = [].concat(q), c = s === 'compil' && com(i), p = !c && sen(s).pas[i]; return { de, s, i, chat, ...(c ? { compil: i, t0: c.t, d: duree(c), im: IMG[c.sujet] } : { t0: p[0], qui: p[1], d: p[2], im: p[3] }) }; };
+/* une carte par personne, 3 au plus : on glisse de l'une à l'autre */
+const devant = () => { const d = new Set(); return aVoir().filter(k => { const q = [].concat(RECUES[k][0])[0]; return d.size < 3 && !d.has(q) && d.add(q); }); };
+const noms = l => l.map(k => GENS[k][0]).join(', ').replace(/, ([^,]+)$/, ' et $1');
+const tetes = (l, c = '') => `<span class="tetes ${c}">${l.map(k => moi(k, 'mini1')).join('')}</span>`;
+const entreeRecues = () => { const l = devant(), v = recue(l.length ? l[0] : S.recu.vu[0]), q = [...new Set(l.flatMap(k => [].concat(RECUES[k][0])))]; return `<button class="recue1" data-a="va:recues"><i ${img(v.im)}>${ic('PlayFilled')}</i><span><b>Pour toi</b><small>${q.length ? 'De ' + noms(q) : 'Tu as tout vu'}</small></span>${ic('Right')}</button>`; };
 const vignette = (k, i) => { const v = recue(k); return `<button class="mini9" data-a="recu:${k}" ${img(v.im)}><span class="rp">${ic(i)}</span><b>${esc(v.t0)}</b></button>`; };
 E.recues = () => {
-  const l = aVoir(), v = l.length ? recue(l[0]) : null, n = l.length - 1;
+  const l = devant(), g = S.glis = l.length ? S.glis % l.length : 0, v = l.length ? recue(l[g]) : null, n = aVoir().length - l.length;
   return { scene: 'maison', type: 'rien', seul: 1, cl: 'recues', corps: `${tete('Pour toi', retour, bt('dire:Lu à voix haute. Maquette, sans son', 'Sound', 'Écouter cet écran'))}<div class="rec">
-    ${v ? `<button class="recug" data-a="recu:${l[0]}" ${img(v.im)}><span class="pt">${moi(v.de, 'mini1')}De ${GENS[v.de][0]}</span><span class="rp">${ic('PlayFilled')}</span><b>${nb(v.t0)}</b></button>
-    ${n ? `<p class="attend">${ic('Clock')}<span><b>${n}</b> autre${n > 1 ? 's' : ''} attend${n > 1 ? 'ent' : ''}. Ils viendront un par un.</span></p>` : ''}` : `<p class="attend">${ic('Check')}<span>Tu as tout vu.</span></p>`}
+    ${v ? `<button class="recug" data-a="recu:${l[g]}" ${img(v.im)}><span class="pt">${tetes(v.de)}De ${noms(v.de)}</span><span class="rp">${ic('PlayFilled')}</span><span class="bas2"><small>${ic(v.chat ? 'Chat' : 'Heart')}${v.chat ? 'Envoyée dans la discussion' : 'Recommandée'}</small><b>${nb(v.t0)}</b></span></button>
+    ${l.length > 1 ? `<div class="pts" role="group" aria-label="Une carte par personne">${l.map((k, i) => `<button data-a="glis:${i}" class="${i === g ? 'on' : ''}" aria-label="De ${noms(recue(k).de)}" ${i === g ? 'aria-current="true"' : ''}><i></i></button>`).join('')}</div>` : ''}
+    ${n > 0 ? `<p class="attend">${ic('Clock')}<span><b>${n}</b> autre${n > 1 ? 's' : ''} attend${n > 1 ? 'ent' : ''}, sans se presser.</span></p>` : ''}` : `<p class="attend">${ic('Check')}<span>Tu as tout vu.</span></p>`}
     <section><h2>${ic('Check')}Vues</h2><div class="defile">${S.recu.vu.map(k => vignette(k, 'Check')).join('')}</div></section>
     ${S.recu.aime.length ? `<section><h2 class="aime">${ic('Heart')}Aimées</h2><div class="defile">${S.recu.aime.map(k => vignette(k, 'Heart')).join('')}</div></section>` : ''}</div>` };
 };
 const vue1 = k => { if (k !== undefined && !S.recu.vu.includes(k)) S.recu.vu.unshift(k); };
 
 /* --- la famille : se parler sans savoir lire --- */
-E.famille = () => ({ scene: 'maison', type: 'hero', cl: 'fam', corps: `<div class="hero">${tete('Famille')}<div class="ens"><small>Cette semaine, ensemble</small><h2>${esc(SENTIERS[0].pas[2][0])}</h2><button class="plein" data-a="ensemble">${ic('PlayFilled')}Regarder ensemble</button></div></div><div class="corps">
+E.famille = () => ({ scene: 'maison', type: 'hero', cl: 'fam', corps: `<div class="hero">${tete('Famille')}<div class="ens"><small>La vidéo de la semaine</small><h2>${esc(SENTIERS[0].pas[2][0])}</h2><div class="deux"><button class="plein" data-a="ensemble">${ic('PlayFilled')}Regarder</button><button class="pale" data-a="va:ens">${ic('Heart')}Choisir la suite</button></div></div></div><div class="corps">
   ${entreeRecues()}
-  ${['famille', 'pere', 'mere', 'frere'].map(k => { const l = S.msgs[k], d = l[l.length - 1], [i, t] = d.x ? ['Chat', esc(d.x)] : d.voix ? ['Mic', 'Message vocal'] : d.fichier ? ['Fichier', d.fichier] : d.passage ? ['Main', 'Explique-moi ce passage'] : d.carte !== undefined ? ['Words', 'Une carte'] : ['PlayFilled', 'Une vidéo']; return `<button class="conv" data-a="va:conv:${k}">${moi(k, 'gd')}<span class="txt"><b>${k === 'famille' ? 'Toute la famille' : GENS[k][0]}</b><small>${ic(i)}<span>${t}</span></small></span>${pastille(S.nonLu[k])}</button>`; }).join('')}</div>` });
+  <button class="cbar soirb" ${img('the')} data-a="soir:ouvre"><span class="rp">${ic(S.soir.fait ? 'Check' : 'Table')}</span><span class="t"><b>La question du soir</b><small>${S.soir.fait ? 'Faite. Demain, une autre.' : 'À table, un seul téléphone'}</small></span>${ic('Right')}</button>
+  ${['famille', 'pere', 'mere', 'frere'].map(k => { const l = S.msgs[k], d = l[l.length - 1], [i, t] = d.x ? ['Chat', esc(d.x)] : d.voix ? ['Mic', 'Message vocal'] : d.fichier ? ['Fichier', d.fichier] : d.passage ? ['Main', 'Explique-moi ce passage'] : d.carte !== undefined ? ['Words', 'Une carte'] : ['PlayFilled', 'Une vidéo']; return `<button class="conv" data-a="va:conv:${k}">${moi(k, 'gd')}<span class="txt"><b>${k === 'famille' ? 'Toute la famille' : GENS[k][0]}</b><small>${ic(i)}<span>${t}</span></small></span>${pastille(S.nonLu[k])}</button>`; }).join('')}
+  <button class="conv" data-a="feuille:inviter"><span class="moi gd invb">${ic('Ajout')}</span><span class="txt"><b>Inviter quelqu’un</b><small>${ic('Cadenas')}<span>Juste ta famille</span></small></span></button></div>` });
+
+/* --- la vidéo de la semaine : chacun propose, la plus aimée passe. On voit des visages, jamais des nombres --- */
+const enTete = () => S.vote.reduce((m, p, i) => p[3].length > S.vote[m][3].length ? i : m, 0);
+E.ens = () => {
+  const p = SENTIERS[0].pas[2], vu = [...(S.faits.fond > 2 ? ['moi'] : []), 'pere', 'mere'], t = enTete();
+  return { scene: 'maison', type: 'rien', seul: 1, corps: `${tete('Ensemble', retour, bt('dire:Lu à voix haute. Maquette, sans son', 'Sound', 'Écouter cet écran'))}<div class="rec ensp">
+    <section><h2>Cette semaine</h2><button class="recug" data-a="ensemble" ${img(p[3])}><span class="rp">${ic('PlayFilled')}</span><b>${nb(p[0])}</b></button><div class="ensq">${['moi', 'pere', 'mere', 'frere'].map(k => `<span class="${vu.includes(k) ? 'ok' : ''}">${moi(k)}${vu.includes(k) ? `<em class="okk">${ic('Check')}</em>` : ''}<small>${GENS[k][0]}</small></span>`).join('')}</div><p class="attend">Chacun quand il veut, jusqu’à dimanche.</p></section>
+    <section><h2>La semaine prochaine</h2><p class="regle">Touche le cœur. La plus aimée passe lundi.</p>${S.vote.map((v, i) => { const q = sen(v[1]).pas[v[2]], m = v[3].includes('moi'); return `<div class="prop ${i === t ? 'tet' : ''}"><i ${img(q[3])}></i><span><b>${nb(q[0])}</b>${i === t ? `<em>${ic('Star')}En tête</em>` : ''}${v[3].length ? tetes(v[3]) : ''}</span><button class="cr ${m ? 'on' : ''}" data-a="voter:${i}" aria-pressed="${m}" aria-label="Un cœur pour ${esc(q[0])}">${ic('Heart')}</button></div>`; }).join('')}
+    ${S.vote.length < 4 ? `<button class="pale" data-a="feuille:proposer">${ic('Ajout')}Proposer une vidéo</button>` : ''}</section></div>` };
+};
+/* --- la question du soir : un téléphone au milieu de la table, chacun répond à voix haute. Ni point, ni perdant --- */
+const SOIR = [2, 4];
+E.soir = () => {
+  const o = S.soir, c = CARTES[SOIR[o.n % SOIR.length]];
+  return { scene: 'the', type: 'plein', cl: 'soirq', seul: 1, corps: `<header class="tete">${bt('retour', 'Close', 'Fermer')}<span class="titrec"><b>La question du soir</b></span>${bt('dire:La question, lue à voix haute. Maquette, sans son', 'Sound', 'Lire la question à voix haute')}</header>
+    <div class="soirc"><h1>${c.q}</h1>${o.vu ? `<div class="soirr"><p>${c.r}</p><div class="ar" lang="ar">${c.a}</div><small>${c.s}</small></div><b>Qui veut la retenir ?</b><div class="qui multi">${['moi', 'mere', 'pere', 'frere'].map(k => `<button data-a="soir:qui:${k}" class="${o.qui.has(k) ? 'on' : ''}" aria-pressed="${o.qui.has(k)}">${moi(k, 'gd')}<b>${GENS[k][0]}</b></button>`).join('')}</div>` : `<ul class="points"><li>${ic('Table')}Le téléphone au milieu de la table.</li><li>${ic('Mic')}Chacun répond à voix haute.</li><li>${ic('Leaf')}Le plus jeune commence.</li></ul>`}</div>`,
+    pied: o.vu ? `<button class="plein" data-a="soir:fin">${ic('Check')}${o.qui.size ? 'Mettre dans ' + (o.qui.size > 1 ? 'leurs' : o.qui.has('moi') ? 'mes' : 'ses') + ' cartes' : 'C’est fait'}</button>` : `<button class="plein" data-a="soir:voir">${ic('Eye')}Voir la réponse</button>` };
+};
+/* --- arriver dans la famille : une vidéo d'un proche, puis son vrai prénom. Jamais un chat vide, jamais un inconnu --- */
+const ROLES = [['Mère', 'Crescent', '#7a5aa0'], ['Père', 'Sun', '#b26a2e'], ['Sœur', 'Star', '#a3506f'], ['Frère', 'Bateau', '#2d74a6'], ['Grand-mère', 'Home', '#2f7d77'], ['Grand-père', 'Montee', '#6d6a35']];
+const PRENOM = /^[\p{L}][\p{L}’' -]+$/u, pret = () => PRENOM.test(S.arr.nom.trim()) && S.arr.role !== null;
+const prive = `<p class="prive">${ic('Cadenas')}<span>Juste ta famille. Aucun inconnu.</span></p>`;
+E.arrivee = () => {
+  const a = S.arr, m = S.duo?.envoi || { im: 'eau', t0: sen('wudu').pas[0][0], n: D_CLIP }, inv = '<div class="chez"><span>Le téléphone de la personne invitée</span></div>';
+  if (a.pas === 0) return { scene: m.im, type: 'rien', seul: 1, corps: `${tete('Salam !', retour)}<div class="chezm">${inv}<button class="grandcourt" data-a="arr:video" ${img(m.im)}><span class="pt">${moi('moi', 'mini1')}Ton fils t’envoie</span><span class="rp">${ic('PlayFilled')}</span><span class="ct"><em>${min(m.n)}</em><b>${nb(m.t0)}</b></span></button>${prive}<div class="deja">${tetes(['pere', 'frere', 'moi'])}<span>Père, Frère et ton fils sont là.</span></div></div>`, pied: `<button class="plein" data-a="arr:1">${ic('Gens')}Rejoindre ma famille</button>` };
+  if (a.pas === 1) return { scene: 'maison', type: 'rien', seul: 1, corps: `${tete('Qui es-tu ?', bt('arr:0', 'Back', 'Retour', 'ret'))}<div class="chezm qe">${inv}<label class="champ">${ic('Gens')}<input id="prenom" maxlength="24" placeholder="Ton prénom" autocomplete="given-name" value="${esc(a.nom)}"></label><p class="aidep" id="aidep">${aideP()}</p><b>Dans la famille, tu es</b><div class="roles">${ROLES.map((x, i) => `<button data-a="role:${i}" class="${a.role === i ? 'on' : ''}" aria-pressed="${a.role === i}"><span class="moi" style="--c:${x[2]}">${ic(x[1])}</span>${x[0]}</button>`).join('')}</div>${prive}</div>`, pied: `<button class="plein" id="entrer" data-a="arr:2" ${pret() ? '' : 'disabled'}>Entrer${ic('Right')}</button>` };
+  const x = ROLES[a.role];
+  return { scene: 'maison', type: 'rien', seul: 1, bas: 1, cl: 'chat', barre: `<header class="tete convt">${bt('retour', 'Close', 'Fermer')}${moi('famille')}<h1>Ta famille<small>${ic('Cadenas')}Privé · 4 personnes</small></h1></header>`,
+    corps: `<div class="fil"><p class="arrive1"><span class="moi mini1" style="--c:${x[2]}">${ic(x[1])}</span>${esc(a.nom.trim())}, ${x[0].toLowerCase()}, est là</p><div class="msg">${moi('moi', 'pt')}<div class="bu"><button class="lecm" data-a="arr:video" ${img(m.im)}><span class="rp">${ic('PlayFilled')}</span><b>${nb(m.t0)}<small>${min(m.n)}, de ton fils</small></b></button></div></div><div class="msg">${moi('pere', 'pt')}<div class="bu txb"><span class="tx">Bienvenue ${esc(a.nom.trim())} !</span></div></div>${a.dit.map(t => `<div class="msg moi1"><div class="bu txb"><span class="tx">${esc(t)}</span></div></div>`).join('')}</div>`,
+    pied: `<div class="vite">${['Salam !', 'Merci !', 'Je regarde'].map((t, i) => `<button data-a="arr:dit:${i}">${ic(['Main', 'Heart', 'PlayFilled'][i])}${t}</button>`).join('')}</div><button class="plein" data-a="arr:video">${ic('PlayFilled')}Regarder la vidéo</button>` };
+};
+const aideP = () => S.arr.nom.trim().length > 1 && !PRENOM.test(S.arr.nom.trim()) ? 'Juste ton prénom, sans chiffre.' : 'Ton vrai prénom, pour qu’on te reconnaisse.';
 const vocal = (d, a = 'vocal') => `<button class="vocal" data-a="${a}"><span class="rp">${ic('PlayFilled')}</span>${mic3}<small>${d}</small></button>`;
 const video = (s, i, plus, a, cls = '') => { const p = sen(s).pas[i]; return `<button class="lecm ${cls}" data-a="${a}" ${img(p[3])}><span class="rp">${ic('PlayFilled')}</span><b>${esc(p[0])}${plus}</b></button>`; };
 const bande = (s, i, a, b) => { const d = sen(s).pas[i][2]; return `<u class="bande"><i style="left:${a / d * 100}%;width:${Math.max(4, (b - a) / d * 100)}%"></i></u>`; };
@@ -274,40 +336,42 @@ const POURQUOI = [['Extrait', 'Envoyer un moment'], ['Text', 'Sous-titres'], ['W
 const bienvenue = () => `<div class="bienv" role="note"><div class="bt1"><b>Ici, on partage des vidéos</b>${bt('dire:Lu à voix haute. Maquette, sans son', 'Sound', 'Écouter l’explication')}${bt('chatvu', 'Close', 'Fermer l’explication')}</div><small>Mieux que WhatsApp pour ça :</small><ul>${POURQUOI.map(x => `<li>${ic(x[0])}<span>${x[1]}</span></li>`).join('')}</ul></div>`;
 E.conv = v => ({ scene: 'maison', type: 'rien', seul: 1, bas: 1, cl: 'chat', corps: `<div class="fil">${S.msgs[v.id].map(m => bulle(m, v.id === 'famille')).join('')}${S.ecrit === v.id ? `<div class="msg">${moi(v.id === 'famille' ? 'mere' : v.id, 'pt')}<div class="bu tape"><i></i><i></i><i></i></div></div>` : ''}</div>`,
   barre: `<header class="tete convt">${retour}${moi(v.id)}<h1>${v.id === 'famille' ? 'Toute la famille' : GENS[v.id][0]}</h1></header>`,
-  pied: `${S.chatVu ? '' : bienvenue()}<div class="vite"><button data-a="mot:${v.id}:Merci !">${ic('Heart')}Merci</button><button data-a="mot:${v.id}:D’accord">${ic('Check')}Oui</button><button data-a="mot:${v.id}:Ce soir ?">${ic('Crescent')}Ce soir</button></div><div class="ecrire">${bt('feuille:joindre:' + v.id, 'Ajout', 'Joindre')}<input id="msg" placeholder="Écrire" autocomplete="off" enterkeyhint="send"><button class="rondbtn" data-a="envoi:${v.id}" aria-label="Parler ou envoyer">${ic('Mic')}</button></div>` });
+  pied: `${S.chatVu ? '' : bienvenue()}<div class="vite"><button class="plus1" data-a="feuille:phrases" aria-label="Créer ma phrase">${ic('Ajout')}</button>${S.phrases.map((x, i) => `<button class="mienp" data-a="phrase:${i}">${esc(x)}</button>`).join('')}<button data-a="mot:${v.id}:Merci !">${ic('Heart')}Merci</button><button data-a="mot:${v.id}:D’accord">${ic('Check')}Oui</button><button data-a="mot:${v.id}:Ce soir ?">${ic('Crescent')}Ce soir</button></div><div class="ecrire">${bt('feuille:joindre:' + v.id, 'Ajout', 'Joindre')}<input id="msg" placeholder="Écrire" autocomplete="off" enterkeyhint="send"><button class="rondbtn" data-a="envoi:${v.id}" aria-label="Parler ou envoyer">${ic('Mic')}</button></div>` });
 
 /* ---------- réagir au moment exact (un cœur, BarakAllahu fik, ta voix) et envoyer 3 minutes d'une longue vidéo ----------
    Aucun compteur, aucun classement : une marque est posée sur une seconde, la personne la voit à cette seconde. */
 const coteIci = () => S.duo?.cote === 'lui' ? 'lui' : 'moi';
 const dest = () => S.duo?.k || 'mere';
 const deQui = k => k === 'frere' ? 'ton frère' : k === 'pere' || k === 'mere' ? 'ton fils' : 'ta famille';
+/* ses phrases à lui, créées une fois : un appui les pose sur la seconde */
+const mesMots = () => S.phrases.length ? `<div class="mots">${S.phrases.map((x, i) => `<button data-a="phrase:${i}">${ic('Chat')}${esc(x)}</button>`).join('')}</div>` : '';
 const reacs = (mot = false) => `<button class="rc coeur" data-a="reac:coeur" aria-label="Un cœur à ce moment">${ic('Heart')}<span>Un cœur</span></button><button class="rc bk" data-a="reac:baraka" aria-label="Dire BarakAllahu fik à ce moment">${ic('Dua')}<span>BarakAllahu fik</span></button><button class="rc" data-a="parler:moment" aria-label="${mot ? 'Laisser un mot après ce passage' : 'Laisser ta voix à ce moment'}">${ic('Mic')}<span>Ma voix</span></button>`;
 /* la vidéo regardée : {cle, t (seconde de la vidéo), début et longueur de la barre affichée} */
 const regard = () => vue().n === 'clip' ? { cle: S.cl.src.t0, t: S.cl.a + S.cl.t, a: S.cl.a, d: dClip() } : { cle: S.l.t0, t: S.l.t, a: 0, d: S.l.d };
-const marques = r => S.marques.filter(m => m.cle === r.cle && m.t >= r.a && m.t <= r.a + r.d);
+const marques = r => S.marques.filter(m => (!m.k || !S.duo) && m.cle === r.cle && m.t >= r.a && m.t <= r.a + r.d);
 const dans = (r, m) => r.t >= m.t && r.t < m.t + D_BULLE;
 /* la marque touchée d'abord ; sinon la plus récente des marques de l'autre */
 const active = () => { const r = regard(), l = marques(r); return l.includes(S.choisie) && dans(r, S.choisie) ? S.choisie : l.filter(m => m.cote !== coteIci() && dans(r, m)).sort((a, b) => b.t - a.t)[0]; };
-const ICM = { coeur: 'Heart', baraka: 'Dua', voix: 'Mic' };
+const ICM = { coeur: 'Heart', baraka: 'Dua', voix: 'Mic', mot: 'Chat' }, auteur = m => m.k || (m.cote === 'moi' ? 'moi' : dest());
 /* jamais l'une sur l'autre : chacune à au moins ECART (en % de la barre) de sa voisine, dans l'ordre du temps */
-const ECART = 13.5, NOMR = { coeur: 'Un cœur', baraka: 'BarakAllahu fik', voix: 'La voix' };
+const ECART = 13.5, NOMR = { coeur: 'Un cœur', baraka: 'BarakAllahu fik', voix: 'La voix', mot: 'Une phrase' };
 const epingles = () => { const r = regard(), l = marques(r).sort((a, b) => a.t - b.t), e = Math.min(ECART, 100 / Math.max(1, l.length - 1)), x = l.map(m => (m.t - r.a) / r.d * 100);
   x.forEach((v, i) => { x[i] = Math.max(v, i ? x[i - 1] + e : 0); });
   for (let i = x.length - 1; i >= 0; i--) x[i] = Math.min(x[i], i === x.length - 1 ? 100 : x[i + 1] - e);
-  return l.map((m, i) => `<button class="ep ${m.type} ${m.cote === coteIci() ? 'mienne' : ''} ${m === S.choisie ? 'on' : ''}" style="left:${x[i].toFixed(2)}%" data-a="rejoue:${S.marques.indexOf(m)}" aria-label="Revoir : ${NOMR[m.type]}"><i>${ic(ICM[m.type])}</i></button>`).join(''); };
-const bulleM = m => { if (!m) return ''; const lui = coteIci() === 'lui', mien = m.cote === coteIci(); return `<div class="bm ${m.type}">${moi(mien ? lui ? dest() : 'moi' : lui ? 'moi' : dest(), 'gd')}<span><small>De ${mien ? 'toi' : lui ? deQui(dest()) : GENS[dest()][0]}</small>${m.type === 'voix' ? vocal(m.d) : `<b>${ic(ICM[m.type])}${m.type === 'baraka' ? 'BarakAllahu fik' : 'Un cœur'}</b>`}</span></div>`; };
+  return l.map((m, i) => `<button class="ep ${m.type} ${m.cote === coteIci() ? 'mienne' : ''} ${m === S.choisie ? 'on' : ''}" style="left:${x[i].toFixed(2)}%;--c:${GENS[auteur(m)][2]}" data-a="rejoue:${S.marques.indexOf(m)}" aria-label="Aller à ce moment : ${NOMR[m.type]}, ${GENS[auteur(m)][0]}"><i>${ic(ICM[m.type])}</i></button>`).join(''); };
+const bulleM = m => { if (!m) return ''; const lui = coteIci() === 'lui', mien = m.cote === coteIci(); return `<div class="bm ${m.type}">${moi(auteur(m), 'gd')}<span><small>De ${mien ? 'toi' : lui ? deQui(dest()) : GENS[auteur(m)][0]}</small>${m.type === 'voix' ? vocal(m.d) : m.type === 'mot' ? `<b>${esc(m.x)}</b>` : `<b>${ic(ICM[m.type])}${m.type === 'baraka' ? 'BarakAllahu fik' : 'Un cœur'}</b>`}</span></div>`; };
 const zoneBulle = () => { const m = active(); S.bm = m || null; return `<div class="bulles" id="bulle" role="status">${bulleM(m)}</div>`; };
 /* chez le proche : une carte courte qui donne envie. La longueur de la leçon n'est écrite nulle part. */
 E.chezm = () => { const m = S.duo.envoi, k = dest(); return { scene: m.im, type: 'rien', seul: 1, corps: `${tete('Pour toi', retour)}<div class="chezm"><div class="chez">${moi(k, 'mini1')}<span>Le téléphone de ${GENS[k][0]}</span></div>
-  <button class="grandcourt" data-a="voirclip" ${img(m.im)}><span class="pt">${moi('moi', 'mini1')}De ${deQui(k)}</span><span class="rp">${ic('PlayFilled')}</span><span class="ct"><em>${m.n / 60} min</em><b>${nb(m.t0)}</b><small>${esc(simple(m.qui).replace(/^Cheikh /, ''))}</small></span></button><p>Quand tu veux.</p></div>` }; };
+  <button class="grandcourt" data-a="voirclip" ${img(m.im)}><span class="pt">${moi('moi', 'mini1')}De ${deQui(k)}</span><span class="rp">${ic('PlayFilled')}</span><span class="ct"><em>${min(m.n)}</em><b>${nb(m.t0)}</b><small>${esc(simple(m.qui).replace(/^Cheikh /, ''))}</small></span></button><p>Quand tu veux.</p></div>` }; };
 E.clip = () => {
   const c = S.cl, m = c.src, lui = coteIci() === 'lui', tetec = `<header class="tete">${retour}<span class="titrec">${moi(lui ? 'moi' : dest(), 'mini1')}<b>De ${lui ? deQui(dest()) : GENS[dest()][0]}</b></span><span class="icone"></span></header>`;
-  if (c.fini) return { scene: m.im, type: 'plein', cl: 'net', seul: 1, corps: `${tetec}<div class="bravo finc"><span class="gdr">${anneau(1, 'clos1')}${ic('Check')}</span><h1>Tu veux la suite ?</h1><p>La leçon continue, au même moment.</p></div>`,
-    pied: `<div class="reacs">${reacs(true)}</div><button class="plein brille" data-a="clip:suite">${ic('PlayFilled')}Continuer la leçon</button><button class="discret" data-a="clip:revoir">Revoir ce passage</button>` };
+  if (c.fini) return { scene: m.im, type: 'plein', cl: 'net', seul: 1, corps: `${tetec}<div class="bravo finc"><span class="gdr">${anneau(1, 'clos1')}${ic('Check')}</span><h1>Tu veux la suite ?</h1><p>${m.compil ? 'Les autres extraits t’attendent.' : 'La leçon continue, au même moment.'}</p></div>`,
+    pied: `<div class="reacs">${reacs(true)}</div><button class="plein brille" data-a="clip:suite">${ic('PlayFilled')}Continuer la leçon</button>${S.duo?.inv ? `<button class="pale" data-a="arr:1">${ic('Gens')}Rejoindre ma famille</button>` : ''}<button class="discret" data-a="clip:revoir">Revoir ce passage</button>` };
   return { scene: m.im, type: 'plein', cl: 'net', seul: 1, corps: `<div class="court clipc">${tetec}
-    <button class="centre" data-a="clip:joue" aria-label="${c.joue ? 'Pause' : 'Lecture'}">${c.joue ? `<span class="grandes va">${'<i></i>'.repeat(15)}</span>` : `<span class="disque">${ic('PlayFilled')}</span>`}</button>
+    <div class="centrer"><button class="saute" data-a="clip:-10" aria-label="Reculer de 10 secondes">${ic('Moins')}<em>10</em></button><button class="centre" data-a="clip:joue" aria-label="${c.joue ? 'Pause' : 'Lecture'}">${c.joue ? `<span class="grandes va">${'<i></i>'.repeat(15)}</span>` : `<span class="disque">${ic('PlayFilled')}</span>`}</button><button class="saute" data-a="clip:10" aria-label="Avancer de 10 secondes">${ic('Plus')}<em>10</em></button></div>
     <div class="cbas">${zoneBulle()}${savant(m.qui)}<h2>${nb(m.t0)}</h2><div class="pistel"><button class="piste" data-a="piste:clip" aria-label="Avancer dans le passage"><u><i id="av"></i></u></button>${epingles()}</div>
-    <div class="temps"><span id="tps"></span><span>${mmss(dClip())}</span></div><div class="reacs">${reacs()}</div>
+    <div class="temps"><span id="tps"></span><span>${mmss(dClip())}</span></div>${mesMots()}<div class="reacs">${reacs()}</div>
     <button class="plein" data-a="clip:suite">${ic('PlayFilled')}Continuer la leçon</button><button class="simu" data-a="clip:fin">Maquette : aller à la fin</button></div></div>` };
 };
 /* le proche ouvre le passage ; en démonstration « réagir », il y a au moins de quoi voir arriver les marques */
@@ -321,41 +385,47 @@ function ouvreClip() {
   S.cl = { src: m, a, t, joue: true, fini: false };
 }
 const dClip = () => S.cl?.src.n || D_CLIP;
-const passageDe = (a, n = D_CLIP) => { const l = S.l; return { n, t0: l.t0, qui: l.seg ? l.seg[l.k].q[0] : l.qui, im: l.im, d: l.d, a: Math.round(Math.max(0, Math.min(a, l.d - n))) }; };
+const passageDe = (a, n = D_CLIP) => { const l = S.l; return { n, compil: l.compil, t0: l.t0, qui: l.seg ? l.seg[l.k].q[0] : l.qui, im: l.im, d: l.d, a: Math.round(Math.max(0, Math.min(a, l.d - n))) }; };
 
 /* --- le lecteur : une leçon, même sans image, a toujours l'air vivante --- */
 const CHAINES = ['Mon sentier', 'Compilations', 'Rappels'];
-const SOUST = mots.map(c => ({ ar: c.ph, fr: c.d, mot: c.ar, sens: c.fr })); // phrases des cartes, comme exemple
+const SOUST = mots.map(c => ({ ar: c.ph, fr: c.d })); // phrases des cartes, comme exemple
+/* les mots de chaque phrase : [arabe, sens, le mot dans la phrase française, difficulté]. Les petits mots n'y sont pas */
+const MOTSPH = [[['نَكْتُبُ', 'nous écrivons', 'Nous écrivons', 2], ['الدَّرْسَ', 'la leçon', 'la leçon', 1], ['الدَّفْتَرِ', 'le cahier', 'le cahier', 3]], [['اَلْيَوْمَ', 'aujourd’hui', 'Aujourd’hui', 1], ['نَقْرَأُ', 'nous lisons', 'nous lisons', 2], ['بَابًا', 'un chapitre', 'chapitre', 4], ['جَدِيدًا', 'nouveau', 'nouveau', 3]]];
+/* le plus dur qu'il ne connaît pas encore : c'est lui qui porte la phrase */
+const motChoisi = i => MOTSPH[i].filter(m => !S.connus.has(m[0]) && !mots.some(c => c.ar === m[0] && S.sus.has(c.k))).sort((a, b) => b[3] - a[3])[0];
 const stIdx = () => Math.floor(S.l.t / 6) % SOUST.length;
-const sousTitre = () => { const x = SOUST[stIdx()]; return `<small class="exlab">Exemple</small><p class="ar" lang="ar">${x.ar}</p><p class="stf">${x.fr}</p><div class="motd"><b class="ar" lang="ar">${x.mot}</b><span>${x.sens}</span></div>`; };
-const visage = (n, cls = '') => `<span class="visage ${cls} ${fawzan(n) ? '' : 'sans'}" ${fawzan(n) ? img('fawzan') : ''}>${fawzan(n) ? '' : ic('Mic')}</span>`;
+const sousTitre = () => { const i = stIdx(), x = SOUST[i], m = motChoisi(i), nu = t => t.replace(/<[^>]+>/g, ''), vert = (t, w) => m ? nu(t).replace(w, '<span class="neuf">$&</span>') : nu(t);
+  return `<small class="exlab">Exemple</small><p class="ar" lang="ar">${vert(x.ar, m?.[0])}</p><p class="stf">${vert(x.fr, m?.[2])}</p>${m ? `<div class="motd"><b class="ar" lang="ar">${m[0]}</b><span>${m[1]}</span><button data-a="connu:${i}" aria-label="Je connais ce mot">${ic('Check')}Je sais</button></div>` : `<p class="toutsu">${ic('Check')}Tu connais ces mots</p>`}`; };
 E.lecteur = () => {
   const l = S.l, c = l.compil && com(l.compil), m = S.mots, tard = S.tard.some(x => x.t0 === l.t0), src = l.s || l.vs;
   if (c && !l.seg) { let t = 0; l.seg = c.ex.map((e, i) => { const o = { i, d: t, q: e }; t += e[1]; return o; }); }
   const k = l.seg ? l.seg.filter(x => x.d <= l.t).pop().i : 0; l.k = k; const qui = c ? c.ex[k][0] : l.qui; l.st = stIdx();
   const im = !l.seg ? l.im : ['mer', 'dunes', 'lac-rose', 'monts', 'lac', 'route'][k % 6], ond = `<span class="grandes ${l.joue ? 'va' : ''}" aria-hidden="true">${Array.from({ length: 21 }, (_, i) => `<i style="--h:${(.25 + .75 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * .6))).toFixed(2)};--d:${(i % 7) * -.17}s"></i>`).join('')}</span>`;
   const ex = l.expl, aid = l.s ? S.aides.filter(a => a.s === l.s && a.i === l.i && a.ok) : [];
-  const portrait = cfg.ecoute === 'B' && !ex; // le savant à l'écran : jamais de sous-titres sous lui
+  const portrait = S.opt.savant && !ex && fawzan(qui); // le savant, petit, derrière sa voix ; se retire dans « À ma façon »
   const milieu = m ? `<div class="stmot"><small>Ton mot</small><b class="ar" lang="ar">${mots[m.i].ar}</b><p>${mots[m.i].fr}</p><div class="deux"><button class="pale" data-a="motr:passe">Passer</button><button class="pale" data-a="motr:sais">${ic('Check')}Je sais</button></div></div>`
-    : `<div class="vsav">${portrait ? visage(qui) : ''}${ond}</div>${ex ? `<div class="expl">${moi(ex.qui, 'gd')}<div><b>${ex.demande ? GENS[ex.qui][0] + ' ne comprend pas ce passage' : GENS[ex.qui][0] + ' t’explique ce passage'}</b>${ex.demande ? `<button class="plein" data-a="parler:repond">${ic('Mic')}Expliquer</button>` : vocal('0:12')}</div></div>` : ''}${portrait ? '' : `<div class="st" id="st">${sousTitre()}</div>`}`;
-  return { scene: m ? 'lac-rose' : im, type: 'plein', cl: 'viv ec' + (cfg.ecoute || 'A') + (ex ? ' avecx' : ''), seul: 1, corps: `<div class="vivant"><header class="tete">${bt('retour', 'Down', 'Réduire, ça continue')}${l.ch !== undefined ? `<div class="chn">${bt('chaine:-1', 'Gauche', 'Avant')}<b>${CHAINES[l.ch]}</b>${bt('chaine:1', 'Right', 'Après')}</div>` : l.ens ? `<div class="ensv">${['pere', 'mere', 'moi'].map(k => moi(k, 'mini1')).join('')}<b>Ensemble</b></div>` : '<span></span>'}${bt('dodo', 'Crescent', 'Minuteur pour dormir', S.dodo ? 'on' : '')}</header>
+    : `<div class="vsav ${portrait ? 'avec' : ''}">${portrait ? `<i class="portr" ${img('fawzan')}></i>` : ''}${ond}</div>${ex ? `<div class="expl">${moi(ex.qui, 'gd')}<div><b>${ex.demande ? GENS[ex.qui][0] + ' ne comprend pas ce passage' : GENS[ex.qui][0] + ' t’explique ce passage'}</b>${ex.demande ? `<button class="plein" data-a="parler:repond">${ic('Mic')}Expliquer</button>` : vocal('0:12')}</div></div>` : ''}<div class="st" id="st">${sousTitre()}</div>`;
+  return { scene: m ? 'lac-rose' : im, type: 'plein', cl: 'viv' + (ex ? ' avecx' : ''), seul: 1, corps: `<div class="vivant"><header class="tete">${bt('retour', 'Down', 'Réduire, ça continue')}${l.ch !== undefined ? `<div class="chn">${bt('chaine:-1', 'Gauche', 'Avant')}<b>${CHAINES[l.ch]}</b>${bt('chaine:1', 'Right', 'Après')}</div>` : l.ens ? `<div class="ensv">${['pere', 'mere', 'moi'].map(k => moi(k, 'mini1')).join('')}<b>Ensemble</b></div>` : l.trois ? `<span class="tro">${ic('Clock')}3 minutes</span>` : '<span></span>'}${bt('dodo', 'Crescent', 'Minuteur pour dormir', S.dodo ? 'on' : '')}</header>
     <div class="vmil">${milieu}</div>
     <div class="vbas">${m ? '' : zoneBulle()}<div class="vtitre"><h2>${nb(l.t0)}</h2><div class="vq"><span>${esc(simple(qui).replace(/^Cheikh /, ''))}</span><button class="recob" data-a="recommander">${ic('Heart')}Recommander</button></div></div>
-    ${l.seg ? `<div class="segs">${l.seg.map(x => `<button style="flex:${x.q[1]}" data-a="aller:${x.d}" aria-label="Extrait ${x.i + 1}"><u><i data-seg="${x.i}"></i></u></button>`).join('')}</div>` : `<div class="pistel"><button class="piste" data-a="piste:film" aria-label="Avancer dans la vidéo"><u><i id="av"></i>${ex ? `<s style="left:${ex.a / l.d * 100}%;width:${Math.max(2.5, (ex.b - ex.a) / l.d * 100)}%"></s>` : ''}</u></button>${ex ? '' : aid.map(a => `<button class="repere" style="left:${a.b / l.d * 100}%" data-a="passage:${a.s}:${a.i}:${a.a}:${a.b}:${a.qui}" aria-label="${GENS[a.qui][0]} t’explique">${moi(a.qui, 'mini1')}</button>`).join('')}${m ? '' : epingles()}</div>`}
+    ${l.seg ? `<div class="pistel"><div class="segs">${l.seg.map(x => `<button style="flex:${x.q[1]}" data-a="piste:seg:${x.i}" aria-label="Extrait ${x.i + 1}"><u><i data-seg="${x.i}"></i></u></button>`).join('')}</div>${m ? '' : epingles()}</div>` : `<div class="pistel"><button class="piste" data-a="piste:film" aria-label="Avancer dans la vidéo"><u><i id="av"></i>${ex ? `<s style="left:${ex.a / l.d * 100}%;width:${Math.max(2.5, (ex.b - ex.a) / l.d * 100)}%"></s>` : ''}</u></button>${ex ? '' : aid.map(a => `<button class="repere" style="left:${a.b / l.d * 100}%" data-a="passage:${a.s}:${a.i}:${a.a}:${a.b}:${a.qui}" aria-label="${GENS[a.qui][0]} t’explique">${moi(a.qui, 'mini1')}</button>`).join('')}${m ? '' : epingles()}</div>`}
     <div class="temps"><span id="tps"></span><span>${l.seg ? `Extrait ${k + 1} sur ${l.seg.length}` : mmss(l.d)}</span></div>
     <div class="cmd"><button data-a="film:-${SAUT}" aria-label="Reculer de 15 secondes">${ic('Moins')}<em>15</em></button><button class="disque" data-a="film:joue" aria-label="${l.joue ? 'Pause' : 'Lecture'}">${ic(l.joue ? 'PauseFilled' : 'PlayFilled')}</button>${l.seg ? `<button data-a="extrait:1" aria-label="Extrait suivant">${ic('Next')}</button>` : `<button data-a="film:${SAUT}" aria-label="Avancer de 15 secondes">${ic('Plus')}<em>15</em></button>`}</div>
-    <div class="reacs">${reacs()}<button class="rc momb" data-a="moment" aria-label="Envoyer ce moment, 3 minutes">${ic('Extrait')}<span>Envoyer 3 min</span></button></div>
+    ${m ? '' : mesMots()}<div class="reacs">${reacs()}<button class="rc momb" data-a="moment" aria-label="Envoyer ce moment, 3 minutes">${ic('Extrait')}<span>Envoyer 3 min</span></button></div>
     ${l.seg ? `<button class="plein" data-a="resterlong" id="rest">${ic('PlayFilled')}Rester sur cette leçon</button>` : ''}
     <div class="outils"><button data-a="feuille:rate">${ic('Undo')}J’ai raté</button>${src ? `<button data-a="demander">${ic('Main')}Explique</button>` : ''}<button data-a="envoyer">${ic('Gens')}Envoyer</button><button class="${tard ? 'on' : ''}" data-a="garder">${ic(tard ? 'KeepFilled' : 'Keep')}Plus tard</button></div>
     <button class="simu" data-a="film:fin">Maquette : aller à la fin</button></div></div>` };
 };
+/* « Que 3 minutes ? » : la vraie leçon avance de 3 minutes, une carte, et la journée est réussie */
+E.fini3 = v => { const f = S.avance[v.s + ':' + v.i] || 0, p = sen(v.s).pas[v.i]; return { scene: p[3], type: 'plein', seul: 1, corps: `<div class="bravo"><span class="gdr">${anneau(f, 'av3')}<b>+3<small>min</small></b></span><h1>Tu as avancé</h1><p>${nb(p[0])}</p></div>`, pied: jourFini() ? `<button class="plein" data-a="onglet:jour">${ic('Check')}Terminer</button>` : `<button class="plein" data-a="cartes">${ic('Words')}Une carte, et c’est fini</button><button class="discret" data-a="onglet:jour">Plus tard</button>` }; };
 E.fini = v => {
   const s = v.s && sen(v.s), suite = s && !complet(s);
   if (!s) return { scene: 'mer', type: 'plein', seul: 1, corps: `<div class="bravo"><span class="gdr">${anneau(1, 'clos1')}${ic('Check')}</span><h1>Tu as tout vu</h1></div>`, pied: `<button class="plein" data-a="va:compils">${ic('Films')}Une autre</button><button class="discret" data-a="retour">Terminer</button>` };
   const cle = v.s + ':' + v.i, n = resteCartes();
-  return { scene: s.pas[Math.min(v.i + 1, s.pas.length - 1)][3], type: 'plein', seul: 1, corps: `<div class="bravo">${marches(S.faits[s.id], s.pas.length)}<h1>Une marche de plus</h1>
+  return { scene: s.pas[Math.min(v.i + 1, s.pas.length - 1)][3], type: 'plein', seul: 1, corps: `<div class="bravo">${marches(S.faits[s.id], s.pas.length)}${complet(s) && s.livre ? tranches(s) : ''}<h1>${complet(s) && s.livre ? 'Chapitre ' + s.chap + ' fini' : 'Une marche de plus'}</h1>
     <div class="gestes"><button data-a="parler:raconte" class="${S.recits[cle] ? 'fait' : ''}"><i>${ic(S.recits[cle] ? 'Check' : 'Mic')}</i>${S.recits[cle] ? 'Raconté' : 'Raconte'}</button><button data-a="parler:pratique" class="${S.pratique ? 'fait' : ''}"><i>${ic(S.pratique ? 'Check' : 'Leaf')}</i>Je l’applique</button></div></div>`,
-    pied: `${n ? `<button class="plein" data-a="cartes">${ic('Words')}${n > 1 ? 'Tes ' + n + ' cartes' : 'Ta dernière carte'}</button>` : suite ? `<button class="plein" data-a="lecon:${s.id}:${ici(s)}">${ic('PlayFilled')}Étape suivante</button>` : `<button class="plein" data-a="onglet:sentier">${ic('Path')}Le sentier</button>`}<div class="deux">${n && suite ? `<button class="pale" data-a="lecon:${s.id}:${ici(s)}">${ic('Next')}La suite</button>` : ''}<button class="pale" data-a="${n ? 'voirsentier' : 'onglet:jour'}">${n ? ic('Montee') + 'Sentier' : 'Terminer'}</button></div>` };
+    pied: `${n ? `<button class="plein" data-a="cartes">${ic('Words')}${n > 1 ? 'Tes ' + n + ' cartes' : 'Ta dernière carte'}</button>` : suite ? `<button class="plein" data-a="lecon:${s.id}:${ici(s)}">${ic('PlayFilled')}Étape suivante</button>` : chapSuivant(s) ? `<button class="plein" data-a="mon:${chapSuivant(s).id}">${ic('Right')}Chapitre ${s.chap + 1}</button>` : `<button class="plein" data-a="onglet:sentier">${ic('Path')}Le sentier</button>`}<div class="deux">${n && suite ? `<button class="pale" data-a="lecon:${s.id}:${ici(s)}">${ic('Next')}La suite</button>` : ''}<button class="pale" data-a="${n ? 'voirsentier' : 'onglet:jour'}">${n ? ic('Montee') + 'Sentier' : 'Terminer'}</button></div>` };
 };
 
 /* ---------- feuilles et fenêtres ---------- */
@@ -364,7 +434,7 @@ const inter = (k, i, t, d) => `<button class="ligne inter" data-a="opt:${k}" rol
 const F = {
   recit: () => `<h2>Qui récite ?</h2><div class="rg">${RECITATEURS.map((r, k) => `<button data-a="recit:${k}" class="${k === S.c.qui ? 'on' : ''}"><i ${img(DISQUES[k])}>${k === S.c.qui ? ic('Check') : ''}</i><b>${esc(r)}</b></button>`).join('')}</div>`,
   sens: () => `<h2>${esc(SOURATES[S.c.n - 1][1])}</h2><div class="sensb"><b>${ic('Text')}Ce que ça veut dire</b>${gris([38, 24, 30, 26, 44])}<small>${VIENDRA}</small></div><div class="sensb"><b>${ic('OpenBook')}L’explication</b>${gris([30, 40, 22, 44, 34, 18])}<small>${VIENDRA}</small></div><p>${ic('Sound')}La récitation continue.</p>`,
-  sentiers: () => `<h2>Quel sentier ?</h2><div class="sg">${SENTIERS.map(s => `<button data-a="mon:${s.id}" ${img(PAYS[s.id])} class="${s.id === S.mon ? 'on' : ''}"><span class="rnd">${anneau((S.faits[s.id] || 0) / s.pas.length)}<b>${complet(s) ? ic('Check') : S.faits[s.id] || 0}</b></span><span><b>${s.nom}</b><small>${s.pas.length} étapes</small></span></button>`).join('')}</div>`,
+  sentiers: () => `<h2>Quel sentier ?</h2><div class="sg">${sentiersVus().map(s => `<button data-a="mon:${s.id}" ${img(pays(s))} class="${s.id === S.mon ? 'on' : ''}"><span class="rnd">${anneau((S.faits[s.id] || 0) / s.pas.length)}<b>${complet(s) ? ic('Check') : S.faits[s.id] || 0}</b></span><span><b>${s.nom}</b><small>${s.livre ? 'Chapitre ' + s.chap + ' · ' : ''}${s.pas.length} étapes</small>${tranches(s)}</span></button>`).join('')}</div>`,
   etape: j => { const s = sen(S.mon), i = ici(s); return `<h2>${esc(s.pas[j][0])}</h2><p>Chaque étape prépare la suivante.</p><button class="plein" data-a="lecon:${s.id}:${i}">${ic('PlayFilled')}D’abord l’étape ${i + 1}</button><button class="discret" data-a="lecon:${s.id}:${j}">Ouvrir quand même</button>`; },
   aide: () => `<h2>Qui peut t’expliquer ?</h2><p>La personne voit ta carte entière, et la vidéo au bon moment.</p>${choixGens('aide')}`,
   passage: () => { const [a, b] = S.pass, l = S.l, [s, i] = l.s ? [l.s, l.i] : l.vs; return `<h2>Quel passage ?</h2>${video(s, i, `<small>${mmss(a)} à ${mmss(b)}</small>${bande(s, i, a, b)}`, 'pass:0', 'large1')}<div class="deux"><button class="pale" data-a="pass:-15" ${a ? '' : 'disabled'}>${ic('Moins')}Plus tôt</button><button class="pale" data-a="pass:15" ${b - a > 15 ? '' : 'disabled'}>${ic('Plus')}Plus court</button></div><h2>Qui peut t’expliquer ?</h2>${choixGens('aide')}`; },
@@ -375,18 +445,24 @@ const F = {
   recomment: k => `<div class="qui1">${moi(k, 'gd')}<h2>${GENS[k][0]}</h2></div><button class="mode on" data-a="recoenvoi:${k}:0">${ic('EyeOff')}<span><b>Discrètement</b><small>Sans ton nom</small></span><em>${ic('Star')}Conseillé</em></button><button class="mode" data-a="recoenvoi:${k}:1">${moi('moi', 'mini1')}<span><b>Avec mon nom</b><small>${GENS[k][0]} saura que c’est toi</small></span></button><p class="calme">Tu ne verras jamais si c’est regardé.</p>`,
   recofait: a => { const [k, nom] = a.split(':'); return `<div class="recook"><span class="gdr">${anneau(1, 'clos1')}${ic('Check')}</span><h2>C’est recommandé</h2><p>${+nom ? 'Avec ton nom.' : 'Sans ton nom.'} Aucune alerte.</p></div><button class="plein" data-a="chez:${k}:${nom}">${ic('Eye')}Voir chez ${GENS[k][0]}</button><button class="discret" data-a="feuille:">Terminer</button>`; },
   /* envoyer un moment : un appui sur « Envoyer ce moment », un appui sur la personne */
-  moment: () => { const { a, n = D_CLIP } = S.moment, l = S.l, x = SOUST[Math.floor(a / 30) % SOUST.length], pc = v => Math.min(100, v / l.d * 100).toFixed(2);
-    return `<h2>Quel passage ?</h2><div class="apercu" ${img(l.im)}><em>${ic('Extrait')}${n / 60} min</em><b>${nb(l.t0)}</b></div>
+  moment: () => { const { a, n = D_CLIP, ext } = S.moment, l = S.l, x = SOUST[Math.floor(a / 30) % SOUST.length], pc = v => Math.min(100, v / l.d * 100).toFixed(2), D = ext ? [ext[1], 60, 120, 180] : [60, 120, 180, 300];
+    return `<h2>Quel passage ?</h2>
     <div class="frise" role="img" aria-label="Passage choisi de ${mmss(a)} à ${mmss(a + n)}. Tu es à ${mmss(l.t)}"><u><i style="left:${pc(a)}%;width:${pc(n)}%"></i><s style="left:${pc(l.t)}%"></s></u><div><span>0:00</span><b>${mmss(a)} à ${mmss(a + n)}</b><span>${mmss(l.d)}</span></div><small><s></s>Tu es ici · ${mmss(l.t)}</small></div>
     <div class="deux"><button class="pale" data-a="mom:-30" ${a > 0 ? '' : 'disabled'}>${ic('Moins')}30 s avant</button><button class="pale" data-a="mom:30" ${a + n < l.d ? '' : 'disabled'}>${ic('Plus')}30 s après</button></div>
     <div class="stm"><small class="exlab">Exemple · au début du passage</small><p class="ar" lang="ar">${x.ar}</p><p class="stf">${x.fr}</p></div>
-    <div class="durees" role="group" aria-label="Longueur">${[1, 2, 3, 5].map(m => `<button data-a="momd:${m * 60}" class="${m * 60 === n ? 'on' : ''}" aria-pressed="${m * 60 === n}" ${m * 60 > l.d ? 'disabled' : ''}>${m} min</button>`).join('')}</div>
-    <h2>À qui ?</h2>${choixGens('momenvoi')}<button class="wab" data-a="wa">${ic('Send')}Envoyer par WhatsApp</button>`; },
-  wa: () => { const a = S.moment.a, l = S.l; return `<h2>Par WhatsApp</h2><div class="wam"><p>Regarde ce moment.</p><button class="walien" data-a="walien" aria-label="Ouvrir le lien"><i ${img(l.im)}>${ic('PlayFilled')}</i><span><b>${nb(l.t0)}</b><u>Lien Durus · à ${mmss(a)}</u></span></button></div><p class="calme">Toucher le lien ouvre ce moment dans Durus.</p><button class="plein" data-a="waenvoi">${ic('Send')}Envoyer</button><p class="calme">Maquette : rien n’est envoyé.</p>`; },
-  momfait: k => `<div class="recook"><span class="gdr">${anneau(1, 'clos1')}${ic('Check')}</span><h2>Envoyé ${A_QUI[k]}</h2><p>${S.duo.envoi.n / 60} minute${S.duo.envoi.n > 60 ? 's' : ''}, rien de plus.</p></div><button class="plein" data-a="cote:lui">${ic('Eye')}Voir chez ${GENS[k][0]}</button><button class="discret" data-a="feuille:">Terminer</button>`,
+    <div class="durees" role="group" aria-label="Longueur">${D.map((m, i) => `<button data-a="momd:${m}${ext && !i ? ':ext' : ''}" class="${m === n ? 'on' : ''}" aria-pressed="${m === n}" ${m > l.d ? 'disabled' : ''}>${ext && !i ? 'L’extrait' : m / 60 + ' min'}</button>`).join('')}</div>
+    <div class="colle"><h2>À qui ?</h2><div class="qui">${['mere', 'pere', 'frere'].map(k => `<button data-a="momenvoi:${k}">${moi(k, 'gd')}<b>${GENS[k][0]}</b></button>`).join('')}<button class="wab" data-a="wa"><span class="moi gd">${ic('Send')}</span><b>WhatsApp</b></button></div></div>`; },
+  /* par WhatsApp : dans Durus, pour un proche (le moment s'ouvre, puis on peut rejoindre la famille) ou juste la vidéo */
+  wa: () => { const { a, n } = S.moment, l = S.l, d = S.waM === 'durus'; return `<h2>Par WhatsApp</h2><div class="deux wam2" role="group" aria-label="Quel lien">${[['durus', 'Dans Durus', 'Pour un proche'], ['simple', 'Juste la vidéo', 'Pour tout le monde']].map(x => `<button data-a="wamode:${x[0]}" class="${S.waM === x[0] ? 'on' : ''}" aria-pressed="${S.waM === x[0]}"><b>${x[1]}</b><small>${x[2]}</small></button>`).join('')}</div>
+    <div class="wam"><p>${d ? 'Regarde ce moment. Et <span class="nc">rejoins-nous</span>, on apprend en famille.' : 'Regarde cette vidéo.'}</p><button class="walien" data-a="walien" aria-label="Ouvrir le lien"><i ${img(l.im)}>${ic('PlayFilled')}</i><span><b>${nb(l.t0)}</b><u>${d ? 'Durus · ' + min(n) : 'YouTube · à ' + mmss(a)}</u></span></button></div>
+    <p class="calme">${d ? 'Le lien ouvre ce moment. Ensuite seulement, il propose de rejoindre la famille.' : 'La vidéo s’ouvre dans YouTube, à cet instant.'}</p><div class="colle">${d ? `<button class="discret" data-a="walien">Voir ce que la personne reçoit</button>` : ''}<button class="plein wav" data-a="waenvoi">${ic('Send')}Envoyer</button></div>`; },
+  inviter: () => { const p = sen('wudu').pas[0]; return `<h2>Inviter dans la famille</h2><div class="wam"><p>Salam ! Regarde ce moment. Et <span class="nc">rejoins-nous</span>, on apprend en famille.</p><button class="walien" data-a="arr:debut" aria-label="Ouvrir l’invitation"><i ${img(p[3])}>${ic('PlayFilled')}</i><span><b>${nb(p[0])}</b><u>Durus · 3 min</u></span></button></div><ul class="points"><li>${ic('PlayFilled')}Elle arrive sur ta vidéo, pas sur un chat vide.</li><li>${ic('Cadenas')}Elle voit que c’est toi, et que c’est privé.</li></ul><button class="discret" data-a="arr:debut">Voir ce que la personne reçoit</button><div class="colle"><button class="plein wav" data-a="waenvoi">${ic('Send')}Envoyer par WhatsApp</button></div>`; },
+  phrases: () => `<h2>Ta phrase à toi</h2><p>Écris-la une fois. Après, un appui l’envoie, ici et pendant une vidéo.</p><div class="ecrire"><input id="phr" maxlength="60" placeholder="Ta phrase de merci…" autocomplete="off" enterkeyhint="done"><button class="rondbtn" data-a="phrgarde" aria-label="Garder cette phrase">${ic('Check')}</button></div>${S.phrases.map((x, i) => `<div class="ligne phl"><span><b>${esc(x)}</b></span><button data-a="phrote:${i}" aria-label="Retirer cette phrase">${ic('Close')}</button></div>`).join('')}`,
+  proposer: () => `<h2>Proposer une vidéo</h2><div class="props">${[['arabe', 2], ['wudu', 2], ['fond', 4]].filter(([s, i]) => !S.vote.some(v => v[1] === s && v[2] === i)).map(([s, i]) => rang(`propose:${s}:${i}`, sen(s).pas[i][3], sen(s).pas[i][0], min(sen(s).pas[i][2]))).join('')}</div>`,
+  momfait: k => `<div class="recook"><span class="gdr">${anneau(1, 'clos1')}${ic('Check')}</span><h2>Envoyé ${A_QUI[k]}</h2><p>${min(S.duo.envoi.n)}, rien de plus.</p></div><button class="plein" data-a="cote:lui">${ic('Eye')}Voir chez ${GENS[k][0]}</button><button class="discret" data-a="feuille:">Terminer</button>`,
   joindre: k => `<h2>Envoyer</h2><div class="qui">${[['PlayFilled', 'Leçon', 'lecon'], ['Films', 'Compilation', 'com'], ['Words', 'Carte', 'carte'], ['Image', 'Photo', 'photo'], ['Fichier', 'Fichier', 'fichier']].map(x => `<button data-a="joint:${k}:${x[2]}"><i>${ic(x[0])}</i><b>${x[1]}</b></button>`).join('')}</div>`,
-  profil: () => `<div class="qui1">${moi('moi', 'gd')}<h2>À ma façon</h2></div><div class="couls"><button data-a="couleur:A" class="${cfg.couleur !== 'B' ? 'on' : ''}" style="background-image:url(img/dunes-nuit.webp)">${ic('Crescent')}Nuit</button><button data-a="couleur:B" class="${cfg.couleur === 'B' ? 'on' : ''}" style="background-image:url(img/dunes-j.webp)">${ic('Sun')}Jour</button></div>
-    ${inter('gros', 'Text', 'Écrire plus gros', 'Tout devient plus grand')}${inter('voix', 'Sound', 'Lire à voix haute', 'Durus dit ce qui est écrit')}${inter('lumiere', 'Gens', 'Ma famille voit ma lumière', 'Jamais ce que tu regardes')}
+  profil: () => `<div class="qui1">${moi('moi', 'gd')}<h2>À ma façon</h2></div>${inter('gros', 'Text', 'Écrire plus gros', 'Tout devient plus grand')}${inter('voix', 'Sound', 'Lire à voix haute', 'Durus dit ce qui est écrit')}${inter('savant', 'Image', 'Voir le savant', 'Petit, derrière sa voix')}${inter('lumiere', 'Gens', 'Ma famille voit ma lumière', 'Jamais ce que tu regardes')}
+    <button class="ligne" data-a="feuille:phrases">${ic('Chat')}<span><b>Mes phrases</b><small>Un appui pour remercier</small></span></button>
     <button class="ligne" data-a="emporter">${ic(S.emporte >= 100 ? 'Check' : 'Download')}<span><b>${S.emporte >= 100 ? 'Dans ton téléphone' : 'Emporter mon sentier'}</b><small>Marche sans Internet</small></span></button><button class="ligne" data-a="maj:propose">${ic('Star')}<span><b>Mise à jour</b><small>Revoir la fenêtre</small></span></button>`,
   voix: x => `<div class="enr"><h2>${{ raconte: 'Qu’est-ce qui t’a touché ?', pratique: 'Que vas-tu faire ?', repond: 'Explique avec tes mots', moment: 'Ton mot, à ce moment' }[x] || 'Je t’écoute'}</h2><span class="halo p1">${ic('Mic')}</span>${mic3}<b id="chrono">0:00</b><div class="deux"><button class="pale" data-a="feuille:">Annuler</button><button class="plein" data-a="parle:${x}">${ic(['pratique', 'raconte'].includes(x) ? 'Check' : 'Send')}${{ pratique: 'Garder', raconte: 'Fini' }[x] || 'Envoyer'}</button></div></div>`,
 };
@@ -405,7 +481,7 @@ function scene(n) {
 }
 /* le petit lecteur : le même partout, il garde ta place */
 function miniLecteur(n) {
-  if (!S.son || ['lecteurcoran', 'lecteur', 'shorts', 'cartes', 'oreille', 'fini', 'test', 'zikr', 'chez', 'chezm', 'clip'].includes(n)) return '';
+  if (!S.son || ['lecteurcoran', 'lecteur', 'shorts', 'cartes', 'oreille', 'fini', 'test', 'zikr', 'chez', 'chezm', 'clip', 'arrivee', 'soir', 'fini3'].includes(n)) return '';
   const co = S.son === 'coran', c = S.c, l = S.l, m = !co && S.mots, j = co ? c.joue : l.joue;
   return `<div class="mini"><button class="t" data-a="${co ? 'va:lecteurcoran' : 'va:lecteur'}" aria-label="Rouvrir"><i ${img(co ? 'dunes-nuit' : l.im)}>${j ? mic3 : ''}</i><span><b ${m ? 'class="ar" lang="ar"' : ''}>${co ? esc(SOURATES[c.n - 1][1]) : m ? mots[m.i].ar : esc(l.t0)}</b><small>${co ? 'Coran' : m ? mots[m.i].fr : l.compil ? 'Compilation' : `<span id="mtps"></span>`}</small></span></button><button data-a="mini:recule" aria-label="Reculer de 15 secondes">${ic('Moins')}<em>15</em></button><button data-a="mini:joue" aria-label="${j ? 'Pause' : 'Écouter'}">${ic(j ? 'PauseFilled' : 'PlayFilled')}</button><button data-a="mini:stop" aria-label="Arrêter">${ic('Close')}</button><u><i id="mav"></i></u></div>`;
 }
@@ -415,10 +491,9 @@ function dessine(garde = true) {
   const xs = meme ? [...vueEl.querySelectorAll('.defile,.recits')].map(x => x.scrollLeft) : [], msg = meme ? vueEl.querySelector('#msg')?.value || '' : '';
   const af = meme && ['q', 'msg'].includes(document.activeElement?.id) && document.activeElement.id, change = cle !== derniere; derniere = cle;
   const app = boite.querySelector('.app');
-  const sombre = r.type === 'plein' && /\b(net|noir)\b/.test(r.cl || ''), jour = cfg.couleur === 'B' && !sombre;
-  app.className = `app ${jour ? 'jour' : 'nuit'} ty-${r.type} ${r.cl || ''} ${S.opt.gros ? 'gros' : ''}`;
+  app.className = `app nuit ty-${r.type} ${r.cl || ''} ${S.opt.gros ? 'gros' : ''}`;
   app.scrollTo(0, 0); vueEl.scrollTo(0, 0);
-  scene(r.scene + (jour ? '-j' : '')); fond.style.transform = '';
+  scene(r.scene); fond.style.transform = '';
   const actif = [...S.pile].reverse().map(p => p.n).find(n => ONGLETS.includes(n)) || 'jour', mini = miniLecteur(v.n);
   vueEl.innerHTML = `<div class="etat"><span>${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span><span>maquette</span></div>${S.duo && ['lecteur', 'chezm', 'clip'].includes(v.n) ? `<div class="duo" role="group" aria-label="Voir les deux côtés">${[['moi', 'Toi', 'moi'], ['lui', 'Chez ' + GENS[dest()][0], dest()]].map(([c, t, g]) => `<button data-a="cote:${c}" ${coteIci() === c ? 'class="on" disabled' : ''}>${moi(g, 'mini1')}${t}</button>`).join(ic('Right'))}</div>` : ''}${r.barre || ''}${r.barre ? mini : ''}
     <div class="zone ${change ? 'entre' : ''}">${r.corps}</div>${r.pied ? `<div class="pied">${r.pied}</div>` : ''}${r.barre ? '' : mini}
@@ -428,18 +503,25 @@ function dessine(garde = true) {
   if (r.vers && !meme) { const e = z.querySelector(r.vers); if (e) z.scrollTop = e.offsetTop + (e.offsetParent === z ? 0 : e.offsetParent.offsetTop) - z.clientHeight * .56; }
   z.addEventListener('scroll', () => { if (r.type !== 'rien') fond.style.transform = `translateY(${-Math.min(r.type === 'hero' ? z.scrollTop * .35 : z.scrollTop * .03, 260)}px)`; }, { passive: true }); z.dispatchEvent(new Event('scroll'));
   vueEl.querySelectorAll('.defile,.recits').forEach((x, i) => { if (xs[i]) x.scrollLeft = xs[i]; });
-  if (msg) { q$('#msg').value = msg; q$('.rondbtn').innerHTML = ic('Send'); }
+  if (msg && q$('#msg')) { q$('#msg').value = msg; q$('.rondbtn').innerHTML = ic('Send'); }
   if (af) q$('#' + af)?.focus({ preventScroll: true });
   if (S.opt.voix && change) { const h = q$('.zone h1')?.textContent || q$('.zone h2')?.textContent; if (h) dire('Lu à voix haute : ' + h); }
   S.anime = false; avance();
-  const NOMF = { moment: 'Envoyer 3 min', wa: 'WhatsApp', passage: 'Coup de main', aide: 'Coup de main', profil: 'À ma façon', reco: 'Recommander', voix: 'Micro', pour: 'Raconte', joindre: 'Joindre', rate: 'J’ai raté', etape: 'Étape', sentiers: 'Choix du sentier', recit: 'Récitateurs', sens: 'Comprendre' };
-  const NOMV = { conv: 'Conversation', recues: 'Vidéos reçues', lecteur: 'Leçon', lecteurcoran: 'Lecture du Coran', cartes: 'Cartes', oreille: 'Sans regarder', zikr: 'Invocations', fini: 'Étape finie', test: 'Test', compils: 'Compilations', shorts: 'Short', chez: 'Chez le proche', chezm: 'Chez le proche', clip: 'Passage reçu' };
+  const NOMF = { moment: 'Envoyer 3 min', wa: 'WhatsApp', passage: 'Coup de main', aide: 'Coup de main', profil: 'À ma façon', reco: 'Recommander', voix: 'Micro', pour: 'Raconte', joindre: 'Joindre', inviter: 'Inviter', phrases: 'Mes phrases', proposer: 'Proposer une vidéo', rate: 'J’ai raté', etape: 'Étape', sentiers: 'Choix du sentier', recit: 'Récitateurs', sens: 'Comprendre' };
+  const NOMV = { conv: 'Conversation', ens: 'Vidéo de la semaine', soir: 'Question du soir', arrivee: 'Arrivée dans la famille', fini3: 'Trois minutes finies', recues: 'Vidéos reçues', lecteur: 'Leçon', lecteurcoran: 'Lecture du Coran', cartes: 'Cartes', oreille: 'Sans regarder', zikr: 'Invocations', fini: 'Étape finie', test: 'Test', compils: 'Compilations', shorts: 'Short', chez: 'Chez le proche', chezm: 'Chez le proche', clip: 'Passage reçu' };
   const ou = S.maj ? 'Mise à jour' : (NOMS[v.n] || NOMV[v.n] || v.n) + (S.feuille ? ', ' + (NOMF[S.feuille.split('/')[0]] || 'menu') : '');
   boite.dispatchEvent(new CustomEvent('ecran', { detail: ou, bubbles: true }));
 }
 const q$ = s => boite.querySelector(s);
 let tDit = 0;
-function dire(t) { const d = q$('.dit'); if (!d) return; d.textContent = t; d.hidden = false; clearTimeout(tDit); tDit = setTimeout(() => { const e = q$('.dit'); if (e) e.hidden = true; }, 2600); }
+/* le message se pose à une hauteur où il ne cache aucun titre */
+function poseDit(d) {
+  const A = boite.getBoundingClientRect(), T = [...vueEl.querySelectorAll('h1,h2,.titrec b,.convt h1,.plein,.disque,.reecoute')].filter(e => e.checkVisibility()).map(e => { const r = e.getBoundingClientRect(), z = (e.closest('.zone,.feuille') || vueEl).getBoundingClientRect(); return [Math.max(r.top, z.top), Math.min(r.bottom, z.bottom), /^H|^B$/.test(e.tagName) ? 100 : 1]; }).filter(r => r[1] > r[0]);
+  const h = d.offsetHeight; let bon = 104, mieux = 1e9;
+  for (let b = 104; b < A.height - h - 30; b += 14) { const y = A.bottom - b, c = T.reduce((n, r) => n + (y > r[0] - 17 && y - h < r[1] + 5 ? r[2] : 0), 0) + b / 1e4; if (c < mieux) { mieux = c; bon = b; } }
+  d.style.bottom = bon + 'px';
+}
+function dire(t) { const d = q$('.dit'); if (!d) return; d.textContent = t; d.hidden = false; poseDit(d); clearTimeout(tDit); tDit = setTimeout(() => { const e = q$('.dit'); if (e) e.hidden = true; }, 2600); }
 /* le son s'arrête seulement si l'écran d'après a son propre son ; la place est toujours gardée */
 function quitter(vers) {
   if (vers === 'shorts') { S.court.fin = null; S.court.joue = true; if (S.court.t >= D_COURT) S.court.t = 0; } else S.court.joue = false;
@@ -471,8 +553,9 @@ const leconFilm = (id, i) => { const s = sen(id), p = s.pas[+i]; return { s: id,
 const compilFilm = id => { const c = com(id); return { compil: id, t0: c.t, d: duree(c), im: IMG[c.sujet] }; };
 function compte(l) { if (!l.s) return; const f = S.faits[l.s] || 0; if (l.i === f) S.faits[l.s] = f + 1; delete S.avance[l.s + ':' + l.i]; S.leconJour = true; }
 /* fin : devant l'écran, on choisit ; en écoute, deux mots reviennent, puis la suite part seule */
-function finFilm() {
-  const l = S.l, devant = vue().n === 'lecteur';
+function finFilm(tot) {
+  const l = S.l; if (l.trois && l.trois < l.d && !tot) return finTrois();
+  const devant = vue().n === 'lecteur';
   vue1(l.recu);
   if (devant && l.ch === undefined) {
     S.pile.pop(); S.l = null; S.son = null; S.feuille = null;
@@ -482,9 +565,10 @@ function finFilm() {
   }
   compte(l); S.mots = { i: 0, t: 0 }; if (!S.feuille) dessine();
 }
+function finTrois() { const l = S.l; l.t = l.trois; S.avance[l.s + ':' + l.i] = Math.min(.97, l.t / l.d); S.leconJour = true; if (!cartesFaites()) S.petit = { carte: false }; if (vue().n === 'lecteur') S.pile.pop(); S.l = null; S.son = null; S.feuille = null; if (vue().n !== 'jour') S.pile = [{ n: 'jour' }]; S.pile.push({ n: 'fini3', s: l.s, i: l.i }); dessine(false); }
 function suiteFilm() {
   const l = S.l; S.mots = null; let o;
-  if (l.s) { const s = sen(l.s), n = l.i + 1; o = n < s.pas.length ? leconFilm(l.s, n) : null; } else if (l.compil) o = compilFilm(COMPILATIONS[(COMPILATIONS.findIndex(c => c.id === l.compil) + 1) % COMPILATIONS.length].id); else { const k = SEULES.findIndex(p => p[0] === l.t0); o = seuleFilm((k + 1) % SEULES.length); }
+  if (l.s) { const s = sen(l.s), n = l.i + 1, c = chapSuivant(s); o = n < s.pas.length ? leconFilm(l.s, n) : c ? leconFilm(c.id, 0) : null; } else if (l.compil) o = compilFilm(COMPILATIONS[(COMPILATIONS.findIndex(c => c.id === l.compil) + 1) % COMPILATIONS.length].id); else { const k = SEULES.findIndex(p => p[0] === l.t0); o = seuleFilm((k + 1) % SEULES.length); }
   if (!o) { S.l = null; S.son = null; if (vue().n === 'lecteur') S.pile.pop(); } else S.l = { joue: true, ...(l.ch !== undefined ? { ch: l.ch } : {}), t: 0, ...o };
   dessine();
 }
@@ -514,8 +598,9 @@ const A = {
     if (etait === 'zikr') S.z.joue = false;
     if (S.pile.length > 1) S.pile.pop(); else S.pile = [{ n: 'jour' }]; while (vue().n === 'lecteur') S.pile.pop(); quitter(vue().n); dessine(false);
   },
-  reprendre() { const s = sen(S.mon), f = complet(s) ? SENTIERS.find(x => !complet(x)) || s : s; S.mon = f.id; A.lecon(f.id, ici(f)); },
-  casque() { const s = sen(S.mon), id = complet(s) ? SENTIERS.find(x => !complet(x)).id : s.id, l = S.l?.s === id && S.l; if (l) { l.ch = 0; joueFilm(); return aller({ n: 'lecteur' }); } ouvreFilm({ ...leconFilm(id, ici(sen(id))), ch: 0 }); },
+  reprendre() { const s = sen(S.mon), f = complet(s) ? sentiersVus().find(x => !complet(x)) || s : s; S.mon = f.id; A.lecon(f.id, ici(f)); },
+  troismin() { const s = sen(S.mon), i = ici(s), f = leconFilm(s.id, i); ouvreFilm({ ...f, trois: Math.min(f.d, f.t + D_CLIP) }); },
+  casque() { const s = sen(S.mon), id = complet(s) ? sentiersVus().find(x => !complet(x)).id : s.id, l = S.l?.s === id && S.l; if (l) { l.ch = 0; joueFilm(); return aller({ n: 'lecteur' }); } ouvreFilm({ ...leconFilm(id, ici(sen(id))), ch: 0 }); },
   chaine(d) { const ch = (S.l.ch + +d + CHAINES.length) % CHAINES.length, s = sen(S.mon); ouvreFilm({ ch, ...(ch === 0 ? leconFilm(s.id, ici(s)) : ch === 1 ? compilFilm('priere-1') : seuleFilm(0)) }); },
   grimper() { // il défile jusqu'à l'étape, elle brille, puis elle s'ouvre
     const z = q$('.zone'), e = q$('#ici'), s = sen(S.mon), i = ici(s), st = S; z.scrollTo({ top: e.offsetTop + e.offsetParent.offsetTop - z.clientHeight * .5, behavior: 'smooth' }); e.classList.add('brille'); setTimeout(() => { if (S === st && vue().n === 'sentier') A.lecon(s.id, i); }, 800);
@@ -523,8 +608,9 @@ const A = {
   mon(id) { S.mon = id; S.sujet = null; S.q = ''; quitter('sentier'); S.pile = [{ n: 'sentier' }]; dessine(false); },
   lecon(id, i) { S.mon = id; const l = S.l; if (l && l.s === id && l.i === +i && !l.vs) { S.feuille = null; delete l.expl; joueFilm(); if (vue().n === 'fini') S.pile.pop(); return vue().n === 'lecteur' ? dessine() : aller({ n: 'lecteur' }); } ouvreFilm(leconFilm(id, i)); },
   seule(k) { ouvreFilm(seuleFilm(k)); },
-  compil(id) { ouvreFilm(compilFilm(id)); },
-  recu(k) { const v = recue(+k); ouvreFilm({ recu: +k, vs: [v.s, v.i], t0: v.t0, qui: v.qui, d: v.d, im: v.im }); },
+  compil(id) { const k = RECUES.findIndex((x, i) => x[1] === 'compil' && x[2] === id && !S.recu.vu.includes(i)); ouvreFilm({ ...compilFilm(id), ...(k < 0 ? {} : { recu: k }) }); },
+  glis(i) { S.glis = +i; dessine(); q$('.recug')?.classList.add('glisse'); },
+  recu(k) { const v = recue(+k); ouvreFilm(v.compil ? { recu: +k, ...compilFilm(v.compil) } : { recu: +k, vs: [v.s, v.i], t0: v.t0, qui: v.qui, d: v.d, im: v.im }); },
   tard(k) { const x = S.tard[k]; ouvreFilm({ t0: x.t0, qui: x.qui, d: x.d, im: x.im }); },
   ensemble() { A.lecon('fond', 2); S.l.ens = 1; dessine(); },
   /* une carte ramène à la seconde exacte de la vidéo ; « retour » ramène à la carte */
@@ -541,7 +627,6 @@ const A = {
   },
   film(x) { const l = S.l; if (x === 'joue') { if (l.joue) { pauseFilm(); return dessine(); } const r = joueFilm(); dessine(); return r && dire('Repris 5 s avant'); } if (x === 'fin') return finFilm(); l.t = Math.max(0, Math.min(l.d - 1, l.t + +x)); if (l.seg) return dessine(); avance(); },
   rater(n) { const l = S.l; l.t = Math.max(0, l.t - n); S.feuille = null; joueFilm(); dessine(); dire('Repris à ' + mmss(l.t)); },
-  aller(t) { S.l.t = +t; dessine(); },
   extrait(d) { const l = S.l, x = l.seg[l.k + +d]; if (!x) return finFilm(); l.t = x.d; dessine(); },
   resterlong() { const l = S.l, x = l.seg[l.k]; S.l = { t0: l.t0, qui: x.q[0], im: l.im, d: 2700, t: 600 + l.t - x.d, joue: true, ...(l.ch !== undefined ? { ch: l.ch } : {}) }; dessine(); dire('Tu restes, au même moment'); },
   motr(x) { const m = S.mots; if (x === 'sais') S.sus.add(mots[m.i].k); m.t = 0; if (++m.i >= mots.length) return suiteFilm(); dessine(); },
@@ -585,23 +670,39 @@ const A = {
   short(i) { S.court = { i: +i, t: 0, joue: true, fin: null }; aller({ n: 'shorts' }); },
   court(x) { const c = S.court; if (x === 'suivant') { court(1); return dessine(false); } if (c.fin !== null) { c.fin = null; c.joue = false; } else { if (c.t >= D_COURT) c.t = 0; c.joue = !c.joue; } dessine(); },
   rester() { const k = COURTS[S.court.i]; ouvreFilm({ t0: k[0], qui: k[1], im: k[3], d: k[2], t: Math.min(k[2] - 5, k[4] + S.court.t) }); dire('Tu restes, au même moment'); },
-  cartes() { if (vue().n === 'fini') S.pile.pop(); if (cartesFaites()) S.sus.clear(); S.file = CARTES.map((_, i) => i).filter(i => !S.sus.has(i)); S.dos = false; S.lig = null; S.seules = {}; aller({ n: 'cartes' }); },
+  cartes() { if (vue().n === 'fini') S.pile.pop(); if (cartesFaites()) S.sus.clear(); S.file = CARTES.map((_, i) => i).filter(i => !S.sus.has(i)); if (S.petit && !S.petit.carte) S.file.length = 1; S.lot = S.file.length; S.dos = false; S.lig = null; S.seules = {}; aller({ n: 'cartes' }); },
   voir() { S.dos = true; dessine(); A.son('phrase'); },
   ligne(x) { const g = S.lig, k = S.file[0], N = (S.seules[k] || CARTES[k].fr).length; g.n = x === 'tout' ? N : g.n + 1; dessine(); const e = [...boite.querySelectorAll('.lig.ouv')].pop(); if (x !== 'tout') q$('.lig.proch')?.scrollIntoView({ block: 'nearest' }); if (x !== 'tout') e?.scrollIntoView({ block: 'nearest' }); if (x !== 'tout') e?.querySelector('.hp').classList.add('bat'); },
   oubli(i) { const r = S.lig.rate; r.has(+i) ? r.delete(+i) : r.add(+i); dessine(); },
   son(x) { const b = x[0] === 'l' ? q$(`[data-a="son:${x}"]`) : q$(x === 'mot' ? '.motg' : '.reecoute'); if (!b) return; b.classList.remove('bat'); void b.offsetWidth; b.classList.add('bat'); },
-  note(x) { const k = S.file.shift(); if (x === '0') { S.file.push(k); if (S.lig?.rate.size) S.seules[k] = [...S.lig.rate].sort((a, b) => a - b); else delete S.seules[k]; } else S.sus.add(k); S.dos = false; S.lig = null; dessine(!!S.file.length); q$('.serre')?.classList.add('glisse'); },
+  note(x) { const k = S.file.shift(); if (x === '0') { S.file.push(k); if (S.lig?.rate.size) S.seules[k] = [...S.lig.rate].sort((a, b) => a - b); else delete S.seules[k]; } else { S.sus.add(k); if (S.petit) S.petit.carte = true; } S.dos = false; S.lig = null; dessine(!!S.file.length); q$('.serre')?.classList.add('glisse'); },
   oreille(x) { if (x === 'sais') { if (S.o.ph !== 2) { S.o.ph = 2; S.o.t = 0; return dessine(); } S.o = { i: S.o.i + 1, ph: 0, t: 0 }; return dessine(); } S.o = { i: 0, ph: 0, t: 0 }; aller({ n: 'oreille' }); },
   sujet(k) { S.sujet = +k; dessine(false); },
   dicter() { const b = q$('.micg'), st = S; b.classList.add('ecoute'); q$('#q').placeholder = 'Je t’écoute…'; setTimeout(() => { if (S === st && vue().n === 'explorer') { S.q = 'prière'; dessine(); } }, 1500); },
   mot(k, ...x) { S.msgs[k].push({ de: 'moi', x: x.join(':') }); repond(k, { de: k === 'famille' ? 'mere' : k, x: 'Avec plaisir !' }); dessine(); },
   envoi(k) { const c = q$('#msg'), x = c.value.trim(); if (!x) return A.parler('conv,' + k); c.value = ''; S.msgs[k].push({ de: 'moi', x }); repond(k, { de: k === 'famille' ? 'mere' : k, x: 'Bien reçu, merci !' }); dessine(); q$('#msg').focus({ preventScroll: true }); },
   joint(k, t) { S.feuille = null; const s = sen(S.mon); S.msgs[k].push({ de: 'moi', ...{ lecon: { lecon: [s.id, ici(s)] }, com: { com: 'priere-1' }, carte: { carte: 2 }, photo: { fichier: 'Photo.jpg' }, fichier: { fichier: 'Notes.pdf' } }[t] }); repond(k, { de: k === 'famille' ? 'pere' : k, x: 'Merci !' }); dessine(); },
+  phrgarde() { const x = q$('#phr').value.trim(); if (!x) { q$('#phr').focus(); return dire('Écris ta phrase d’abord'); } if (!S.phrases.includes(x)) S.phrases.unshift(x); S.phrases.length = Math.min(6, S.phrases.length); S.feuille = null; if (S.attend && S.l) joueFilm(); S.attend = false; dessine(); dire('Gardée. Un appui l’envoie'); },
+  phrote(i) { S.phrases.splice(+i, 1); dessine(); },
+  phrase(i) { if (vue().n === 'conv') return A.mot(vue().id, S.phrases[i]); A.reac('mot', S.phrases[i]); },
+  connu(i) { S.connus.add(motChoisi(+i)[0]); q$('#st').innerHTML = sousTitre(); },
+  voter(i) { const l = S.vote[i][3], k = l.indexOf('moi'); k < 0 ? l.push('moi') : l.splice(k, 1); dessine(); },
+  propose(s, i) { S.vote.push(['moi', s, +i, ['moi']]); S.feuille = null; dessine(); dire('Proposée, avec ton cœur'); },
+  soir(x, k) { const o = S.soir; if (x === 'ouvre') { if (o.fait) S.soir = { n: o.n + 1, vu: false, qui: new Set(), fait: false }; return aller({ n: 'soir' }); } if (x === 'voir') o.vu = true; else if (x === 'qui') o.qui.has(k) ? o.qui.delete(k) : o.qui.add(k); else { o.fait = true; A.retour(); return dire('Demain, une autre question'); } dessine(); },
+  /* l'arrivée d'un proche invité : sa vidéo, son prénom, puis la famille */
+  arr(x, i) {
+    const a = S.arr; S.feuille = null;
+    if (x === 'debut') { S.arr = { pas: 0, nom: '', role: null, dit: [] }; if (S.l) pauseFilm(); return aller({ n: 'arrivee' }); }
+    if (x === 'dit') { a.dit.push(['Salam !', 'Merci !', 'Je regarde'][i]); return dessine(); }
+    if (x === 'video') { const p = sen('wudu').pas[0]; S.duo = { mode: 'moment', cote: 'lui', k: 'mere', inv: a.pas < 2, envoi: S.duo?.envoi || { n: D_CLIP, t0: p[0], qui: p[1], im: p[3], d: p[2], a: 1202 }, retour: { pile: [{ n: 'famille' }], l: null, son: null } }; return A.voirclip(); }
+    a.pas = +x; if (vue().n === 'clip') S.pile.pop(); if (vue().n !== 'arrivee') S.pile.push({ n: 'arrivee' }); dessine(false);
+  },
+  role(i) { S.arr.role = +i; dessine(); },
   chatvu() { S.chatVu = true; dessine(); },
   vocal(_, b) { boite.querySelectorAll('.vocal').forEach(x => x.classList.toggle('va', x === b && !x.classList.contains('va'))); dire('Maquette, sans son'); },
   lire(_, b) { b.classList.remove('bat'); void b.offsetWidth; b.classList.add('bat'); dire('Lu à voix haute. Maquette, sans son'); },
-  reac(type) {
-    const r = regard(); S.marques.push({ cle: r.cle, t: r.t, type, cote: coteIci() }); if (type === 'coeur' && S.l?.recu !== undefined && vue().n === 'lecteur') { vue1(S.l.recu); if (!S.recu.aime.includes(S.l.recu)) S.recu.aime.unshift(S.l.recu); }
+  reac(type, x) {
+    const r = regard(); S.marques.push({ cle: r.cle, t: r.t, type, x, cote: coteIci() }); if (type === 'coeur' && S.l?.recu !== undefined && vue().n === 'lecteur') { vue1(S.l.recu); if (!S.recu.aime.includes(S.l.recu)) S.recu.aime.unshift(S.l.recu); }
     dessine();
     const e = document.createElement('i'); e.className = 'vole ' + type; e.innerHTML = ic(ICM[type]); q$('.app').append(e); setTimeout(() => e.remove(), 1100);
     dire('Posé à ce moment');
@@ -611,13 +712,13 @@ const A = {
     if (vue().n === 'clip') Object.assign(S.cl, { t: Math.max(0, m.t - S.cl.a), joue: true, fini: false }); else { S.l.t = m.t; joueFilm(); S.l.t = m.t; }
     dessine(); if (m.type === 'voix') q$('#bulle .vocal')?.classList.add('va');
   },
-  moment() { const l = S.l; S.attend = l.joue; pauseFilm(); S.moment = { a: passageDe(l.t - 60).a, n: D_CLIP }; S.feuille = 'moment'; dessine(); },
+  moment() { const l = S.l, g = l.seg?.[l.k]; S.attend = l.joue; pauseFilm(); S.moment = g ? { a: g.d, n: g.q[1], ext: [g.d, g.q[1]] } : { a: passageDe(l.t - 60).a, n: D_CLIP }; S.feuille = 'moment'; dessine(); },
   mom(d) { S.moment.a = passageDe(S.moment.a + +d, S.moment.n).a; dessine(); },
-  momd(n) { S.moment.n = +n; S.moment.a = passageDe(S.moment.a, +n).a; dessine(); },
+  momd(n, e) { S.moment.n = +n; S.moment.a = e ? S.moment.ext[0] : passageDe(S.moment.a, +n).a; dessine(); },
   momenvoi(k) { S.duo = { mode: 'moment', cote: 'moi', k, envoi: passageDe(S.moment.a, S.moment.n) }; S.feuille = 'momfait/' + k; dessine(); },
-  wa() { S.feuille = 'wa'; dessine(); },
+  wa() { S.feuille = 'wa'; dessine(); }, wamode(m) { S.waM = m; dessine(); },
   waenvoi() { A.feuille(''); dire('Maquette : rien n’est envoyé'); },
-  walien() { S.duo = { mode: 'moment', cote: 'moi', k: 'mere', envoi: passageDe(S.moment.a, S.moment.n) }; A.cote('lui'); A.voirclip(); },
+  walien() { if (S.waM === 'simple') return dire('S’ouvre dans YouTube. Maquette'); S.duo = { mode: 'moment', cote: 'moi', k: 'mere', inv: 1, envoi: passageDe(S.moment.a, S.moment.n) }; A.cote('lui'); A.voirclip(); },
   /* les deux côtés : « Toi » (tu retrouves ta vidéo), « Chez … » (son téléphone) */
   cote(c) {
     const o = S.duo; S.feuille = null;
@@ -632,8 +733,9 @@ const A = {
   voirclip() { ouvreClip(); aller({ n: 'clip' }); },
   clip(x) {
     const c = S.cl;
+    if (+x) { c.t = Math.max(0, Math.min(dClip() - 1, c.t + +x)); avance(); return dire(+x < 0 ? '10 s en arrière' : '10 s plus loin'); }
     if (x === 'joue') c.joue = !c.joue; else if (x === 'fin') { c.t = dClip(); c.fini = true; } else if (x === 'revoir') Object.assign(c, { t: 0, fini: false, joue: true });
-    else { const m = c.src; ouvreFilm({ t0: m.t0, qui: m.qui, im: m.im, d: m.d, t: Math.min(m.d - 5, c.a + c.t) }); return dire('Tu continues au même moment'); }
+    else { const m = c.src; if (m.compil) { const t = m.a + dClip(), d = compilFilm(m.compil).d; ouvreFilm({ ...compilFilm(m.compil), t: t > d - 2 ? 0 : t }); return dire('Les autres extraits'); } ouvreFilm({ t0: m.t0, qui: m.qui, im: m.im, d: m.d, t: Math.min(m.d - 5, c.a + c.t) }); return dire('Tu continues au même moment'); }
     dessine();
   },
   parler(x) { S.reprise = S.son === 'film' && S.l?.joue ? 'film' : S.son === 'coran' && S.c.joue ? 'coran' : null; S.voix = 0; S.feuille = 'voix/' + x; S.c.joue = false; pauseFilm(); dessine(); },
@@ -649,14 +751,13 @@ const A = {
   raconter(d) { const v = vue(), n = S.pour.size; d = d.replace('.', ':'); S.recits[v.s + ':' + v.i] = d; S.pour.forEach(k => S.msgs[k].push({ de: 'moi', raconte: [v.s, v.i, d] })); S.feuille = null; dessine(); dire(n ? 'Gardé sur la leçon, et envoyé' : 'Gardé sur la leçon'); },
   pratiquefaite() { S.pratique.fait = true; dessine(); dire('La science se vit.'); },
   feuille(x, a) { if (S.voix !== null) finVoix(); if (!x && S.attend && S.l) joueFilm(); S.attend = false; S.feuille = x ? a !== undefined ? x + '/' + a : x : null; dessine(); },
-  opt(k) { S.opt[k] = !S.opt[k]; dessine(); dire(k === 'gros' ? S.opt.gros ? 'Plus gros partout' : 'Taille normale' : k === 'voix' ? S.opt.voix ? 'Durus lit chaque écran. Maquette, sans son' : 'Durus ne lit plus' : S.opt.lumiere ? 'Ta famille voit ta lumière' : 'Ta famille ne voit rien'); },
-  couleur(x) { cfg.couleur = x; dessine(); boite.dispatchEvent(new CustomEvent('couleur', { detail: x, bubbles: true })); },
+  opt(k) { S.opt[k] = !S.opt[k]; dessine(); dire(k === 'savant' ? S.opt.savant ? 'On voit le savant' : 'Le paysage seul' : k === 'gros' ? S.opt.gros ? 'Plus gros partout' : 'Taille normale' : k === 'voix' ? S.opt.voix ? 'Durus lit chaque écran. Maquette, sans son' : 'Durus ne lit plus' : S.opt.lumiere ? 'Ta famille voit ta lumière' : 'Ta famille ne voit rien'); },
   emporter() { S.emporte = 1; const st = S, e = q$('[data-a="emporter"]'); e.classList.add('charge'); setTimeout(() => { if (S !== st) return; S.emporte = 100; if (S.feuille === 'profil') dessine(); dire('Prêt sans Internet'); }, 1600); },
   maj(x) { S.feuille = null; if (x === 'propose') S.maj = 'propose'; else if (x === 'go') { S.maj = 'cours'; S.majt = 0; } else { if (x === 'fin') majFaite = true; S.aMaj = x === 'tard'; S.maj = null; if (x === 'fin') { S.pile = [{ n: 'jour' }]; } } dessine(x !== 'fin'); if (x === 'tard') dire('Elle te sera proposée à la prochaine ouverture'); },
 };
-function piste(quoi, ev, b) {
+function piste(quoi, ev, b, i, tire) {
   const r = b.getBoundingClientRect(), f = ev.detail === 0 ? .5 : Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width));
-  if (quoi === 'coran') { S.c.t = f * D_CORAN; S.c.fin = null; } else if (quoi === 'clip') { S.cl.t = f * dClip(); } else if (quoi === 'court') { S.court.t = f * D_COURT; S.court.fin = null; S.court.joue = true; } else S.l.t = f * S.l.d;
+  if (quoi === 'coran') { S.c.t = f * D_CORAN; S.c.fin = null; } else if (quoi === 'clip') { S.cl.t = f * dClip(); } else if (quoi === 'court') { S.court.t = f * D_COURT; S.court.fin = null; S.court.joue = true; } else if (quoi === 'seg') { const x = S.l.seg[i]; S.l.t = x.d + (ev.detail === 0 ? 0 : f * (x.q[1] - 1)); if (!tire && +i !== S.l.k) return dessine(); } else S.l.t = f * S.l.d;
   avance();
 }
 function tick() {
@@ -673,7 +774,7 @@ function tick() {
   }
   if (S.son === 'film' && l?.joue) {
     if (S.mots) { S.mots.t += dt; if (S.mots.t > 5) return A.motr('passe'); }
-    else { l.t += dt; if (l.s) S.avance[l.s + ':' + l.i] = Math.min(.97, l.t / l.d); if (l.t >= l.d) return finFilm(); if (n === 'lecteur' && l.seg && l.seg.filter(x => x.d <= l.t).pop().i !== l.k) return dessine(); }
+    else { l.t += dt; if (l.s) S.avance[l.s + ':' + l.i] = Math.min(.97, l.t / l.d); if (l.t >= (l.trois || l.d)) return finFilm();  if (n === 'lecteur' && l.seg && l.seg.filter(x => x.d <= l.t).pop().i !== l.k) return dessine(); }
   }
   if (n === 'clip' && S.cl.joue && !S.cl.fini) { S.cl.t += dt; if (S.cl.t >= dClip()) { S.cl.t = dClip(); S.cl.fini = true; return dessine(); } }
   if (n === 'shorts') { if (k.fin !== null) { k.fin -= dt; if (k.fin <= 0) { court(1); return dessine(false); } } else if (k.joue) { k.t += dt; if (k.t >= D_COURT) { k.t = D_COURT; k.fin = 3; } } }
@@ -693,31 +794,46 @@ function brancher(b) {
   b.addEventListener('touchend', e => { // Shorts : on glisse vers le haut ; en écoute : on tourne la chaîne
     if (S.feuille || S.maj) return; const dx = e.changedTouches[0].clientX - gx, dy = e.changedTouches[0].clientY - gy, n = vue().n;
     if (n === 'shorts' && Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx)) { glisse = Date.now(); court(dy < 0 ? 1 : -1); dessine(false); }
-    if (n === 'lecteur' && S.l.ch !== undefined && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) { glisse = Date.now(); A.chaine(dx < 0 ? 1 : -1); }
+    if (n === 'recues' && e.target.closest('.recug') && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { const m = devant().length; if (m > 1) { glisse = Date.now(); A.glis((S.glis + (dx < 0 ? 1 : m - 1)) % m); } }
+    if (n === 'lecteur' && !e.target.closest('.pistel') && S.l.ch !== undefined && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) { glisse = Date.now(); A.chaine(dx < 0 ? 1 : -1); }
   }, { passive: true });
+  /* le doigt glisse sur la barre : on se déplace dans la vidéo, le passage ou l'extrait */
+  let tire = null;
+  b.addEventListener('pointerdown', ev => { const e = ev.target.closest('[data-a^="piste:"]'); tire = e && ev.isPrimary ? e : null; });
+  b.addEventListener('pointermove', ev => { if (!tire || !tire.isConnected) return; const [, q, i] = tire.dataset.a.split(':'); piste(q, { clientX: ev.clientX, detail: 1 }, tire, i, 1); });
+  for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, () => { tire = null; });
   b.addEventListener('click', ev => {
     const e = ev.target.closest('[data-a]'); if (!e || !b.contains(e) || Date.now() - glisse < 350) return;
     if (e.classList.contains('voileb') && ev.target !== e) return;
     const [f, ...a] = e.dataset.a.split(':');
-    if (f === 'piste') return piste(a[0], ev, e);
+    if (f === 'piste') return piste(a[0], ev, e, a[1]);
     if (f === 'vocal' || f === 'lire') return A[f](0, e);
     A[f](...a);
   });
   b.addEventListener('input', ev => {
     if (ev.target.id === 'q') { S.q = ev.target.value; q$('#res').innerHTML = resultats(); }
+    if (ev.target.id === 'prenom') { S.arr.nom = ev.target.value; q$('#entrer').disabled = !pret(); q$('#aidep').textContent = aideP(); }
     if (ev.target.id === 'msg') q$('.rondbtn').innerHTML = ic(ev.target.value.trim() ? 'Send' : 'Mic');
   });
-  b.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'msg' && ev.target.value.trim()) A.envoi(vue().id); });
+  b.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'msg' && ev.target.value.trim()) A.envoi(vue().id); if (ev.key === 'Enter' && ev.target.id === 'phr') A.phrgarde(); if (ev.key === 'Enter' && ev.target.id === 'prenom' && pret()) A.arr(2); });
 }
 /* mène directement à un changement, déjà en route : [ce qui brille, comment y arriver] */
 const enCours = (t = 262) => { S.l = { joue: true, ...leconFilm('fond', 2), t }; S.son = 'film'; };
 const DEMO = {
   recues: ['.recug', () => { S.pile = [{ n: 'famille' }, { n: 'recues' }]; }],
   bienvenue: ['.bienv', () => { enCours(); S.pile = [{ n: 'famille' }, { n: 'conv', id: 'famille' }]; S.nonLu = {}; }],
-  whatsapp: ['.wab', () => { S.l = { joue: false, ...leconFilm('wudu', 0), t: 1262 }; S.son = 'film'; S.pile.push({ n: 'lecteur' }); S.moment = { a: 1202, n: D_CLIP }; S.feuille = 'moment'; }],
+  whatsapp: ['.wam2', () => { S.l = { joue: false, ...leconFilm('wudu', 0), t: 1262 }; S.son = 'film'; S.pile.push({ n: 'lecteur' }); S.moment = { a: 1202, n: D_CLIP }; S.feuille = 'wa'; }],
   moment: ['.momb', () => { S.l = { joue: true, ...leconFilm('wudu', 0), t: 1262 }; S.son = 'film'; S.pile.push({ n: 'lecteur' }); S.duo = { mode: 'moment', cote: 'moi', k: 'mere' }; }],
   reac: ['.reacs .rc:not(.momb)', () => { enCours(); S.pile.push({ n: 'lecteur' }); S.duo = { mode: 'reac', cote: 'moi', k: 'mere' }; }],
-  jour: ['', () => {}],
+  trois: ['.petitj', () => {}],
+  soir: ['.soirc h1', () => { S.pile = [{ n: 'famille' }, { n: 'soir' }]; }],
+  arrivee: ['', () => { S.pile = [{ n: 'famille' }, { n: 'arrivee' }]; }],
+  ens: ['.prop.tet', () => { S.pile = [{ n: 'famille' }, { n: 'ens' }]; }],
+  phrases: ['.vite', () => { S.chatVu = true; S.phrases = ['Merci, ça m’a touché']; S.pile = [{ n: 'famille' }, { n: 'conv', id: 'mere' }]; }],
+  barre: ['.ep', () => { enCours(120); S.pile.push({ n: 'lecteur' }); }],
+  son: ['.vsav', () => { enCours(66); S.pile.push({ n: 'lecteur' }); }],
+  sortes: ['.sorte', () => { S.file = [4, 2, 3, 0]; S.lot = 4; S.pile.push({ n: 'cartes' }); }],
+  chapitres: ['.mhaut .pilule', () => { S.mon = 'nawawi-1'; S.faits['nawawi-1'] = 2; S.pile = [{ n: 'sentier' }]; }],
   semaine: ['.sem', () => { S.jour = 3; }],
   coran: ['.ccont,.portee', () => { S.pile = [{ n: 'coran' }]; }],
   zikr: ['.outils', () => { A.zikr('matin', 1); }],
@@ -733,12 +849,12 @@ const DEMO = {
   liste: ['.proch', () => { S.file = [3, 4]; S.dos = true; S.lig = { n: 3, rate: new Set() }; S.pile.push({ n: 'cartes' }); }],
 };
 return {
-  ic, img: (n, j) => `url(img/${n}${j ? '-j' : ''}.webp)`, aJour: () => majFaite, demos: Object.keys(DEMO),
-  /* départ : {vue, demo, garder: vrai = ne pas tout remettre à zéro, maj: vrai = la fenêtre de mise à jour} */
+  ic, img: n => `url(img/${n}.webp)`, aJour: () => majFaite, demos: Object.keys(DEMO), fondCarte: k => carteFond(CARTES[k]),
+  /* départ : {vue, demo, opt: réglages, garder: vrai = ne pas tout remettre à zéro, maj: vrai = la fenêtre de mise à jour} */
   monter(b, c, d = {}) {
     if (boite !== b) { boite = b; brancher(b); }
     cfg = { ...c };
-    if (!S || !d.garder) { S = neuf(); derniere = ''; if (d.vue) S.pile = ONGLETS.includes(d.vue) ? [{ n: d.vue }] : [{ n: 'jour' }, { n: d.vue }]; if (d.demo) DEMO[d.demo][1](); }
+    if (!S || !d.garder) { S = neuf(); derniere = ''; if (d.vue) S.pile = ONGLETS.includes(d.vue) ? [{ n: d.vue }] : [{ n: 'jour' }, { n: d.vue }]; if (d.demo) DEMO[d.demo][1](); Object.assign(S.opt, d.opt); }
     if (d.maj) S.maj = 'propose';
     dessine(false);
     if (d.demo && DEMO[d.demo][0]) { const e = boite.querySelectorAll(DEMO[d.demo][0]), z = q$('.zone'); if (e[0]?.closest('.lignes')) { e[0].scrollIntoView({ block: 'nearest' }); e.forEach(x => x.classList.add('eclair')); } else if (e[0]) { const x = e[0].getBoundingClientRect(), y = z.getBoundingClientRect(); if (e[0].closest('.feuille')) e[0].scrollIntoView({ block: 'nearest' }); else if (z.contains(e[0]) && x.bottom > y.bottom - 12) z.scrollTop += x.bottom - y.bottom + 24; e.forEach(x => x.classList.add('eclair')); } }

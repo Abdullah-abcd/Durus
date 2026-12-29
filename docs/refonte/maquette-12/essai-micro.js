@@ -20,7 +20,7 @@ const ok = (c, m) => { console.log(c ? 'ok   ' : 'ÉCHEC', m); if (!c) process.e
   };
   const barreEnHaut = async (p, nom) => { const r = await p.evaluate(() => { const b = x => x.getBoundingClientRect(), o = document.querySelector('retour-micro').shadowRoot.querySelector('.barre'), a = b(o), h = [...document.querySelectorAll('#haut .hic')].map(b), t = b(document.querySelector('#cadre')); return { dedans: a.width > 120 && a.left >= h[0].right - 1 && a.right <= h.find(x => x.left > a.left).left + 1 && a.bottom <= t.top + 1, cadre: t.height / innerHeight, a: [a.left, a.right, a.bottom, t.top] }; }); ok(r.dedans, `barre en haut entre retour et micro (${nom}) ${r.dedans ? '' : r.a}`); };
   const cl = async (p, x) => { await p.click(`[data-c="${x}"]`); await p.waitForTimeout(450); };
-  const choisir = async p => { await cl(p, 'neuf:5'); await cl(p, 'pas:1'); for (let i = 0; i < 2; i++) { await cl(p, 'choisir'); await p.waitForTimeout(600); } };
+  const choisir = async p => { await cl(p, 'neuf:0'); await cl(p, 'pas:1'); { await cl(p, 'choisir'); await p.waitForTimeout(600); } };
   const valider = async (p, t = 'validation') => { if (await p.locator('[data-c="ouvrir"]').count()) await cl(p, 'ouvrir'); if (await p.locator(`[data-c="confirmer:${t}"]`).count()) { await cl(p, 'confirmer:' + t); ok(!(await p.evaluate(() => window.J?.dits.length)), 'un appui n’envoie pas : confirmation d’abord'); } await cl(p, 'envoyer:' + t); };
   const bas = p => p.innerText('#bas'), J = p => p.evaluate(() => window.J);
   const fiches = j => Object.entries(j.docs).filter(([k]) => k.startsWith('choix/') && !k.includes('encours'));
@@ -28,14 +28,11 @@ const ok = (c, m) => { console.log(c ? 'ok   ' : 'ÉCHEC', m); if (!c) process.e
   let p = await page('bien'); await choisir(p); ok((await J(p)).dits.length === 0, 'choisir ne réveille pas Claude');
   ok(Object.keys((await J(p)).docs).some(k => k.startsWith('choix/encours-')), 'mais chaque choix est déjà dans la base');
   await valider(p); let j = await J(p), [[id, v]] = fiches(j);
-  ok(fiches(j).length === 1 && v.type === 'validation' && JSON.stringify(v.choix) === '{"liste":"A","ecoute":"A"}' && v.vus.join() === 'reco' && v.maquette === 'durus-look-v3', 'validation gardée dans la base');
-  ok(j.dits.length === 1 && j.dits[0].startsWith('RETOUR DE MAQUETTE') && j.dits[0].includes(id) && ['Longues listes : A (Ligne par ligne', 'Écran du son : A (Le paysage', 'Changements regardés : 1 sur 18'].every(x => j.dits[0].includes(x)), 'Claude prévenu, avec les 2 choix');
+  ok(fiches(j).length === 1 && v.type === 'validation' && JSON.stringify(v.choix) === '{"liste":"A"}' && v.vus.join() === 'trois' && v.maquette === 'durus-look-v3', 'validation gardée dans la base');
+  ok(j.dits.length === 1 && j.dits[0].startsWith('RETOUR DE MAQUETTE') && j.dits[0].includes(id) && ['Longues listes : A (Ligne par ligne', 'Changements regardés : 1 sur 26'].every(x => j.dits[0].includes(x)), 'Claude prévenu, avec le choix');
   ok((await bas(p)).includes('Claude est prévenu'), 'l’écran le dit'); await p.screenshot({ path: out + '/envoi-ok.png' });
   await p.reload(); await p.waitForTimeout(500); ok((await bas(p)).includes('Visuel validé'), 'toujours dit après rechargement');
-  await cl(p, 'fermer').catch(() => {}); await cl(p, 'pas:1'); await cl(p, 'var:B'); await cl(p, 'choisir'); await cl(p, 'pas:3'); await cl(p, 'ouvrir'); ok((await bas(p)).includes('Valider'), 'un choix changé se valide de nouveau');
-
-  p = await page('bien'); await cl(p, 'pas:1'); await cl(p, 'choisir'); await cl(p, 'pas:3'); await valider(p, 'partiel'); j = await J(p); [[id, v]] = fiches(j);
-  ok(v.type === 'partiel' && v.reste.join() === 'ecoute' && j.dits[0].includes('pas encore choisi'), 'choix partiel envoyé, avec ce qui reste'); ok((await bas(p)).includes('Reste'), 'l’écran montre ce qui reste'); await p.screenshot({ path: out + '/envoi-partiel.png' });
+  await cl(p, 'fermer').catch(() => {}); await cl(p, 'pas:1'); await cl(p, 'var:B'); await cl(p, 'choisir'); await cl(p, 'pas:2'); await cl(p, 'ouvrir'); ok((await bas(p)).includes('Valider'), 'un choix changé se valide de nouveau');
 
   p = await page('refus'); await choisir(p); await valider(p); let t = await bas(p);
   ok(t.includes('Claude n’est pas prévenu') && t.includes('Permission refusée') && !t.includes('validé'), 'refus : dit clairement, jamais « envoyé »'); await p.screenshot({ path: out + '/envoi-refus.png' });
@@ -63,5 +60,12 @@ const ok = (c, m) => { console.log(c ? 'ok   ' : 'ÉCHEC', m); if (!c) process.e
     j = await J(p); const d = Object.entries(j.docs).find(([k, x]) => k.startsWith('retours/') && x.texte === mot);
     ok(!!d && j.dits.some(x => x.includes(mot) && x.includes(d[0])), `« Il manque » ${vocal ? 'au micro' : 'au clavier'} : gardé et Claude prévenu`); ok(await p.locator('retour-micro .arrive').isVisible() && (await p.locator('retour-micro .arrive').innerText()).includes('Claude est prévenu'), 'confirmation claire après l’envoi'); await p.screenshot({ path: `${out}/micro-envoye.png` });
   }
+  // un message au micro raté : fermé puis rouvert, et même page rechargée, il dit « Pas envoyé » et ses mots se voient ; le titre n'est jamais caché
+  const vu = p => p.evaluate(() => { const o = document.querySelector('retour-micro').shadowRoot, r = e => e.getBoundingClientRect(), m = o.querySelector('.mot'), t = o.querySelector('textarea'), h = document.querySelector('#question h1'), l = [m, o.querySelector('.arrive')].filter(e => e.checkVisibility()); return { mot: m.checkVisibility() ? m.innerText : '', texte: t.checkVisibility() ? t.value : '', haut: t.scrollTop, titre: !l.some(e => r(e).bottom > r(h).top && r(e).top < r(h).bottom && r(e).left < r(h).right) }; });
+  p = await page('base', true); await p.click('[data-c="parler"]'); await p.waitForTimeout(900); await p.locator('retour-micro textarea').fill('Le Coran est très beau'); await p.locator('retour-micro .envoyer').click(); await p.waitForTimeout(1500);
+  let e = await vu(p); ok(e.mot.includes('Pas envoyé') && e.texte === 'Le Coran est très beau' && e.titre, 'micro raté : « Pas envoyé », mots visibles, titre visible'); await p.screenshot({ path: out + '/micro-rate.png' });
+  await cl(p, 'parler'); await cl(p, 'parler'); await p.waitForTimeout(500); e = await vu(p); ok(e.mot.includes('Pas envoyé') && e.texte === 'Le Coran est très beau' && e.haut < 5 && e.titre, 'rouvert : « Pas envoyé » et ses mots');
+  await cl(p, 'parler'); await p.reload(); await p.waitForTimeout(1800); await cl(p, 'parler'); await p.waitForTimeout(700); e = await vu(p); ok(e.mot.includes('Pas envoyé') && e.texte === 'Le Coran est très beau' && e.titre, 'page rechargée : « Pas envoyé » et ses mots'); await p.screenshot({ path: out + '/micro-rouvert.png' });
+  await p.evaluate(() => { J.mode = 'bien'; }); await p.locator('retour-micro .reessayer').click(); await p.waitForTimeout(2500); j = await J(p); ok(Object.values(j.docs).filter(d => d.texte === 'Le Coran est très beau').length === 1, 'réessayer l’envoie, une seule fois'); e = await vu(p); ok(!e.mot && e.titre, 'après l’envoi, le message ne cache pas le titre'); await p.screenshot({ path: out + '/micro-parti.png' });
   await b.close();
 })().catch(e => { console.error(e.message.slice(0, 500)); process.exit(1); });

@@ -1,39 +1,45 @@
-/* Le comparateur : ce qui a changé (18 écrans), 2 choix, puis « Mon appli ». Garde ses choix ici, et les envoie : base (choix/<id>) ET commentaire qui réveille Claude. */
+/* Le comparateur : ce qui a changé (le plus récent en haut), le choix qui reste, puis « Mon appli ». Garde ses choix ici, et les envoie : base (choix/<id>) ET commentaire qui réveille Claude. */
 (() => {
 'use strict';
 const MAQUETTE = 'durus-look-v3', CLE = 'durus-look-3', $ = s => document.querySelector(s), ic = MiniApp.ic;
 /* ce qui a changé : un appui, et on le voit dans le vrai écran */
+/* le plus récent en haut, numéroté : « le nouveau 3 » suffit pour en parler. `demo` : l'écran montré, si ce n'est pas `k` */
 const NEUFS = [
-  { k: 'recues', nom: 'Vidéos reçues', i: 'Films', im: 'pierres', neuf: 1, tiers: 1, d: 'Une seule à la fois, le reste attend. Touche la grande image.' },
-  { k: 'bienvenue', nom: 'Le chat expliqué', i: 'Chat', im: 'the', neuf: 1, tiers: 1, d: 'À la première ouverture. Touche la croix pour fermer.' },
-  { k: 'whatsapp', nom: 'Par WhatsApp', i: 'Send', im: 'mer', neuf: 1, tiers: 1, d: 'Touche « Envoyer par WhatsApp », puis le lien.' },
-  { k: 'moment', nom: 'Envoyer un moment', i: 'Extrait', im: 'route', neuf: 1, d: '3 minutes en 2 appuis. Puis touche « Chez Mère » en haut.' },
-  { k: 'reac', nom: 'Réagir en direct', i: 'Heart', im: 'maison', neuf: 1, d: 'Cœur, BarakAllahu fik ou voix. Puis touche « Chez Mère » en haut.' },
-  { k: 'reco', nom: 'Recommander', i: 'Heart', im: 'lampe', large: 1, d: 'Sans ton nom, si tu n’oses pas le dire. Touche Recommander.' },
-  { k: 'jour', nom: 'Le jour', i: 'Sun', im: 'dunes', jour: 1, d: 'Sable et or des livres. Plus de blanc.' },
-  { k: 'semaine', nom: 'Ta semaine', i: 'Mosquee', im: 'village', d: 'Mosquée le vendredi. Jeûne lundi et jeudi, annoncé la veille.' },
+  { k: 'trois', nom: 'Que 3 minutes', i: 'Clock', im: 'pic', n: 1, d: 'Jour chargé : la leçon avance de 3 min, une carte, et c’est réussi.' },
+  { k: 'soir', nom: 'La question du soir', i: 'Table', im: 'the', n: 1, d: 'Un téléphone au milieu de la table. Chacun répond à voix haute.' },
+  { k: 'arrivee', nom: 'Arriver en confiance', i: 'Cadenas', im: 'maison', n: 1, d: 'Une vidéo d’abord, puis son vrai prénom. Touche Rejoindre.' },
+  { k: 'partage', demo: 'whatsapp', nom: 'Par WhatsApp', i: 'Send', im: 'mer', n: 1, d: 'Dans Durus, ou juste la vidéo. Touche le lien pour voir.' },
+  { k: 'pourtoi', demo: 'recues', nom: 'Tout ce que tu reçois', i: 'Films', im: 'pierres', n: 1, d: 'Recommandé ou envoyé dans le chat. Glisse d’une personne à l’autre.' },
+  { k: 'ens', nom: 'La vidéo de la semaine', i: 'Gens', im: 'village', n: 1, d: 'Chacun propose. Touche un cœur : la plus aimée passe lundi.' },
+  { k: 'phrases', nom: 'Tes phrases à toi', i: 'Chat', im: 'plume', n: 1, d: 'Touche + et écris-la une fois. Elle marche aussi dans les vidéos.' },
+  { k: 'barre', nom: 'Les cœurs sur la barre', i: 'Heart', im: 'lac-rose', n: 1, d: 'Touche un rond : tu vas à ce moment. Glisse aussi ton doigt.' },
+  { k: 'son', nom: 'Paysage et savant', i: 'Wave', im: 'monts', n: 1, d: 'Le savant derrière sa voix. Se retire dans « À ma façon ».' },
+  { k: 'mot', demo: 'lecon', nom: 'Le mot qui compte', i: 'Text', im: 'livres', n: 1, d: 'Le plus dur de la phrase. Touche « Je sais » : voici le suivant.' },
+  { k: 'sortes', nom: 'Un fond par carte', i: 'Words', im: 'dunes', n: 1, d: 'Mot arabe, question, liste, hadith : un paysage chacun.' },
+  { k: 'chapitres', nom: 'Un livre en chapitres', i: 'OpenBook', im: 'lampe', n: 1, d: 'Un long livre est coupé en petits chapitres qu’on arrive à finir.' },
+  { k: 'mosquee', demo: 'semaine', nom: 'Une vraie mosquée', i: 'Mosquee', im: 'route', n: 1, d: 'Dôme, minarets, croissant : on la reconnaît. Vendredi, en vert.' },
+  { k: 'reglages', demo: 'facon', nom: 'La nuit seulement', i: 'Crescent', im: 'dunes-nuit', n: 1, d: 'Le mode jour est retiré. Rien à faire : la nuit reste partout.' },
+  { k: 'bienvenue', nom: 'Le chat expliqué', i: 'Chat', im: 'the', d: 'À la première ouverture. Touche la croix pour fermer.' },
+  { k: 'moment', nom: 'Envoyer un moment', i: 'Extrait', im: 'route', d: '3 minutes en 2 appuis. Puis touche « Chez Mère » en haut.' },
+  { k: 'reac', nom: 'Réagir en direct', i: 'Heart', im: 'maison', d: 'Cœur, BarakAllahu fik ou voix. Puis touche « Chez Mère » en haut.' },
+  { k: 'reco', nom: 'Recommander', i: 'Heart', im: 'lampe', d: 'Sans ton nom, si tu n’oses pas le dire. Touche Recommander.' },
   { k: 'coran', nom: 'Coran', i: 'OpenBook', im: 'dunes-nuit', d: 'Un appui et ça joue. Tes passages sont juste dessous.' },
   { k: 'zikr', nom: 'Invocations', i: 'Crescent', im: 'lac', d: 'Matin et soir, dans l’ordre. Répéter et comprendre, si tu veux.' },
-  { k: 'lecon', nom: 'Leçon vivante', i: 'Wave', im: 'mer', d: 'Même sans image : paysage, voix, et le mot dur expliqué.' },
   { k: 'partout', nom: 'Écouter partout', i: 'Casque', im: 'route', d: 'Ça continue en bas. Recule de 15 s, ta place est gardée.' },
   { k: 'famille', nom: 'Famille', i: 'Gens', im: 'maison', d: 'Touche le haut-parleur : le message se lit tout haut.' },
   { k: 'explorer', nom: 'Explorer', i: 'Short', im: 'pierres', d: 'Remplace l’onglet Shorts. Touche un short, ça continue.' },
   { k: 'carte', nom: 'Carte et vidéo', i: 'Link', im: 'livres', d: 'Chaque carte ramène à la seconde exacte de la vidéo.' },
   { k: 'raconte', nom: 'Raconte', i: 'Mic', im: 'the', d: 'Ta voix reste sur la leçon, et revient avec tes cartes.' },
   { k: 'aide', nom: 'Coup de main', i: 'Main', im: 'lampe', d: 'Envoie le passage exact. On te répond dessus.' },
-  { k: 'facon', nom: 'À ma façon', i: 'Settings', im: 'monts', d: 'Tes réglages : ton rond, en haut à gauche, partout.' },
 ];
+let num = 0; for (const x of NEUFS) if (x.n) x.n = ++num;
 const Q = [
   { k: 'liste', nom: 'Longues listes', q: 'Une longue liste ?', i: 'Layers', c: 'A', demo: 'liste', v: { A: ['Ligne par ligne', 'plume'], B: ['Tout d’un coup', 'livres'] } },
-  { k: 'ecoute', nom: 'Écran du son', q: 'Quand il n’y a que le son ?', i: 'Wave', c: 'A', demo: 'lecon', v: { A: ['Le paysage', 'mer'], B: ['Le savant', 'lampe'] } },
 ];
-const DIT = {
-  liste: { A: 'chaque ligne se découvre, seule l’oubliée revient', B: 'toutes les lignes en même temps' },
-  ecoute: { A: 'grand paysage, sous-titres d’exemple', B: 'grand portrait du savant, sans sous-titres' },
-};
+const DIT = { liste: { A: 'chaque ligne se découvre, seule l’oubliée revient', B: 'toutes les lignes en même temps' } };
 const NOUV = 0, N = Q.length, MOI = N + 1;
 const neuf = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
-let E = { choix: {}, vus: [], pas: 0, couleur: 'A', envoi: null, moi: neuf(), fil: '' };
+let E = { choix: {}, vus: [], pas: 0, envoi: null, moi: neuf(), fil: '' };
 try { const x = JSON.parse(localStorage.getItem(CLE)); if (x && x.choix) E = { ...E, ...x }; } catch { /* stockage fermé */ }
 for (const e of Q) if (!e.v[E.choix[e.k]]) delete E.choix[e.k];
 if (!Array.isArray(E.vus)) E.vus = []; E.pas = Math.min(MOI, Math.max(0, E.pas | 0));
@@ -50,7 +56,7 @@ const pause = ms => new Promise(ok => setTimeout(ok, ms));
 let com = null, refus = '';
 const chargeCom = Promise.resolve().then(() => window.claude?.use?.('comments')).then(c => { com = c || null; }).catch(() => {});
 const base = async () => window.claude?.use ? auPlus(Promise.resolve(claude.use('db')).catch(() => null), 10000, null) : null;
-const fiche = (type, choix, at, vus = []) => ({ type, choix: { ...choix }, vus: [...vus], texte: Q.map(e => `${e.nom} : ${choix[e.k] ? choix[e.k] + ' (' + e.v[choix[e.k]][0] + ', ' + DIT[e.k][choix[e.k]] + ')' : 'pas encore choisi'}`).concat('Changements regardés : ' + vus.length + ' sur ' + NEUFS.length).join('\n'), reste: Q.filter(e => !choix[e.k]).map(e => e.k), at, maquette: MAQUETTE, projet: 'Durus', de: 'choix' });
+const fiche = (type, choix, at, vus = []) => ({ type, choix: { ...choix }, vus: [...vus], texte: Q.map(e => `${e.nom} : ${choix[e.k] ? choix[e.k] + ' (' + e.v[choix[e.k]][0] + ', ' + DIT[e.k][choix[e.k]] + ')' : 'pas encore choisi'}`).concat('Changements regardés : ' + vus.filter(k => NEUFS.some(x => x.k === k)).length + ' sur ' + NEUFS.length).join('\n'), reste: Q.filter(e => !choix[e.k]).map(e => e.k), at, maquette: MAQUETTE, projet: 'Durus', de: 'choix' });
 async function stocker(m) {
   const db = await base(); if (!db) return false;
   const f = fiche(m.type, m.choix, m.at, m.vus), d = db.doc('choix/' + m.id);
@@ -111,7 +117,9 @@ function placer() {
 let ecranApp = '', tLieu = 0;
 const lieu = () => { const ici = E.pas === NOUV ? nid < 0 ? 'Ce qui a changé' : 'Nouveauté ' + NEUFS[nid].nom : quest() ? quest().nom + ', ' + quest().v[vu][0] : 'Mon appli';
   return ici + (E.pas === NOUV && nid < 0 && !plein || !ecranApp ? '' : ' · ' + ecranApp) + (plein ? ' · en grand' : ''); };
-const noter = () => { clearTimeout(tLieu); tLieu = setTimeout(() => { if (ouvert()) window.RetourMicro.contexte(lieu()); }, 120); };
+/* après un envoi raté, rien ne pousse ses mots hors de la vue */
+const rate = () => om('.reessayer')?.hidden === false;
+const noter = () => { clearTimeout(tLieu); tLieu = setTimeout(() => { if (ouvert() && !rate()) window.RetourMicro.contexte(lieu()); }, 120); };
 (() => {
   const o = ombre(); if (!o) return;
   const s = document.createElement('style');
@@ -132,14 +140,17 @@ const noter = () => { clearTimeout(tLieu); tLieu = setTimeout(() => { if (ouvert
   new MutationObserver(suivre).observe(barre, { attributes: true, attributeFilter: ['hidden'] });
   new MutationObserver(() => $('#haut .mic')?.classList.toggle('garde', o.querySelector('.rond').classList.contains('garde'))).observe(o.querySelector('.rond'), { attributes: true, attributeFilter: ['class'] });
   addEventListener('resize', placer);
+  // ce que dit le micro après un envoi se pose dans une place à lui, jamais sur le titre
+  const tout1 = o.querySelector('.tout'), ecart = () => { const v = Math.ceil(tout1.getBoundingClientRect().bottom - $('#haut').getBoundingClientRect().bottom) + 6; document.body.style.setProperty('--avis', (tout1.offsetHeight && v > 12 ? v : 0) + 'px'); };
+  new ResizeObserver(ecart).observe(tout1); new MutationObserver(() => requestAnimationFrame(ecart)).observe(tout1, { attributes: true, subtree: true, attributeFilter: ['hidden'] });
 })();
 document.addEventListener('ecran', ev => { if (ev.detail !== ecranApp) { ecranApp = ev.detail; noter(); } });
 
 /* ---------- dessin ---------- */
-const config = () => { const c = { couleur: E.couleur }; Q.forEach((e, i) => { c[e.k] = i === E.pas - 1 ? vu : E.choix[e.k] || e.c; }); if (E.pas === NOUV) c.couleur = nid >= 0 && NEUFS[nid].jour ? 'B' : 'A'; else if (E.pas !== MOI) c.couleur = 'A'; return c; };
-const depart = () => quest() ? { demo: quest().demo } : E.pas === NOUV && nid >= 0 ? { demo: NEUFS[nid].k } : {};
+const config = () => { const c = {}; Q.forEach((e, i) => { c[e.k] = i === E.pas - 1 ? vu : E.choix[e.k] || e.c; }); return c; };
+const depart = () => quest() ? { demo: quest().demo } : E.pas === NOUV && nid >= 0 ? { demo: NEUFS[nid].demo || NEUFS[nid].k } : {};
 const monter = d => MiniApp.monter($('#tel'), config(), { ...depart(), ...d });
-const vuTout = () => E.vus.length >= NEUFS.length;
+const vus = () => NEUFS.filter(x => E.vus.includes(x.k)).length, vuTout = () => vus() >= NEUFS.length, CHOIX = N > 1 ? N + ' choix' : 'choix';
 function haut() {
   $('#haut').innerHTML = plein ? `<button class="hic" data-c="plein" aria-label="Revenir au choix">${ic('Back')}</button><div id="bande"></div>${micro()}${grand()}`
     : `<button class="hic" data-c="avant" aria-label="Avant" ${E.pas || nid >= 0 ? '' : 'disabled'}>${ic('Back')}</button><nav class="noeuds" aria-label="Étapes"><button data-c="pas:0" class="ide ${E.pas === NOUV ? 'ici' : ''} ${vuTout() ? 'ok' : ''}" aria-label="Ce qui a changé">${ic(vuTout() ? 'Check' : 'Star')}</button>${Q.map((e, i) => `<button data-c="pas:${i + 1}" class="${i + 1 === E.pas ? 'ici' : ''} ${E.choix[e.k] ? 'ok' : ''}" aria-label="${e.nom}${E.choix[e.k] ? ', choisi ' + e.v[E.choix[e.k]][0] : ''}" ${i + 1 === E.pas ? 'aria-current="step"' : ''}>${E.choix[e.k] ? ic('Check') : i + 1}</button>`).join('')}<button data-c="pas:${MOI}" class="fin ${E.pas === MOI ? 'ici' : ''}" aria-label="Mon appli">${ic('Short')}</button></nav><div id="bande"></div>${micro()}${grand()}`;
@@ -151,14 +162,14 @@ function question() {
   const l = E.pas === NOUV && nid < 0;
   document.body.classList.toggle('enliste', l && !plein);
   $('#question').innerHTML = `<h1>${E.pas === NOUV ? l ? 'Ce qui a changé' : NEUFS[nid].nom : quest()?.q || 'Mon appli'}</h1>${l ? '' : `<button data-c="plein">${ic('SmallWindow')}En grand</button>`}`;
-  $('#liste').innerHTML = l ? NEUFS.map((x, i) => `<button data-c="neuf:${i}" class="${E.vus.includes(x.k) ? 'vu1' : ''} ${x.large ? 'large1x' : ''} ${x.neuf ? 'neuf1' : ''} ${x.tiers ? 'tiers' : ''}" style="background-image:${MiniApp.img(x.im, x.jour)}"><i>${ic(E.vus.includes(x.k) ? 'Check' : x.i)}</i>${x.nom}${x.neuf ? '<em>Nouveau</em>' : ''}</button>`).join('') : '';
+  $('#liste').innerHTML = l ? NEUFS.map((x, i) => `${!i ? '<h2>Nouveau</h2>' : !x.n && NEUFS[i - 1].n ? '<h2>Avant</h2>' : ''}<button data-c="neuf:${i}" class="${E.vus.includes(x.k) ? 'vu1' : ''} ${x.n ? 'neuf1' : ''}" style="background-image:${MiniApp.img(x.im)}"><i>${ic(E.vus.includes(x.k) ? 'Check' : x.i)}</i>${x.nom}${x.n ? `<em>Nouveau ${x.n}</em>` : ''}</button>`).join('') : '';
 }
 function basEcran() {
   const e = quest(), b = $('#bas');
   if (E.pas === NOUV) {
     const x = NEUFS[nid];
-    b.innerHTML = !x ? `<button class="choisir" data-c="${vuTout() ? 'pas:1' : 'neuf:' + NEUFS.findIndex(y => !E.vus.includes(y.k))}">${ic('PlayFilled')}${vuTout() ? 'Voir mes ' + N + ' choix' : E.vus.length ? 'Continuer' : 'Me montrer'}</button>${vuTout() ? '' : `<button class="second" data-c="pas:1">Aller aux ${N} choix${ic('Right')}</button>`}`
-      : `<div class="chg"><i>${ic(x.i)}</i><p>${x.d}</p></div><div class="rangb"><button class="second" data-c="liste">${ic('Grid')}Tout</button><button class="choisir" data-c="${nid + 1 < NEUFS.length ? 'neuf:' + (nid + 1) : 'pas:1'}">${nid + 1 < NEUFS.length ? 'Suivant · ' + (nid + 1) + '/' + NEUFS.length : 'Mes ' + N + ' choix'}${ic('Right')}</button></div>`;
+    b.innerHTML = !x ? `<button class="choisir" data-c="${vuTout() ? 'pas:1' : 'neuf:' + NEUFS.findIndex(y => !E.vus.includes(y.k))}">${ic('PlayFilled')}${vuTout() ? (N > 1 ? 'Voir mes ' : 'Voir le ') + CHOIX : vus() ? 'Continuer' : 'Me montrer'}</button>${vuTout() ? '' : `<button class="second" data-c="pas:1">${N > 1 ? 'Aller aux' : 'Aller au'} ${CHOIX}${ic('Right')}</button>`}`
+      : `<div class="chg"><i>${ic(x.i)}</i><p>${x.d}</p></div><div class="rangb"><button class="second" data-c="liste">${ic('Grid')}Tout</button><button class="choisir" data-c="${nid + 1 < NEUFS.length ? 'neuf:' + (nid + 1) : 'pas:1'}">${nid + 1 < NEUFS.length ? 'Suivant · ' + (nid + 1) + '/' + NEUFS.length : (N > 1 ? 'Mes ' : 'Le ') + CHOIX}${ic('Right')}</button></div>`;
     return;
   }
   if (e) {
@@ -242,8 +253,6 @@ const C = {
   confirmer(t) { sur = t; bas(); bloquer(); }, retourt() { sur = ''; bas(); },
   manque() { tiroir = false; sur = ''; indice = Date.now() + 9000; bas(); setTimeout(bas, 9100); ouvrirMic(); },
 };
-// « Jour » essayé dans Mon appli reste quand il revient
-$('#tel').addEventListener('couleur', ev => { if (E.pas === MOI) { E.couleur = ev.detail; garder(); } });
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-c]'); if (!b) return; const [f, a] = b.dataset.c.split(':'); C[f](a); });
 pas(E.pas);
 })();
