@@ -43,8 +43,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - name: Les essais n'ecrivent pas dans la vraie boite des signalements
-        run: python3 tests/phone/sans_rapports.py
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
@@ -52,6 +50,8 @@ jobs:
       - name: Compiler la version d'essai
         run: |
           if [ "${{ matrix.version }}" = temoin ]; then git worktree add /tmp/src 8058739; else ln -s "$PWD" /tmp/src; fi
+          # Apres le choix des sources, la version d'avant comprise : un essai n'ecrit pas dans la vraie boite des signalements.
+          (cd /tmp/src/ && python3 "$GITHUB_WORKSPACE/tests/phone/sans_rapports.py")
           cd /tmp/src/ && gradle :app:assembleEssai -PversionCode=99999 -PghRepo=${{ github.repository }}
           cp app/build/outputs/apk/essai/app-essai.apk /tmp/essai.apk
       - name: Autoriser l'acceleration
