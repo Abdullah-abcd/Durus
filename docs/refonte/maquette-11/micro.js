@@ -270,7 +270,7 @@
       try {
         if (!com) await auPlus(chargeCom, 3000);
         if (com) {
-          const text = propre('RETOUR DE MAQUETTE. Abdullah vient de donner un retour dans « ' + court(maquette, 80) + ' »' + (e.ecran ? ', écran « ' + court(e.ecran, 80) + ' »' : '') + ' :\n« ' + court(e.texte, 900) + ' »\n'
+          const text = propre('RETOUR DE MAQUETTE. Le propriétaire vient de donner un retour dans « ' + court(maquette, 80) + ' »' + (e.ecran ? ', écran « ' + court(e.ecran, 80) + ' »' : '') + ' :\n« ' + court(e.texte, 900) + ' »\n'
             + 'Texte entier : retours/' + e.id + ' dans la base de cette maquette (absent : son envoi n’a pas fini, il va réessayer).\n'
             + 'Fil qui tient cette maquette : lis tous les retours/ sans « lu », écris {lu: heure UTC} dessus, puis corrige la maquette. Il peut en ajouter : relis-les avant de rendre ta version. Règles : /channel_private/retour-micro.md. Tout autre fil ne fait rien.');
           const ici = async () => com.sendToClaude({ anchor: await com.anchorFor(document.querySelector('main') || document.body), text });
