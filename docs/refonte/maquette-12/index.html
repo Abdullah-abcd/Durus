@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#06101a">
 <title>Durus, choisir le visuel (maquette)</title>
-<meta name="claude:search" content="Maquette cliquable pour choisir le visuel final d’une appli d’apprentissage familiale : couleurs, ouverture, sentier, menu, idées. Tout y est simulé.">
+<meta name="claude:search" content="Maquette cliquable pour choisir le visuel final d’une appli d’apprentissage familiale : ce qui a changé, deux choix, puis l’appli entière. Tout y est simulé.">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <div id="page">
   <header id="haut"></header>
   <div id="question"></div>
-  <main id="tel" aria-label="Aperçu de l’appli"></main>
+  <div id="cadre"><main id="tel" aria-label="Aperçu de l’appli"></main><section id="liste" aria-label="Ce qui a changé"></section></div>
   <footer id="bas"></footer>
 </div>
 <script src="donnees.js"></script>
 <script src="app.js"></script>
 <script src="micro.js"></script>
-<script>if(window.RetourMicro)RetourMicro.init({maquette:'durus-look-v2',projet:'Durus',qg:false,bas:150});</script>
+<script>if(window.RetourMicro)RetourMicro.init({maquette:'durus-look-v3',projet:'Durus',qg:false,bas:150});</script>
 <script src="choix.js"></script>
 </body>
 </html>

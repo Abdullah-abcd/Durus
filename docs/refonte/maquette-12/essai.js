@@ -8,27 +8,31 @@ const VITE = +process.env.VITE || 0;
   for (const [w, h] of [[360, 780], [320, 640], [430, 930]].filter(t => process.env.TAILLE ? t[0] == process.env.TAILLE : !VITE || t[0] < 430)) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }), p = await ctx.newPage();
     let ou = ''; const faute = m => err.push(`${w} ${ou} : ${m}`);
-    p.on('pageerror', e => faute(e.message)); p.on('console', m => m.type() === 'error' && faute(m.text())); p.on('request', r => /^https?:/.test(r.url()) && faute('réseau ' + r.url())); p.on('requestfailed', r => faute('fichier absent ' + r.url()));
+    p.on('pageerror', e => faute(e.message + ' ' + (e.stack || '').split('\n')[1])); p.on('console', m => m.type() === 'error' && faute(m.text())); p.on('request', r => /^https?:/.test(r.url()) && faute('réseau ' + r.url())); p.on('requestfailed', r => faute('fichier absent ' + r.url()));
     const verifie = async nom => {
       ou = nom; await p.waitForTimeout(650);
-      for (const x of await p.evaluate(() => {
+      for (const x of await p.evaluate(nom => {
         const L = [], W = innerWidth, t = document.querySelector('#tel').getBoundingClientRect();
         if (document.documentElement.scrollWidth > W) L.push('page trop large');
         const z = document.querySelector('.zone'); if (z && z.scrollWidth > z.clientWidth + 1) L.push('écran trop large ' + z.scrollWidth + '>' + z.clientWidth);
-        for (const e of document.querySelectorAll('button,h1,h2,b,.ar,.ru,small')) {
-          const r = e.getBoundingClientRect(); if (!r.width || e.closest('.defile,.recits,.etagere') || e.classList.contains('noeud')) continue;
+        for (const e of document.querySelectorAll('button,h1,h2,b,.ar,.ru,small,.outils button')) {
+          const r = e.getBoundingClientRect(); if (!r.width || e.closest('.defile,.recits') || !e.checkVisibility({ visibilityProperty: true }) || e.classList.contains('noeud')) continue;
           if (r.left < -1 || r.right > W + 1) L.push('sort de l’écran : ' + (e.className || e.textContent.slice(0, 30)));
-          if (e.tagName === 'BUTTON' && !e.classList.contains('simu') && !e.closest('.pts,.segs') && (r.height < 34 || r.width < 34)) L.push(`bouton petit ${Math.round(r.width)}x${Math.round(r.height)} : ` + (e.dataset.a || e.dataset.c));
-          const s = getComputedStyle(e); if (e.scrollWidth > e.clientWidth + 2 && e.clientWidth && s.display !== 'inline' && s.textOverflow !== 'ellipsis' && e.tagName !== 'BUTTON') L.push('texte coupé : ' + e.textContent.trim().slice(0, 30));
+          if (e.tagName === 'BUTTON' && !e.classList.contains('simu') && !e.closest('.segs') && (r.height < 34 || r.width < 34)) L.push(`bouton petit ${Math.round(r.width)}x${Math.round(r.height)} : ` + (e.dataset.a || e.dataset.c));
+          const s = getComputedStyle(e); if (e.scrollWidth > e.clientWidth + 2 && e.clientWidth && s.display !== 'inline' && s.textOverflow !== 'ellipsis' && e.tagName !== 'BUTTON' && !e.closest('.conv,.mini')) L.push('texte coupé : ' + e.textContent.trim().slice(0, 30));
         }
         const ls = [...document.querySelectorAll('.noeud')].map(e => [e.querySelector('.l').getBoundingClientRect(), e.textContent.slice(0, 25)]);
         ls.forEach(([r, x], i) => { if (r.left < 4 || r.right > W - 4) L.push('étape coupée : ' + x); const s = ls[i + 1]?.[0]; if (s && s.bottom > r.top + 2 && s.left < r.right && r.left < s.right) L.push('étapes l’une sur l’autre : ' + x); });
         for (const b of document.querySelectorAll('.onglets button')) for (const s of b.querySelectorAll('span')) if (s.getBoundingClientRect().width > b.getBoundingClientRect().width + 1) L.push('onglet trop étroit : ' + s.textContent);
+        // sous-titres d'exemple : toujours marqués, jamais sous un portrait
+        for (const s of document.querySelectorAll('.st')) { if (!s.querySelector('.exlab')?.checkVisibility()) L.push('sous-titre sans « exemple »'); if (s.closest('.vivant').querySelector('.visage')?.checkVisibility()) L.push('sous-titre sous un portrait'); }
+        // question de la liste et carte : rien de coupé
+        if (z) { const y = z.getBoundingClientRect(); for (const e of z.querySelectorAll(nom === 'change-carte' ? '.quest,.rep,.cite,.note' : '.liste .quest')) { const r = e.getBoundingClientRect(); if (r.height && (r.top < y.top - 1 || r.bottom > y.bottom + 1)) L.push('coupé : ' + e.className); } }
         if (/undefined|NaN|null|—/.test(document.querySelector('#page').innerText)) L.push('texte faux');
         const q = document.querySelector('.app'), v = document.querySelector('.vue'); if (q.scrollLeft || v.scrollLeft || Math.abs(v.getBoundingClientRect().left - q.getBoundingClientRect().left) > 1) L.push('écran décalé');
         if (t.height < innerHeight * .5) L.push('aperçu trop petit : ' + Math.round(t.height));
         return [...new Set(L)];
-      })) faute(x);
+      }, nom)) faute(x);
       await p.screenshot({ path: `${out}/${w}-${String(++n).padStart(3, '0')}-${nom}.png` });
     };
     const t = async s => { ou = s; const l = p.locator(s).first(); await (await l.evaluate(e => e.classList.contains('noeud')).catch(() => 0) ? l.locator('.r') : l).click({ timeout: 4000 }); await p.waitForTimeout(120); };
@@ -36,71 +40,94 @@ const VITE = +process.env.VITE || 0;
     const vaut = async (s, attendu) => { const x = await p.locator(s).first().innerText({ timeout: 1500 }).catch(() => 'absent'); if (!x.includes(attendu)) faute(`« ${s} » : ${x} au lieu de ${attendu}`); };
     const passe = async ms => p.waitForTimeout(ms);
     await p.goto('file://' + path.join(__dirname, 'index.html')); await passe(700);
-    // 1. les 4 questions
-    for (const [k, nom] of [[0, 'couleur'], [1, 'ouverture'], [2, 'sentier'], [3, 'menu']]) { await c('pas:' + k); for (const v of ['A', 'B']) { await c('var:' + v); await verifie(nom + '-' + v); } }
-    await c('pas:5'); await verifie('monappli-rien'); await c('pas:0'); await c('var:A'); await c('choisir'); await passe(500); await vaut('#question', 'ouvres');
-    for (let i = 0; i < 3; i++) { await c('var:A'); await c('choisir'); await passe(500); }
-    // 2. les 5 idées, une par une
-    await vaut('#question', 'Idées'); for (let i = 0; i < 5; i++) { await verifie('idee-' + (i + 1)); await c(i === 3 ? 'idee:0' : 'idee:1'); await passe(650); }
-    await vaut('#bas', 'Je valide'); await verifie('monappli');
-    // les idées sont facultatives : c'est écrit
-    await c('pas:4'); await c('idee:1'); await passe(100); await p.evaluate(() => { const x = JSON.parse(localStorage.getItem('durus-look-2')); delete x.idees.pratique; localStorage.setItem('durus-look-2', JSON.stringify(x)); }); await p.reload(); await passe(600); await c('pas:5'); await vaut('.reste', 'Facultatif'); await c('pas:4'); await c('idee:1'); await passe(1600);
-    // ce qui part est ce qu'il voit : la couleur changée dans « Toi »
-    if (await p.locator('#tel [data-a="feuille:profil"]').count()) { await a('feuille:profil'); await a('couleur:B'); const col = () => p.evaluate(() => JSON.parse(localStorage.getItem('durus-look-2')).choix.couleur); if (await col() !== 'B') faute('Jour affiché mais Nuit gardé'); await verifie('profil-jour-garde'); await a('couleur:A'); if (await col() !== 'A') faute('Nuit affiché mais Jour gardé'); await p.mouse.click(w / 2, await p.locator('#tel').evaluate(e => e.getBoundingClientRect().top + 20)); }
-    else faute('pas de bouton « Toi »');
-    // deux appuis à 450 ms : la question suivante, pas encore vue, n'est pas choisie
-    await p.evaluate(() => { const x = JSON.parse(localStorage.getItem('durus-look-2')); x.choix = {}; x.pas = 0; localStorage.setItem('durus-look-2', JSON.stringify(x)); }); await p.reload(); await passe(600);
-    const bc = await p.locator('[data-c="choisir"]').boundingBox(); await p.touchscreen.tap(bc.x + bc.width / 2, bc.y + bc.height / 2); await passe(450); const b2 = await p.locator('[data-c="choisir"]').boundingBox(); await p.touchscreen.tap(b2.x + b2.width / 2, b2.y + b2.height / 2); await passe(900);
-    if (await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('durus-look-2')).choix).join()) !== 'couleur') faute('le double appui a choisi la question suivante');
-    for (let i = 0; i < 3; i++) { await c('choisir'); await passe(500); } await passe(600); await c('pas:5');
+    const lire = () => p.evaluate(() => JSON.parse(localStorage.getItem('durus-look-3')));
+    // 1. ce qui a changé : la liste, puis les 13 écrans un par un
+    await vaut('#question', 'Ce qui a changé'); await verifie('change-liste'); await p.locator('#bas .choisir').click();
+    for (let i = 0; i < 13; i++) { const nom = (await lire()).vus.at(-1); await verifie('change-' + nom); if (nom === 'jour' && !await p.locator('.app.jour').count()) faute('le jour ne montre pas le jour'); if (i < 12) await p.locator('#bas .choisir').click(); }
+    if ((await lire()).vus.length !== 13) faute('un changement manque'); await c('liste'); await vaut('#bas', 'Voir mes 2 choix'); await c('neuf:4'); await vaut('#question', 'Invocations'); await c('avant'); await vaut('#question', 'Coran');
+    // 2. les 2 choix ; un second appui trop rapide ne répond pas à la question suivante
+    await c('pas:3'); await c('ouvrir'); await vaut('.reste', 'Longues listes'); await verifie('monappli-rien'); await c('fermer'); await c('pas:1');
+    for (const [k, nom] of [[1, 'liste'], [2, 'ecoute']]) { await c('pas:' + k); for (const v of ['B', 'A']) { await c('var:' + v); await verifie(nom + '-' + v); } }
+    await c('pas:1'); const bc = await p.locator('[data-c="choisir"]').boundingBox(); await p.touchscreen.tap(bc.x + bc.width / 2, bc.y + bc.height / 2); await passe(450); const b2 = await p.locator('[data-c="choisir"]').boundingBox(); await p.touchscreen.tap(b2.x + b2.width / 2, b2.y + b2.height / 2); await passe(900);
+    if (Object.keys((await lire()).choix).join() !== 'liste') faute('le double appui a choisi la question suivante');
+    await vaut('#question', 'que le son'); await c('choisir'); await passe(500); await vaut('#question', 'Mon appli'); await vaut('#bas', 'Fini'); await verifie('monappli'); await c('ouvrir'); await c('confirmer:validation'); await vaut('.tiroir', 'Confirmer'); await vaut('.mes', 'Ligne par ligne'); if ((await lire()).envoi) faute('un seul appui envoie'); await verifie('monappli-confirmer'); await c('retourt'); await c('fermer');
     // 3. la mise à jour : passer, puis la faire
     await c('plein'); await verifie('maj'); await a('maj:tard'); await vaut('.prat.maj', 'Mise à jour'); await c('plein'); await c('plein'); if (!await p.locator('.majf').count()) faute('mise à jour pas reproposée'); await a('maj:go'); await passe(1200); await verifie('maj-encours'); await passe(2600); await verifie('maj-prete'); await a('maj:fin'); await verifie('accueil');
     await p.evaluate(() => document.querySelector('.zone').scrollTo(0, 9999)); await verifie('accueil-bas');
-    // 4. la leçon : quitter ne compte pas ; la fin propose les cartes ; la journée se complète
-    await a('reprendre'); await verifie('lecon'); await a('garder'); await a('retour'); await vaut('.hmil', 'étape 3'); await a('onglet:sentier'); await verifie('montee'); await vaut('.mhaut', '2 sur 7');
+    // la semaine annonce la veille et le jour même, les 7 jours
+    const sem = await p.evaluate(() => { const d = Date, R = []; for (let i = 0; i < 7; i++) { window.Date = class extends d { constructor(...x) { super(...(x.length ? x : [2026, 11, 21 + i, 9])); } static now() { return d.now(); } }; MiniApp.monter(document.querySelector('#tel'), { couleur: 'A' }); R.push([...document.querySelectorAll('.annonce b')].map(x => x.textContent).join('+')); } window.Date = d; MiniApp.monter(document.querySelector('#tel'), { couleur: 'A' }); return R; });
+    if (sem.join('|') !== 'Jeûne du lundi||Jeûne du jeudi|Jeûne du jeudi+Vendredi, la mosquée|Vendredi, la mosquée||Jeûne du lundi') faute('semaine : ' + sem.join('|'));
+    // 4. la leçon : le son suit partout, la place est gardée ; quitter ne compte pas
+    const t0 = () => p.locator('#mtps').innerText().then(x => { const [m, s] = x.split(' ')[0].split(':'); return m * 60 + +s; });
+    await a('reprendre'); await verifie('lecon'); await a('garder'); await a('feuille:rate'); await verifie('jai-rate'); await a('rater:60'); await vaut('.dit', 'Repris'); await a('retour'); await vaut('.hmil', '3 sur 7'); await vaut('.mini', 'Ibrâhîm'); await verifie('petit-lecteur');
+    await a('onglet:famille'); const x1 = await t0(); await a('mini:recule'); const x2 = await t0(); if (x1 - x2 < 12 || x1 - x2 > 16) faute('reculer de 15 : ' + x1 + ' puis ' + x2); await a('va:conv:mere'); await vaut('.mini', 'Ibrâhîm'); await verifie('ecouter-en-discutant');
+    await a('envoi:mere'); await passe(1100); const x3 = await t0(); await a('parle:conv,mere'); await passe(500); if (await t0() < x3 || await t0() > x3 + 4 || !await p.locator('[data-a="mini:joue"][aria-label="Pause"]').count()) faute('le son ne reprend pas après le vocal'); await a('retour');
+    await a('mini:joue'); const x4 = await t0(); await passe(4300); await a('mini:joue'); if (Math.abs(await t0() - (x4 - 5)) > 2) faute('ne reprend pas 5 s avant'); await a('mini:stop'); await a('onglet:jour'); await vaut('.hmil', 'Reprendre');
+    await a('onglet:sentier'); await verifie('montee'); await vaut('.mhaut', '2 sur 7');
     await a('feuille:etape:4'); await verifie('etape-fermee'); await p.mouse.click(w / 2, 90); await a('feuille:sentiers'); await verifie('choix-sentier'); await a('mon:wudu'); await verifie('montee-wudu'); await a('feuille:sentiers'); await a('mon:fond');
-    await a('grimper'); await passe(1100); await vaut('.sous', 'Ibrâhîm'); await a('film:fin'); await verifie('etape-finie');
-    await a('parler:raconte'); await passe(1300); await verifie('raconte'); await a('parle:raconte'); await passe(2900); await verifie('reponse'); await a('va:conv:famille'); await verifie('conversation-raconte'); await vaut('.fil', 'Très clair'); await a('retour');
-    await a('parler:pratique'); await passe(1100); await a('parle:pratique'); await a('voirsentier'); await verifie('montee-apres'); await vaut('.mhaut', '3 sur 7'); await a('onglet:jour'); await vaut('.hmil', '5 cartes'); await verifie('accueil-cartes'); await a('pratiquefaite');
+    await a('grimper'); await passe(1100); await vaut('.vtitre', 'Ibrâhîm');
+    // coup de main : un passage de la vidéo, la réponse revient dessus
+    await a('demander'); if (await p.locator('.grandes.va').count()) faute('le son continue pendant le choix du passage'); await a('pass:-15'); await verifie('passage'); await a('aide:mere'); if (!await p.locator('.grandes.va').count()) faute('le son ne reprend pas après la demande'); await passe(2900); await verifie('aide-recue'); await t('.notif'); await vaut('.expl', 't’explique ce passage'); await verifie('passage-explique'); await a('retour');
+    await a('onglet:famille'); await a('va:conv:frere'); await verifie('passage-demande'); await t('.fil .lecm'); await vaut('.expl', 'ne comprend pas'); await verifie('passage-a-expliquer'); await a('parler:repond'); await passe(1100); await a('parle:repond'); await a('retour'); await vaut('.fil', '3:00'); await a('retour');
+    await a('onglet:jour'); await a('reprendre'); await a('film:fin'); await verifie('etape-finie');
+    await a('parler:raconte'); await passe(1300); await verifie('raconte'); await a('parle:raconte'); await verifie('raconte-pour-qui'); await a('pour:mere'); await vaut('.feuille', 'Garder et envoyer'); await p.locator('.feuille .plein').click(); await vaut('.gestes', 'Raconté');
+    await a('parler:pratique'); await passe(1100); await a('parle:pratique'); await a('voirsentier'); await verifie('montee-apres'); await vaut('.mhaut', '3 sur 7'); await vaut('.dit2', 'Ta voix'); await a('onglet:jour'); await vaut('.hmil', '5 cartes'); await verifie('accueil-cartes'); await a('pratiquefaite'); await vaut('.dit', 'La science se vit');
+    // en écoute : la fin ramène deux mots, puis la suite part seule ; un mot su ne revient pas en carte
+    await a('casque'); await verifie('ecouter'); await a('film:fin'); await vaut('.stmot', 'Ton mot'); await verifie('mots-entre-lecons'); await a('motr:sais'); await a('motr:passe'); await vaut('.vtitre', 'adoration'); await a('chaine:1'); await verifie('ecouter-compilations'); await a('retour'); await a('mini:stop'); await vaut('.hmil', '4 cartes');
     await t('.geant'); await verifie('carte-face');
     // devant et dos : le mot et la phrase ne bougent pas
     const pos = () => p.evaluate(() => ['.motg', '.phrase'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().top)).join()); const av = await pos(); await a('voir'); await passe(500); if (await pos() !== av) faute('la carte bouge entre devant et dos'); await verifie('carte-dos');
-    await a('feuille:aide'); await verifie('coup-de-main'); await a('aide:mere'); await passe(2900); await verifie('aide-recue'); await passe(3600); await a('note:0');
+    // la carte ramène à la seconde exacte, puis « retour » ramène à la carte
+    await t('.lsource'); await passe(300); await vaut('#tps', '5:0'); await verifie('carte-video'); await a('retour'); if (!await p.locator('.serre.dos').count()) faute('la carte est perdue après la vidéo'); await a('note:1');
     await a('oreille'); await verifie('sans-regarder'); await a('oreille:sais'); await vaut('.oeil', 'Je sais'); await a('retour');
-    for (let i = 0; i < 5; i++) { await a('voir'); if (i > 0 && i < 4) await verifie('carte-dos-' + i); await a('note:1'); }
-    await vaut('.bravo', 'Journée complète'); await verifie('journee-complete'); await a('onglet:jour'); await vaut('.hmil', 'Journée complète'); await verifie('accueil-libre'); await a('tard:0'); await a('retour');
-    // 5. Coran : la suite part seule, en boucle, par cœur, la dernière revient à la première, le son reste
-    await a('onglet:coran'); await verifie('coran'); await a('saut:80'); await verifie('coran-80');
+    await a('voir'); await verifie('carte-question'); await a('feuille:aide'); await verifie('aide-carte'); await a('aide:pere'); await a('note:1');
+    // la liste : ligne par ligne, seule l'oubliée revient
+    await verifie('liste-debut'); await a('ligne:1'); await a('ligne:1'); if (await p.locator('.lig:not(.cachee1)').count() !== 2) faute('deux lignes attendues'); await verifie('liste-2'); await a('ligne:tout'); await a('oubli:3'); await verifie('liste-oubli'); await a('note:0');
+    await a('voir'); await verifie('carte-hadith'); await a('note:1'); if (await p.locator('.cachee1').count() !== 1) faute('la ligne oubliée ne revient pas seule'); await a('ligne:1'); await verifie('liste-revient'); await a('note:1');
+    await vaut('.bravo', 'Journée complète'); await verifie('journee-complete'); await a('onglet:jour'); await vaut('.hmil', 'Journée complète'); await verifie('accueil-libre'); await a('va:conv:pere'); await verifie('carte-envoyee'); await a('retour');
+    // 5. Coran : deux appuis, la suite part seule, jamais répété sans le demander, passages gardés
+    await a('onglet:coran'); await verifie('coran'); await a('fav:0'); await vaut('.lcm', 'Baqara'); await a('retour'); await a('saut:80'); await verifie('coran-80');
     if (!await p.locator('#s80').evaluate(e => { const r = e.getBoundingClientRect(), z = document.querySelector('.zone').getBoundingClientRect(); return r.top >= z.top && r.bottom <= z.bottom; })) faute('80 pas visible');
-    await a('sourate:80'); await verifie('coran-lecture'); await vaut('.num', '80'); await a('coran:fin'); await verifie('coran-suite'); await passe(3300); await vaut('.num', '81');
-    await a('coran:boucle'); await a('coran:fin'); await passe(3300); await vaut('.num', '81'); await a('coran:boucle'); await a('coran:coeur'); await vaut('.phase', 'Écoute'); await passe(3200); await vaut('.phase', 'À toi'); await verifie('par-coeur'); await a('coran:coeur');
-    await a('feuille:recit'); await verifie('recitateurs'); await a('recit:1'); await a('dodo'); await a('retour'); await a('sourate:114'); await a('coran:fin'); await passe(3300); await vaut('.num', '1'); await a('retour');
-    await a('onglet:famille'); await vaut('.mini', 'Fatiha'); await verifie('famille'); await a('va:conv:mere'); await verifie('ecouter-en-discutant'); await a('feuille:joindre:mere'); await verifie('joindre'); await a('joint:mere:lecon');
-    await p.fill('#msg', '<b>Salam</b>'); await p.press('#msg', 'Enter'); await vaut('.fil', '<b>Salam</b>'); await passe(1700); await vaut('.fil', 'Bien reçu'); await verifie('conversation'); await a('envoi:mere'); await passe(1100); await a('parle:conv,mere'); await a('retour'); await a('mini:stop');
-    // 6. radio, compilations, Shorts, chercher
-    await a('onglet:jour'); await a('va:radio'); await verifie('radio'); for (const x of ['coran', 'compil', 'mots']) { await a('chaine:1'); await verifie('radio-' + x); } await a('radio:suite'); await a('retour'); await vaut('.mini', 'Radio'); await a('mini:stop');
-    await a('va:compils'); await verifie('compilations'); await a('compil:priere-1'); await a('extrait:1'); await vaut('.temps', 'Extrait 2'); await verifie('compilation'); await a('resterlong'); if (await p.locator('.segs').count()) faute('rester ne garde pas la leçon entière'); await a('film:fin'); await verifie('compilation-fin'); await a('retour'); await a('retour');
-    await a('onglet:shorts'); await verifie('shorts'); await a('garder'); const x = await p.locator('.cbas .piste').boundingBox(); await p.mouse.click(x.x + x.width * .96, x.y + x.height / 2); await passe(2000); await verifie('short-fin'); await passe(2700); await vaut('.cbas', 'Parler arabe'); await a('rester'); await verifie('short-rester'); await a('retour');
-    await a('va:chercher'); await verifie('chercher'); await p.fill('#q', 'pri'); await verifie('chercher-pri'); await p.fill('#q', 'zzz'); await vaut('#res', 'Rien'); await p.fill('#q', ''); await a('dicter'); await passe(1800); await vaut('#res', 'prière'); await p.fill('#q', ''); await a('sujet:0'); await verifie('sujet'); await a('retour'); await a('retour');
+    await a('sourate:80'); await verifie('coran-lecture'); await vaut('.num', '80'); await a('coran:garde'); await a('feuille:sens'); await vaut('.feuille', 'à venir'); await verifie('coran-comprendre'); await p.mouse.click(w / 2, 80); await a('coran:fin'); await verifie('coran-suite'); await passe(3300); await vaut('.num', '81');
+    await a('coran:boucle'); await a('coran:fin'); await passe(3300); await vaut('.num', '81'); await a('coran:boucle'); await a('coran:coeur'); await vaut('.phase', 'Écoute'); await passe(3200); await vaut('.phase', 'À toi'); await verifie('apprendre'); await a('coran:coeur');
+    await a('feuille:recit'); await verifie('recitateurs'); await a('recit:1'); await a('dodo'); await a('retour'); await vaut('.portee', 'Abasa'); await a('sourate:114'); await a('coran:fin'); await passe(3300); await vaut('.num', '1'); await a('retour');
+    await a('onglet:famille'); await vaut('.mini', 'Fatiha'); await verifie('famille');
+    // les invocations : dans l'ordre, sans rien toucher ; ligne par ligne ; sans le son
+    await a('onglet:coran'); await a('zikr:soir'); await verifie('invocations'); await passe(7200); await vaut('.zmil', '2 sur 5'); await a('zk:rep'); await passe(2700); await vaut('.zphase', 'À toi'); await verifie('invocations-repete'); await a('zk:sens'); await vaut('.zsens', 'à venir'); await verifie('invocations-sens'); await a('zk:garde'); await a('zk:son'); await vaut('.zphase', 'Lis'); for (let i = 0; i < 4; i++) await a('zk:suite'); await vaut('.bravo', 'Invocations du soir'); await verifie('invocations-fin'); await a('retour'); await vaut('.portee', 'Soir, n°'); await p.evaluate(() => document.querySelector('.zone').scrollTo(0, 260)); await verifie('coran-passages');
+    // 6. la famille
+    await a('onglet:famille'); await a('va:conv:mere'); await vaut('.fil', 'Tu viens'); await t('.lire'); await vaut('.dit', 'voix haute'); await a('feuille:joindre:mere'); await verifie('joindre'); await a('joint:mere:carte');
+    await p.fill('#msg', '<b>Salam</b>'); await p.press('#msg', 'Enter'); await vaut('.fil', '<b>Salam</b>'); await passe(1700); await vaut('.fil', 'Bien reçu'); await verifie('conversation'); await a('retour'); if (await p.locator('.mini').count()) await a('mini:stop');
+    // 7. explorer : un short, puis ça continue
+    await a('onglet:explorer'); await verifie('explorer'); await a('va:compils'); await verifie('compilations'); await a('compil:priere-1'); await a('extrait:1'); await vaut('.temps', 'Extrait 2'); await verifie('compilation'); await a('resterlong'); if (await p.locator('.segs').count()) faute('rester ne garde pas la leçon entière'); await a('film:fin'); await verifie('compilation-fin'); await a('retour'); await a('retour');
+    await a('short:0'); await verifie('short'); await a('garder'); const x = await p.locator('.cbas .piste').boundingBox(); await p.mouse.click(x.x + x.width * .96, x.y + x.height / 2); await passe(2000); await verifie('short-fin'); await passe(2700); await vaut('.cbas', 'Parler arabe'); await a('rester'); await verifie('short-rester'); await a('retour'); await a('retour'); await vaut('#res', 'Plus tard'); await a('mini:stop');
+    await p.fill('#q', 'pri'); await verifie('chercher-pri'); await p.fill('#q', 'zzz'); await vaut('#res', 'Rien'); await p.fill('#q', ''); await a('dicter'); await passe(1800); await vaut('#res', 'prière'); await p.fill('#q', ''); await a('sujet:0'); await verifie('sujet'); await a('retour');
     await a('onglet:sentier'); await p.evaluate(() => document.querySelector('.zone').scrollTo(0, 0)); await verifie('sommet'); await p.evaluate(() => document.querySelector('.zone').scrollTo(0, 99999)); await a('va:test'); await verifie('test'); await a('rep:0'); await a('rep:suite'); await a('rep:6'); await verifie('test-juste'); await a('rep:suite'); await vaut('.bravo', 'C’est noté'); await verifie('test-fin'); await a('retour');
-    await a('onglet:jour'); await a('feuille:profil'); await verifie('profil'); await a('couleur:B'); await verifie('profil-jour'); await a('emporter'); await passe(1800); await vaut('.feuille', 'Dans ton téléphone'); await p.mouse.click(w / 2, 80); await c('plein');
-    // 7. tout ouvrir : chaque bouton, dans les 16 mélanges, sans erreur ni bouton mort
-    if (!VITE) for (const m of 'ABCDEFGHIJKLMNOP') {
-      const i = m.charCodeAt(0) - 65, l = k => 'AB'[i >> k & 1], cfg = { couleur: l(0), accueil: l(1), sentier: l(2), menu: l(3), neuf: true }; ou = 'mélange ' + JSON.stringify(cfg);
+    // recommander : un proche, discrètement ou avec le nom ; chez le proche, « Pour toi » parmi les vidéos, sans message ni alerte
+    await p.evaluate(() => MiniApp.monter(document.querySelector('#tel'), { couleur: 'A' }, { demo: 'reco' })); await verifie('reco-lecon');
+    await a('recommander'); await verifie('reco-qui'); await a('recoqui:mere'); await vaut('.feuille', 'Discrètement'); await verifie('reco-comment'); await a('recoenvoi:mere:0'); await verifie('reco-fait'); await a('chez:mere:0'); await vaut('.pourtoi', 'de ta famille'); await verifie('reco-chez');
+    if (await p.locator('#tel .mini, #tel .notif, #tel .nb').count()) faute('le proche reçoit une alerte'); await a('pourtoi'); await verifie('reco-regarde'); await a('retour'); await vaut('.pourtoi', 'de ta famille'); await a('retour'); await a('recommander'); await a('recoqui:frere'); await a('recoenvoi:frere:1'); await a('chez:frere:1'); await vaut('.pourtoi', 'de ton frère'); await verifie('reco-nom');
+    await p.evaluate(() => MiniApp.monter(document.querySelector('#tel'), { couleur: 'B' }, { vue: 'shorts' })); await a('recommander'); await a('recoqui:pere'); await a('recoenvoi:pere:0'); await a('chez:pere:0'); await verifie('reco-court-chez'); await a('pourtoi'); await verifie('reco-court'); await p.evaluate(() => MiniApp.monter(document.querySelector('#tel'), { couleur: 'A' }));
+    // 8. à ma façon : jour gardé, écriture plus grosse sur les 5 onglets
+    await a('feuille:profil'); await verifie('profil'); await a('couleur:B'); if ((await lire()).couleur !== 'B') faute('jour pas gardé'); await verifie('profil-jour'); await a('emporter'); await passe(1800); await vaut('.feuille', 'Dans ton téléphone'); await a('opt:voix'); await a('opt:voix'); await a('opt:gros'); await p.mouse.click(w / 2, 75);
+    for (const o of ['jour', 'sentier', 'coran', 'explorer', 'famille']) { await a('onglet:' + o); await verifie('gros-jour-' + o); } await a('feuille:profil'); await a('opt:gros'); await p.mouse.click(w / 2, 75); await c('plein');
+    // 9. le jour sur tous les écrans, puis chaque bouton de chaque écran dans les 8 mélanges
+    for (const d of [...await p.evaluate(() => MiniApp.demos)]) { await p.evaluate(d => MiniApp.monter(document.querySelector('#tel'), { couleur: 'B', liste: 'A', ecoute: 'A' }, { demo: d }), d); await verifie('jour-' + d); }
+    for (const v of ['sentier', 'test']) { await p.evaluate(v => MiniApp.monter(document.querySelector('#tel'), { couleur: 'B' }, { vue: v }), v); await verifie('jour-' + v); }
+    if (!VITE) for (let i = 0; i < 8; i++) {
+      const l = k => 'AB'[i >> k & 1], cfg = { couleur: l(0), liste: l(1), ecoute: l(2) }; ou = 'mélange ' + JSON.stringify(cfg);
       (await p.evaluate(async cfg => {
-        const T = document.querySelector('#tel'), L = [], z = () => T.querySelector('.zone').outerHTML + (T.querySelector('.voileb,.majf')?.outerHTML || '') + (T.querySelector('.dit:not([hidden])')?.textContent || '') + (T.querySelector('.pied')?.outerHTML || '');
+        const T = document.querySelector('#tel'), L = [], z = () => T.querySelector('.app').className + T.querySelector('.vue').innerHTML.replace(/<div class="etat".*?<\/div>/, '') + (T.querySelector('.dit:not([hidden])')?.textContent || '');
         const M = v => MiniApp.monter(T, cfg, v);
         const essaie = (depart, nom) => { M(depart); const liste = [...new Set([...T.querySelectorAll('[data-a]')].map(x => x.dataset.a))];
-          for (const x of liste) { M(depart); const e = T.querySelector(`[data-a="${CSS.escape(x)}"]`); if (e.disabled) continue; const avant = z(); try { e.click(); } catch (r) { L.push(nom + ' > ' + x + ' : ' + r.message); continue; } if (z() === avant && !/^(piste|saut|grimper|son|dicter|onglet|feuille|recit|film)/.test(x)) L.push('sans effet : ' + nom + ' > ' + x); if (/undefined|NaN|null/.test(T.innerText)) L.push('texte faux : ' + nom + ' > ' + x); for (const g of T.getAnimations({ subtree: true })) if (g.effect.getTiming().iterations !== Infinity) g.finish(); // une carte qui glisse n'est pas un débordement
-          if (T.querySelector('.zone').scrollWidth > T.clientWidth + 1) L.push('trop large : ' + nom + ' > ' + x); } };
-        for (const v of ['jour', 'sentier', 'coran', 'shorts', 'famille', 'chercher', 'compils', 'radio', 'lecteurcoran', 'test']) essaie({ vue: v }, v);
-        for (const d of MiniApp.IDEES) essaie({ idee: d.k }, 'idée ' + d.k);
+          for (const x of liste) { M(depart); const e = T.querySelector(`[data-a="${CSS.escape(x)}"]`); if (e.disabled) continue; const avant = z(); try { e.click(); } catch (r) { L.push(nom + ' > ' + x + ' : ' + r.message); continue; } if (z() === avant && !/^(piste|saut|grimper|onglet|recit|couleur)/.test(x)) L.push('sans effet : ' + nom + ' > ' + x); if (/undefined|NaN|null/.test(T.innerText)) L.push('texte faux : ' + nom + ' > ' + x); for (const g of T.getAnimations({ subtree: true })) if (g.effect.getTiming().iterations !== Infinity) g.finish(); // une carte qui glisse n'est pas un débordement
+          if (T.querySelector('.zone').scrollWidth > T.querySelector('.zone').clientWidth + 1) L.push('trop large : ' + nom + ' > ' + x); } };
+        for (const v of ['jour', 'sentier', 'coran', 'explorer', 'famille', 'compils', 'shorts', 'lecteurcoran', 'test']) essaie({ vue: v }, v);
+        for (const d of MiniApp.demos) essaie({ demo: d }, 'démo ' + d);
         return [...new Set(L)];
       }, cfg)).forEach(faute);
-      for (const v of [[], ['sentier'], ['coran'], ['famille']]) { await p.evaluate(([cfg, v]) => MiniApp.monter(document.querySelector('#tel'), cfg, { vue: v }), [cfg, v[0]]); if (i < 8 && w === 360) await verifie(`mel-${m}-${v[0] || 'jour'}`); }
     }
-    await p.reload(); await passe(500); await vaut('#bas', 'Je valide'); await verifie('rechargement');
+    await p.reload(); await passe(500); await vaut('#bas', 'Fini'); await verifie('rechargement');
     await ctx.close();
   }
   await b.close(); console.log(n + ' captures dans ' + out); if (err.length) { console.log('ÉCHEC\n' + [...new Set(err)].join('\n')); process.exit(1); } console.log('ok : aucune erreur, aucun débordement');
-})().catch(e => { console.error(e.message.slice(0, 600)); process.exit(1); });
+})().catch(e => { console.error(e.stack.slice(0, 900)); process.exit(1); });

@@ -19,37 +19,35 @@ const ok = (c, m) => { console.log(c ? 'ok   ' : 'ÉCHEC', m); if (!c) process.e
     await p.goto('file://' + path.join(__dirname, 'index.html')); await p.waitForTimeout(600); return p;
   };
   const cl = async (p, x) => { await p.click(`[data-c="${x}"]`); await p.waitForTimeout(450); };
-  const quatre = async (p, idees = true) => { for (let i = 0; i < 4; i++) { await cl(p, 'choisir'); await p.waitForTimeout(100); } if (!idees) return cl(p, 'pas:5'); for (let i = 0; i < 5; i++) { await cl(p, 'idee:' + (i === 1 ? 0 : 1)); await p.waitForTimeout(250); } };
+  const choisir = async p => { await cl(p, 'neuf:0'); await cl(p, 'pas:1'); for (let i = 0; i < 2; i++) { await cl(p, 'choisir'); await p.waitForTimeout(600); } };
+  const valider = async (p, t = 'validation') => { if (await p.locator('[data-c="ouvrir"]').count()) await cl(p, 'ouvrir'); if (await p.locator(`[data-c="confirmer:${t}"]`).count()) { await cl(p, 'confirmer:' + t); ok(!(await p.evaluate(() => window.J?.dits.length)), 'un appui n’envoie pas : confirmation d’abord'); } await cl(p, 'envoyer:' + t); };
   const bas = p => p.innerText('#bas'), J = p => p.evaluate(() => window.J);
   const fiches = j => Object.entries(j.docs).filter(([k]) => k.startsWith('choix/') && !k.includes('encours'));
 
-  let p = await page('bien'); await quatre(p); ok((await J(p)).dits.length === 0, 'choisir ne réveille pas Claude');
+  let p = await page('bien'); await choisir(p); ok((await J(p)).dits.length === 0, 'choisir ne réveille pas Claude');
   ok(Object.keys((await J(p)).docs).some(k => k.startsWith('choix/encours-')), 'mais chaque choix est déjà dans la base');
-  await cl(p, 'envoyer:validation'); let j = await J(p), [[id, v]] = fiches(j);
-  ok(fiches(j).length === 1 && v.type === 'validation' && JSON.stringify(v.choix) === '{"couleur":"A","accueil":"A","sentier":"A","menu":"A"}' && JSON.stringify(v.idees) === '{"coeur":true,"raconte":false,"aide":true,"mots":true,"pratique":true}', 'validation gardée dans la base');
-  ok(j.dits.length === 1 && j.dits[0].startsWith('RETOUR DE MAQUETTE') && j.dits[0].includes(id) && ['Couleurs : A (Nuit', 'Ouverture : A (Un bouton', 'Sentier : A (La montée', 'Menu : A (5 onglets', '« Par cœur » : garder', '« Raconte » : enlever'].every(x => j.dits[0].includes(x)), 'Claude prévenu, avec les 4 choix et les 5 idées');
+  await valider(p); let j = await J(p), [[id, v]] = fiches(j);
+  ok(fiches(j).length === 1 && v.type === 'validation' && JSON.stringify(v.choix) === '{"liste":"A","ecoute":"A"}' && v.vus.join() === 'reco' && v.maquette === 'durus-look-v3', 'validation gardée dans la base');
+  ok(j.dits.length === 1 && j.dits[0].startsWith('RETOUR DE MAQUETTE') && j.dits[0].includes(id) && ['Longues listes : A (Ligne par ligne', 'Écran du son : A (Le paysage', 'Changements regardés : 1 sur 13'].every(x => j.dits[0].includes(x)), 'Claude prévenu, avec les 2 choix');
   ok((await bas(p)).includes('Claude est prévenu'), 'l’écran le dit'); await p.screenshot({ path: out + '/envoi-ok.png' });
   await p.reload(); await p.waitForTimeout(500); ok((await bas(p)).includes('Visuel validé'), 'toujours dit après rechargement');
-  await cl(p, 'pas:0'); await cl(p, 'var:B'); await cl(p, 'choisir'); await cl(p, 'pas:5'); ok((await bas(p)).includes('Je valide ce visuel'), 'un choix changé se valide de nouveau');
-  await cl(p, 'envoyer:validation'); await cl(p, 'pas:4'); await cl(p, 'nid:2'); await cl(p, 'idee:0'); await cl(p, 'pas:5'); ok((await bas(p)).includes('Je valide ce visuel'), 'une idée changée aussi');
+  await cl(p, 'fermer').catch(() => {}); await cl(p, 'pas:1'); await cl(p, 'var:B'); await cl(p, 'choisir'); await cl(p, 'pas:3'); await cl(p, 'ouvrir'); ok((await bas(p)).includes('Valider'), 'un choix changé se valide de nouveau');
 
-  p = await page('bien'); await quatre(p, false); ok((await bas(p)).includes('5 idées'), 'sans répondre aux idées : l’écran le montre'); await cl(p, 'envoyer:validation'); j = await J(p); ok((j.dits[0].match(/pas répondu/g) || []).length === 5, 'et Claude lit « pas répondu », jamais « garder »');
+  p = await page('bien'); await cl(p, 'pas:1'); await cl(p, 'choisir'); await cl(p, 'pas:3'); await valider(p, 'partiel'); j = await J(p); [[id, v]] = fiches(j);
+  ok(v.type === 'partiel' && v.reste.join() === 'ecoute' && j.dits[0].includes('pas encore choisi'), 'choix partiel envoyé, avec ce qui reste'); ok((await bas(p)).includes('Reste'), 'l’écran montre ce qui reste'); await p.screenshot({ path: out + '/envoi-partiel.png' });
 
-  p = await page('bien'); await cl(p, 'choisir'); await cl(p, 'pas:5'); await cl(p, 'envoyer:partiel'); j = await J(p); [[id, v]] = fiches(j);
-  ok(v.type === 'partiel' && v.reste.join() === 'accueil,sentier,menu' && j.dits[0].includes('pas encore choisi'), 'choix partiel envoyé, avec ce qui reste'); ok((await bas(p)).includes('Reste'), 'l’écran montre ce qui reste'); await p.screenshot({ path: out + '/envoi-partiel.png' });
-
-  p = await page('refus'); await quatre(p); await cl(p, 'envoyer:validation'); let t = await bas(p);
+  p = await page('refus'); await choisir(p); await valider(p); let t = await bas(p);
   ok(t.includes('Claude n’est pas prévenu') && t.includes('Permission refusée') && !t.includes('validé'), 'refus : dit clairement, jamais « envoyé »'); await p.screenshot({ path: out + '/envoi-refus.png' });
-  await cl(p, 'envoyer:validation'); await p.evaluate(() => { J.mode = 'bien'; }); await cl(p, 'envoyer:validation'); j = await J(p); ok(fiches(j).length === 1 && j.dits.length === 1 && (await bas(p)).includes('Claude est prévenu'), 'réessayer finit l’envoi, sans doublon');
+  await valider(p); await p.evaluate(() => { J.mode = 'bien'; }); await valider(p); j = await J(p); ok(fiches(j).length === 1 && j.dits.length === 1 && (await bas(p)).includes('Claude est prévenu'), 'réessayer finit l’envoi, sans doublon');
 
-  p = await page('refus'); await quatre(p); await cl(p, 'envoyer:validation'); await p.reload(); await p.waitForTimeout(500); ok((await bas(p)).includes('Réessayer'), 'refus : toujours proposé après rechargement');
+  p = await page('refus'); await choisir(p); await valider(p); await p.reload(); await p.waitForTimeout(500); ok((await bas(p)).includes('Réessayer'), 'refus : toujours proposé après rechargement');
 
-  p = await page('base'); await quatre(p); await cl(p, 'envoyer:validation'); t = await bas(p); ok(t.includes('Envoi pas fini') && !t.includes('validé'), 'base en panne : pas dit envoyé');
-  await p.evaluate(() => { J.mode = 'bien'; }); await cl(p, 'envoyer:validation'); j = await J(p); ok(fiches(j).length === 1 && j.dits.length === 1, 'réessayer ne prévient pas deux fois');
-  p = await page('sans claude'); await quatre(p); await cl(p, 'envoyer:validation'); t = await bas(p); ok(t.includes('Pas envoyé') && t.includes('Réessayer'), 'sans Claude : « Pas envoyé »'); await p.screenshot({ path: out + '/envoi-rien.png' });
+  p = await page('base'); await choisir(p); await valider(p); t = await bas(p); ok(t.includes('Envoi pas fini') && !t.includes('validé'), 'base en panne : pas dit envoyé');
+  await p.evaluate(() => { J.mode = 'bien'; }); await valider(p); j = await J(p); ok(fiches(j).length === 1 && j.dits.length === 1, 'réessayer ne prévient pas deux fois');
+  p = await page('sans claude'); await choisir(p); await valider(p); t = await bas(p); ok(t.includes('Pas envoyé') && t.includes('Réessayer'), 'sans Claude : « Pas envoyé »'); await p.screenshot({ path: out + '/envoi-rien.png' });
 
   for (const vocal of [false, true]) {
-    p = await page('bien', vocal); await quatre(p); await cl(p, 'manque'); await p.waitForTimeout(700); await p.screenshot({ path: `${out}/micro-${vocal ? 'vocal' : 'clavier'}.png` });
+    p = await page('bien', vocal); await choisir(p); await cl(p, 'ouvrir'); await cl(p, 'manque'); await p.waitForTimeout(700); await p.screenshot({ path: `${out}/micro-${vocal ? 'vocal' : 'clavier'}.png` });
     if (vocal) { await p.locator('retour-micro .m2').click(); await p.waitForTimeout(900); await p.screenshot({ path: out + '/micro-vocal-ouvert.png' }); }
     const mot = 'ESSAI-AUTOMATIQUE-' + Date.now() + ' (pas un avis)'; await p.locator('retour-micro textarea').fill(mot); await p.locator('retour-micro .envoyer').click(); await p.waitForTimeout(2500);
     j = await J(p); const d = Object.entries(j.docs).find(([k, x]) => k.startsWith('retours/') && x.texte === mot);
