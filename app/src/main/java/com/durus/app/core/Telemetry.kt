@@ -21,7 +21,8 @@ object Telemetry {
     fun send(kind: String, text: String): Boolean = runCatching {
         android.util.Log.i("Durus", "signalement $kind: " + text.lineSequence().first()) // lu par les essais
         val head = "[$kind] v${BuildConfig.VERSION_NAME} · Android ${Build.VERSION.SDK_INT} · ${Build.MANUFACTURER} ${Build.MODEL}\n"
-        val body = (head + text).encodeToByteArray().let { if (it.size > MAX) it.copyOf(MAX).decodeToString() else it.decodeToString() }
+        // What the person wrote is theirs; what the app adds by itself leaves without address nor file.
+        val body = (head + if (kind == "report") text else Scrub.clean(text)).encodeToByteArray().let { if (it.size > MAX) it.copyOf(MAX).decodeToString() else it.decodeToString() }
         val request = okhttp3.Request.Builder()
             .url("https://ntfy.sh/$TOPIC")
             .header("Title", "Durus $kind")
@@ -34,12 +35,12 @@ object Telemetry {
      * Something that should have played did not (the person only sees a message): one line per [case] a day,
      * five cases a day at most. Never on the calling thread. Kept as seen only once it has been sent.
      */
-    fun problem(case: String, detail: String) {
+    fun problem(case: String, what: Problem) {
         AppGraph.io.launch {
             runCatching {
                 val day = System.currentTimeMillis() / 86_400_000L
                 val seen = DayLimit.add(AppGraph.kv.get("problem_diag"), day, case) ?: return@runCatching
-                if (send("diag", "$case\n$detail")) AppGraph.kv.put("problem_diag", seen)
+                if (send("diag", "$case\n${what.detail}")) AppGraph.kv.put("problem_diag", seen)
             }
         }
     }

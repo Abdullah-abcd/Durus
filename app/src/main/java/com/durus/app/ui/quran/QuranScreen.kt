@@ -220,7 +220,7 @@ private fun findSurah(row: com.durus.app.data.repo.CatalogRepository.Row?, n: In
     val reciter = if (AppGraph.catalog.isGroup(row.title)) null else arabic(row.title)
     val all = AppGraph.catalog.rows.value.filter { it.haram }.mapNotNull { arabic(it.title) }
     val surahs = Surahs.names.map { it.first }
-    fun ok(title: String, channel: String, seconds: Long) = SurahPick.accepts(title, channel, seconds, n, surahs, reciter, all)
+    fun ok(title: String, channel: String, seconds: Long) = SurahPick.accepts(title, channel, seconds, n, reciter, all)
     // His recent videos first (already on the phone).
     val local = (row.videos + row.channels.flatMap { ch -> ch.id?.let { AppGraph.catalog.channelLatest(it, 400) }.orEmpty() })
         .distinctBy { it.id }.filter { !it.isShort && ok(it.title, it.channelName, it.durationSec) }
@@ -239,7 +239,7 @@ private fun findSurah(row: com.durus.app.data.repo.CatalogRepository.Row?, n: In
     }
     // The person sees "not found": tell us, with what tells a real gap from YouTube not answering.
     com.durus.app.core.Telemetry.problem("surah not found: $n, ${row.title}",
-        error?.let { "search failed: ${it.javaClass.simpleName}: ${it.message?.take(120)}" }
-            ?: "searches answered, $results videos of this reciter, none is surely the whole surah; ${ids.size} channels")
+        error?.let { com.durus.app.core.Problem.SearchFailed(it) }
+            ?: com.durus.app.core.Problem.NoSureVideo(results, ids.size))
     return null
 }
