@@ -54,6 +54,7 @@ import com.durus.app.R
 import com.durus.app.core.AppGraph
 import com.durus.app.data.islamic.Surahs
 import com.durus.app.data.model.Video
+import com.durus.app.data.repo.Recitations
 import com.durus.app.ui.components.TopBar
 import com.durus.app.ui.navigation.Navigator
 import com.durus.app.ui.navigation.PlayActions
@@ -155,8 +156,9 @@ private class SurahPlayer(
         now = mine
         job = scope.launch {
             // Cancelled meanwhile: a newer search may be running, it keeps its own circle.
-            val found = try { withContext(Dispatchers.IO) { findSurah(row, n) } } finally { if (now === mine) now = null }
-            if (found == null) android.widget.Toast.makeText(context, R.string.quran_not_found, android.widget.Toast.LENGTH_SHORT).show()
+            val answer = try { withContext(Dispatchers.IO) { findSurah(row, n) } } finally { if (now === mine) now = null }
+            val found = answer.getOrNull()
+            if (found == null) android.widget.Toast.makeText(context, if (answer.exceptionOrNull() is Recitations.Offline) R.string.quran_no_network else R.string.quran_not_found, android.widget.Toast.LENGTH_SHORT).show()
             else { onFound(); play.playVideo(found) }
         }
     }
@@ -211,4 +213,4 @@ fun ReciterScreen(name: String, nav: Navigator, play: PlayActions) {
     }
 }
 
-private fun findSurah(row: com.durus.app.data.repo.CatalogRepository.Row?, n: Int): Video? = row?.let { runCatching { com.durus.app.data.repo.Recitations.find(it, n) }.getOrNull() }
+private fun findSurah(row: com.durus.app.data.repo.CatalogRepository.Row?, n: Int): Result<Video?> = runCatching { row?.let { Recitations.find(it, n) } }

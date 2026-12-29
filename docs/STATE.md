@@ -39,6 +39,11 @@ maintenance effort: the only acceptable action is tapping "Install" on an in-app
 Un appui joue et la suite s'enchaîne ; un seul filtre « sourate entière » (`SurahPick`), disponibilité mesurée dans
 `assets/quran_dispo.tsv`, signalement seul des échecs. Choix et limites : `docs/refonte/DEMANDES-9.md`. Reste : téléphone virtuel, vrai téléphone.
 
+Retours d'un testeur (29/12) : détail des signalements sans texte d'erreur (`core/Problem.kt`, filet `core/Scrub.kt` sur tout envoi
+automatique) ; `SurahPick` refuse répétitions, parties et sourates enchaînées (783 titres rejoués : aucun refus de plus ; 2 déjà refusés retirés
+de `quran_dispo.tsv`) ; ancien Coran sans internet : téléphone seulement ; « Coran » en haut d'Aujourd'hui. Pas vu sur un vrai téléphone.
+`docs/nouveautes.txt` pas écrit : la famille ne voit pas la nouvelle interface.
+
 ## Status
 - [x] V1 code written (all files in this repo).
 - [x] First push to GitHub (2026-12-20).

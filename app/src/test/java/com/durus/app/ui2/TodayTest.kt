@@ -251,6 +251,17 @@ class TodayTest : ScreenTest() {
     }
 
     @Test fun `picture, clear`() = picture("clear", ui())
+    /** For who cannot read: the Qur'an is seen on opening, its icon above the day, on a small phone with large text. */
+    @Test fun `the Quran is in sight without scrolling`() {
+        val s = ui(World.learning(shelf = whiteDays), first = true)
+        show("fr", 320, 640, 2f) { InShell { TodayContent(s) } }
+        compose.onNodeWithTag("to-quran").assertIsDisplayed()
+        compose.onNodeWithText("Coran", useUnmergedTree = true).assertIsDisplayed()
+        checkTouchTargets(); checkNoCutText(); shoot("today-quran-small")
+        compose.onNodeWithTag("to-quran").performClick(); compose.waitForIdle()
+        assertEquals(Route.Quran, shell.current)
+    }
+
     @Test fun `picture, small phone`() = picture("small", ui(), w = 320, h = 640)
     @Test fun `picture, dark`() = picture("dark", ui(World.learning(choices = Choices())), dark = true)
     @Test fun `picture, turned`() = picture("turned", ui(), w = 740, h = 360)

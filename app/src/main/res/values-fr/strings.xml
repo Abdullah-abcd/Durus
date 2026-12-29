@@ -373,6 +373,7 @@
     <string name="quran_choose_reciter">Choisis un récitateur, puis une sourate.</string>
     <string name="quran_choose_surah">Appuie sur une sourate pour l’écouter.</string>
     <string name="quran_not_found">Cette sourate n’a pas été trouvée pour ce récitateur.</string>
+    <string name="quran_no_network">Pas d’internet : cette sourate n’est pas sur ton téléphone.</string>
     <string name="tip_longpress">Astuce : reste appuyé sur une vidéo pour la télécharger ou la garder pour plus tard.</string>
     <string name="swipe_up_hint">Glisse vers le haut pour la suite</string>
     <string name="onboard_title">Choisis tes savants</string>

@@ -26,13 +26,29 @@ object SurahPick {
             "جزء|الجزء|ربع|الربع|حزب|الحزب|الشيخين|الشيخان|سورتي|سورتا|المعوذتين|والمعوذتين|" +
             "تقليد|يقلد|تفسير|شرح|فوائد|فضل|قالون|ورش|شعبه|الدوري|السوسي|البزي|قنبل|" +
             // A piece, a lesson, a repetition for memorising: not a recitation of the surah.
-            "اجزاء|قسم|حلقه|مقاطع|خطبه|درس|دروس|محاضره|وقفات|رقيه|مكرر|مكرره|تكرار|معلم|المعلم|اطفال|الاطفال|للاطفال|تعليم|سور|سورتين)(?![\\p{L}])|(?i)\\bpart\\b",
+            "اجزاء|قسم|حلقه|الحلقه|حلقات|الحلقات|مقاطع|مرات|خطبه|درس|دروس|محاضره|وقفات|رقيه|مكرر|مكرره|تكرار|معلم|المعلم|اطفال|الاطفال|للاطفال|تعليم|سور|سورتين)(?![\\p{L}])|(?i)\\bpart\\b",
     )
 
     /** « 1 - 57 » is a part of a surah; a date has a third number. */
     private val verses = Regex("(?<![\\d/-])(?<![\\d/-] )\\d{1,3} ?(?:[-–—~]|الي) ?\\d{1,3}(?! ?[-–—/]? ?\\d)")
     /** « 286 آية » in a title that says it is complete is its length, not a part. */
     private val counted = Regex("\\d+ ?(?:ايه|ايات)(?![\\p{L}])")
+    /** « وأول البقرة », « ج1 », « 1/2 », « (الأول) », « 10 x » : a part, two surahs, or a repetition. A date has three numbers. */
+    private val pieces by lazy {
+        Regex("(?<![\\p{L}])[وبل]?(?:اول|اخر|اواخر|اوائل|بدايه|نهايه) (?:${spelled.joinToString("|")})(?![\\p{L}])|" +
+            "(?<![\\p{L}])ج ?\\d|[(\\[]\\s*(?:الاول|الاولي|الثاني|الثانيه|الثالث|الثالثه|الرابع|الرابعه)\\s*[)\\]]|\\d ?مره(?![\\p{L}])")
+    }
+    private val fraction = Regex("(?<![\\d/])([1-9]) ?/ ?([1-9])(?![\\d/])")
+    /** Names that are also a man's name or a common word: alone after the surah, they prove nothing. */
+    private val ordinary = setOf("محمد", "يوسف", "ابراهيم", "يونس", "هود", "نوح", "مريم", "لقمان", "طه", "ق", "ص", "الرحمن", "الملك", "الحج",
+        "النور", "الفتح", "النصر", "التوبه", "الانسان", "الفجر", "العصر", "الجمعه")
+    /** « سورة يس الرحمن الواقعة »: the surah names that follow one another, without « و » nor punctuation. */
+    private val run by lazy {
+        val one = "(?:${spelled.sortedByDescending { it.length }.joinToString("|")})(?![\\p{L}])"
+        Regex("^(?:\\s+كامله)?((?:\\s+(?:سوره\\s+)?$one)+)")
+    }
+    private val nameIn by lazy { Regex("(?<![\\p{L}])(?:${spelled.sortedByDescending { it.length }.joinToString("|")})(?![\\p{L}])") }
+
     /** « (1) » after a title: one part of several, unless it is the number of the surah itself. */
     private val numbered = Regex("[(\\[]\\s*(\\d)\\s*[)\\]]")
     /** « … سورة الملك - القلم »: another surah set beside it, without the word « سورة » or « و ». */
@@ -81,7 +97,8 @@ object SurahPick {
         if (name !in t) return false
         val w = words[n - 1]
         if (completeWord.containsMatchIn(t)) t = counted.replace(t, " ")
-        if (notWhole.containsMatchIn(t) || verses.containsMatchIn(t)) return false
+        if (notWhole.containsMatchIn(t) || verses.containsMatchIn(t) || pieces.containsMatchIn(t)) return false
+        if (fraction.findAll(t).any { it.groupValues[1].toInt() <= it.groupValues[2].toInt() }) return false
         if (numbered.findAll(t).any { Character.digit(it.groupValues[1][0], 10) != n }) return false
         val fromPrayer = prayer.containsMatchIn(t.replace("سوره $name", " "))
         val fastest = if (fromPrayer) 1.5 else if (w > 1000) 1.8 else 2.5
@@ -91,6 +108,8 @@ object SurahPick {
         val rest = t.substring(said.range.last + 1)
         // « سورة البقرة وآل عمران », « سورة الضحى، والتين », « سورة الفرقان | الشعراء » are two surahs.
         if (spelled.indices.any { i -> i != n - 1 && (joined[i].containsMatchIn(t) || listed[i].containsMatchIn(rest)) }) return false
+        val following = run.find(rest)?.groupValues?.get(1).orEmpty()
+        if (nameIn.findAll(following).any { it.value != name && it.value !in ordinary }) return false
         if (reciter == null) return true
         val mine = keys(reciter, all)
         // Another reciter named in the title, alone or with him: we cannot say whose voice it is.

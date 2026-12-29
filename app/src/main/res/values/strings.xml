@@ -374,6 +374,7 @@
     <string name="quran_choose_reciter">Choose a reciter, then a surah.</string>
     <string name="quran_choose_surah">Tap a surah to listen.</string>
     <string name="quran_not_found">This surah was not found for this reciter.</string>
+    <string name="quran_no_network">No internet: this surah is not on your phone.</string>
     <string name="tip_longpress">Tip: hold a video to download it or keep it for later.</string>
     <string name="swipe_up_hint">Swipe up for the next one</string>
     <string name="onboard_title">Choose your scholars</string>

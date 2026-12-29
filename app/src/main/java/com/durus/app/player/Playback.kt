@@ -485,7 +485,7 @@ object Playback {
     private fun failed(videoId: String, why: String?) {
         if (told == videoId) return
         told = videoId
-        com.durus.app.core.Telemetry.problem("playback failed: $videoId", why.orEmpty())
+        com.durus.app.core.Telemetry.problem("playback failed: $videoId", com.durus.app.core.Problem.PlaybackBlocked(why))
     }
 
     /** Short cuts of the network are not told: the lesson comes back by itself. */

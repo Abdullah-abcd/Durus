@@ -64,6 +64,28 @@ class SurahPickTest {
         for ((title, n) in no) assertFalse(title, ok(title + him, n, seconds(n)))
     }
 
+    /** A tester's titles of 29 Dec 2026: each was taken, and preferred when longest. */
+    @Test fun repeatedPartialOrSeveral() {
+        val him = " | ماهر المعيقلي"
+        val no = listOf(
+            "سورة الإخلاص ١٠ مرات" to 112, "سورة الإخلاص (100 مرة)" to 112, "سورة الإخلاص عشر مرات" to 112, "سورة الفاتحة وأول البقرة" to 1, "سورة الفاتحة مع أواخر البقرة" to 1,
+            "سورة البقرة ج1" to 2, "سورة البقرة جـ ٢" to 2, "سورة البقرة 1/2" to 2, "سورة البقرة (الأول)" to 2, "سورة الكهف الحلقة الأولى" to 18,
+            "سورة يس الرحمن الواقعة الملك" to 36, "سورة الملك القلم" to 67, "سورة البقرة آل عمران" to 2,
+        )
+        val length = mapOf(1 to 60L, 112 to 600L, 67 to 420L)
+        for ((title, n) in no) assertFalse(title, ok(title + him, n, length[n] ?: seconds(n)))
+    }
+
+    @Test fun legitimateStill() {
+        val him = " | ماهر المعيقلي"
+        val yes = listOf("سورة الكهف (18)", "سورة الكهف 1/9/1440", "سورة الكهف مسجد الملك خالد", "سورة الكهف تنشر لأول مرة", "سورة الكهف ربيع الأول 1445",
+            "سورة الكهف ربيع الآخر 1445", "سورة الكهف عبد الرحمن", "سورة الكهف الملك فهد")
+        for (title in yes) assertTrue(title, ok(title + him, 18, 1500))
+        assertTrue(ok("سورة محمد محمد أيوب", 47, 700, reciter = "محمد أيوب"))
+        assertTrue(ok("سورة يوسف محمد اللحيدان", 12, 1700, reciter = "محمد اللحيدان"))
+        assertTrue(ok("سورة الرحمن عبد الرحمن السديس", 55, 700, reciter = all[1]))
+    }
+
     @Test fun completeFirstThenTheLongest() {
         val videos = listOf("سورة الكهف" to 1_900L, "سورة الكهف كاملة" to 1_500L, "سورة مريم" to 3_000L)
         fun best(n: Int) = SurahPick.longest(videos, n, null, all, { it.first }, { "" }, { it.second })?.second
