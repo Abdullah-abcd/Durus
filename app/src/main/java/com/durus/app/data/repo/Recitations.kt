@@ -2,6 +2,7 @@ package com.durus.app.data.repo
 
 import com.durus.app.core.AppGraph
 import com.durus.app.core.NetworkState
+import com.durus.app.core.Problem
 import com.durus.app.core.Telemetry
 import com.durus.app.data.islamic.SurahPick
 import com.durus.app.data.islamic.Surahs
@@ -26,36 +27,45 @@ object Recitations {
     /** Every reciter's Arabic name: another one named in a title is another voice. */
     fun names(): List<String> = AppGraph.catalog.reciters.value.mapNotNull { arabic(it.title) }
 
+    /** Without internet and not in the phone: nothing was looked for, so nothing is missing. */
+    class Offline : java.io.IOException("offline")
+
+    /** Without internet, only what [here] (the phone) has: never a search, so never a « not found » nor a report. */
+    fun <T> fromPhoneOrSearch(offline: Boolean, here: () -> T?, search: () -> T?): T? = if (offline) here() ?: throw Offline() else search()
+
     /**
-     * Null: none is surely the whole surah, by him. Throws when YouTube does not answer. A surah that was expected
+     * Null: none is surely the whole surah, by him. Throws [Offline], or when YouTube does not answer. A surah that was expected
      * and is not there is told to us.
      */
     fun find(row: CatalogRepository.Row, n: Int): Video? {
         val voice = voice(row.title)
         val all = names()
         fun pick(videos: List<Video>) = SurahPick.longest(videos.filter { AppGraph.catalog.isRecitation(it) }, n, voice, all, { it.title }, { it.channelName }, { it.durationSec })
-        // His recent videos first (already on the phone).
-        val local = (row.videos + row.channels.flatMap { ch -> ch.id?.let { AppGraph.catalog.channelLatest(it, 400) }.orEmpty() }).distinctBy { it.id }.filter { !it.isShort }
-        pick(local)?.let { return it }
         val ids = row.channels.mapNotNull { it.id }.toSet()
-        val surah = Surahs.names[n - 1].first
-        val who = voice ?: row.title
-        var results = 0
-        var error: Throwable? = null
-        for (query in listOf("سورة $surah $who", "$who سورة $surah كاملة")) {
-            val found = when (val answer = outcome("surah_search") { AppGraph.newPipe.searchVideos(query, ids) }) {
-                is Outcome.Ok -> answer.value
-                is Outcome.Fail -> { error = answer.cause.error; emptyList() }
+        fun saved() = pick(AppGraph.downloads.downloads.value.filter { it.status == Download.Status.DONE && it.channelId in ids }
+            .map { Video(it.videoId, it.title, it.channelId, it.channelName, 0, it.durationSec) })
+        return fromPhoneOrSearch(NetworkState.cut(), ::saved) search@{
+            // His recent videos first (their list is already on the phone).
+            val local = (row.videos + row.channels.flatMap { ch -> ch.id?.let { AppGraph.catalog.channelLatest(it, 400) }.orEmpty() }).distinctBy { it.id }.filter { !it.isShort }
+            pick(local)?.let { return@search it }
+            val surah = Surahs.names[n - 1].first
+            val who = voice ?: row.title
+            var results = 0
+            var error: Throwable? = null
+            for (query in listOf("سورة $surah $who", "$who سورة $surah كاملة")) {
+                val found = when (val answer = outcome("surah_search") { AppGraph.newPipe.searchVideos(query, ids) }) {
+                    is Outcome.Ok -> answer.value
+                    is Outcome.Fail -> { error = answer.cause.error; emptyList() }
+                }
+                results += found.size
+                pick(found.map { Video(it.videoId, it.title, it.channelId, it.channelName, it.publishedAt, it.durationSec) })?.let { return@search it }
             }
-            results += found.size
-            pick(found.map { Video(it.videoId, it.title, it.channelId, it.channelName, it.publishedAt, it.durationSec) })?.let { return it }
+            // Where we never found it, a miss is not news.
+            if (error != null || SurahsKnown.of(voice)?.contains(n) != false) Telemetry.problem("surah not found: $n, ${row.title}",
+                error?.let { Problem.SearchFailed(it) } ?: Problem.NoSureVideo(results, ids.size))
+            error?.let { throw it }
+            null
         }
-        // Where we never found it, a miss is not news.
-        if (error != null || SurahsKnown.of(voice)?.contains(n) != false) Telemetry.problem("surah not found: $n, ${row.title}",
-            error?.let { "search failed: ${it.javaClass.simpleName}: ${it.message?.take(120)}" }
-                ?: "searches answered, $results videos of this reciter, none is surely the whole surah; ${ids.size} channels")
-        error?.let { throw it }
-        return null
     }
 
     /** What follows the recitation of [list], by the same reciter; null: nothing (the last surah, another list, not found). */
@@ -73,7 +83,7 @@ object Recitations {
         val known = SurahsKnown.of(voice)
         val next = SurahChain.next(n, { m -> SurahPick.longest(mine, m, voice, all, { it.title }, { it.channelName }, { it.durationSec })?.toQueueItem()?.takeIf { it.videoId != playing } }, search, known)
         // Before the end of the book and nothing follows: the recitation stops, and we want to know.
-        if (next == null && search != null && (known?.any { it > n } ?: (n < Surahs.names.size))) Telemetry.problem("surah chain stopped: after $n, ${row.title}", "no following surah found")
+        if (next == null && search != null && (known?.any { it > n } ?: (n < Surahs.names.size))) Telemetry.problem("surah chain stopped: after $n, ${row.title}", Problem.NoFollowingSurah)
         next?.let { (m, item) -> SurahChain.list(reciter, m, item) }
     }
 }

@@ -373,6 +373,7 @@
     <string name="quran_choose_reciter">اختر قارئًا ثم سورة.</string>
     <string name="quran_choose_surah">اضغط على السورة للاستماع.</string>
     <string name="quran_not_found">لم توجد هذه السورة لهذا القارئ.</string>
+    <string name="quran_no_network">لا يوجد اتصال: هذه السورة ليست في هاتفك.</string>
     <string name="tip_longpress">نصيحة: اضغط مطولًا على المقطع لتحميله أو حفظه لاحقًا.</string>
     <string name="swipe_up_hint">اسحب للأعلى للتالي</string>
     <string name="onboard_title">اختر علماءك</string>

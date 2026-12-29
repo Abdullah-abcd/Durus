@@ -57,7 +57,7 @@ object Telemetry {
      * Something that should have played did not (the person only sees a message): one line per [case] a day,
      * five cases a day at most. Returns at once, from any thread. Kept as seen once it is written for sending.
      */
-    fun problem(case: String, detail: String) {
+    fun problem(case: String, what: Problem) {
         if (Apercu.on) return
         AppGraph.io.launch {
             outcome("problem_report") {
@@ -66,14 +66,15 @@ object Telemetry {
                 val seen = synchronized(this@Telemetry) {
                     DayLimit.add(prefs.getString("problem_diag", null), day, case)?.also { prefs.edit().putString("problem_diag", it).apply() }
                 }
-                if (seen != null) send("diag", "$case\n$detail")
+                if (seen != null) send("diag", "$case\n${what.detail}")
             }.orReport()
         }
     }
 
     private fun message(kind: String, text: String): String {
         val head = "[$kind] v${BuildConfig.VERSION_NAME} · Android ${Build.VERSION.SDK_INT} · ${Build.MANUFACTURER} ${Build.MODEL}\n"
-        return (head + text).encodeToByteArray().let { if (it.size > MAX) it.copyOf(MAX).decodeToString() else it.decodeToString() }
+        // What the person wrote is theirs; what the app adds by itself leaves without address nor file.
+        return (head + if (kind == "report") text else Scrub.clean(text)).encodeToByteArray().let { if (it.size > MAX) it.copyOf(MAX).decodeToString() else it.decodeToString() }
     }
 
     private fun post(kind: String, body: String): ReportQueue.Outcome = if (System.getProperty("durus.noReports") != null) ReportQueue.Outcome.SENT else try {

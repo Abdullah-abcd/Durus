@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -128,9 +129,20 @@ fun TodayContent(state: TodayUi, actions: TodayActions = TodayActions(), update:
         stringResource(R.string.ui2_today), tab = Tab.TODAY,
         above = { DateBlock(state.today, state.hijri) { hijriOpen = true } },
         trailing = {
+            Row {
+            // Seen on opening, without reading: its own icon, its name under it.
+            Column(
+                Modifier.clip(Radius.button).clickable(role = Role.Button) { shell.open(Route.Quran) }.heightIn(min = Space.touch).widthIn(min = Space.touch)
+                    .padding(horizontal = Space.xs).testTag("to-quran"),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+            ) {
+                Icon(DurusIcons.Wave, null, Modifier.size(24.dp), tint = Durus.colors.text)
+                Text(stringResource(R.string.ui2_quran), style = Type.tiny)
+            }
             Box {
                 InkIconButton(DurusIcons.Settings, stringResource(if (update) R.string.ui2_set_with_update else R.string.ui2_settings), { shell.open(Route.Settings) })
                 if (update) com.durus.app.ui2.component.AmberDot(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp).size(8.dp))
+            }
             }
         },
     ) {
@@ -151,8 +163,6 @@ fun TodayContent(state: TodayUi, actions: TodayActions = TodayActions(), update:
                 if (hero != null) part("path") { Path(state.path, state.lessonWords, actions.play) }
                 // Its own tab before: this is the way to it.
                 part("thread") { SecondaryButton(stringResource(R.string.ui2_thread), { shell.open(Route.Thread) }, Modifier.padding(top = Space.m).testTag("to-thread"), DurusIcons.Thread) }
-                // Within reach without going through « Explorer ».
-                part("quran") { SecondaryButton(stringResource(R.string.ui2_quran), { shell.open(Route.Quran) }, Modifier.padding(top = Space.s).testTag("to-quran"), DurusIcons.Wave) }
                 if (state.subjects.isNotEmpty()) part("ask") { Ask(state.subjects, actions.choose) }
                 if (state.next.isNotEmpty()) {
                     part("next") { SectionTitle(stringResource(R.string.ui2_day_next)) }
