@@ -1288,6 +1288,25 @@
      "done"
     ]
    ]
+  },
+  {
+   "id": "T-068",
+   "title": "Préparer la publication : la nouvelle apparence devient celle de tous, avec retour possible à l'ancienne",
+   "status": "blocked",
+   "note": "Catalogue non publié et manques de parité : défaut non changé (docs/STATE.md T-068)",
+   "agent": "",
+   "createdAt": "2026-12-29T11:34:45+00:00",
+   "updatedAt": "2026-12-29T11:45:47+00:00",
+   "history": [
+    [
+     "2026-12-29T11:34:45+00:00",
+     "doing"
+    ],
+    [
+     "2026-12-29T11:45:47+00:00",
+     "blocked"
+    ]
+   ]
   }
  ]
 }
