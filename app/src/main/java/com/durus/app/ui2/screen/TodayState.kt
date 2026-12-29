@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import com.durus.app.ui2.component.VideoUi
 import com.durus.app.ui2.data.Choices
+import com.durus.app.ui2.data.CompilationInfo
 import com.durus.app.ui2.data.Learner
 import com.durus.app.ui2.data.Learning
 import com.durus.core.hijri.EventLessons
@@ -37,6 +38,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -89,6 +91,8 @@ data class TodayUi(
     val next: List<LineUi> = emptyList(),
     /** False: this phone has not received the lessons yet. */
     val catalogue: Boolean = true,
+    /** « Après ta journée » : a few compilations, never a feed. Asks nothing and counts for nothing in the day. */
+    val after: List<CompilationUi> = emptyList(),
 )
 
 /** The shift only counts for its month: a past one is « Calcul ». */
@@ -97,7 +101,9 @@ fun shownShift(c: Choices, today: LocalDate): Int = c.hijri?.takeIf { it == com.
 
 fun subjectName(s: SubjectRow, language: String) = when (language) { "ar" -> s.ar; "fr" -> s.fr; else -> s.en }
 
-fun todayUi(l: Learning, firstOpening: Boolean, reopened: Boolean, paths: List<LearningPath> = emptyList()): TodayUi {
+fun todayUi(
+    l: Learning, firstOpening: Boolean, reopened: Boolean, paths: List<LearningPath> = emptyList(), compilations: List<CompilationInfo> = emptyList(),
+): TodayUi {
     val done = l.entries.filter { it.day == l.today && it.type == JournalType.LESSON_DONE }
     val progress = l.person.progress.associateBy { it.videoId }
     // A lesson merely touched does not make a path the person's: one of its lessons heard to its end, or a minute of one.
@@ -136,13 +142,27 @@ fun todayUi(l: Learning, firstOpening: Boolean, reopened: Boolean, paths: List<L
         EventUi(n, lesson?.let { l.ui(it.id) }, lesson != null && (reopened || EventLessons.showsCard(n.event, l.today, firstOpening, lesson, l.choices.answers)))
     }
     val asks = !l.choices.subjectsAsked && l.choices.subjects.isEmpty() && l.progress.totals.lessons > 0
+    // The extracts need Internet: without it, or before the lessons are here, nothing is put forward.
+    val extras = if (!l.online || !l.shelf.here) emptyList() else afterDay(
+        compilations, listOfNotNull(path?.path?.subject) + hero?.let { l.subjectsOf(it.video.id) }.orEmpty() + l.taste.likedSubjects, l.today, l.language,
+    )
     return TodayUi(
         Phase.READY, l.today, l.calendar.of(l.today), shownShift(l), l.progress.week(l.today).dots, event, hero, day.dots,
         lessonWords = l.person.cards.any { c -> done.any { it.ref == c.videoId } },
         subjects = if (asks) l.shelf.subjects.take(SUBJECTS).map { SubjectChoice(it.id, subjectName(it, l.language)) } else emptyList(),
         // The day is complete: nothing is listed as coming after it (it stays in « Mon fil »).
-        next = if (day.finished) emptyList() else next, catalogue = l.shelf.here,
+        next = if (day.finished) emptyList() else next, catalogue = l.shelf.here, after = extras,
     )
+}
+
+/** [subjects]: the closest first. Those of the person come first; among equals, another one each day, the same all day. */
+fun afterDay(all: List<CompilationInfo>, subjects: List<String>, today: LocalDate, language: String): List<CompilationUi> {
+    if (all.isEmpty()) return emptyList()
+    // The ablutions of « Sentiers » are part of the prayer for the compilations.
+    val wanted = subjects.map { if (it == "wudu") "prayer" else it }.distinct()
+    val turn = (today.toEpochDay() % all.size).toInt()
+    return (all.drop(turn) + all.take(turn)).sortedBy { c -> wanted.indexOf(c.subject).takeIf { it >= 0 } ?: wanted.size }
+        .take(AFTER).map { CompilationUi(it.id, it.title(language), it.parts, it.seconds.toLong()) }
 }
 
 private fun minutes(seconds: Int) = (seconds + 59) / 60
@@ -185,16 +205,20 @@ private val kickers = mapOf(
     TodayReason.LATER to Kicker.LATER, TodayReason.SUGGESTED to Kicker.SUGGESTED, TodayReason.WELCOME to Kicker.WELCOME,
 )
 private const val NEXT = 2
+private const val AFTER = 2
 private const val PATH_TAKEN_MS = 60_000L
 private const val PATH_DAYS = 14L
 private const val SUBJECTS = 6
 
 /** [read]: the file of « Sentiers ». Unreadable: the day goes on without a path. */
-class TodayModel(private val learner: Learner, read: () -> String) : ViewModel() {
+class TodayModel(private val learner: Learner, compilations: suspend () -> List<CompilationInfo> = { emptyList() }, read: () -> String) : ViewModel() {
     private val reopened = MutableStateFlow(false)
     private val paths = flow { emit(parsePaths(read())) }.catch { emit(emptyList()) }.flowOn(Dispatchers.IO)
-    val state: StateFlow<TodayUi> = combine(learner.now, learner.firstOpening, reopened, learner.broken, paths) { now, first, open, broken, file ->
-        if (now != null) todayUi(now, first, open, file) else TodayUi(if (broken) Phase.BROKEN else Phase.LOADING, learner.today())
+    /** The day never waits for them, and goes on without them. */
+    private val extras = flow { emit(compilations()) }.catch { emit(emptyList()) }.onStart { emit(emptyList()) }.flowOn(Dispatchers.IO)
+    private val files = combine(paths, extras) { p, c -> p to c }
+    val state: StateFlow<TodayUi> = combine(learner.now, learner.firstOpening, reopened, learner.broken, files) { now, first, open, broken, (file, extra) ->
+        if (now != null) todayUi(now, first, open, file, extra) else TodayUi(if (broken) Phase.BROKEN else Phase.LOADING, learner.today())
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayUi(today = learner.today()))
 
     /** Each time the screen comes back: the day may have changed. */

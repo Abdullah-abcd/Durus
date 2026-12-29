@@ -1269,6 +1269,25 @@
      "doing"
     ]
    ]
+  },
+  {
+   "id": "T-067",
+   "title": "Nouvelle interface : mettre les compilations en avant dans « Aujourd'hui » (et si simple, au début d'un chapitre), en réutilisant la section Compilations",
+   "status": "done",
+   "note": "Bloc « Après ta journée » (2 compilations max + toutes) en bas d'Aujourd'hui ; rien au début d'un chapitre (aucun lien dans les données). Testé JVM + faux téléphone, pas sur un vrai téléphone.",
+   "agent": "",
+   "createdAt": "2026-12-29T11:10:41+00:00",
+   "updatedAt": "2026-12-29T11:19:01+00:00",
+   "history": [
+    [
+     "2026-12-29T11:10:41+00:00",
+     "doing"
+    ],
+    [
+     "2026-12-29T11:19:01+00:00",
+     "done"
+    ]
+   ]
   }
  ]
 }

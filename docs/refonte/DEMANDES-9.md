@@ -32,3 +32,7 @@ Une sourate introuvable ou une lecture refusée envoie seule un signalement (un 
 ## Questions pour lui
 - Écouter le Coran compte-t-il comme la leçon du jour (aujourd'hui : oui, hors sentier) ?
 - Photos des récitateurs sur la page Coran : d'accord ?
+
+## Compilations sur « Aujourd'hui » (T-067)
+En bas de l'écran, après tout le reste : « Après ta journée », deux compilations au plus (sujet du sentier ou de la personne d'abord, sinon une autre chaque jour), puis « Toutes les compilations » ; caché sans Internet, et la journée ne change pas.
+Pas au début d'un chapitre : les compilations n'ont qu'un sujet, aucun lien avec un chapitre ni avec une leçon des sentiers.
