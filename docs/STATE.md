@@ -573,3 +573,9 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - **Publié : v1.0.109** (28/12 05:07 UTC, main c7046eb, build 109). Essais sur ce commit : téléphone, lecture, écrans (2e passage ;
   1er : `fenetre-sur-autre-app` raté une fois, Android disait « en pause » au premier relevé alors que la position avançait).
   Pas essayé sur un vrai téléphone. Pas d'agent testeur en plus : même code qu'au 23/12, seule la reprise de main change.
+
+
+## Mesure (28/12, branch claude/project-thread-ct1f9u, not on main)
+- `mesure/`: script measure copied from qg (workflow mesure.yml, read-only) + `durus.json`, `distance.py`, `liste.sha256`.
+- A yes to change whitelist/scholar files also updates `mesure/liste.sha256` (`sha256sum data/whitelist.json data/scholars.json data/scholar_meta.json`).
+- Merge to main only with their yes, and with [skip ci] (a plain push on main publishes).

@@ -284,7 +284,8 @@ sh("settings put system accelerometer_rotation 0; settings put global hide_error
 sh(f"pm clear {PKG}; pm grant {PKG} android.permission.POST_NOTIFICATIONS; cmd locale set-app-locales {PKG} --locales fr"); adb("logcat", "-b", "all", "-c")
 if int(sh("getprop ro.build.version.sdk") or 34) < 33:  # avant Android 13, pas de langue par app : tout le telephone en francais
     sh("setprop persist.sys.locale fr-FR; stop; sleep 2; start"); time.sleep(20)
-    attendre(lambda: "1" in sh("getprop sys.boot_completed") and "package:" in sh(f"pm path {PKG}"), 120, 3); time.sleep(10); sh("input keyevent 82; wm dismiss-keyguard")
+    # sys.boot_completed reste a 1 apres « stop; start » : on attend que le gestionnaire de fenetres reponde vraiment.
+    attendre(lambda: "1" in sh("getprop sys.boot_completed") and "package:" in sh(f"pm path {PKG}") and re.search(r"\d+x\d+", sh("wm size")), 120, 3); time.sleep(10); sh("input keyevent 82; wm dismiss-keyguard")
 W, H = map(int, re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1])
 PARTIES = {
     "shorts": (essai_shorts, ["shorts-ouverture", "shorts-un-par-un", "shorts-retour-sans-defiler", "shorts-suivant-apres-retour", "shorts-retour-par-accueil", "shorts-depuis-pour-toi"]),
