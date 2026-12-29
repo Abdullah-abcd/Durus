@@ -63,7 +63,7 @@ maintenance effort: the only acceptable action is tapping "Install" on an in-app
       chat; do NOT edit that repo from here. Also asked them: avatar URL + real official/subtitle data.
       Then re-copy output/whitelist.json and read an "avatar" field in Whitelist.parse.
 - [x] Refresh: active channels every time, inactive ones weekly (kv "rss:<id>"), progress shown.
-- [ ] Replace test channels with the real list (see docs/channel-research-prompt.md).
+- [x] Real channel list: done by the Savants project (old research prompt removed 29 Dec 2026, see git history).
 
 ## Done in v9 (1.0.9)
 Clean-architecture refactor (docs/ARCHITECTURE.md) merged: AppGraph, DB v2 + DAOs, sources, repositories,
