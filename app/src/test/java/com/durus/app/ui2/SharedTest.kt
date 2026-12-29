@@ -45,7 +45,8 @@ class SharedTest {
         assertEquals(setOf("wl:v6", "wl:v7"), w.io { w.old.all() }.map { it.key }.toSet())
         w.learner.remove("v6"); w.explore { !it.person.isSaved("v6") }
         w.study.keep(video("v7"), false); w.day { it.plannedDay("v7") == null }
-        assertTrue(w.io { w.old.all() }.isEmpty())
+        // Written after the plan, like the additions above: waited for, not read at once.
+        until("gone from the old interface") { w.io { w.old.all() }.isEmpty() }
     }
 
     @Test fun `kept in the old interface, seen in the new one`() {
