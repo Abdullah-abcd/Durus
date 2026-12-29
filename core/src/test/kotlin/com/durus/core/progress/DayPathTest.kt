@@ -21,6 +21,17 @@ class DayPathTest {
         assertNull(path(listOf(lesson) + cards(10), 7).current)
     }
 
+    @Test fun aPieceOfALongLessonIsTheVideoOfTheDay() {
+        fun heard(sec: Int, ref: String = "v", d: LocalDate = day) = JournalEntry(d, JournalType.LISTEN, ref, sec)
+        assertEquals("CT", path(listOf(heard(14 * 60)), 0).states())
+        assertEquals("in two sittings", "DD", path(listOf(heard(14 * 60), heard(60, "w")), 0).states())
+        assertEquals("the next day, another piece", "CT", path(listOf(heard(3_600, d = day.minusDays(1))), 0).states())
+        val onPath = { ref: String -> ref == "v" }
+        assertEquals("another lesson is free", "CT", DayPath.of(day, listOf(heard(3_600, "w"), lesson.copy(ref = "w")), 0, counts = onPath).states())
+        assertEquals("DD", DayPath.of(day, listOf(lesson), 0, counts = onPath).states())
+        assertEquals("the cards alone are not the day", "CDT", path(cards(5), 0).states())
+    }
+
     @Test fun noWordsNoSecondStep() {
         assertEquals(listOf(PathStep.WATCH, PathStep.FINISHED), path(emptyList(), 0).dots.map { it.step })
         assertEquals("DD", path(listOf(lesson), 0).states())

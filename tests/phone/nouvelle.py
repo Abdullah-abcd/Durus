@@ -598,7 +598,7 @@ def _():
 
 def tour(prefixe):
     """Les onglets, Mon fil, les Reglages et le lecteur : tout doit s'ouvrir, et le bouton principal etre entier a l'ecran."""
-    for cle, principal_, attendu in (("ui2_today", "ui2_day_watch", re.compile("|".join(motif(k).pattern for k in ("ui2_day_watch", "ui2_day_watch_plain", "ui2_day_resume")))), ("ui2_explore", "ui2_discover", "ui2_discover"), ("ui2_words", None, None), ("ui2_paths_title", None, None), ("ui2_thread", "ui2_thread_coming", "ui2_thread_coming")):
+    for cle, principal_, attendu in (("ui2_today", "ui2_day_watch", re.compile("|".join(motif(k).pattern for k in ("ui2_day_watch", "ui2_day_watch_plain", "ui2_day_resume", "ui2_day_resume_piece")))), ("ui2_explore", "ui2_discover", "ui2_discover"), ("ui2_words", None, None), ("ui2_paths_title", None, None), ("ui2_thread", "ui2_thread_coming", "ui2_thread_coming")):
         mon_fil() if cle == "ui2_thread" else aller(cle); capture(f"{prefixe}-{nom(dit(cle))}")
         if attendu: b = trouver(attendu); verifie(f"{dit(cle)} : « {b.texte if b else dit(principal_)} » se lit en entier", b and b.x1 >= 0 and b.x2 <= LARGE)
     reglages(); capture(f"{prefixe}-reglages"); verifie("Reglages : le bas est accessible", trouver("ui2_leave", 25)); ouvrir_telechargee(); capture(f"{prefixe}-lecteur"); verifie("lecteur : « Garder ce passage » est accessible", trouver("ui2_cards_add"))

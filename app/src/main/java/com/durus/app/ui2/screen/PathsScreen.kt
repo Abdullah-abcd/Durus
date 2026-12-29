@@ -63,6 +63,7 @@ import com.durus.app.ui2.data.Learner
 import com.durus.app.ui2.data.LocalLearner
 import com.durus.app.ui2.data.PathProgress
 import com.durus.app.ui2.data.PathStepState
+import com.durus.app.ui2.data.current
 import com.durus.app.ui2.data.parsePaths
 import com.durus.app.ui2.design.Durus
 import com.durus.app.ui2.design.DurusIcons
@@ -158,7 +159,7 @@ fun PathsContent(state: PathsUi?, play: (PathProgress, Int) -> Unit = { _, _ -> 
         else if (paths == null) part("broken") { EmptyState(DurusIcons.Retry, stringResource(R.string.ui2_error)) }
         else {
             // The one used last: where the person is, one touch away.
-            val last = paths.filter { it.begun && !it.finished }.maxByOrNull { it.lastUsed!! }
+            val last = paths.current()
             if (last != null) part("here") {
                 Column(Modifier.padding(top = Space.m).fillMaxWidth().background(Durus.colors.surface, Radius.card).padding(Space.l), verticalArrangement = Arrangement.spacedBy(Space.s)) {
                     Text(stringResource(R.string.ui2_paths_here), color = Durus.colors.text2, style = Type.kicker)

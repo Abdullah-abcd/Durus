@@ -18,9 +18,11 @@
     <string name="ui2_day_you_kept">Tu l’avais gardée</string>
     <string name="ui2_day_lesson">Le cours d’aujourd’hui</string>
     <string name="ui2_day_to_begin">Pour commencer</string>
-    <string name="ui2_day_one_more">Fait pour aujourd’hui. Une de plus ?</string>
+    <string name="ui2_day_free">Libre, si tu veux</string>
+    <string name="ui2_day_complete">Ta journée est complète. Le reste est libre.</string>
     <string name="ui2_day_in_phone">Déjà dans ton téléphone</string>
     <string name="ui2_day_resume">Reprendre · il reste %1$s min</string>
+    <string name="ui2_day_resume_piece">Reprendre · %1$s min</string>
     <string name="ui2_day_watch">Regarder · %1$s</string>
     <string name="ui2_day_watch_plain">Regarder</string>
     <string name="ui2_day_other">Autre chose</string>

@@ -633,3 +633,7 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - Catalogue : aucune branche `catalog` publiée ; il est fabriqué ici et mis dans l'APK (333 chaînes, 321 657 vidéos, sans classement des images).
 - Refaire : `scripts/apercu.sh <dossier privé de la clé> <dossier de travail>`. Clé jetable et APK : dossier des fichiers du projet, `durus/apercu/`.
 - Pas essayé sur un téléphone (ni virtuel) ; installation du catalogue essayée en test JVM (25 s).
+
+## T-064 : la journée complète (29/12, branche claude/project-thread-412c6y, non publié)
+- Nouvelle interface, « Aujourd'hui » : 15 min (ou la leçon) du sentier + les cartes = journée complète, le reste libre. Choix : `docs/refonte/DEMANDES-8.md`.
+  Tests JVM seulement : ni téléphone ni émulateur.

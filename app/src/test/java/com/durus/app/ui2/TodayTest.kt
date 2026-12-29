@@ -1,6 +1,7 @@
 package com.durus.app.ui2
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -8,7 +9,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import com.durus.app.data.userdb.schema.CardRow
+import com.durus.app.data.userdb.schema.JournalRow
+import com.durus.app.data.userdb.schema.ProgressRow
 import com.durus.app.ui2.data.Choices
+import com.durus.app.ui2.data.LearningPath
+import com.durus.app.ui2.data.PathLesson
 import com.durus.app.ui2.data.Learning
 import com.durus.app.ui2.data.Person
 import com.durus.app.ui2.data.Shelf
@@ -42,19 +48,19 @@ class TodayTest : ScreenTest() {
 
     @Test fun `the lesson that was begun comes first, with the minutes left`() {
         val s = ui()
-        assertEquals("t2", s.hero!!.video.id); assertEquals(Kicker.RESUME, s.hero!!.kicker); assertTrue(s.hero!!.resume); assertEquals(63, s.hero!!.minutes)
+        assertEquals("t2", s.hero!!.video.id); assertEquals(Kicker.RESUME, s.hero!!.kicker); assertTrue(s.hero!!.resume); assertTrue(s.hero!!.piece); assertEquals(15, s.hero!!.minutes)
         assertEquals("s1", s.hero!!.scholarId); assertEquals("الدرس الثاني ــ شرح كتاب التوحيد", s.hero!!.video.titleAr)
         assertEquals(listOf("v6", "v7"), s.next.map { it.video.id }); assertEquals(World.today.plusDays(1), s.next[0].day)
         assertEquals(listOf(true, true, true, false, false, false, false), s.week.map { it.done })
         assertEquals(15, s.hijri!!.day); assertEquals(PathState.CURRENT, s.path.first().state)
     }
 
-    @Test fun `once a lesson is finished today, the next one is only offered`() {
+    @Test fun `once a lesson is finished today, the next one is free`() {
         val p = Person(
             listOf(World.place("t1", 1f, 0)), listOf(World.journal(0, "listen", "t1", 5_000), World.journal(0, "lesson_done", "t1")), cards = listOf(World.card(1, "t1")),
         )
         val s = ui(World.learning(p))
-        assertEquals(Kicker.ONE_MORE, s.hero!!.kicker); assertEquals("t2", s.hero!!.video.id); assertTrue(s.lessonWords)
+        assertEquals("the card is left: not complete yet", Kicker.FREE, s.hero!!.kicker); assertEquals("t2", s.hero!!.video.id); assertTrue(s.lessonWords)
         assertEquals(PathState.DONE, s.path.first().state)
     }
 
@@ -95,12 +101,94 @@ class TodayTest : ScreenTest() {
         assertEquals(ui(World.learning(today = later)).hijri, ui(World.learning(choices = c, today = later)).hijri)
     }
 
+    // ---- the day and the path ----
+
+    private fun path(id: String, vararg lessons: Pair<String, Int>) = LearningPath(
+        id, "prayer", "كتاب", null, "Le savant", "الشيخ", "c1", "Chaîne", "PL$id", lessons.map { PathLesson(it.first, "الدرس", it.second) },
+    )
+    private val salah = path("salah", "p1" to 3_600, "p2" to 480, "p3" to 3_600)
+    private val wudu = path("wudu", "w1" to 600, "w2" to 600)
+    private val both = listOf(salah, wudu)
+    private fun row(id: String, sec: Int, total: Int, done: Boolean = false, at: Long = 1) = ProgressRow(id, sec * 1000L, total * 1000L, done, null, 0, at)
+    private fun on(l: Learning) = todayUi(l, false, false, both)
+    private fun walking(journal: List<JournalRow> = emptyList(), sec: Int = 900, cards: List<CardRow> = emptyList(), more: List<ProgressRow> = emptyList()) = Person(
+        progress = listOf(row("p1", sec, 3_600, at = 5)) + more, journal = listOf(World.journal(1, "listen", "p1", 900)) + journal, plan = World.person.plan, cards = cards,
+    )
+
+    @Test fun `the next step of the path is the video of the day, a long lesson by a piece that goes on the next day`() {
+        val s = on(World.learning(walking()))
+        assertEquals("p1", s.hero!!.video.id); assertEquals(Kicker.RESUME, s.hero!!.kicker); assertTrue(s.hero!!.piece); assertEquals(15, s.hero!!.minutes)
+        assertEquals("salah", s.hero!!.list!!.key.substringAfterLast(':')); assertEquals(0, s.hero!!.list!!.index)
+        assertEquals("10 min done: 5 left", 5, on(World.learning(walking(listOf(World.journal(0, "listen", "p1", 600))))).hero!!.minutes)
+        assertEquals("what is left is short: whole", 19, on(World.learning(walking(sec = 3_600 - 19 * 60))).hero!!.minutes)
+    }
+
+    @Test fun `the piece heard and no card - the day is complete, and nothing more is asked`() {
+        val s = on(World.learning(walking(listOf(World.journal(0, "listen", "p1", 900)), sec = 1_800)))
+        assertEquals(Kicker.COMPLETE, s.hero!!.kicker); assertTrue(s.hero!!.free); assertTrue(s.path.all { it.state == PathState.DONE }); assertEquals(2, s.path.size)
+        assertTrue(s.next.isEmpty())
+    }
+
+    @Test fun `with cards, the video then the cards`() {
+        val heard = listOf(World.journal(0, "listen", "p1", 900))
+        val waiting = on(World.learning(walking(heard, cards = listOf(World.card(1, "p1")))))
+        assertEquals(Kicker.FREE, waiting.hero!!.kicker); assertEquals(PathState.CURRENT, waiting.path[1].state); assertFalse(waiting.next.isEmpty())
+        val done = on(World.learning(walking(heard + World.journal(0, "card_review", "g1"))))
+        assertEquals(Kicker.COMPLETE, done.hero!!.kicker)
+    }
+
+    @Test fun `another lesson does not replace the path, a lesson kept in the phone does`() {
+        val other = listOf(World.journal(0, "listen", "v7", 1_200), World.journal(0, "lesson_done", "v7"))
+        assertEquals(PathState.CURRENT, on(World.learning(walking(other))).path.first().state)
+        val offline = on(World.learning(walking(other), online = false, downloads = listOf(World.saved("v7"))))
+        assertEquals(PathState.DONE, offline.path.first().state)
+    }
+
+    @Test fun `without network - the lesson of the path when it is in the phone, else another one that is`() {
+        val there = on(World.learning(walking(), online = false, downloads = listOf(World.saved("p1"), World.saved("v7"))))
+        assertEquals("p1", there.hero!!.video.id); assertFalse(there.hero!!.video.needsNetwork)
+        assertEquals("v7", on(World.learning(walking(), online = false, downloads = listOf(World.saved("v7")))).hero!!.video.id)
+        val none = on(World.learning(walking(), online = false))
+        assertEquals("p1", none.hero!!.video.id); assertTrue(none.hero!!.video.needsNetwork)
+    }
+
+    @Test fun `several paths - the one used last - and a finished one gives its place`() {
+        val two = on(World.learning(walking(more = listOf(row("w1", 60, 600, at = 9)))))
+        assertEquals("w1", two.hero!!.video.id); assertFalse(two.hero!!.piece); assertEquals(9, two.hero!!.minutes)
+        val ended = listOf(row("w1", 600, 600, done = true, at = 9), row("w2", 600, 600, done = true, at = 10))
+        assertEquals("p1", on(World.learning(walking(more = ended))).hero!!.video.id)
+        val all = Person(progress = ended, journal = listOf(World.journal(1, "lesson_done", "w2")))
+        assertNull("no path left: the lesson of the day, as before", on(World.learning(all)).hero!!.list)
+    }
+
+    @Test fun `no path begun - the lesson of the day, and any lesson is the video`() {
+        assertNull(on(World.learning()).hero!!.list)
+        val p = Person(journal = listOf(World.journal(0, "listen", "v7", 900)))
+        assertEquals(Kicker.COMPLETE, on(World.learning(p)).hero!!.kicker)
+    }
+
+    @Test fun `a path begun today takes nothing back from what was watched before it`() {
+        val p = Person(progress = listOf(row("p1", 90, 3_600)), journal = listOf(World.journal(0, "listen", "v7", 900), World.journal(0, "listen", "p1", 90)))
+        val s = on(World.learning(p))
+        assertEquals("p1", s.hero!!.video.id); assertEquals(Kicker.COMPLETE, s.hero!!.kicker)
+    }
+
+    @Test fun `complete - no number, no « one more », and the path asks for no day`() {
+        var played = 0
+        val s = on(World.learning(walking(listOf(World.journal(0, "listen", "p1", 900)))))
+        show { InShell { TodayContent(s, TodayActions(play = { played++ })) } }; look("today-complete", 1)
+        compose.onNodeWithText("Ta journée est complète. Le reste est libre.").assertExists()
+        compose.onNodeWithTag("watch").assertTextEquals("Regarder").performClick(); assertEquals(1, played)
+        compose.onNodeWithText("Prévoir").assertDoesNotExist(); compose.onNodeWithText("Ensuite").assertDoesNotExist()
+        compose.onNodeWithText("Une de plus", substring = true).assertDoesNotExist()
+    }
+
     // ---- what a finger does ----
 
     @Test fun `watch, another idea, plan`() {
         var played = 0; var day: LocalDate? = null; var removed = 0
         show { InShell { r -> if (r == Route.Today) TodayContent(ui(), TodayActions(play = { played++ }, plan = PlanActions(day = { _, d -> day = d }, remove = { removed++ }))) } }
-        compose.onNodeWithText("Reprendre · il reste 63 min").performClick(); assertEquals(1, played)
+        compose.onNodeWithText("Reprendre · 15 min").performClick(); assertEquals(1, played)
         compose.onNodeWithText("Prévoir").performClick(); compose.waitForIdle(); shoot("when"); checkTouchTargets()
         compose.onNodeWithText("Demain").performClick(); compose.waitForIdle(); assertEquals(World.today.plusDays(1), day)
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Autre chose")); swipe(); compose.onNodeWithText("Autre chose").performClick(); compose.waitForIdle(); assertEquals(Route.Explore, shell.current)
@@ -124,7 +212,7 @@ class TodayTest : ScreenTest() {
         look("today-event", 1)
         compose.onNodeWithTag("event-card").assertIsDisplayed(); compose.onNodeWithText("Le jeûne des jours blancs").performClick(); assertEquals(1, watched)
         compose.onNodeWithContentDescription("Fermer cette proposition").performClick(); assertEquals(1, closed)
-        compose.onNodeWithText("Reprendre · il reste 63 min").assertExists()
+        compose.onNodeWithText("Reprendre · 15 min").assertExists()
     }
 
     @Test fun `turned, the screen keeps its sheet`() {

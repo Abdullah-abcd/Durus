@@ -18,9 +18,11 @@
     <string name="ui2_day_you_kept">You kept it</string>
     <string name="ui2_day_lesson">Today’s lesson</string>
     <string name="ui2_day_to_begin">To begin</string>
-    <string name="ui2_day_one_more">Done for today. One more?</string>
+    <string name="ui2_day_free">If you like</string>
+    <string name="ui2_day_complete">Your day is complete. The rest is free.</string>
     <string name="ui2_day_in_phone">Already in your phone</string>
     <string name="ui2_day_resume">Resume · %1$s min left</string>
+    <string name="ui2_day_resume_piece">Resume · %1$s min</string>
     <string name="ui2_day_watch">Watch · %1$s</string>
     <string name="ui2_day_watch_plain">Watch</string>
     <string name="ui2_day_other">Another one</string>

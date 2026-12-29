@@ -96,13 +96,14 @@ class PlanActions(val day: (String, LocalDate) -> Unit = { _, _ -> }, val later:
 fun TodayScreen() {
     val learner = LocalLearner.current ?: return TodayContent(TodayUi())
     val shell = LocalShell.current
-    val model = viewModel { TodayModel(learner) }
+    val assets = androidx.compose.ui.platform.LocalContext.current.applicationContext.assets
+    val model = viewModel { TodayModel(learner) { assets.open("paths.json").bufferedReader().use { it.readText() } } }
     val state by model.state.collectAsStateWithLifecycle()
     val update = com.durus.app.ui2.data.updateNow()
     LifecycleResumeEffect(model) { model.opened(); onPauseOrDispose { } }
     TodayContent(
         state, TodayActions(
-            play = { state.hero?.let { learner.play(it.video.id, OpenedFrom.PLAN); shell.openPlayer() } },
+            play = { state.hero?.let { h -> h.list?.let { learner.open(it, OpenedFrom.PLAN) } ?: learner.play(h.video.id, OpenedFrom.PLAN); shell.openPlayer() } },
             playEvent = { state.event?.let { e -> e.lesson?.let { learner.play(it.id, OpenedFrom.ELSEWHERE, e.notice.event); model.watchEvent(); shell.openPlayer() } } },
             playRow = { learner.play(it, OpenedFrom.PLAN); shell.openPlayer() },
             closeEvent = model::closeEvent, reopenEvent = model::reopenEvent, shift = model::shift, choose = model::choose,
@@ -260,22 +261,31 @@ private fun Hero(h: HeroUi, actions: TodayActions, onPlan: () -> Unit) {
                 Kicker.LATER -> R.string.ui2_day_you_kept
                 Kicker.SUGGESTED -> R.string.ui2_day_lesson
                 Kicker.WELCOME -> R.string.ui2_day_to_begin
-                Kicker.ONE_MORE -> R.string.ui2_day_one_more
+                Kicker.FREE -> R.string.ui2_day_free
+                Kicker.COMPLETE -> R.string.ui2_day_complete
                 Kicker.DOWNLOADED -> R.string.ui2_day_in_phone
             },
         ),
         Modifier.padding(bottom = Space.xs), color = Durus.colors.text2, style = Type.kicker,
     )
     val watch: @Composable () -> Unit = {
-        PrimaryButton(
-            if (h.resume) stringResource(R.string.ui2_day_resume, h.minutes.toString()) else watchText(h.video), actions.play, Modifier.testTag("watch"),
-            DurusIcons.PlayFilled, enabled = !h.video.needsNetwork,
+        val m = Modifier.testTag("watch")
+        val enabled = !h.video.needsNetwork
+        if (h.free) SecondaryButton(stringResource(R.string.ui2_day_watch_plain), actions.play, m, DurusIcons.PlayFilled, enabled = enabled)
+        else PrimaryButton(
+            when {
+                h.resume -> stringResource(if (h.piece) R.string.ui2_day_resume_piece else R.string.ui2_day_resume, h.minutes.toString())
+                h.piece -> stringResource(R.string.ui2_day_watch, durationText(h.minutes * 60L))
+                else -> watchText(h.video)
+            },
+            actions.play, m, DurusIcons.PlayFilled, enabled = enabled,
         )
     }
     VideoCard(h.video, { if (!h.video.needsNetwork) actions.play() }, onScholar = h.scholarId?.let { id -> { shell.open(Route.Scholar(id)) } }) {
         watch()
         val other: @Composable (Modifier) -> Unit = { m -> QuietButton(stringResource(R.string.ui2_day_other), { shell.open(Route.Explore) }, m, DurusIcons.Explore) }
-        val plan: @Composable (Modifier) -> Unit = { m -> QuietButton(stringResource(R.string.ui2_day_plan), onPlan, m, DurusIcons.Calendar) }
+        // The path is already the plan: no day to choose for its lesson.
+        val plan: @Composable (Modifier) -> Unit = { m -> if (h.list == null) QuietButton(stringResource(R.string.ui2_day_plan), onPlan, m, DurusIcons.Calendar) }
         if (Durus.textSize.isHuge) { other(Modifier); plan(Modifier) }
         else Row(Modifier.padding(top = Space.xs), horizontalArrangement = Arrangement.spacedBy(Space.s)) { other(Modifier.weight(1f)); plan(Modifier.weight(1f)) }
     }

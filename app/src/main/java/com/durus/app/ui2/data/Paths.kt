@@ -46,6 +46,9 @@ private const val PATH_KEY = "${Learner.BOOK}path:"
 /** [LOCKED]: after the lesson of « Tu es ici », and not heard yet. */
 enum class PathStepState { DONE, HERE, LOCKED }
 
+/** The path of the person: among those begun and not finished, the one used last. Null: none. */
+fun List<PathProgress>.current(): PathProgress? = filter { it.begun && !it.finished }.maxByOrNull { it.lastUsed!! }
+
 /** A path crossed with what the person watched: the progress of each video, as everywhere else in the app. */
 class PathProgress(val path: LearningPath, progress: Map<String, ProgressRow>) {
     private val heard = path.lessons.map { progress[it.id]?.everDone == true }

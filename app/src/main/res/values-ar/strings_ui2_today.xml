@@ -18,9 +18,11 @@
     <string name="ui2_day_you_kept">درس حفظتَه</string>
     <string name="ui2_day_lesson">درس اليوم</string>
     <string name="ui2_day_to_begin">للبداية</string>
-    <string name="ui2_day_one_more">انتهى درس اليوم. درس آخر؟</string>
+    <string name="ui2_day_free">إن شئت</string>
+    <string name="ui2_day_complete">اكتمل يومك. الباقي على اختيارك.</string>
     <string name="ui2_day_in_phone">موجود في هاتفك</string>
     <string name="ui2_day_resume">متابعة · بقي %1$s د</string>
+    <string name="ui2_day_resume_piece">متابعة · %1$s د</string>
     <string name="ui2_day_watch">مشاهدة · %1$s</string>
     <string name="ui2_day_watch_plain">مشاهدة</string>
     <string name="ui2_day_other">شيء آخر</string>

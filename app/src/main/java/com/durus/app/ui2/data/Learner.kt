@@ -154,7 +154,7 @@ class Learner(
 
     private val live: Flow<Learning> = combine(
         combine(person, shelf, ::Pair), combine(store.choices, store.newPerDay, eases.distinctUntilChanged(), ::Triple), downloads, combine(online, language, ::Pair), days,
-    ) { (p, s), (c, words, easy), d, (net, lang), day -> Learning(p, s, c, d, net, lang, day, clock, zone(), words, easePlaces = easy).also { it.queue; it.path } }
+    ) { (p, s), (c, words, easy), d, (net, lang), day -> Learning(p, s, c, d, net, lang, day, clock, zone(), words, easePlaces = easy).also { it.queue } }
 
     /** Null while the phone reads. */
     val now: StateFlow<Learning?> = tries

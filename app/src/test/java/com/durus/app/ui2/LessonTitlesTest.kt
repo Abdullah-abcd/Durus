@@ -147,7 +147,7 @@ class LessonTitlesTest {
 
     @Test fun `another title works nothing out again`() {
         val l = World.learning(); val named = l.named(TitleBook("en", mapOf(arabic to "The prayer for rain"))).named(TitleBook("en", mapOf(arabic to "Rain")))
-        assertSame(l.library, named.library); assertSame(l.queue, named.queue); assertSame(l.path, named.path); assertSame(l.followed, named.followed)
+        assertSame(l.library, named.library); assertSame(l.queue, named.queue); assertSame(l.followed, named.followed)
         assertEquals("Rain", named.title("v6")); assertEquals(french, l.title("v6"))
     }
 

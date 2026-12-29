@@ -92,7 +92,7 @@ class SpeedTest : DataTest() {
             val shelf = Shelf(true, rows, dao.channels().first(), dao.scholars().first(), dao.subjects().first(), dao.books().first())
             shelf.ranked
             val clock = Clock { BigPhone.NOW * 1000 }
-            time("Learning, made again") { Learning(person, shelf, Choices(), emptyList(), true, "fr", LocalDate.ofEpochDay(BigPhone.NOW / 86_400), clock, ZoneId.of("UTC")).also { it.queue; it.path } }
+            time("Learning, made again") { Learning(person, shelf, Choices(), emptyList(), true, "fr", LocalDate.ofEpochDay(BigPhone.NOW / 86_400), clock, ZoneId.of("UTC")).also { it.queue } }
         }
     }
 

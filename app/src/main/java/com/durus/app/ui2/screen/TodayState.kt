@@ -4,6 +4,16 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.durus.app.data.catalogdb.SubjectRow
+import com.durus.app.data.model.QueueContext
+import com.durus.app.ui2.data.LearningPath
+import com.durus.app.ui2.data.PathProgress
+import com.durus.app.ui2.data.RawTitle
+import com.durus.app.ui2.data.current
+import com.durus.app.ui2.data.parsePaths
+import com.durus.core.progress.DayPath
+import com.durus.core.rank.Library
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flow
 import com.durus.app.ui2.component.VideoUi
 import com.durus.app.ui2.data.Choices
 import com.durus.app.ui2.data.Learner
@@ -34,14 +44,22 @@ import kotlinx.coroutines.launch
 enum class Phase { LOADING, BROKEN, READY }
 
 /** The words above the big card. */
-enum class Kicker { RESUME, PLANNED, NEXT_LESSON, LATER, SUGGESTED, WELCOME, ONE_MORE, DOWNLOADED }
+/** [FREE]: the video of the day is watched. [COMPLETE]: the words too. Nothing more is asked after either. */
+enum class Kicker { RESUME, PLANNED, NEXT_LESSON, LATER, SUGGESTED, WELCOME, FREE, COMPLETE, DOWNLOADED }
 
 @Immutable
 data class HeroUi(
     val video: VideoUi, val kicker: Kicker,
     /** Begun: « Reprendre · il reste 63 min ». */
     val resume: Boolean, val minutes: Int, val scholarId: String?, val planned: Boolean, val day: LocalDate?,
-)
+    /** Longer than a day asks: [minutes] of it are enough. */
+    val piece: Boolean = false,
+    /** The next lesson of the path of the person: what the player receives. Null: a lesson of its own. */
+    val list: QueueContext? = null,
+) {
+    /** The video of the day is behind: no number, nothing to finish. */
+    val free: Boolean get() = kicker == Kicker.FREE || kicker == Kicker.COMPLETE
+}
 
 /** A planned lesson and its day; null: « Plus tard ». */
 @Immutable
@@ -79,17 +97,33 @@ fun shownShift(c: Choices, today: LocalDate): Int = c.hijri?.takeIf { it == com.
 
 fun subjectName(s: SubjectRow, language: String) = when (language) { "ar" -> s.ar; "fr" -> s.fr; else -> s.en }
 
-fun todayUi(l: Learning, firstOpening: Boolean, reopened: Boolean): TodayUi {
+fun todayUi(l: Learning, firstOpening: Boolean, reopened: Boolean, paths: List<LearningPath> = emptyList()): TodayUi {
     val done = l.entries.filter { it.day == l.today && it.type == JournalType.LESSON_DONE }
-    val hero = heroCard(l)?.let { card ->
-        val item = l.plannedDay(card.video.id)
-        l.ui(card.video.id)?.let { v ->
+    val progress = l.person.progress.associateBy { it.videoId }
+    val path = paths.map { PathProgress(it, progress) }.current()
+    // Once a path was followed before today, its lessons are the video of the day; a lesson kept in the phone too, for a day without
+    // Internet. A path begun today takes nothing back from what was watched before it.
+    val ids = paths.flatMapTo(HashSet()) { p -> p.lessons.map { it.id } }
+    val onPath = path != null && l.entries.any { it.day < l.today && it.ref in ids }
+    val counts = { ref: String -> !onPath || ref in ids || l.isSaved(ref) }
+    val day = DayPath.of(l.today, l.entries, l.waitingCards, l.choices.wordsLater == l.today.toEpochDay(), counts)
+    val watched = day.dots.first().state == PathState.DONE
+    val left = (DayPath.STEP_SECONDS - DayPath.listened(l.today, l.entries, counts)).toInt().coerceAtLeast(60)
+    val after = if (day.finished) Kicker.COMPLETE else if (watched) Kicker.FREE else null
+    val step = path?.let { pathHero(l, it, after, left) }
+    // Without Internet and without the lesson of the path in the phone: another one that is in it.
+    val card = if (step != null && !step.video.needsNetwork) null else heroCard(l)?.takeIf { step == null || l.isSaved(it.video.id) }
+    val hero = card?.let {
+        val item = l.plannedDay(it.video.id)
+        l.ui(it.video.id)?.let { v ->
+            val rest = if (l.library.find(v.id)?.length == null) 0 else l.minutesLeft(v.id) * 60
+            val piece = rest > DayPath.WHOLE_SECONDS
             HeroUi(
-                v, if (done.isNotEmpty()) Kicker.ONE_MORE else if (!l.online && card.reason == TodayReason.LATER && item == null) Kicker.DOWNLOADED else kickers.getValue(card.reason),
-                card.resumeAtMs != null, l.minutesLeft(v.id), l.scholarId(v.id), item != null, item?.day,
+                v, after ?: if (!l.online && it.reason == TodayReason.LATER && item == null) Kicker.DOWNLOADED else kickers.getValue(it.reason),
+                it.resumeAtMs != null, if (piece) minutes(left) else l.minutesLeft(v.id), l.scholarId(v.id), item != null, item?.day, piece,
             )
         }
-    }
+    } ?: step
     val upcoming = Planner.upcoming(l.plan, l.today)
     val next = ((upcoming.week + upcoming.after).flatMap { it.items } + upcoming.later).filter { it.videoId != hero?.video?.id }
         .mapNotNull { p -> l.ui(p.videoId)?.let { LineUi(it, p.day) } }.take(NEXT)
@@ -99,10 +133,33 @@ fun todayUi(l: Learning, firstOpening: Boolean, reopened: Boolean): TodayUi {
     }
     val asks = !l.choices.subjectsAsked && l.choices.subjects.isEmpty() && l.progress.totals.lessons > 0
     return TodayUi(
-        Phase.READY, l.today, l.calendar.of(l.today), shownShift(l), l.progress.week(l.today).dots, event, hero, l.path.dots,
+        Phase.READY, l.today, l.calendar.of(l.today), shownShift(l), l.progress.week(l.today).dots, event, hero, day.dots,
         lessonWords = l.person.cards.any { c -> done.any { it.ref == c.videoId } },
         subjects = if (asks) l.shelf.subjects.take(SUBJECTS).map { SubjectChoice(it.id, subjectName(it, l.language)) } else emptyList(),
-        next = next, catalogue = l.shelf.here,
+        // The day is complete: nothing is listed as coming after it (it stays in « Mon fil »).
+        next = if (day.finished) emptyList() else next, catalogue = l.shelf.here,
+    )
+}
+
+private fun minutes(seconds: Int) = (seconds + 59) / 60
+
+/** « Sentiers »: the lesson of « Tu es ici », or a piece of it; the player goes on where it stopped. */
+private fun pathHero(l: Learning, p: PathProgress, after: Kicker?, left: Int): HeroUi {
+    val lesson = p.path.lessons[p.here]
+    val place = l.place(lesson.id)?.takeIf { !it.done }
+    val at = place?.positionMs ?: 0
+    val begun = at > Library.STARTED_MS
+    val video = l.ui(lesson.id) ?: l.titles.of(RawTitle(lesson.title, null)).let { t ->
+        VideoUi(
+            lesson.id, t.title, if (l.language == "ar") p.path.scholarAr else p.path.scholar, lesson.seconds.toLong(), t.arabic, p.path.scholarAr,
+            progress = (at / (lesson.seconds * 1000f)).coerceIn(0f, 1f), needsNetwork = !l.online && !l.isSaved(lesson.id),
+        )
+    }
+    val rest = (lesson.seconds - at / 1000).toInt().coerceAtLeast(60)
+    val piece = rest > DayPath.WHOLE_SECONDS
+    return HeroUi(
+        video, after ?: if (begun) Kicker.RESUME else Kicker.NEXT_LESSON, begun, minutes(if (piece) left else rest), l.scholarId(lesson.id),
+        planned = false, day = null, piece = piece, list = p.queue(p.here),
     )
 }
 
@@ -126,10 +183,12 @@ private val kickers = mapOf(
 private const val NEXT = 2
 private const val SUBJECTS = 6
 
-class TodayModel(private val learner: Learner) : ViewModel() {
+/** [read]: the file of « Sentiers ». Unreadable: the day goes on without a path. */
+class TodayModel(private val learner: Learner, read: () -> String) : ViewModel() {
     private val reopened = MutableStateFlow(false)
-    val state: StateFlow<TodayUi> = combine(learner.now, learner.firstOpening, reopened, learner.broken) { now, first, open, broken ->
-        if (now != null) todayUi(now, first, open) else TodayUi(if (broken) Phase.BROKEN else Phase.LOADING, learner.today())
+    private val paths = flow { emit(parsePaths(read())) }.catch { emit(emptyList()) }.flowOn(Dispatchers.IO)
+    val state: StateFlow<TodayUi> = combine(learner.now, learner.firstOpening, reopened, learner.broken, paths) { now, first, open, broken, file ->
+        if (now != null) todayUi(now, first, open, file) else TodayUi(if (broken) Phase.BROKEN else Phase.LOADING, learner.today())
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayUi(today = learner.today()))
 
     /** Each time the screen comes back: the day may have changed. */

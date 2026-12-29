@@ -31,7 +31,6 @@ import com.durus.core.hijri.HijriCalendar
 import com.durus.core.hijri.HijriEvents
 import com.durus.core.hijri.Titled
 import com.durus.core.plan.PlanItem
-import com.durus.core.progress.DayPath
 import com.durus.core.progress.JournalEntry
 import com.durus.core.progress.JournalType
 import com.durus.core.progress.Progress
@@ -160,7 +159,6 @@ class Learning(
         else if (person.cards.isEmpty()) 0
         else Evening(Fsrs6(), clock, zone, SessionRules(newPerDay = newPerDay)).available(person.cards.map { it.toCard() }, person.reviews.filter { it.sBefore == null }.map { it.at })
     }
-    val path: DayPath by lazy { from?.path ?: DayPath.of(today, entries, waitingCards, choices.wordsLater == today.toEpochDay()) }
     val knownWords: Int get() = progress.totals.words + person.cards.count { it.state == CardState.KNOWN.name.lowercase() && entries.none { e -> e.type == JournalType.WORD_KNOWN && e.ref == it.lemma } }
 
     // ---- the day ----
