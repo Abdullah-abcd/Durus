@@ -676,7 +676,7 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - A yes to change whitelist/scholar files also updates `mesure/liste.sha256` (`sha256sum data/whitelist.json data/scholars.json data/scholar_meta.json`).
 - Merge to main only with their yes, and with [skip ci] (a plain push on main publishes).
 
-## Publication proposée (29/12, T-066) : attend son oui
-- Carte QG `decisions/durus--D-publier-2912` : version c78ceba (apparence actuelle, Coran enchaîné). Rien de publié. Sur « Oui, publie » : fusionner dans main (PR 16), puis Release `essai` puis `famille` (docs/refonte/PUBLIER.md).
+## Publication : refusée pour l'instant (29/12 17 h 18, T-066)
+- Sa réponse à `decisions/durus--D-publier-2912` : « J'attends le nouveau visuel ». Rien de publié, PR 16 non fusionnée. Le Coran amélioré (c78ceba) est gardé prêt et partira avec le nouveau visuel ; il faudra une nouvelle question sur la version exacte.
 - Sur c78ceba : essais téléphone (lancés à la main), écrans, lecteur réussis ; mise à jour réussie sur b38a3b9 (même application). `essai_savants` : échecs attendus sur la liste en ligne.
 - Non expliqué : un plantage natif de la scène `petit-ecran` sur b38a3b9. Rejoué 36 fois (c78ceba) et 36 fois (sources c7046eb, la famille) le 29/12 : 0 plantage (PR 22, branche claude/project-thread-2310mj). Depuis c78ceba le journal entier est gardé (`plantage.log`).

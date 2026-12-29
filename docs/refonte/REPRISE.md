@@ -149,3 +149,8 @@ Il veut le son sans Internet « meme si c'est pas permis », usage familial. Mes
 - Maven Central répond 429 sur cette machine : miroir dans ~/.gradle/init.d (hors dépôt).
 - Testeur : 5 défauts (sentier reverrouillé à la relecture, Shorts qui coupait la leçon, mini-lecteur absent, « suivant » passant les verrous, « Rester » sur leçon déjà commencée) corrigés dans 3bbf55a. Reste : « à partir de ce moment » (recherche) peut finir une leçon neuve en sautant près de la fin.
 - 28/12, 05:35 UTC : la version publiée à la famille (main, c7046eb) est reprise dans cette branche (fe28e32). Différences voulues du nouveau lecteur : il reprend dès que le réseau revient, sans limite de 30 min ; les nouveaux écrans ui2 n'ont pas les nouveautés des écrans de main.
+
+## Point du 29/12, 17 h 25 UTC
+- Il a choisi « J'attends le nouveau visuel » : rien n'est publié, aucune question en attente. Le Coran enchaîné, la recherche des sourates, les signalements de son et le nouveau lecteur (c78ceba, essais sur téléphone virtuel réussis) restent sur cette branche et partiront avec le nouveau visuel, après une nouvelle question sur la version exacte.
+- Visuel validé dans la maquette le 29/12 17 h 05 (fil des maquettes), avec des changements encore à faire. La fenêtre de mise à jour (PR 21) a été retirée de la version : pour la remettre, annuler l'annulation b38a3b9.
+- Avant de publier le nouveau visuel : catalogue des leçons et parité des réglages manquent (docs/STATE.md, T-068).
