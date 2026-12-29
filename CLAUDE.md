@@ -28,7 +28,7 @@ Ce projet possède l'application de la famille (Android). La liste des savants v
 
 ## Travailler
 - Inscris chaque demande avant de la commencer : `tasks.json`, seulement par `.claude/tasks.py add|set|list`.
-- Le chat principal pilote ; le vrai travail va à un agent neuf, avec l'identifiant de sa tâche. Précision avant économie de tokens : vérifie à la source.
+- Fais le travail toi-même. Un assistant seulement pour lire un très gros volume (environ 30 000 tokens ou plus) dont seul le résultat compte, pour un travail vraiment parallèle, ou pour un regard neuf quand se tromper coûte cher ; donne-lui l'identifiant de sa tâche, une consigne étroite et le modèle le moins cher qui suffit. Précision avant économie de tokens : vérifie à la source.
 - Avant de fabriquer une fonction, cherche une version officielle ; meilleure, prends-la et dis-le. Demande `planDAbord` : un plan, puis attends.
 - Après chaque étape utile : `docs/STATE.md`, puis commit.
 - Avant de dire « fini » : skill `verify`. Il utilise l'application, il ne la teste pas. Dis ce qui n'a pas été vérifié sur un vrai téléphone.
