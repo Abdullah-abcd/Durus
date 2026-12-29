@@ -129,6 +129,11 @@ fun QuranScreen(nav: Navigator, play: PlayActions) {
             }
         }
         QuranProblem(quran.player)
+        // Another search, or a voice to choose: back to the top. The list would else stay on the line it was showing.
+        val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+        val shown = "$chosen|$query"
+        var last by rememberSaveable { mutableStateOf(shown) }
+        androidx.compose.runtime.LaunchedEffect(shown) { if (shown != last) { last = shown; grid.scrollToItem(0) } }
         val focus = LocalFocusManager.current
         // "Coran et récitations" is not one voice: its own line, in sight, not at the far end of the row of faces.
         val (groups, people) = faces.map { it.title }.partition { !picking && AppGraph.catalog.isGroup(it) }
@@ -152,6 +157,7 @@ fun QuranScreen(nav: Navigator, play: PlayActions) {
                 if (picking && quran.player.busy(chosen, title)) CircularProgressIndicator(Modifier.padding(top = 32.dp).size(32.dp), color = Accent)
             },
             label = { com.durus.app.ui.components.scholarLabel(it) },
+            state = grid,
         ) {
             items(groups, key = { "g$it" }, span = { GridItemSpan(maxLineSpan) }) { title ->
                 val open = { nav.open(Screen.ReciterPage(title)) }
@@ -183,10 +189,11 @@ internal fun quranSurahs(query: String, picking: Boolean): List<Int> =
 fun QuranGrid(
     surahs: List<Int>, reciters: List<String>, current: Reciter?, recent: KeptSurah?, dim: (Int) -> Boolean, busy: (Int) -> Boolean,
     onContinue: () -> Unit, onSurah: (Int) -> Unit, none: Boolean, face: @Composable (String) -> Unit, label: @Composable (String) -> String,
-    picking: Boolean = false, more: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit = {},
+    picking: Boolean = false, state: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
+    more: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit = {},
 ) {
     val arabic = LocalContext.current.resources.configuration.locales[0].language == "ar"
-    LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize(), contentPadding = PaddingValues(10.dp)) {
+    LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(10.dp)) {
         fun line(key: String, content: @Composable () -> Unit) = item(key = key, span = { GridItemSpan(maxLineSpan) }) { content() }
         if (recent != null) line("continue") {
             Button(onClick = onContinue, modifier = Modifier.fillMaxWidth().padding(6.dp).heightIn(min = 72.dp).testTag("quran-continue"),
