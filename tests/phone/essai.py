@@ -59,6 +59,7 @@ def nodes(encore=3):
 def front(): return PKG in sh("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity'")
 def crash():
     c = adb("logcat", "-d", "-b", "crash"); a = sh("logcat -d | grep 'ANR in " + PKG + "'")
+    if PKG in c: open(f"{OUT}/plantage.log", "w").write(c)  # entier : le rapport n'en garde que la fin, sans la cause
     return (c[-3000:] if PKG in c else "") + (a if "ANR in" in a and "grep" not in a else "")
 def strict(name):
     """Acces au disque ou au reseau sur le fil de l'ecran (build -Pstrict=true) : comptes, pas encore bloquants."""
