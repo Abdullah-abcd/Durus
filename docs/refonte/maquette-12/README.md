@@ -1,4 +1,7 @@
-# Maquette 12, version 4 : ses deux retours du 29/12 appliqués (T-050)
+# Maquette 13 (« la dernière »)
+Son avis : `../SES-MOTS-9-maquette.md`. Les nouveautés sont dans `lot-a` (apprendre), `lot-b` (arriver, famille), `lot-c` (regarder, explorer), branchés par `window.LOTS` (voir `LOTS.md`) ; publier aussi `lot-*.js` et `lot-*.css`.
+
+## Avant : version 4 : ses deux retours du 29/12 appliqués (T-050)
 Un comparateur (`durus-look-v3`) : « Ce qui a changé » (26 tuiles ; en haut le plus récent, « Nouveau 1 » à « Nouveau 14 », puis « Avant »), 1 choix qui reste (longues listes), puis « Mon appli » entière, Valider ou Il manque. Pour ajouter un lot : mettre les nouvelles lignes en tête de `NEUFS` avec `n: 1` et retirer `n` des anciennes. Réglé, ne plus demander : nuit, un gros bouton, la montée, 5 onglets, les 5 idées, paysage et savant ensemble.
 - `app.js`, `app.css` : l'appli, dessinée d'après `{liste}`. `choix.js` : le comparateur et l'envoi. `donnees.js` : écrit par `python3 generer.py` ; ne pas le modifier à la main. `micro.js` : parti de la maquette 11, les appels qui gardent et réveillent n'ont pas changé.
 - **Le jour est retiré** (« on dirait des couleurs inversées ») : une seule lumière, la nuit. Les images `img/*-j.webp` ne servent plus, ne pas les publier.

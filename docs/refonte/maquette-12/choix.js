@@ -171,7 +171,7 @@ function basEcran() {
   if (E.pas === NOUV) {
     const x = NEUFS[nid];
     b.innerHTML = !x ? `<button class="choisir" data-c="${vuTout() ? 'pas:1' : 'neuf:' + NEUFS.findIndex(y => !E.vus.includes(y.k))}">${ic('PlayFilled')}${vuTout() ? (N > 1 ? 'Voir mes ' : 'Voir le ') + CHOIX : vus() ? 'Continuer' : 'Me montrer'}</button>${vuTout() ? '' : `<button class="second" data-c="pas:1">${N > 1 ? 'Aller aux' : 'Aller au'} ${CHOIX}${ic('Right')}</button>`}`
-      : `<div class="chg"><i>${ic(x.i)}</i><p>${x.d}</p></div><div class="rangb"><button class="second" data-c="liste">${ic('Grid')}Tout</button><button class="choisir" data-c="${nid + 1 < NEUFS.length ? 'neuf:' + (nid + 1) : 'pas:1'}">${nid + 1 < NEUFS.length ? 'Suivant · ' + (nid + 1) + '/' + NEUFS.length : (N > 1 ? 'Mes ' : 'Le ') + CHOIX}${ic('Right')}</button></div>`;
+      : `<div class="chg"><i>${ic(x.i)}</i><p>${x.d}</p></div><div class="rangb"><button class="second" data-c="liste">${ic('Grid')}Tout</button><button class="choisir" data-c="${nid + 1 < NEUFS.length ? 'neuf:' + (nid + 1) : 'pas:1'}">${nid + 1 < NEUFS.length ? 'Suivant' : (N > 1 ? 'Mes ' : 'Le ') + CHOIX}${ic('Right')}</button></div>`;
     return;
   }
   if (e) {

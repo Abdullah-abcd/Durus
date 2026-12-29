@@ -209,7 +209,8 @@ const vitrine = () => `<section><h2>En une minute</h2><div class="defile">${COUR
 function resultats() {
   const m = simple(S.q).toLowerCase().trim(), suj = S.sujet !== null && SUJETS[S.sujet];
   if (!suj && !m) return vitrine();
-  const a = t => simple(t).toLowerCase().includes(m), r = [];
+  const mots = m.split(/[^a-z0-9]+/).filter(w => w.length > 4 && !/^(comment|quand|pourquoi|quelle?s?|est-ce)$/.test(w)).map(w => w.slice(0, 5));
+  const a = t => { const x = simple(t).toLowerCase(); return x.includes(m) || m.includes(' ') && mots.some(w => x.includes(w)); }, r = [];
   sentiersVus().forEach(s => { if (suj ? suj[2].includes(s.livre || s.id) : a(s.nom)) r.push(rang('mon:' + s.id, s.im, s.nom, (s.livre ? 'Chapitre ' + s.chap : 'Sentier') + ' · ' + s.pas.length + ' étapes')); });
   COMPILATIONS.forEach(c => { if (suj ? suj[3].includes(c.sujet) : a(c.t)) r.push(rang('compil:' + c.id, IMG[c.sujet], c.t, 'Compilation · ' + min(duree(c)))); });
   SENTIERS.slice(0, 4).forEach(s => s.pas.forEach((p, j) => { if (suj ? suj[2].includes(s.id) : a(p[0])) r.push(rang(`lecon:${s.id}:${j}`, p[3], p[0], simple(p[1]) + ' · ' + min(p[2]))); }));
@@ -219,7 +220,7 @@ function resultats() {
 }
 /* le téléphone du proche : la vidéo est là, parmi les autres. Ni alerte, ni compteur */
 E.chez = v => { const r = S.reco, nom = +v.nom; return { scene: 'mer', type: 'rien', seul: 1, corps: `${tete('Explorer', retour)}<div id="res"><div class="chez">${moi(v.id, 'mini1')}<span>Le téléphone de ${GENS[v.id][0]}</span></div>
-  <button class="pourtoi" data-a="pourtoi" ${img(r.im)}><span class="pt">${nom ? moi('moi', 'mini1') : ic('Heart')}Pour toi, de ${nom ? (v.id === 'frere' ? 'ton frère' : 'ton fils') : 'ta famille'}</span><span class="rp">${ic('PlayFilled')}</span><span class="ct"><b>${nb(r.t0)}</b><small>${esc(simple(r.qui).replace(/^Cheikh /, ''))}</small></span></button>${vitrine()}</div>` }; };
+  <button class="pourtoi" data-a="pourtoi" ${img(r.im)}><span class="pt">${nom ? moi('moi', 'mini1') : ic('Heart')}Pour toi, de ${nom ? deQui(v.id) : 'ta famille'}</span><span class="rp">${ic('PlayFilled')}</span><span class="ct"><b>${nb(r.t0)}</b><small>${esc(simple(r.qui).replace(/^Cheikh /, ''))}</small></span></button>${vitrine()}</div>` }; };
 E.compils = () => ({ scene: 'mer', type: 'rien', seul: 1, corps: `${tete('Compilations', retour)}<div class="pilec">${COMPILATIONS.map(c => carteCompil(c.id, 'large')).join('')}</div>` });
 E.shorts = () => {
   const c = S.court, k = COURTS[c.i];
@@ -309,11 +310,11 @@ const PRENOM = /^[\p{L}][\p{L}’' -]+$/u, pret = () => PRENOM.test(S.arr.nom.tr
 const prive = `<p class="prive">${ic('Cadenas')}<span>Juste ta famille. Aucun inconnu.</span></p>`;
 E.arrivee = () => {
   const a = S.arr, m = S.duo?.envoi || { im: 'eau', t0: sen('wudu').pas[0][0], n: D_CLIP }, inv = '<div class="chez"><span>Le téléphone de la personne invitée</span></div>';
-  if (a.pas === 0) return { scene: m.im, type: 'rien', seul: 1, corps: `${tete('Salam !', retour)}<div class="chezm">${inv}<button class="grandcourt" data-a="arr:video" ${img(m.im)}><span class="pt">${moi('moi', 'mini1')}Ton fils t’envoie</span><span class="rp">${ic('PlayFilled')}</span><span class="ct"><em>${min(m.n)}</em><b>${nb(m.t0)}</b></span></button>${prive}<div class="deja">${tetes(['pere', 'frere', 'moi'])}<span>Père, Frère et ton fils sont là.</span></div></div>`, pied: `<button class="plein" data-a="arr:1">${ic('Gens')}Rejoindre ma famille</button>` };
-  if (a.pas === 1) return { scene: 'maison', type: 'rien', seul: 1, corps: `${tete('Qui es-tu ?', bt('arr:0', 'Back', 'Retour', 'ret'))}<div class="chezm qe">${inv}<label class="champ">${ic('Gens')}<input id="prenom" maxlength="24" placeholder="Ton prénom" autocomplete="given-name" value="${esc(a.nom)}"></label><p class="aidep" id="aidep">${aideP()}</p><b>Dans la famille, tu es</b><div class="roles">${ROLES.map((x, i) => `<button data-a="role:${i}" class="${a.role === i ? 'on' : ''}" aria-pressed="${a.role === i}"><span class="moi" style="--c:${x[2]}">${ic(x[1])}</span>${x[0]}</button>`).join('')}</div>${prive}</div>`, pied: `<button class="plein" id="entrer" data-a="arr:2" ${pret() ? '' : 'disabled'}>Entrer${ic('Right')}</button>` };
+  if (a.pas === 0) return { scene: m.im, type: 'rien', seul: 1, corps: `${tete('Salam !', retour)}<div class="chezm">${inv}<button class="grandcourt" data-a="arr:video" ${img(m.im)}><span class="pt">${moi('moi', 'mini1')}${S.sexe === 'f' ? 'Ta fille' : 'Ton fils'} t’envoie</span><span class="rp">${ic('PlayFilled')}</span><span class="ct"><em>${min(m.n)}</em><b>${nb(m.t0)}</b></span></button>${prive}<div class="deja">${tetes(['pere', 'frere', 'moi'])}<span>Père, Frère et ${enfant()} sont là.</span></div></div>`, pied: `<button class="plein" data-a="arr:1">${ic('Gens')}Rejoindre ma famille</button>` };
+  if (a.pas === 1) return { scene: 'maison', type: 'rien', seul: 1, corps: `${tete('Qui es-tu ?', bt('arr:0', 'Back', 'Retour', 'ret'))}<div class="chezm qe">${inv}<label class="champ">${ic('Gens')}<input id="prenom" maxlength="40" placeholder="Ton prénom" autocomplete="given-name" value="${esc(a.nom)}"></label><p class="aidep" id="aidep">${aideP()}</p><b>Dans la famille, tu es</b><div class="roles">${ROLES.map((x, i) => `<button data-a="role:${i}" class="${a.role === i ? 'on' : ''}" aria-pressed="${a.role === i}"><span class="moi" style="--c:${x[2]}">${ic(x[1])}</span>${x[0]}</button>`).join('')}</div>${prive}</div>`, pied: `<button class="plein" id="entrer" data-a="arr:2" ${pret() ? '' : 'disabled'}>Entrer${ic('Right')}</button>` };
   const x = ROLES[a.role];
   return { scene: 'maison', type: 'rien', seul: 1, bas: 1, cl: 'chat', barre: `<header class="tete convt">${bt('retour', 'Close', 'Fermer')}${moi('famille')}<h1>Ta famille<small>${ic('Cadenas')}Privé · 4 personnes</small></h1></header>`,
-    corps: `<div class="fil"><p class="arrive1"><span class="moi mini1" style="--c:${x[2]}">${ic(x[1])}</span>${esc(a.nom.trim())}, ${x[0].toLowerCase()}, est là</p><div class="msg">${moi('moi', 'pt')}<div class="bu"><button class="lecm" data-a="arr:video" ${img(m.im)}><span class="rp">${ic('PlayFilled')}</span><b>${nb(m.t0)}<small>${min(m.n)}, de ton fils</small></b></button></div></div><div class="msg">${moi('pere', 'pt')}<div class="bu txb"><span class="tx">Bienvenue ${esc(a.nom.trim())} !</span></div></div>${a.dit.map(t => `<div class="msg moi1"><div class="bu txb"><span class="tx">${esc(t)}</span></div></div>`).join('')}</div>`,
+    corps: `<div class="fil"><p class="arrive1"><span class="moi mini1" style="--c:${x[2]}">${ic(x[1])}</span>${esc(a.nom.trim())}, ${x[0].toLowerCase()}, est là</p><div class="msg">${moi('moi', 'pt')}<div class="bu"><button class="lecm" data-a="arr:video" ${img(m.im)}><span class="rp">${ic('PlayFilled')}</span><b>${nb(m.t0)}<small>${min(m.n)}, de ${enfant()}</small></b></button></div></div><div class="msg">${moi('pere', 'pt')}<div class="bu txb"><span class="tx">Bienvenue ${esc(a.nom.trim())} !</span></div></div>${a.dit.map(t => `<div class="msg moi1"><div class="bu txb"><span class="tx">${esc(t)}</span></div></div>`).join('')}</div>`,
     pied: `<div class="vite">${['Salam !', 'Merci !', 'Je regarde'].map((t, i) => `<button data-a="arr:dit:${i}">${ic(['Main', 'Heart', 'PlayFilled'][i])}${t}</button>`).join('')}</div><button class="plein" data-a="arr:video">${ic('PlayFilled')}Regarder la vidéo</button>` };
 };
 const aideP = () => S.arr.nom.trim().length > 1 && !PRENOM.test(S.arr.nom.trim()) ? 'Juste ton prénom, sans chiffre.' : 'Ton vrai prénom, pour qu’on te reconnaisse.';
@@ -334,15 +335,16 @@ function bulle(m, g) {
 }
 const POURQUOI = [['Extrait', 'Envoyer un moment'], ['Text', 'Sous-titres'], ['Words', 'Des cartes'], ['Keep', 'Durus se souvient'], ['Montee', 'Tu avances'], ['Casque', 'L’écoute continue']];
 const bienvenue = () => `<div class="bienv" role="note"><div class="bt1"><b>Ici, on partage des vidéos</b>${bt('dire:Lu à voix haute. Maquette, sans son', 'Sound', 'Écouter l’explication')}${bt('chatvu', 'Close', 'Fermer l’explication')}</div><small>Mieux que WhatsApp pour ça :</small><ul>${POURQUOI.map(x => `<li>${ic(x[0])}<span>${x[1]}</span></li>`).join('')}</ul></div>`;
-E.conv = v => ({ scene: 'maison', type: 'rien', seul: 1, bas: 1, cl: 'chat', corps: `<div class="fil">${S.msgs[v.id].map(m => bulle(m, v.id === 'famille')).join('')}${S.ecrit === v.id ? `<div class="msg">${moi(v.id === 'famille' ? 'mere' : v.id, 'pt')}<div class="bu tape"><i></i><i></i><i></i></div></div>` : ''}</div>`,
+E.conv = v => ({ scene: 'maison', type: 'rien', seul: 1, bas: 1, cl: 'chat', corps: `<div class="fil">${S.msgs[v.id].map(m => bulle(m, v.id === 'famille' || !!GENS[v.id][3])).join('')}${S.ecrit === v.id ? `<div class="msg">${moi(v.id === 'famille' ? 'mere' : v.id, 'pt')}<div class="bu tape"><i></i><i></i><i></i></div></div>` : ''}</div>`,
   barre: `<header class="tete convt">${retour}${moi(v.id)}<h1>${v.id === 'famille' ? 'Toute la famille' : GENS[v.id][0]}</h1></header>`,
-  pied: `${S.chatVu ? '' : bienvenue()}<div class="vite"><button class="plus1" data-a="feuille:phrases" aria-label="Créer ma phrase">${ic('Ajout')}</button>${S.phrases.map((x, i) => `<button class="mienp" data-a="phrase:${i}">${esc(x)}</button>`).join('')}<button data-a="mot:${v.id}:Merci !">${ic('Heart')}Merci</button><button data-a="mot:${v.id}:D’accord">${ic('Check')}Oui</button><button data-a="mot:${v.id}:Ce soir ?">${ic('Crescent')}Ce soir</button></div><div class="ecrire">${bt('feuille:joindre:' + v.id, 'Ajout', 'Joindre')}<input id="msg" placeholder="Écrire" autocomplete="off" enterkeyhint="send"><button class="rondbtn" data-a="envoi:${v.id}" aria-label="Parler ou envoyer">${ic('Mic')}</button></div>` });
+  pied: `${S.chatVu || !['famille', 'pere', 'mere', 'frere'].includes(v.id) ? '' : bienvenue()}<div class="vite"><button class="plus1" data-a="feuille:phrases" aria-label="Créer ma phrase">${ic('Ajout')}</button>${S.phrases.map((x, i) => `<button class="mienp" data-a="phrase:${i}">${esc(x)}</button>`).join('')}<button data-a="mot:${v.id}:Merci !">${ic('Heart')}Merci</button><button data-a="mot:${v.id}:D’accord">${ic('Check')}Oui</button><button data-a="mot:${v.id}:Ce soir ?">${ic('Crescent')}Ce soir</button></div><div class="ecrire">${bt('feuille:joindre:' + v.id, 'Ajout', 'Joindre')}<input id="msg" placeholder="Écrire" autocomplete="off" enterkeyhint="send"><button class="rondbtn" data-a="envoi:${v.id}" aria-label="Parler ou envoyer">${ic('Mic')}</button></div>` });
 
 /* ---------- réagir au moment exact (un cœur, BarakAllahu fik, ta voix) et envoyer 3 minutes d'une longue vidéo ----------
    Aucun compteur, aucun classement : une marque est posée sur une seconde, la personne la voit à cette seconde. */
 const coteIci = () => S.duo?.cote === 'lui' ? 'lui' : 'moi';
 const dest = () => S.duo?.k || 'mere';
-const deQui = k => k === 'frere' ? 'ton frère' : k === 'pere' || k === 'mere' ? 'ton fils' : 'ta famille';
+const enfant = () => S.sexe === 'f' ? 'ta fille' : 'ton fils';
+const deQui = k => k === 'frere' ? (S.sexe === 'f' ? 'ta sœur' : 'ton frère') : k === 'pere' || k === 'mere' ? enfant() : 'ta famille';
 /* ses phrases à lui, créées une fois : un appui les pose sur la seconde */
 const mesMots = () => S.phrases.length ? `<div class="mots">${S.phrases.map((x, i) => `<button data-a="phrase:${i}">${ic('Chat')}${esc(x)}</button>`).join('')}</div>` : '';
 const reacs = (mot = false) => `<button class="rc coeur" data-a="reac:coeur" aria-label="Un cœur à ce moment">${ic('Heart')}<span>Un cœur</span></button><button class="rc bk" data-a="reac:baraka" aria-label="Dire BarakAllahu fik à ce moment">${ic('Dua')}<span>BarakAllahu fik</span></button><button class="rc" data-a="parler:moment" aria-label="${mot ? 'Laisser un mot après ce passage' : 'Laisser ta voix à ce moment'}">${ic('Mic')}<span>Ma voix</span></button>`;
@@ -516,7 +518,7 @@ const q$ = s => boite.querySelector(s);
 let tDit = 0;
 /* le message se pose à une hauteur où il ne cache aucun titre */
 function poseDit(d) {
-  const A = boite.getBoundingClientRect(), T = [...vueEl.querySelectorAll('h1,h2,.titrec b,.convt h1,.plein,.disque,.reecoute')].filter(e => e.checkVisibility()).map(e => { const r = e.getBoundingClientRect(), z = (e.closest('.zone,.feuille') || vueEl).getBoundingClientRect(); return [Math.max(r.top, z.top), Math.min(r.bottom, z.bottom), /^H|^B$/.test(e.tagName) ? 100 : 1]; }).filter(r => r[1] > r[0]);
+  const A = boite.getBoundingClientRect(), T = [...vueEl.querySelectorAll('h1,h2,.titrec b,.convt h1,.plein,.disque,.reecoute,.st,.portr')].filter(e => e.checkVisibility()).map(e => { const r = e.getBoundingClientRect(), z = (e.closest('.zone,.feuille') || vueEl).getBoundingClientRect(); return [Math.max(r.top, z.top), Math.min(r.bottom, z.bottom), /^H|^B$/.test(e.tagName) || e.matches('.st,.portr') ? 100 : 1]; }).filter(r => r[1] > r[0]);
   const h = d.offsetHeight; let bon = 104, mieux = 1e9;
   for (let b = 104; b < A.height - h - 30; b += 14) { const y = A.bottom - b, c = T.reduce((n, r) => n + (y > r[0] - 17 && y - h < r[1] + 5 ? r[2] : 0), 0) + b / 1e4; if (c < mieux) { mieux = c; bon = b; } }
   d.style.bottom = bon + 'px';
@@ -568,7 +570,7 @@ function finFilm(tot) {
 function finTrois() { const l = S.l; l.t = l.trois; S.avance[l.s + ':' + l.i] = Math.min(.97, l.t / l.d); S.leconJour = true; if (!cartesFaites()) S.petit = { carte: false }; if (vue().n === 'lecteur') S.pile.pop(); S.l = null; S.son = null; S.feuille = null; if (vue().n !== 'jour') S.pile = [{ n: 'jour' }]; S.pile.push({ n: 'fini3', s: l.s, i: l.i }); dessine(false); }
 function suiteFilm() {
   const l = S.l; S.mots = null; let o;
-  if (l.s) { const s = sen(l.s), n = l.i + 1, c = chapSuivant(s); o = n < s.pas.length ? leconFilm(l.s, n) : c ? leconFilm(c.id, 0) : null; } else if (l.compil) o = compilFilm(COMPILATIONS[(COMPILATIONS.findIndex(c => c.id === l.compil) + 1) % COMPILATIONS.length].id); else { const k = SEULES.findIndex(p => p[0] === l.t0); o = seuleFilm((k + 1) % SEULES.length); }
+  if (l.s) { const s = sen(l.s), n = l.i + 1, c = chapSuivant(s); o = n < s.pas.length ? leconFilm(l.s, n) : c ? leconFilm(c.id, 0) : null; } else if (l.compil) { const L = COMPILATIONS.filter(c => c.sujet !== 'WOMEN' || S.sexe === 'f' || c.id === l.compil); o = compilFilm(L[(L.findIndex(c => c.id === l.compil) + 1) % L.length].id); } else { const k = SEULES.findIndex(p => p[0] === l.t0); o = seuleFilm((k + 1) % SEULES.length); }
   if (!o) { S.l = null; S.son = null; if (vue().n === 'lecteur') S.pile.pop(); } else S.l = { joue: true, ...(l.ch !== undefined ? { ch: l.ch } : {}), t: 0, ...o };
   dessine();
 }
@@ -851,7 +853,7 @@ const DEMO = {
   liste: ['.proch', () => { S.file = [3, 4]; S.dos = true; S.lig = { n: 3, rate: new Set() }; S.pile.push({ n: 'cartes' }); }],
 };
 /* les lots (lot-*.js, chargés avant ce fichier) : chacun ajoute ses écrans (E), ses feuilles (F), ses gestes (A), ses démonstrations (DEMO) et son horloge (TICK) */
-(window.LOTS || []).forEach(f => f({ E, F, A, DEMO, TICK, NOMF, NOMV, get S() { return S; }, get boite() { return boite; }, q$, vue, aller, dessine, dire, quitter, ouvreFilm, leconFilm, compilFilm, joueFilm, pauseFilm, ic, esc, nb, lie, url, img, min, mmss, tete, bt, retour, moi, anneau, gris, pastille, sen, com, ici, GENS, A_QUI, ICONES, PLUS, SENTIERS, COMPILATIONS, CARTES, VIENDRA, carteCompil, sousTitre, motChoisi }));
+(window.LOTS || []).forEach(f => f({ E, F, A, DEMO, TICK, NOMF, NOMV, get S() { return S; }, get boite() { return boite; }, q$, vue, aller, dessine, dire, quitter, ouvreFilm, leconFilm, compilFilm, joueFilm, pauseFilm, ic, esc, nb, lie, url, img, min, mmss, tete, bt, retour, moi, anneau, gris, pastille, sen, com, ici, GENS, A_QUI, ICONES, PLUS, SENTIERS, COMPILATIONS, CARTES, VIENDRA, carteCompil, sousTitre, motChoisi, devant, recue }));
 return {
   ic, img: n => `url(img/${n}.webp)`, aJour: () => majFaite, demos: Object.keys(DEMO), fondCarte: k => carteFond(CARTES[k]),
   /* départ : {vue, demo, opt: réglages, garder: vrai = ne pas tout remettre à zéro, maj: vrai = la fenêtre de mise à jour} */

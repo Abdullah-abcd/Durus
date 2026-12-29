@@ -25,11 +25,11 @@ const ok = (c, m) => { console.log(c ? 'ok   ' : 'ÉCHEC', m); if (!c) process.e
   const bas = p => p.innerText('#bas'), J = p => p.evaluate(() => window.J);
   const fiches = j => Object.entries(j.docs).filter(([k]) => k.startsWith('choix/') && !k.includes('encours'));
 
-  let p = await page('bien'); await choisir(p); ok((await J(p)).dits.length === 0, 'choisir ne réveille pas Claude');
+  let p = await page('bien'); const [k0, nN] = await p.evaluate(() => [window.NEUFS_LOTS?.[0]?.k || 'trois', document.querySelectorAll('#liste [data-c^="neuf:"]').length]); await choisir(p); ok((await J(p)).dits.length === 0, 'choisir ne réveille pas Claude');
   ok(Object.keys((await J(p)).docs).some(k => k.startsWith('choix/encours-')), 'mais chaque choix est déjà dans la base');
   await valider(p); let j = await J(p), [[id, v]] = fiches(j);
-  ok(fiches(j).length === 1 && v.type === 'validation' && JSON.stringify(v.choix) === '{"liste":"A"}' && v.vus.join() === 'trois' && v.maquette === 'durus-look-v3', 'validation gardée dans la base');
-  ok(j.dits.length === 1 && j.dits[0].startsWith('RETOUR DE MAQUETTE') && j.dits[0].includes(id) && ['Longues listes : A (Ligne par ligne', 'Changements regardés : 1 sur 26'].every(x => j.dits[0].includes(x)), 'Claude prévenu, avec le choix');
+  ok(fiches(j).length === 1 && v.type === 'validation' && JSON.stringify(v.choix) === '{"liste":"A"}' && v.vus.join() === k0 && v.maquette === 'durus-look-v3', 'validation gardée dans la base');
+  ok(j.dits.length === 1 && j.dits[0].startsWith('RETOUR DE MAQUETTE') && j.dits[0].includes(id) && ['Longues listes : A (Ligne par ligne', `Changements regardés : 1 sur ${nN}`].every(x => j.dits[0].includes(x)), 'Claude prévenu, avec le choix');
   ok((await bas(p)).includes('Claude est prévenu'), 'l’écran le dit'); await p.screenshot({ path: out + '/envoi-ok.png' });
   await p.reload(); await p.waitForTimeout(500); ok((await bas(p)).includes('Visuel validé'), 'toujours dit après rechargement');
   await cl(p, 'fermer').catch(() => {}); await cl(p, 'pas:1'); await cl(p, 'var:B'); await cl(p, 'choisir'); await cl(p, 'pas:2'); await cl(p, 'ouvrir'); ok((await bas(p)).includes('Valider'), 'un choix changé se valide de nouveau');
