@@ -59,6 +59,31 @@ object SurahPick {
     /** A recording from a prayer is often only a part: it must be long enough for a slow recitation. */
     private val prayer = Regex("(?<![\\p{L}])[وبل]?(?:ال|لل)?(صلاه|تراويح|تهجد|قيام|فجر|مغرب|عشاء|خسوف|كسوف)(?![\\p{L}])")
 
+    /** What may stand before a family name without being another man's given name. */
+    private val honorifics = setOf("الشيخ", "للشيخ", "شيخ", "القارئ", "للقارئ", "قارئ", "المقرئ", "بصوت", "تلاوه", "الدكتور", "د", "فضيله", "الامام", "امام",
+        "كامله", "كاملا", "كامل")
+    private val token = Regex("\\p{L}+|[^\\p{L}\\s]+")
+    private val abd = Regex("(?<![\\p{L}])عبد ")
+
+    /**
+     * Where [text] writes the family name of [reciter] (normal): is it him each time? A man of the same family who is
+     * not offered must not pass. null: the family name is not there. An unknown word before it: not sure, so no.
+     */
+    private fun sameMan(text: String, reciter: String, surah: String): Boolean? {
+        val name = abd.replace(reciter.trim(), "عبد").split(Regex("\\s+"))
+        val family = name.last().removePrefix("ال")
+        val words = token.findAll(abd.replace(text, "عبد")).map { it.value }.toList()
+        val verdicts = words.indices.filter { words[it].removePrefix("ال") == family }.map { at ->
+            var i = at - 1
+            val before = mutableListOf<String>()
+            while (i >= 0 && (words[i] == "بن" || words[i] == "ابن" || words[i] in name)) before += words[i--]
+            val his = before.filter { it != "بن" && it != "ابن" }
+            if (his.isNotEmpty()) name.first() in his
+            else i < 0 || !words[i][0].isLetter() || words[i] in honorifics || words[i] == surah.substringAfterLast(' ')
+        }
+        return if (verdicts.isEmpty()) null else verdicts.all { it }
+    }
+
     fun normal(s: String): String = s.replace(Regex("[\u064B-\u065F\u0670\u0640]"), "")
         .replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ٱ', 'ا').replace('ة', 'ه').replace('ى', 'ي')
         .map { if (it.isDigit()) Character.digit(it, 10).digitToChar() else it }.joinToString("")
@@ -116,6 +141,7 @@ object SurahPick {
         val own = normal(reciter)
         val other = all.any { o -> o != reciter && keys(o, all).all { has(t, it) } && !keys(o, all).all { has(own, it) } }
         val c = normal(channel)
-        return !other && (mine.all { has(t, it) } || mine.all { has(c, it) })
+        // The title speaks first; the channel only when the title does not give the family name.
+        return !other && (mine.all { has(t, it) } || mine.all { has(c, it) }) && (sameMan(t, own, name) ?: sameMan(c, own, name)) != false
     }
 }

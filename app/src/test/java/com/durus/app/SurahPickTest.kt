@@ -97,4 +97,18 @@ class SurahPickTest {
         val known = com.durus.app.data.islamic.SurahsKnown.parse(java.io.File("src/main/assets/" + com.durus.app.data.islamic.SurahsKnown.ASSET).readText())
         assertEquals(18, known.size); assertEquals(114, known.getValue(all[0]).size)
     }
+
+
+    /** Another man of the same family, who is not in the app: the family name alone proves nothing there. */
+    @Test fun anotherManOfTheSameFamily() {
+        val khalid = "خالد بن علي الغامدي"
+        val list = all + khalid
+        fun k(title: String, channel: String = "") = SurahPick.accepts(title, channel, 1500, 18, khalid, list)
+        for (title in listOf("سورة الكهف سعد الغامدي", "سورة الكهف الشيخ سعد الغامدي", "سورة الكهف سعد بن سعيد الغامدي", "سورة الكهف سعد بن علي الغامدي"))
+            assertFalse(title, k(title))
+        assertFalse("channel", k("سورة الكهف", "القارئ سعد الغامدي"))
+        for (title in listOf("سورة الكهف خالد الغامدي", "سورة الكهف خالد بن علي الغامدي", "سورة الكهف الشيخ الغامدي", "سورة الكهف | الغامدي", "سورة الكهف الغامدي",
+            "سورة الكهف كاملة للقارئ الغامدي")) assertTrue(title, k(title))
+        assertTrue("channel", k("سورة الكهف", "خالد الغامدي"))
+    }
 }
