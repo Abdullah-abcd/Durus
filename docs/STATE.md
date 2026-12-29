@@ -675,3 +675,8 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - `mesure/`: script measure copied from qg (workflow mesure.yml, read-only) + `durus.json`, `distance.py`, `liste.sha256`.
 - A yes to change whitelist/scholar files also updates `mesure/liste.sha256` (`sha256sum data/whitelist.json data/scholars.json data/scholar_meta.json`).
 - Merge to main only with their yes, and with [skip ci] (a plain push on main publishes).
+
+## Publication proposée (29/12, T-066) : attend son oui
+- Carte QG `decisions/durus--D-publier-2912` : version c78ceba (apparence actuelle, Coran enchaîné). Rien de publié. Sur « Oui, publie » : fusionner dans main (PR 16), puis Release `essai` puis `famille` (docs/refonte/PUBLIER.md).
+- Sur c78ceba : essais téléphone (lancés à la main), écrans, lecteur réussis ; mise à jour réussie sur b38a3b9 (même application). `essai_savants` : échecs attendus sur la liste en ligne.
+- Non expliqué : un plantage natif de la scène `petit-ecran` sur b38a3b9, pas reproduit. Depuis c78ceba le journal entier est gardé (`plantage.log`).
