@@ -19,7 +19,7 @@ const ok = (c, m) => { console.log(c ? 'ok   ' : 'ÉCHEC', m); if (!c) process.e
     await p.goto('file://' + path.join(__dirname, 'index.html')); await p.waitForTimeout(600); return p;
   };
   const cl = async (p, x) => { await p.click(`[data-c="${x}"]`); await p.waitForTimeout(450); };
-  const choisir = async p => { await cl(p, 'neuf:0'); await cl(p, 'pas:1'); for (let i = 0; i < 2; i++) { await cl(p, 'choisir'); await p.waitForTimeout(600); } };
+  const choisir = async p => { await cl(p, 'neuf:2'); await cl(p, 'pas:1'); for (let i = 0; i < 2; i++) { await cl(p, 'choisir'); await p.waitForTimeout(600); } };
   const valider = async (p, t = 'validation') => { if (await p.locator('[data-c="ouvrir"]').count()) await cl(p, 'ouvrir'); if (await p.locator(`[data-c="confirmer:${t}"]`).count()) { await cl(p, 'confirmer:' + t); ok(!(await p.evaluate(() => window.J?.dits.length)), 'un appui n’envoie pas : confirmation d’abord'); } await cl(p, 'envoyer:' + t); };
   const bas = p => p.innerText('#bas'), J = p => p.evaluate(() => window.J);
   const fiches = j => Object.entries(j.docs).filter(([k]) => k.startsWith('choix/') && !k.includes('encours'));
@@ -28,7 +28,7 @@ const ok = (c, m) => { console.log(c ? 'ok   ' : 'ÉCHEC', m); if (!c) process.e
   ok(Object.keys((await J(p)).docs).some(k => k.startsWith('choix/encours-')), 'mais chaque choix est déjà dans la base');
   await valider(p); let j = await J(p), [[id, v]] = fiches(j);
   ok(fiches(j).length === 1 && v.type === 'validation' && JSON.stringify(v.choix) === '{"liste":"A","ecoute":"A"}' && v.vus.join() === 'reco' && v.maquette === 'durus-look-v3', 'validation gardée dans la base');
-  ok(j.dits.length === 1 && j.dits[0].startsWith('RETOUR DE MAQUETTE') && j.dits[0].includes(id) && ['Longues listes : A (Ligne par ligne', 'Écran du son : A (Le paysage', 'Changements regardés : 1 sur 13'].every(x => j.dits[0].includes(x)), 'Claude prévenu, avec les 2 choix');
+  ok(j.dits.length === 1 && j.dits[0].startsWith('RETOUR DE MAQUETTE') && j.dits[0].includes(id) && ['Longues listes : A (Ligne par ligne', 'Écran du son : A (Le paysage', 'Changements regardés : 1 sur 15'].every(x => j.dits[0].includes(x)), 'Claude prévenu, avec les 2 choix');
   ok((await bas(p)).includes('Claude est prévenu'), 'l’écran le dit'); await p.screenshot({ path: out + '/envoi-ok.png' });
   await p.reload(); await p.waitForTimeout(500); ok((await bas(p)).includes('Visuel validé'), 'toujours dit après rechargement');
   await cl(p, 'fermer').catch(() => {}); await cl(p, 'pas:1'); await cl(p, 'var:B'); await cl(p, 'choisir'); await cl(p, 'pas:3'); await cl(p, 'ouvrir'); ok((await bas(p)).includes('Valider'), 'un choix changé se valide de nouveau');

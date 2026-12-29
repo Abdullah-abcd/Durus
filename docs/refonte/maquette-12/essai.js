@@ -41,10 +41,10 @@ const VITE = +process.env.VITE || 0;
     const passe = async ms => p.waitForTimeout(ms);
     await p.goto('file://' + path.join(__dirname, 'index.html')); await passe(700);
     const lire = () => p.evaluate(() => JSON.parse(localStorage.getItem('durus-look-3')));
-    // 1. ce qui a changé : la liste, puis les 13 écrans un par un
+    // 1. ce qui a changé : la liste, puis les 15 écrans un par un
     await vaut('#question', 'Ce qui a changé'); await verifie('change-liste'); await p.locator('#bas .choisir').click();
-    for (let i = 0; i < 13; i++) { const nom = (await lire()).vus.at(-1); await verifie('change-' + nom); if (nom === 'jour' && !await p.locator('.app.jour').count()) faute('le jour ne montre pas le jour'); if (i < 12) await p.locator('#bas .choisir').click(); }
-    if ((await lire()).vus.length !== 13) faute('un changement manque'); await c('liste'); await vaut('#bas', 'Voir mes 2 choix'); await c('neuf:4'); await vaut('#question', 'Invocations'); await c('avant'); await vaut('#question', 'Coran');
+    for (let i = 0; i < 15; i++) { const nom = (await lire()).vus.at(-1); await verifie('change-' + nom); if (nom === 'jour' && !await p.locator('.app.jour').count()) faute('le jour ne montre pas le jour'); if (i < 14) await p.locator('#bas .choisir').click(); }
+    if ((await lire()).vus.length !== 15) faute('un changement manque'); await c('liste'); await vaut('#bas', 'Voir mes 2 choix'); await c('neuf:6'); await vaut('#question', 'Invocations'); await c('avant'); await vaut('#question', 'Coran');
     // 2. les 2 choix ; un second appui trop rapide ne répond pas à la question suivante
     await c('pas:3'); await c('ouvrir'); await vaut('.reste', 'Longues listes'); await verifie('monappli-rien'); await c('fermer'); await c('pas:1');
     for (const [k, nom] of [[1, 'liste'], [2, 'ecoute']]) { await c('pas:' + k); for (const v of ['B', 'A']) { await c('var:' + v); await verifie(nom + '-' + v); } }
@@ -110,6 +110,15 @@ const VITE = +process.env.VITE || 0;
     // 8. à ma façon : jour gardé, écriture plus grosse sur les 5 onglets
     await a('feuille:profil'); await verifie('profil'); await a('couleur:B'); if ((await lire()).couleur !== 'B') faute('jour pas gardé'); await verifie('profil-jour'); await a('emporter'); await passe(1800); await vaut('.feuille', 'Dans ton téléphone'); await a('opt:voix'); await a('opt:voix'); await a('opt:gros'); await p.mouse.click(w / 2, 75);
     for (const o of ['jour', 'sentier', 'coran', 'explorer', 'famille']) { await a('onglet:' + o); await verifie('gros-jour-' + o); } await a('feuille:profil'); await a('opt:gros'); await p.mouse.click(w / 2, 75); await c('plein');
+    // envoyer un moment : 2 appuis, puis chez le proche 3 minutes sans longueur totale, puis la suite
+    await c('pas:0'); await verifie('nouveau-liste'); await c('neuf:0'); await verifie('moment-toi'); await a('moment'); await verifie('moment-qui'); await a('mom:-30'); await a('momenvoi:mere'); await vaut('.feuille', 'Envoyé à Mère'); await verifie('moment-envoye'); await t('#tel .feuille [data-a="cote:lui"]'); await vaut('.grandcourt', '3 min');
+    const long = () => p.evaluate(() => /\d h \d|1:10:|\d+:\d\d:\d\d/.test(document.querySelector('#tel .vue').innerText)); if (await long()) faute('la longue durée se voit'); await verifie('moment-chez');
+    await a('voirclip'); await vaut('#tps', '0:0'); if (await long()) faute('la longue durée se voit dans le passage'); await verifie('moment-passage'); await a('clip:fin'); await vaut('.finc', 'la suite'); if (await long()) faute('longue durée à la fin'); await verifie('moment-fin'); await a('clip:suite'); await vaut('.vtitre', ''); if (!await p.locator('#tel .vivant').count()) faute('la leçon entière ne s’ouvre pas'); await verifie('moment-suite');
+    await a('retour'); await a('retour'); await a('retour'); if (await p.locator('.duo button.on').innerText() !== 'Toi') faute('retour à « Toi »');
+    // réagir en direct : posé à la seconde, sans compteur, et l'autre le voit à ce moment
+    await c('liste'); await c('neuf:1'); await verifie('reac-toi'); await a('reac:coeur'); await passe(200); await verifie('reac-coeur'); await a('reac:baraka'); await a('parler:moment'); await passe(1200); await verifie('reac-micro'); await a('parle:moment'); if (await p.locator('#tel .ep').count() !== 3) faute('3 marques attendues'); if (await p.locator('#tel .bm').count()) faute('on voit sa propre marque en bulle'); await verifie('reac-poses');
+    await a('cote:lui'); await passe(1600); await vaut('.bm', 'ton fils'); await verifie('reac-chez'); await a('reac:coeur'); await a('clip:fin'); await a('parler:moment'); await passe(600); await a('parle:moment'); await verifie('reac-apres'); await a('cote:moi'); if (!await p.locator('#tel .ep').count()) faute('la réaction ne revient pas');
+    await c('pas:3');
     // 9. le jour sur tous les écrans, puis chaque bouton de chaque écran dans les 8 mélanges
     for (const d of [...await p.evaluate(() => MiniApp.demos)]) { await p.evaluate(d => MiniApp.monter(document.querySelector('#tel'), { couleur: 'B', liste: 'A', ecoute: 'A' }, { demo: d }), d); await verifie('jour-' + d); }
     for (const v of ['sentier', 'test']) { await p.evaluate(v => MiniApp.monter(document.querySelector('#tel'), { couleur: 'B' }, { vue: v }), v); await verifie('jour-' + v); }

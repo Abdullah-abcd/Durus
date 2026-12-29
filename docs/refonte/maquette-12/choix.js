@@ -1,9 +1,11 @@
-/* Le comparateur : ce qui a changé (13 écrans), 2 choix, puis « Mon appli ». Garde ses choix ici, et les envoie : base (choix/<id>) ET commentaire qui réveille Claude. */
+/* Le comparateur : ce qui a changé (15 écrans), 2 choix, puis « Mon appli ». Garde ses choix ici, et les envoie : base (choix/<id>) ET commentaire qui réveille Claude. */
 (() => {
 'use strict';
 const MAQUETTE = 'durus-look-v3', CLE = 'durus-look-3', $ = s => document.querySelector(s), ic = MiniApp.ic;
 /* ce qui a changé : un appui, et on le voit dans le vrai écran */
 const NEUFS = [
+  { k: 'moment', nom: 'Envoyer un moment', i: 'Extrait', im: 'route', neuf: 1, d: '3 minutes d’une longue leçon, en 2 appuis. En haut : son téléphone.' },
+  { k: 'reac', nom: 'Réagir en direct', i: 'Heart', im: 'maison', neuf: 1, d: 'Cœur, BarakAllahu fik ou ta voix. En haut : ce que voit Mère.' },
   { k: 'reco', nom: 'Recommander', i: 'Heart', im: 'lampe', large: 1, d: 'Sans ton nom, si tu n’oses pas le dire. Touche Recommander.' },
   { k: 'jour', nom: 'Le jour', i: 'Sun', im: 'dunes', jour: 1, d: 'Sable et or des livres. Plus de blanc.' },
   { k: 'semaine', nom: 'Ta semaine', i: 'Mosquee', im: 'village', d: 'Mosquée le vendredi. Jeûne lundi et jeudi, annoncé la veille.' },
@@ -113,7 +115,7 @@ function question() {
   const l = E.pas === NOUV && nid < 0;
   document.body.classList.toggle('enliste', l && !plein);
   $('#question').innerHTML = `<h1>${E.pas === NOUV ? l ? 'Ce qui a changé' : NEUFS[nid].nom : quest()?.q || 'Mon appli'}</h1>${l ? '' : `<button data-c="plein">${ic('SmallWindow')}En grand</button>`}`;
-  $('#liste').innerHTML = l ? NEUFS.map((x, i) => `<button data-c="neuf:${i}" class="${E.vus.includes(x.k) ? 'vu1' : ''} ${x.large ? 'large1x' : ''}" style="background-image:${MiniApp.img(x.im, x.jour)}"><i>${ic(E.vus.includes(x.k) ? 'Check' : x.i)}</i>${x.nom}</button>`).join('') : '';
+  $('#liste').innerHTML = l ? NEUFS.map((x, i) => `<button data-c="neuf:${i}" class="${E.vus.includes(x.k) ? 'vu1' : ''} ${x.large ? 'large1x' : ''} ${x.neuf ? 'neuf1' : ''}" style="background-image:${MiniApp.img(x.im, x.jour)}"><i>${ic(E.vus.includes(x.k) ? 'Check' : x.i)}</i>${x.nom}${x.neuf ? '<em>Nouveau</em>' : ''}</button>`).join('') : '';
 }
 function basEcran() {
   const e = quest(), b = $('#bas');
