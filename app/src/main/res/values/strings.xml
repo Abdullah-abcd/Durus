@@ -408,4 +408,17 @@
     <string name="search_surah">Surah: name or number</string>
     <string name="books_by_level">Book explanations by level</string>
     <string name="no_course_level">No complete course here yet at this level.</string>
+    <string name="prompt_title">A new Durus is ready 🎁</string>
+    <string name="prompt_plain">It improves Durus for you and your family.</string>
+    <string name="prompt_ready">Already downloaded: it takes a few seconds.</string>
+    <string name="prompt_keep">Your lessons and your cards stay.</string>
+    <string name="prompt_update">Update</string>
+    <string name="prompt_later">Later</string>
+    <string name="prompt_installing">Installing… a few seconds.</string>
+    <string name="prompt_installing_closed">Installing… Durus will close. Tap the “Durus is up to date” notification to come back.</string>
+    <string name="done_title">You are up to date ✓</string>
+    <string name="done_news">Thank you! Here is what is new:</string>
+    <string name="done_plain">Thank you! You have the newest Durus.</string>
+    <string name="done_continue">Continue</string>
+    <string name="prompt_allow">Allow Durus to install the update, then come back.</string>
 </resources>

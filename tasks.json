@@ -1307,6 +1307,21 @@
      "blocked"
     ]
    ]
+  },
+  {
+   "id": "T-069",
+   "title": "Grande fenêtre de mise à jour à chaque ouverture",
+   "status": "doing",
+   "note": "Branche claude/project-thread-0eyr2y ; part avec la publication unique",
+   "agent": "",
+   "createdAt": "2026-12-29T12:07:57+00:00",
+   "updatedAt": "2026-12-29T12:07:57+00:00",
+   "history": [
+    [
+     "2026-12-29T12:07:57+00:00",
+     "doing"
+    ]
+   ]
   }
  ]
 }
