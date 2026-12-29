@@ -378,6 +378,9 @@ object Playback {
 
     private fun fail(message: String) {
         _state.update { it.copy(loading = false, waitingNetwork = false, error = message) }
+        _state.value.context?.current?.let {
+            com.durus.app.core.Telemetry.problem("playback failed: ${it.videoId}", message)
+        }
         onLoadFailed?.invoke()
     }
 

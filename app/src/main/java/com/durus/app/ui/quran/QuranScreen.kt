@@ -220,7 +220,14 @@ private fun findSurah(row: com.durus.app.data.repo.CatalogRepository.Row?, n: In
     // A whole surah rather than a short passage: the longest.
     local.maxByOrNull { it.durationSec }?.let { return it }
     val ids = row.channels.mapNotNull { it.id }.toSet()
-    val found = runCatching { AppGraph.newPipe.searchVideos("سورة " + Surahs.names[n - 1].first + " " + row.title, ids) }.getOrDefault(emptyList())
-        .filter { Surahs.matches(it.title, n) }.maxByOrNull { it.durationSec } ?: return null
+    val search = runCatching { AppGraph.newPipe.searchVideos("سورة " + Surahs.names[n - 1].first + " " + row.title, ids) }
+    val found = search.getOrDefault(emptyList()).filter { Surahs.matches(it.title, n) }.maxByOrNull { it.durationSec }
+    if (found == null) {
+        // The person sees "not found": tell us, with what tells a real gap from YouTube not answering.
+        com.durus.app.core.Telemetry.problem("surah not found: $n, ${row.title}",
+            search.exceptionOrNull()?.let { "search failed: ${it.javaClass.simpleName}: ${it.message?.take(120)}" }
+                ?: "search answered, ${search.getOrNull()?.size ?: 0} videos of this reciter, none named after the surah; ${ids.size} channels")
+        return null
+    }
     return Video(found.videoId, found.title, found.channelId, found.channelName, found.publishedAt, found.durationSec)
 }

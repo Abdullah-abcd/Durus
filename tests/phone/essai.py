@@ -112,9 +112,16 @@ def coran_hors_ligne():
     # Donnees enregistrees : affichees sans internet.
     sh("svc wifi disable"); sh("svc data disable"); sh(f"am force-stop {PKG}"); start()
     r["enregistre"] = appuyer("Coran") and attendre(lambda t: "Réessayer" not in t, 15) and len(nodes()) > 7; shot("coran-hors-ligne-02")
+    # Une sourate qui ne peut pas partir (pas d'internet) : l'app doit tenter de nous le signaler seule.
+    onglets = ("Accueil", "Pour toi", "Shorts", "Coran", "Ma liste")
+    faces = [n for n in nodes() if n[0].strip() and not n[0].endswith("[champ]") and not n[0].strip().startswith(onglets)]
+    if faces: sh(f"input tap {faces[0][1]} {faces[0][2]}"); time.sleep(3)
+    r["sourate"] = appuyer("1 "); fin = time.time() + 60
+    while r["sourate"] and time.time() < fin and not re.search(r"signalement diag: (surah not found|playback failed)", sh("logcat -d -s Durus:I")): time.sleep(3)
+    r["signale"] = bool(re.search(r"signalement diag: (surah not found|playback failed)", sh("logcat -d -s Durus:I"))); shot("coran-hors-ligne-03")
     sh("svc wifi enable"); sh("svc data enable")
     r["plantage"] = crash()
-    r["reussi"] = all(r[k] for k in ("ouvert", "onglet", "message", "apres_reessayer", "chargement_auto", "enregistre")) and not r["plantage"]
+    r["reussi"] = all(r[k] for k in ("ouvert", "onglet", "message", "apres_reessayer", "chargement_auto", "enregistre", "sourate", "signale")) and not r["plantage"]
     print(r["scene"], "OK" if r["reussi"] else "ECHEC", r, flush=True); return r
 
 def temoin_langue():

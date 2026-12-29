@@ -318,6 +318,21 @@
      "done"
     ]
    ]
+  },
+  {
+   "id": "T-019",
+   "title": "Signaler seul une sourate introuvable et une lecture qui ne démarre pas (son oui 29/12, sans publier)",
+   "status": "doing",
+   "note": "",
+   "agent": "",
+   "createdAt": "2026-12-29T10:11:49+00:00",
+   "updatedAt": "2026-12-29T10:11:49+00:00",
+   "history": [
+    [
+     "2026-12-29T10:11:49+00:00",
+     "doing"
+    ]
+   ]
   }
  ]
 }
