@@ -62,6 +62,8 @@ import com.durus.app.ui2.component.hijriText
 import com.durus.app.ui2.component.longDate
 import com.durus.app.ui2.component.sameOrder
 import com.durus.app.ui2.data.LocalLearner
+import com.durus.app.ui2.data.LocalStudy
+import com.durus.app.ui2.data.info
 import com.durus.app.ui2.design.Durus
 import com.durus.app.ui2.design.DurusIcons
 import com.durus.app.ui2.design.Radius
@@ -71,6 +73,7 @@ import com.durus.app.ui2.nav.LocalOnline
 import com.durus.app.ui2.nav.LocalShell
 import com.durus.app.ui2.nav.Route
 import com.durus.app.ui2.nav.ScreenFrame
+import com.durus.app.ui2.nav.ShelfKind
 import com.durus.app.ui2.nav.Tab
 import com.durus.app.ui2.nav.part
 import com.durus.core.hijri.HijriDate
@@ -97,7 +100,8 @@ fun TodayScreen() {
     val learner = LocalLearner.current ?: return TodayContent(TodayUi())
     val shell = LocalShell.current
     val assets = androidx.compose.ui.platform.LocalContext.current.applicationContext.assets
-    val model = viewModel { TodayModel(learner) { assets.open("paths.json").bufferedReader().use { it.readText() } } }
+    val compilations = LocalStudy.current.compilations
+    val model = viewModel { TodayModel(learner, { compilations.all().map { it.info() } }) { assets.open("paths.json").bufferedReader().use { it.readText() } } }
     val state by model.state.collectAsStateWithLifecycle()
     val update = com.durus.app.ui2.data.updateNow()
     LifecycleResumeEffect(model) { model.opened(); onPauseOrDispose { } }
@@ -116,6 +120,7 @@ fun TodayScreen() {
 fun TodayContent(state: TodayUi, actions: TodayActions = TodayActions(), update: Boolean = false) {
     val shell = LocalShell.current
     val online = LocalOnline.current
+    val hands = rememberHands()
     var hijriOpen by rememberSaveable { mutableStateOf(false) }
     /** The lesson whose day is being chosen. */
     var planning by rememberSaveable { mutableStateOf<String?>(null) }
@@ -153,6 +158,14 @@ fun TodayContent(state: TodayUi, actions: TodayActions = TodayActions(), update:
                     part("next") { SectionTitle(stringResource(R.string.ui2_day_next)) }
                     state.next.forEach { (v) ->
                         part("n:${v.id}", "video") { VideoRow(v, { actions.playRow(v.id) }) { InkIconButton(DurusIcons.Calendar, stringResource(R.string.ui2_day_plan), { planning = v.id }) } }
+                    }
+                }
+                // Last, after all the day asks: offered, never required.
+                if (state.after.isNotEmpty()) part("after") {
+                    Column(Modifier.testTag("after-day")) {
+                        SectionTitle(stringResource(R.string.ui2_day_after))
+                        for (c in state.after) CompilationRow(c, hands)
+                        QuietButton(stringResource(R.string.ui2_day_after_all), { shell.open(Route.Shelf(ShelfKind.COMPILATIONS)) })
                     }
                 }
             }

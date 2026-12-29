@@ -5,6 +5,9 @@ learns Arabic, and becomes a scholar, without effort. This file is the history a
 
 Read this first in any new session. Last update: 2026-12-20.
 
+## T-067 (29/12) : compilations sur « Aujourd'hui » (nouvelle interface)
+Bloc « Après ta journée » en bas de `ui2/screen/TodayScreen.kt` (`afterDay` dans `TodayState.kt`) ; essais JVM et faux téléphone verts, pas vu sur un vrai téléphone.
+
 ## Vision
 A YouTube alternative for Muslims, starting with a **personal app** (owner + family) that shows only
 whitelisted channels of Salafi scholars (Saudi + well-known international, e.g. Sheikh Raslan),

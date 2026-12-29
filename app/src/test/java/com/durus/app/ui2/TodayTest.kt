@@ -13,12 +13,15 @@ import com.durus.app.data.userdb.schema.CardRow
 import com.durus.app.data.userdb.schema.JournalRow
 import com.durus.app.data.userdb.schema.ProgressRow
 import com.durus.app.ui2.data.Choices
+import com.durus.app.ui2.data.CompilationInfo
 import com.durus.app.ui2.data.LearningPath
 import com.durus.app.ui2.data.PathLesson
 import com.durus.app.ui2.data.Learning
 import com.durus.app.ui2.data.Person
 import com.durus.app.ui2.data.Shelf
 import com.durus.app.ui2.nav.Route
+import com.durus.app.ui2.nav.ShelfKind
+import com.durus.app.ui2.screen.afterDay
 import com.durus.app.ui2.screen.Kicker
 import com.durus.app.ui2.screen.Phase
 import com.durus.app.ui2.screen.PlanActions
@@ -261,5 +264,42 @@ class TodayTest : ScreenTest() {
     @Test fun `picture, broken`() { var again = 0
         show { InShell { TodayContent(TodayUi(Phase.BROKEN, World.today), TodayActions(retry = { again++ })) } }; look("today-broken", 1)
         compose.onNodeWithText("Réessayer").performClick(); assertEquals(1, again) }
+    // ---- after the day: the compilations ----
+
+    private fun comp(id: String, subject: String) = CompilationInfo(id, "Compilation $id", "Compilation $id", "مجموعة $id", subject, emptyList(), 3, 420, "x")
+    private val comps = listOf(comp("a1", "arabic"), comp("f1", "fasting"), comp("p1", "prayer"), comp("h1", "hajj"))
+    private fun after(subjects: List<String>, day: LocalDate = World.today) = afterDay(comps, subjects, day, "fr").map { it.id }
+
+    @Test fun `two compilations at most, the subject of the path or of the person first`() {
+        assertEquals(listOf("p1", "h1"), after(listOf("wudu", "hajj", "arabic")))
+        assertEquals("p1", after(listOf("prayer")).first()); assertEquals(2, after(listOf("prayer")).size)
+        assertEquals("nothing near: another one each day", 4, (0L..3L).map { after(emptyList(), World.today.plusDays(it)).first() }.toSet().size)
+        assertEquals(after(emptyList()), after(emptyList()))
+        assertTrue(afterDay(emptyList(), listOf("prayer"), World.today, "fr").isEmpty())
+    }
+
+    @Test fun `they change nothing of the day, and are not offered without internet or lessons`() {
+        val without = ui(); val with = todayUi(World.learning(), false, false, emptyList(), comps)
+        assertEquals(2, with.after.size); assertEquals(without, with.copy(after = emptyList()))
+        assertTrue(todayUi(World.learning(online = false), false, false, emptyList(), comps).after.isEmpty())
+        assertTrue(todayUi(World.learning(Person(), Shelf()), false, false, emptyList(), comps).after.isEmpty())
+    }
+
+    @Test fun `after your day - at the bottom, a touch opens one or all of them`() {
+        val s = todayUi(World.learning(), false, false, emptyList(), comps)
+        var at: Route? = null
+        show { InShell { r -> at = r; if (r == Route.Today) TodayContent(s) } }
+        fun tap(text: String) { compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text)); compose.onNodeWithText(text).performClick(); compose.waitForIdle() }
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Après ta journée")); shoot("today-after")
+        tap(s.after[0].title); assertEquals(Route.Compilation(s.after[0].id), at)
+        compose.runOnUiThread { shell.back() }; compose.waitForIdle()
+        tap("Toutes les compilations"); assertEquals(Route.Shelf(ShelfKind.COMPILATIONS), at)
+    }
+
+    @Test fun `picture, after your day in Arabic, 200 percent`() {
+        val s = todayUi(World.learning(language = "ar"), false, false, emptyList(), comps)
+        show("ar", 320, 640, 2f, true) { InShell { TodayContent(s) } }; look("today-after-ar", 6)
+    }
+
     @Test fun `picture, loading`() { show { InShell { TodayContent(TodayUi(today = World.today)) } }; shoot("today-loading"); checkNoCutText() }
 }
