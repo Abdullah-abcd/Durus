@@ -92,17 +92,48 @@ async function envoyer(type) {
 /* à chaque « Je choisis » : une seule fiche « en cours », sans réveiller Claude. Rien n'est affiché : seul l'envoi compte. */
 const auFur = async () => { try { const db = await base(); if (db) await db.doc('choix/encours-' + E.moi).set(fiche('en cours', E.choix, Date.now(), E.vus)); } catch { /* gardé ici */ } };
 
-/* ---------- le micro : dans la barre du haut, jamais posé sur un bouton ---------- */
+/* ---------- le micro : le texte s'écrit dans la barre du haut, entre « retour » et le micro ; l'appli garde sa taille ---------- */
 const ombre = () => document.querySelector('retour-micro')?.shadowRoot;
-const parler = () => { const r = ombre()?.querySelector('.rond'); if (r) r.click(); };
+const om = s => ombre()?.querySelector(s);
+const ouvert = () => om('.barre')?.hidden === false;
+const ouvrirMic = () => { if (!ouvert()) om('.rond')?.click(); };
+/* le même bouton : ouvrir, reprendre après une pause, ou fermer (les mots restent) */
+const parler = () => { if (!ouvert()) return ouvrirMic(); om(['pause', 'veille', 'geste', 'grand'].includes(om('.barre').dataset.e) ? '.bascule' : '.fermer')?.click(); };
+/* la barre du micro se pose sur la place libre du haut */
+function placer() {
+  const h = document.querySelector('retour-micro'), e = document.body.classList.contains('dicte') ? $('#bande') : $('#haut');
+  if (!h || !e) return;
+  const r = e.getBoundingClientRect(), m = r === null || e.id === 'bande' ? 0 : 8;
+  h.style.setProperty('--bx', r.left + m + 'px'); h.style.setProperty('--bw', r.width - 2 * m + 'px');
+  h.style.setProperty('--by', (e.id === 'bande' ? r.top : r.bottom + 2) + 'px');
+}
+/* chaque écran ou menu ouvert pendant qu'il parle s'écrit entre crochets dans son texte */
+let ecranApp = '', tLieu = 0;
+const lieu = () => { const ici = E.pas === NOUV ? nid < 0 ? 'Ce qui a changé' : 'Nouveauté ' + NEUFS[nid].nom : quest() ? quest().nom + ', ' + quest().v[vu][0] : 'Mon appli';
+  return ici + (E.pas === NOUV && nid < 0 && !plein || !ecranApp ? '' : ' · ' + ecranApp) + (plein ? ' · en grand' : ''); };
+const noter = () => { clearTimeout(tLieu); tLieu = setTimeout(() => { if (ouvert()) window.RetourMicro.contexte(lieu()); }, 120); };
 (() => {
   const o = ombre(); if (!o) return;
-  const s = document.createElement('style'); s.textContent = '.rond,.tout:has(.rond:not([hidden])) .haut{display:none!important}.mini{left:auto!important;right:12px!important;top:var(--mini,53px)!important}'; o.append(s);
-  // réduit, il prend la place de « Essayer en grand », sans rien couvrir
-  const mini = o.querySelector('.mini'), suivre = () => document.body.classList.toggle('dicte', !mini.hidden);
-  new MutationObserver(suivre).observe(mini, { attributes: true, attributeFilter: ['hidden'] });
-  new MutationObserver(() => $('.mic')?.classList.toggle('garde', o.querySelector('.rond').classList.contains('garde'))).observe(o.querySelector('.rond'), { attributes: true, attributeFilter: ['class'] });
+  const s = document.createElement('style');
+  s.textContent = `.tout{position:fixed!important;left:var(--bx)!important;top:var(--by)!important;right:auto!important;bottom:auto!important;width:var(--bw)!important;margin:0!important;gap:6px}
+.rond,.mini,.croix,.encore,.tout .plein,.tout .reduire,.fermer{display:none!important}
+.haut:not(:has(.etat[data-e=envoi],.etat[data-e=envoye],.etat[data-e=recu])){display:none!important}
+.barre{order:-1;min-height:44px;padding:1px 1px 1px 11px;border-radius:22px;border-width:2px}
+.barre textarea{font-size:13.5px;line-height:20px;min-width:0}
+.barre[data-e=pause] .fermer{display:grid!important}
+.barre .envoyer,.barre .fermer{width:36px;height:38px;flex:none}
+.etat{min-height:40px;font-size:15px;font-weight:700}
+.arrive{width:100%;justify-content:center}
+.arrive:not(.non){background:#1e7a52;border-color:#7fe0b0;color:#fff;font-size:15px;min-height:46px;border-radius:23px;padding:6px 14px}
+.arrive:not(.non) .petit{color:#fff;border-color:#ffffff66}`;
+  o.append(s);
+  const barre = o.querySelector('.barre');
+  const suivre = () => { const d = !barre.hidden, avant = document.body.classList.contains('dicte'); document.body.classList.toggle('dicte', d); $('#haut .mic')?.classList.toggle('on', d); placer(); if (d && !avant) noter(); };
+  new MutationObserver(suivre).observe(barre, { attributes: true, attributeFilter: ['hidden'] });
+  new MutationObserver(() => $('#haut .mic')?.classList.toggle('garde', o.querySelector('.rond').classList.contains('garde'))).observe(o.querySelector('.rond'), { attributes: true, attributeFilter: ['class'] });
+  addEventListener('resize', placer);
 })();
+document.addEventListener('ecran', ev => { if (ev.detail !== ecranApp) { ecranApp = ev.detail; noter(); } });
 
 /* ---------- dessin ---------- */
 const config = () => { const c = { couleur: E.couleur }; Q.forEach((e, i) => { c[e.k] = i === E.pas - 1 ? vu : E.choix[e.k] || e.c; }); if (E.pas === NOUV) c.couleur = nid >= 0 && NEUFS[nid].jour ? 'B' : 'A'; else if (E.pas !== MOI) c.couleur = 'A'; return c; };
@@ -110,10 +141,12 @@ const depart = () => quest() ? { demo: quest().demo } : E.pas === NOUV && nid >=
 const monter = d => MiniApp.monter($('#tel'), config(), { ...depart(), ...d });
 const vuTout = () => E.vus.length >= NEUFS.length;
 function haut() {
-  $('#haut').innerHTML = plein ? `<button class="hret" data-c="plein" aria-label="Revenir au choix">${ic('Back')}<b>Revenir</b></button>${micro()}`
-    : `<button class="hic" data-c="avant" aria-label="Avant" ${E.pas || nid >= 0 ? '' : 'disabled'}>${ic('Back')}</button><nav class="noeuds" aria-label="Étapes"><button data-c="pas:0" class="ide ${E.pas === NOUV ? 'ici' : ''} ${vuTout() ? 'ok' : ''}" aria-label="Ce qui a changé">${ic(vuTout() ? 'Check' : 'Star')}</button>${Q.map((e, i) => `<button data-c="pas:${i + 1}" class="${i + 1 === E.pas ? 'ici' : ''} ${E.choix[e.k] ? 'ok' : ''}" aria-label="${e.nom}${E.choix[e.k] ? ', choisi ' + e.v[E.choix[e.k]][0] : ''}" ${i + 1 === E.pas ? 'aria-current="step"' : ''}>${E.choix[e.k] ? ic('Check') : i + 1}</button>`).join('')}<button data-c="pas:${MOI}" class="fin ${E.pas === MOI ? 'ici' : ''}" aria-label="Mon appli">${ic('Short')}</button></nav>${micro()}`;
+  $('#haut').innerHTML = plein ? `<button class="hic" data-c="plein" aria-label="Revenir au choix">${ic('Back')}</button><div id="bande"></div>${micro()}${grand()}`
+    : `<button class="hic" data-c="avant" aria-label="Avant" ${E.pas || nid >= 0 ? '' : 'disabled'}>${ic('Back')}</button><nav class="noeuds" aria-label="Étapes"><button data-c="pas:0" class="ide ${E.pas === NOUV ? 'ici' : ''} ${vuTout() ? 'ok' : ''}" aria-label="Ce qui a changé">${ic(vuTout() ? 'Check' : 'Star')}</button>${Q.map((e, i) => `<button data-c="pas:${i + 1}" class="${i + 1 === E.pas ? 'ici' : ''} ${E.choix[e.k] ? 'ok' : ''}" aria-label="${e.nom}${E.choix[e.k] ? ', choisi ' + e.v[E.choix[e.k]][0] : ''}" ${i + 1 === E.pas ? 'aria-current="step"' : ''}>${E.choix[e.k] ? ic('Check') : i + 1}</button>`).join('')}<button data-c="pas:${MOI}" class="fin ${E.pas === MOI ? 'ici' : ''}" aria-label="Mon appli">${ic('Short')}</button></nav><div id="bande"></div>${micro()}${grand()}`;
+  placer();
 }
-const micro = () => `<button class="hic mic ${ombre()?.querySelector('.rond')?.classList.contains('garde') ? 'garde' : ''}" data-c="parler" aria-label="Parler à Claude">${ic('Mic')}</button>`;
+const grand = () => `<button class="hic grand" data-c="plein" aria-label="${plein ? 'Quitter le plein écran' : 'Plein écran'}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${plein ? 'M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5' : 'M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5'}"/></svg></button>`;
+const micro = () => `<button class="hic mic ${ouvert() ? 'on ' : ''}${ombre()?.querySelector('.rond')?.classList.contains('garde') ? 'garde' : ''}" data-c="parler" aria-label="Parler à Claude">${ic('Mic')}</button>`;
 function question() {
   const l = E.pas === NOUV && nid < 0;
   document.body.classList.toggle('enliste', l && !plein);
@@ -183,7 +216,7 @@ function bas() {
 }
 function tout(d) {
   document.body.classList.toggle('engrand', plein);
-  haut(); question(); bas(); monter(d);
+  haut(); question(); bas(); monter(d); placer(); noter();
   try { history.replaceState(history.state, '', '#' + (E.pas === NOUV ? nid < 0 ? 'change' : 'change-' + NEUFS[nid].k : quest() ? quest().k + '-' + vu : 'mon-appli')); } catch { /* cadre fermé */ }
 }
 function pas(n) {
@@ -198,7 +231,7 @@ const C = {
   plein() {
     plein = !plein; if (plein) { tiroir = null; sur = ''; bas(); } document.body.classList.toggle('engrand', plein); haut();
     // comme dans la vraie appli : la mise à jour est proposée à chaque ouverture, tant qu'elle n'est pas faite
-    question(); if (plein && E.pas === MOI && !MiniApp.aJour()) monter({ maj: true });
+    question(); if (plein && E.pas === MOI && !MiniApp.aJour()) monter({ maj: true }); placer(); noter();
   },
   choisir() {
     const avant = E.pas; E.choix[quest().k] = vu; garder(); auFur();
@@ -207,7 +240,7 @@ const C = {
   envoyer, parler, redire,
   ouvrir() { tiroir = true; bas(); }, fermer() { tiroir = false; sur = ''; bas(); },
   confirmer(t) { sur = t; bas(); bloquer(); }, retourt() { sur = ''; bas(); },
-  manque() { tiroir = false; sur = ''; indice = Date.now() + 9000; bas(); setTimeout(bas, 9100); parler(); },
+  manque() { tiroir = false; sur = ''; indice = Date.now() + 9000; bas(); setTimeout(bas, 9100); ouvrirMic(); },
 };
 // « Jour » essayé dans Mon appli reste quand il revient
 $('#tel').addEventListener('couleur', ev => { if (E.pas === MOI) { E.couleur = ev.detail; garder(); } });

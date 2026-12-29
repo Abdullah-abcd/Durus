@@ -28,6 +28,20 @@ const VITE = +process.env.VITE || 0;
         for (const s of document.querySelectorAll('.st')) { if (!s.querySelector('.exlab')?.checkVisibility()) L.push('sous-titre sans « exemple »'); if (s.closest('.vivant').querySelector('.visage')?.checkVisibility()) L.push('sous-titre sous un portrait'); }
         // question de la liste et carte : rien de coupé
         if (z) { const y = z.getBoundingClientRect(); for (const e of z.querySelectorAll(nom === 'change-carte' ? '.quest,.rep,.cite,.note' : '.liste .quest')) { const r = e.getBoundingClientRect(); if (r.height && (r.top < y.top - 1 || r.bottom > y.bottom + 1)) L.push('coupé : ' + e.className); } }
+        // aucune ligne avec un mot tout seul à la fin ; l'arabe toujours plus grand que le français à côté
+        const vus = e => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.getBoundingClientRect().width;
+        for (const e of document.querySelectorAll('#page *')) {
+          if (!vus(e) || e.closest('.mini,.defile,.recits,.onglets,svg')) continue;
+          const textes = [...e.childNodes].filter(x => x.nodeType === 3 && x.textContent.trim()); if (!textes.length) continue;
+          const mots = []; for (const x of textes) for (const m of x.textContent.matchAll(/[^ \t\n]+/g)) { const r = document.createRange(); r.setStart(x, m.index); r.setEnd(x, m.index + m[0].length); const c = r.getClientRects()[0]; if (c) mots.push([Math.round(c.top + c.height / 2), m[0]]); }
+          if (mots.length >= 4) { const y = mots.at(-1)[0]; if (mots.filter(m => Math.abs(m[0] - y) < 6).length === 1 && mots.some(m => m[0] < y - 8)) L.push('mot seul à la fin : ' + e.textContent.trim().slice(0, 50)); }
+        }
+        const fs = e => parseFloat(getComputedStyle(e).fontSize);
+        for (const g of document.querySelectorAll('#tel :is(.serre,.lig,.st,.stm,.motd,.cartem,.oeil,.stmot)')) {
+          const ar = [...g.querySelectorAll('.ar,[lang=ar]')].filter(e => vus(e) && e.textContent.trim() && !e.closest('.note')); if (!ar.length) continue;
+          const fr = [...g.querySelectorAll('*')].filter(e => vus(e) && !e.closest('.ar,[lang=ar],button.lsource,.exlab,.nvo,.note') && [...e.childNodes].some(x => x.nodeType === 3 && /[a-zà-ÿ]{2}/i.test(x.textContent)));
+          const a = Math.min(...ar.map(fs)), f = Math.max(0, ...fr.map(fs)); if (a < f * 1.12) L.push(`arabe trop petit ${a} pour français ${f} : ${g.className}`);
+        }
         if (/undefined|NaN|null|—/.test(document.querySelector('#page').innerText)) L.push('texte faux');
         const q = document.querySelector('.app'), v = document.querySelector('.vue'); if (q.scrollLeft || v.scrollLeft || Math.abs(v.getBoundingClientRect().left - q.getBoundingClientRect().left) > 1) L.push('écran décalé');
         if (t.height < innerHeight * .5) L.push('aperçu trop petit : ' + Math.round(t.height));
@@ -76,7 +90,7 @@ const VITE = +process.env.VITE || 0;
     await a('casque'); await verifie('ecouter'); await a('film:fin'); await vaut('.stmot', 'Ton mot'); await verifie('mots-entre-lecons'); await a('motr:sais'); await a('motr:passe'); await vaut('.vtitre', 'adoration'); await a('chaine:1'); await verifie('ecouter-compilations'); await a('retour'); await a('mini:stop'); await vaut('.hmil', '4 cartes');
     await t('.geant'); await verifie('carte-face');
     // devant et dos : le mot et la phrase ne bougent pas
-    const pos = () => p.evaluate(() => ['.motg', '.phrase'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().top)).join()); const av = await pos(); await a('voir'); await passe(500); if (await pos() !== av) faute('la carte bouge entre devant et dos'); await verifie('carte-dos');
+    const pos = () => p.evaluate(() => ['.motg', '.phrase'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().top)).join()); const av = await pos(); if (!await p.locator('.sonl .reecoute').isVisible()) faute('pas de réécouter au centre'); await a('voir'); await passe(500); if (await pos() !== av) faute('la carte bouge entre devant et dos'); await verifie('carte-dos');
     // la carte ramène à la seconde exacte, puis « retour » ramène à la carte
     await t('.lsource'); await passe(300); await vaut('#tps', '5:0'); await verifie('carte-video'); await a('retour'); if (!await p.locator('.serre.dos').count()) faute('la carte est perdue après la vidéo'); await a('note:1');
     await a('oreille'); await verifie('sans-regarder'); await a('oreille:sais'); await vaut('.oeil', 'Je sais'); await a('retour');
@@ -111,7 +125,7 @@ const VITE = +process.env.VITE || 0;
     await a('feuille:profil'); await verifie('profil'); await a('couleur:B'); if ((await lire()).couleur !== 'B') faute('jour pas gardé'); await verifie('profil-jour'); await a('emporter'); await passe(1800); await vaut('.feuille', 'Dans ton téléphone'); await a('opt:voix'); await a('opt:voix'); await a('opt:gros'); await p.mouse.click(w / 2, 75);
     for (const o of ['jour', 'sentier', 'coran', 'explorer', 'famille']) { await a('onglet:' + o); await verifie('gros-jour-' + o); } await a('feuille:profil'); await a('opt:gros'); await p.mouse.click(w / 2, 75); await c('plein');
     // envoyer un moment : 2 appuis, puis chez le proche 3 minutes sans longueur totale, puis la suite
-    await c('pas:0'); await verifie('nouveau-liste'); await c('neuf:3'); await verifie('moment-toi'); await a('moment'); await verifie('moment-qui'); await a('mom:-30'); await a('momenvoi:mere'); await vaut('.feuille', 'Envoyé à Mère'); await verifie('moment-envoye'); await t('#tel .feuille [data-a="cote:lui"]'); await vaut('.grandcourt', '3 min');
+    await c('pas:0'); await verifie('nouveau-liste'); await c('neuf:3'); await verifie('moment-toi'); await a('moment'); await verifie('moment-qui'); await vaut('.frise', 'Tu es ici'); const st1 = await p.locator('.stm .stf').innerText(), de = () => p.locator('.frise b').innerText(), d0 = await de(); await a('mom:-30'); if (await de() === d0 || await p.locator('.stm .stf').innerText() === st1) faute('30 s avant ne change ni le passage ni le sous-titre'); await a('momd:60'); await a('momd:300'); await verifie('moment-5min'); await a('momd:180'); await a('momenvoi:mere'); await vaut('.feuille', 'Envoyé à Mère'); await verifie('moment-envoye'); await t('#tel .feuille [data-a="cote:lui"]'); await vaut('.grandcourt', '3 min');
     const long = () => p.evaluate(() => /\d h \d|1:10:|\d+:\d\d:\d\d/.test(document.querySelector('#tel .vue').innerText)); if (await long()) faute('la longue durée se voit'); await verifie('moment-chez');
     await a('voirclip'); await vaut('#tps', '0:0'); if (await long()) faute('la longue durée se voit dans le passage'); await verifie('moment-passage'); await a('clip:fin'); await vaut('.finc', 'la suite'); if (await long()) faute('longue durée à la fin'); await verifie('moment-fin'); await a('clip:suite'); await vaut('.vtitre', ''); if (!await p.locator('#tel .vivant').count()) faute('la leçon entière ne s’ouvre pas'); await verifie('moment-suite');
     await a('retour'); await a('retour'); await a('retour'); if (await p.locator('.duo button.on').innerText() !== 'Toi') faute('retour à « Toi »');

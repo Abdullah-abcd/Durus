@@ -13,11 +13,12 @@ const ok = (c, m) => { console.log(c ? 'ok   ' : 'ÉCHEC', m); if (!c) process.e
       const snap = id => ({ exists: !!J.docs[id], data: () => J.docs[id], metadata: { fromCache: false } });
       const db = { doc: k => ({ set: async v => { if (J.mode === 'base') throw { code: 'unavailable' }; J.docs[k] = v; }, get: async () => snap(k), onSnapshot: f => { setTimeout(() => f(snap(k))); return () => {}; } }), collection: () => ({ orderBy() { return this; }, limit() { return this; }, get: async () => ({ docs: [] }) }) };
       const comments = { anchorFor: async () => ({}), sendToClaude: async o => { if (J.mode === 'refus') throw { code: 'consent_required' }; J.dits.push(o.text); return { threadId: 't' }; } };
-      const dictation = { start: async () => { J.etat?.({ state: 'listening' }); }, stop: async () => { J.etat?.({ state: 'idle' }); }, onPartial() {}, onFinal() {}, onState(f) { J.etat = f; } };
+      const dictation = { start: async () => { J.etat?.({ state: 'listening' }); }, stop: async () => { J.etat?.({ state: 'idle' }); }, onPartial(f) { J.partiel = f; }, onFinal(f) { J.final = f; }, onState(f) { J.etat = f; } };
       window.claude = { use: async n => n === 'db' ? db : n === 'comments' ? comments : n === 'dictation' && vocal ? dictation : null };
     }, [mode, vocal]);
     await p.goto('file://' + path.join(__dirname, 'index.html')); await p.waitForTimeout(600); return p;
   };
+  const barreEnHaut = async (p, nom) => { const r = await p.evaluate(() => { const b = x => x.getBoundingClientRect(), o = document.querySelector('retour-micro').shadowRoot.querySelector('.barre'), a = b(o), h = [...document.querySelectorAll('#haut .hic')].map(b), t = b(document.querySelector('#cadre')); return { dedans: a.width > 120 && a.left >= h[0].right - 1 && a.right <= h.find(x => x.left > a.left).left + 1 && a.bottom <= t.top + 1, cadre: t.height / innerHeight, a: [a.left, a.right, a.bottom, t.top] }; }); ok(r.dedans, `barre en haut entre retour et micro (${nom}) ${r.dedans ? '' : r.a}`); };
   const cl = async (p, x) => { await p.click(`[data-c="${x}"]`); await p.waitForTimeout(450); };
   const choisir = async p => { await cl(p, 'neuf:5'); await cl(p, 'pas:1'); for (let i = 0; i < 2; i++) { await cl(p, 'choisir'); await p.waitForTimeout(600); } };
   const valider = async (p, t = 'validation') => { if (await p.locator('[data-c="ouvrir"]').count()) await cl(p, 'ouvrir'); if (await p.locator(`[data-c="confirmer:${t}"]`).count()) { await cl(p, 'confirmer:' + t); ok(!(await p.evaluate(() => window.J?.dits.length)), 'un appui n’envoie pas : confirmation d’abord'); } await cl(p, 'envoyer:' + t); };
@@ -48,10 +49,19 @@ const ok = (c, m) => { console.log(c ? 'ok   ' : 'ÉCHEC', m); if (!c) process.e
 
   for (const vocal of [false, true]) {
     p = await page('bien', vocal); await choisir(p); await cl(p, 'ouvrir'); await cl(p, 'manque'); await p.waitForTimeout(700); await p.screenshot({ path: `${out}/micro-${vocal ? 'vocal' : 'clavier'}.png` });
-    if (vocal) { await p.locator('retour-micro .m2').click(); await p.waitForTimeout(900); await p.screenshot({ path: out + '/micro-vocal-ouvert.png' }); }
+    await barreEnHaut(p, vocal);
+    if (vocal) {
+      await p.evaluate(() => { J.dire = 'je regarde le coran et le texte s’écrit pendant que je parle'; J.partiel({ text: J.dire }); }); await p.waitForTimeout(250);
+      ok((await p.locator('retour-micro textarea').inputValue()).includes('pendant que je parle'), 'le texte s’écrit en direct');
+      await cl(p, 'pas:0'); ok((await p.locator('retour-micro textarea').inputValue()).includes('[Ce qui a changé'), 'l’écran ouvert est noté dans le texte');
+      await p.screenshot({ path: out + '/micro-direct.png' });
+      await p.click('#haut [data-c="plein"]'); await p.waitForTimeout(600); await barreEnHaut(p, 'plein écran');
+      await p.evaluate(() => J.partiel({ text: 'en plein écran aussi' })); await p.click('#tel [data-a="retour"], #tel [data-a="onglet:coran"]').catch(() => {}); await p.waitForTimeout(500);
+      const t = await p.locator('retour-micro textarea').inputValue(); ok(t.includes('en plein écran aussi') && t.includes('en grand'), 'plein écran : le micro écrit aussi'); await p.screenshot({ path: out + '/micro-plein.png' });
+    }
     const mot = 'ESSAI-AUTOMATIQUE-' + Date.now() + ' (pas un avis)'; await p.locator('retour-micro textarea').fill(mot); await p.locator('retour-micro .envoyer').click(); await p.waitForTimeout(2500);
     j = await J(p); const d = Object.entries(j.docs).find(([k, x]) => k.startsWith('retours/') && x.texte === mot);
-    ok(!!d && j.dits.some(x => x.includes(mot) && x.includes(d[0])), `« Il manque » ${vocal ? 'au micro' : 'au clavier'} : gardé et Claude prévenu`); await p.screenshot({ path: `${out}/micro-envoye.png` });
+    ok(!!d && j.dits.some(x => x.includes(mot) && x.includes(d[0])), `« Il manque » ${vocal ? 'au micro' : 'au clavier'} : gardé et Claude prévenu`); ok(await p.locator('retour-micro .arrive').isVisible() && (await p.locator('retour-micro .arrive').innerText()).includes('Claude est prévenu'), 'confirmation claire après l’envoi'); await p.screenshot({ path: `${out}/micro-envoye.png` });
   }
   await b.close();
 })().catch(e => { console.error(e.message.slice(0, 500)); process.exit(1); });

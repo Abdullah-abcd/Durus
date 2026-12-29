@@ -51,7 +51,7 @@ h1,h2,p,ol{margin:0}em,i{font-style:normal}
 .tourne{width:22px;height:22px;border-radius:50%;border:3px solid #ffffff50;border-top-color:#fff;animation:tourne 1s linear infinite}
 @keyframes tourne{to{transform:rotate(1turn)}}
 .engrand #question,.engrand #bas{display:none}.engrand #cadre{margin:4px 0 0;border-radius:26px 26px 0 0}.hret{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 8px}
-.dicte #question button{visibility:hidden}
+.dicte .noeuds button:not(.ide){display:none}.dicte.enliste .noeuds{display:none}body.dicte:not(.enliste):not(.engrand) #haut .grand{display:none}#bande{flex:1;min-width:0;height:44px}body:not(.dicte):not(.engrand) #bande{display:none}.mic.on{background:#2e8c62}.hic{flex:none}@media (max-width:345px){#haut .hic{width:40px;height:40px}}
 
 /* ---------- l'appli : deux lumières ---------- */
 .app{position:absolute;inset:0;overflow:hidden;overflow:clip;color:var(--txt);background:var(--fond);--ombre:0 10px 30px #0006}
@@ -438,3 +438,36 @@ section h2{margin-bottom:10px}section .lt h2{margin:0}
 /* petit aperçu : le bouton WhatsApp et la ligne « Écrire » restent visibles */
 @container (max-height:600px){.pied:has(.bienv) .vite{display:none}.feuille:has(.wab){gap:6px}.feuille:has(.wab) .apercu{height:66px;flex:none}.feuille:has(.wab) .apercu b{display:none}.feuille:has(.wab) .calme{display:none}.feuille:has(.wab) .qui .moi.gd{width:42px;height:42px}.wab{min-height:44px}}
 .pistel:has(.ep){margin-top:12px}
+
+/* ---------- choisir le passage à envoyer ---------- */
+.feuille:has(.frise){gap:8px}.feuille:has(.frise) .apercu{height:76px}
+.frise u{display:block;position:relative;height:12px;border-radius:6px;background:var(--pale);box-shadow:inset 0 0 0 1px var(--trait);text-decoration:none}
+.frise u i{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--or)}
+.frise u s{position:absolute;top:-5px;bottom:-5px;width:4px;margin-left:-2px;border-radius:2px;background:var(--txt)}
+.frise div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;color:var(--txt2);margin-top:6px;font-variant-numeric:tabular-nums}.frise div b{font-size:16px;color:var(--txt)}
+.frise>small{display:flex;justify-content:center;align-items:center;gap:7px;font-size:13px;color:var(--txt2)}.frise>small s{width:4px;height:13px;border-radius:2px;background:var(--txt)}
+.stm{border-radius:18px;background:var(--pale);padding:8px 12px;text-align:center}.stm .ar{margin:0;font-size:24px;line-height:1.65;color:var(--txt)}.stm .stf{margin:0;font-size:14px;line-height:1.3}.stm small{font-size:12px;color:var(--txt2)}
+.durees{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.durees button{min-height:44px;border-radius:14px;background:var(--pale);text-align:center;font-weight:700}.durees button.on{background:var(--or);color:var(--suror)}.durees button:disabled{opacity:.35}
+/* ---------- cartes : réécouter au centre, la vidéo plus discrète ---------- */
+.pied .sonl{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}.pied .sonl>span{display:flex;gap:6px;align-items:center;min-width:0}.pied .sonl>span:last-child{justify-content:flex-end}
+.app .pied .sonl .reecoute{width:66px;height:66px;background:var(--or);color:var(--suror);border:0}.app .pied .sonl .reecoute .ic{width:32px;height:32px}
+.app .pied .sonl .lsource{min-height:40px;font-size:12.5px;gap:6px;padding:0 10px 0 4px;white-space:nowrap}.app .pied .sonl .lsource i{width:30px;height:30px}
+@media (max-width:400px){.app .pied .sonl .lsource em{display:none}}
+@media (max-height:700px){.app .pied .sonl .reecoute{width:54px;height:54px}}
+/* ---------- aucun mot seul à la fin d'une ligne ---------- */
+:where(#page, #page *){text-wrap-style:balance}
+/* ---------- l'arabe toujours plus grand que le français ---------- */
+.app .serre .quest{font-size:21px}.app .serre .s2 .rep{font-size:16.5px}.app .serre .cite{font-size:25px}.app .serre .s2 p{font-size:15.5px}
+.app .serre .lig b{font-size:15px}.app .serre .lig .ar{font-size:21px}.app .serre .s2 ol{font-size:14.5px}.app .serre .s2 ol.ar{font-size:19px}
+.app .stf{font-size:16px}
+@media (max-height:700px){.app .serre .quest{font-size:18px}.app .serre .s2 .rep{font-size:15px}.app .serre .cite{font-size:21px}.app .serre .lig b{font-size:14px}.app .serre .lig .ar{font-size:18px}.app .stf{font-size:14.5px}}
+@container (max-height:720px){.app .serre .quest{font-size:17px}.app .serre .s2 .rep{font-size:14.5px}.app .serre .cite{font-size:20px}.app .serre .s2 p{font-size:14px}.app .serre .phrase{font-size:20px}}
+@container (max-height:480px){.app .serre .quest,.app .liste .quest{font-size:14px}.app .serre .s2 .rep,.app .serre .s2 p{font-size:12.5px}.app .serre .cite,.app .serre .phrase{font-size:16px}.app .serre .lig b{font-size:12.5px}.app .serre .lig .ar{font-size:16px}}
+.app .serre.liste .quest{font-size:17px}.app .oeil .ar{font-size:36px}
+#tel .app:not(.gros) .noeud .l b{font-size:14.5px}
+@media (max-height:700px){.app .serre.liste .quest{font-size:15.5px}}
+@container (max-height:720px){.app .serre.liste .quest{font-size:15px}}
+@container (max-height:480px){.app .serre.liste .quest{font-size:13px}}
+.app .stm .exlab{position:static;display:block;background:none;color:var(--txt2);padding:0}
+@media (max-width:400px){.app .pied .sonl .aideb{font-size:0;gap:0;min-width:40px;min-height:40px;padding:0;justify-content:center}.app .pied .sonl .aideb .ic{width:21px;height:21px}.app .pied .sonl .tavoix{width:40px;height:40px;min-width:40px}.app .pied .sonl>span:last-child{gap:5px}}
+@media (max-height:700px){.feuille:has(.frise){gap:6px}.feuille:has(.frise) .apercu{display:none}.stm .ar{font-size:21px}.durees button{min-height:38px}}

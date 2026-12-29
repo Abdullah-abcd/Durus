@@ -208,7 +208,7 @@
   const neuf = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
   const mots = t => String(t || '').trim().split(/\s+/).filter(Boolean);
 
-  function init({ maquette = document.title || 'maquette', projet = '', envoyer, bas = 10, avantGrand, qg = true } = {}) {
+  function init({ maquette = document.title || 'maquette', projet = '', envoyer, bas = 10, avantGrand, qg = true, bande = false } = {}) {
     if (instance) return; // un seul micro par page
     instance = true;
 
@@ -231,7 +231,7 @@
     const PETIT = 'retour-micro-petit', bMini = $('.mini');
     let petit = TEL, posMini = null, hautMini = null;
     try { if (!TEL) petit = localStorage.getItem(PETIT) === '1'; hautMini = JSON.parse(localStorage.getItem(PETIT + '-place')); } catch { /* idem */ }
-    const reduit = () => ouvert && petit && !echec && !liste && !sansMicro && etat !== 'sans' && !(refuse && etat === 'pause');
+    const reduit = () => !bande && ouvert && petit && !echec && !liste && !sansMicro && etat !== 'sans' && !(refuse && etat === 'pause');
     /* clavier du téléphone vraiment ouvert ? (selon le navigateur, c'est la vue ou toute la page qui rétrécit) */
     const hauts = {};
     const clavier = () => { const v = window.visualViewport, h = hauts[innerWidth] = Math.max(hauts[innerWidth] || 0, innerHeight); return !!v && v.scale < 1.05 && h - v.height > 120; };
@@ -1114,7 +1114,7 @@
       bascule.title = etat === 'grand' ? 'Quitte le grand écran, puis écoute' : '';
       if (etat === 'ecoute') bascule.title = 'Ou dis « pause micro » ou « stop micro »';
       if (bascule.textContent !== nom) { bascule.innerHTML = svg(joue ? 'play' : 'pause') + nom; if (!mini) tBascule = Date.now(); }
-      champ.placeholder = etat === 'ecoute' ? 'Parle, ou « pause micro »' : 'Ton retour';
+      champ.placeholder = bande ? etat === 'ecoute' ? 'Je t’écoute' : 'Ton retour' : etat === 'ecoute' ? 'Parle, ou « pause micro »' : 'Ton retour';
       taille(); hauteur();
     }
     function theme() {
