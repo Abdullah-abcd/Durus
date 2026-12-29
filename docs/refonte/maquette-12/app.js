@@ -37,6 +37,8 @@ const COMPIL_DE = { fond: 'aqida-1', priere: 'priere-1', arabe: 'arabe-4', nawaw
 const DISQUES = ['dunes-nuit', 'lac-rose', 'mer', 'monts', 'eau', 'dunes'];
 const D_CORAN = 40, D_COURT = 30, SAUT = 15, D_CLIP = 180, D_BULLE = 7;
 const QUIZ = [['Combien y a-t-il de piliers de la foi ?', 6], ['Combien y a-t-il d’obligations dans les ablutions ?', 6]]; // maquette 11
+/* les vidéos reçues de la famille (exemple) : [de qui, sentier, étape] */
+const RECUES = [['frere', 'wudu', 0], ['pere', 'fond', 3], ['mere', 'priere', 1], ['pere', 'arabe', 0], ['frere', 'fond', 4], ['mere', 'nawawi', 0], ['pere', 'priere', 0], ['frere', 'arabe', 1], ['mere', 'fond', 5], ['pere', 'fond', 0], ['mere', 'fond', 1], ['frere', 'priere', 2], ['pere', 'nawawi', 1], ['mere', 'arabe', 2]];
 /* d'où vient chaque carte : sentier, étape, seconde (moments d'exemple) */
 const SOURCE = [['arabe', 2, 48], ['nawawi', 0, 312], ['fond', 6, 402], ['wudu', 0, 1260], ['nawawi', 4, 96]];
 const VIENDRA = 'Texte avec sa source, à venir';
@@ -52,7 +54,7 @@ const neuf = () => ({
   l: null, son: null, mots: null, c: { n: 18, t: 0, joue: false, boucle: false, qui: 0, fin: null, coeur: false, ph: 0, pt: 0, tour: 1, verset: 1, suite: 1 }, vus: new Set([1, 67, 78, 87, 112, 113, 114]),
   z: null, favs: [{ n: 2, t: .86, nom: 'La fin d’Al-Baqara', im: 'lac' }], opt: { gros: false, voix: false, lumiere: true }, jour: null, recits: {}, aides: [], pass: null, pour: new Set(),
   court: { i: 0, t: 0, joue: true, fin: null }, sujet: null, q: '', feuille: null, voix: null, reprise: null, notif: null, tard: [], pratique: null, maj: null, aMaj: false, test: null, avant: null, anime: false, emporte: 0,
-  nonLu: { famille: 2, frere: 1 }, ecrit: null, marques: [], cl: null, duo: null, moment: null, msgs: {
+  nonLu: { famille: 2, frere: 1 }, recu: { vu: [9, 10, 11], aime: [10] }, chatVu: false, choisie: null, ecrit: null, marques: [], cl: null, duo: null, moment: null, msgs: {
     famille: [{ de: 'mere', x: 'Salam ! J’ai fini l’étape 2.' }, { de: 'mere', com: 'priere-1' }, { de: 'pere', x: 'On en parle ce soir après le repas ?' }],
     pere: [{ de: 'pere', voix: '0:14' }], mere: [{ de: 'mere', x: 'Tu viens manger ce soir ?' }], frere: [{ de: 'moi', x: 'Tu en es où dans le sentier ?' }, { de: 'frere', passage: ['fond', 1, 180, 225] }] },
 });
@@ -232,8 +234,24 @@ E.cartes = () => {
 };
 E.oreille = () => { const o = S.o, c = mots[o.i % mots.length]; return { scene: 'lac', type: 'plein', cl: 'noir', seul: 1, corps: `<header class="tete">${bt('retour', 'Close', 'Fermer')}<h1></h1><span class="icone"></span></header><button class="oeil" data-a="oreille:sais"><span class="halo p${o.ph}">${ic(['Sound', 'Clock', 'Check'][o.ph])}</span><b>${['Écoute', 'Cherche', 'Je sais'][o.ph]}</b><small class="ar" lang="ar">${o.ph === 2 ? '' : c.ar}</small><small>${o.ph === 2 ? c.fr : ''}</small></button><p class="dodot">Touche n’importe où quand tu sais.</p>` }; };
 
+/* --- les vidéos reçues : une seule à la fois ; pas de pastille rouge, pas de classement, le reste attend --- */
+const aVoir = () => RECUES.map((_, k) => k).filter(k => !S.recu.vu.includes(k));
+const recue = k => { const [de, s, i] = RECUES[k], p = sen(s).pas[i]; return { de, s, i, t0: p[0], qui: p[1], d: p[2], im: p[3] }; };
+const entreeRecues = () => { const l = aVoir(), v = recue(l.length ? l[0] : S.recu.vu[0]); return `<button class="recue1" data-a="va:recues"><i ${img(v.im)}>${ic('PlayFilled')}</i><span><b>Pour toi</b><small>Les vidéos de ta famille</small></span>${ic('Right')}</button>`; };
+const vignette = (k, i) => { const v = recue(k); return `<button class="mini9" data-a="recu:${k}" ${img(v.im)}><span class="rp">${ic(i)}</span><b>${esc(v.t0)}</b></button>`; };
+E.recues = () => {
+  const l = aVoir(), v = l.length ? recue(l[0]) : null, n = l.length - 1;
+  return { scene: 'maison', type: 'rien', seul: 1, cl: 'recues', corps: `${tete('Pour toi', retour, bt('dire:Lu à voix haute. Maquette, sans son', 'Sound', 'Écouter cet écran'))}<div class="rec">
+    ${v ? `<button class="recug" data-a="recu:${l[0]}" ${img(v.im)}><span class="pt">${moi(v.de, 'mini1')}De ${GENS[v.de][0]}</span><span class="rp">${ic('PlayFilled')}</span><b>${nb(v.t0)}</b></button>
+    ${n ? `<p class="attend">${ic('Clock')}<span><b>${n}</b> autre${n > 1 ? 's' : ''} attend${n > 1 ? 'ent' : ''}. Ils viendront un par un.</span></p>` : ''}` : `<p class="attend">${ic('Check')}<span>Tu as tout vu.</span></p>`}
+    <section><h2>${ic('Check')}Vues</h2><div class="defile">${S.recu.vu.map(k => vignette(k, 'Check')).join('')}</div></section>
+    ${S.recu.aime.length ? `<section><h2 class="aime">${ic('Heart')}Aimées</h2><div class="defile">${S.recu.aime.map(k => vignette(k, 'Heart')).join('')}</div></section>` : ''}</div>` };
+};
+const vue1 = k => { if (k !== undefined && !S.recu.vu.includes(k)) S.recu.vu.unshift(k); };
+
 /* --- la famille : se parler sans savoir lire --- */
 E.famille = () => ({ scene: 'maison', type: 'hero', cl: 'fam', corps: `<div class="hero">${tete('Famille')}<div class="ens"><small>Cette semaine, ensemble</small><h2>${esc(SENTIERS[0].pas[2][0])}</h2><button class="plein" data-a="ensemble">${ic('PlayFilled')}Regarder ensemble</button></div></div><div class="corps">
+  ${entreeRecues()}
   ${['famille', 'pere', 'mere', 'frere'].map(k => { const l = S.msgs[k], d = l[l.length - 1], [i, t] = d.x ? ['Chat', esc(d.x)] : d.voix ? ['Mic', 'Message vocal'] : d.fichier ? ['Fichier', d.fichier] : d.passage ? ['Main', 'Explique-moi ce passage'] : d.carte !== undefined ? ['Words', 'Une carte'] : ['PlayFilled', 'Une vidéo']; return `<button class="conv" data-a="va:conv:${k}">${moi(k, 'gd')}<span class="txt"><b>${k === 'famille' ? 'Toute la famille' : GENS[k][0]}</b><small>${ic(i)}<span>${t}</span></small></span>${pastille(S.nonLu[k])}</button>`; }).join('')}</div>` });
 const vocal = (d, a = 'vocal') => `<button class="vocal" data-a="${a}"><span class="rp">${ic('PlayFilled')}</span>${mic3}<small>${d}</small></button>`;
 const video = (s, i, plus, a, cls = '') => { const p = sen(s).pas[i]; return `<button class="lecm ${cls}" data-a="${a}" ${img(p[3])}><span class="rp">${ic('PlayFilled')}</span><b>${esc(p[0])}${plus}</b></button>`; };
@@ -250,9 +268,11 @@ function bulle(m, g) {
   else if (m.lecon) c = video(m.lecon[0], m.lecon[1], '', 'lecon:' + m.lecon.join(':')); else c = carteCompil(m.com, 'dansmsg');
   return `<div class="msg ${m.de === 'moi' ? 'moi1' : ''}">${m.de !== 'moi' && g ? moi(m.de, 'pt') : ''}<div class="bu ${m.x ? 'txb' : ''}">${c}</div></div>`;
 }
+const POURQUOI = [['Extrait', 'Envoyer un moment'], ['Text', 'Sous-titres'], ['Words', 'Des cartes'], ['Keep', 'Durus se souvient'], ['Montee', 'Tu avances'], ['Casque', 'L’écoute continue']];
+const bienvenue = () => `<div class="bienv" role="note"><div class="bt1"><b>Ici, on partage des vidéos</b>${bt('dire:Lu à voix haute. Maquette, sans son', 'Sound', 'Écouter l’explication')}${bt('chatvu', 'Close', 'Fermer l’explication')}</div><small>Mieux que WhatsApp pour ça :</small><ul>${POURQUOI.map(x => `<li>${ic(x[0])}<span>${x[1]}</span></li>`).join('')}</ul></div>`;
 E.conv = v => ({ scene: 'maison', type: 'rien', seul: 1, bas: 1, cl: 'chat', corps: `<div class="fil">${S.msgs[v.id].map(m => bulle(m, v.id === 'famille')).join('')}${S.ecrit === v.id ? `<div class="msg">${moi(v.id === 'famille' ? 'mere' : v.id, 'pt')}<div class="bu tape"><i></i><i></i><i></i></div></div>` : ''}</div>`,
   barre: `<header class="tete convt">${retour}${moi(v.id)}<h1>${v.id === 'famille' ? 'Toute la famille' : GENS[v.id][0]}</h1></header>`,
-  pied: `<div class="vite"><button data-a="mot:${v.id}:Merci !">${ic('Heart')}Merci</button><button data-a="mot:${v.id}:D’accord">${ic('Check')}Oui</button><button data-a="mot:${v.id}:Ce soir ?">${ic('Crescent')}Ce soir</button></div><div class="ecrire">${bt('feuille:joindre:' + v.id, 'Ajout', 'Joindre')}<input id="msg" placeholder="Écrire" autocomplete="off" enterkeyhint="send"><button class="rondbtn" data-a="envoi:${v.id}" aria-label="Parler ou envoyer">${ic('Mic')}</button></div>` });
+  pied: `${S.chatVu ? '' : bienvenue()}<div class="vite"><button data-a="mot:${v.id}:Merci !">${ic('Heart')}Merci</button><button data-a="mot:${v.id}:D’accord">${ic('Check')}Oui</button><button data-a="mot:${v.id}:Ce soir ?">${ic('Crescent')}Ce soir</button></div><div class="ecrire">${bt('feuille:joindre:' + v.id, 'Ajout', 'Joindre')}<input id="msg" placeholder="Écrire" autocomplete="off" enterkeyhint="send"><button class="rondbtn" data-a="envoi:${v.id}" aria-label="Parler ou envoyer">${ic('Mic')}</button></div>` });
 
 /* ---------- réagir au moment exact (un cœur, BarakAllahu fik, ta voix) et envoyer 3 minutes d'une longue vidéo ----------
    Aucun compteur, aucun classement : une marque est posée sur une seconde, la personne la voit à cette seconde. */
@@ -263,10 +283,17 @@ const reacs = (mot = false) => `<button class="rc coeur" data-a="reac:coeur" ari
 /* la vidéo regardée : {cle, t (seconde de la vidéo), début et longueur de la barre affichée} */
 const regard = () => vue().n === 'clip' ? { cle: S.cl.src.t0, t: S.cl.a + S.cl.t, a: S.cl.a, d: D_CLIP } : { cle: S.l.t0, t: S.l.t, a: 0, d: S.l.d };
 const marques = r => S.marques.filter(m => m.cle === r.cle && m.t >= r.a && m.t <= r.a + r.d);
-const active = () => { const r = regard(); return marques(r).find(m => m.cote !== coteIci() && r.t >= m.t && r.t < m.t + D_BULLE); };
+const dans = (r, m) => r.t >= m.t && r.t < m.t + D_BULLE;
+/* la marque touchée d'abord ; sinon la plus récente des marques de l'autre */
+const active = () => { const r = regard(), l = marques(r); return l.includes(S.choisie) && dans(r, S.choisie) ? S.choisie : l.filter(m => m.cote !== coteIci() && dans(r, m)).sort((a, b) => b.t - a.t)[0]; };
 const ICM = { coeur: 'Heart', baraka: 'Dua', voix: 'Mic' };
-const epingles = () => { const r = regard(); return marques(r).map(m => `<i class="ep ${m.type} ${m.cote === coteIci() ? 'mienne' : ''}" style="left:${(m.t - r.a) / r.d * 100}%">${ic(ICM[m.type])}</i>`).join(''); };
-const bulleM = m => { if (!m) return ''; const lui = coteIci() === 'lui'; return `<div class="bm ${m.type}">${moi(lui ? 'moi' : dest(), 'gd')}<span><small>De ${lui ? deQui(dest()) : GENS[dest()][0]}</small>${m.type === 'voix' ? vocal(m.d) : `<b>${ic(ICM[m.type])}${m.type === 'baraka' ? 'BarakAllahu fik' : 'Un cœur'}</b>`}</span></div>`; };
+/* jamais l'une sur l'autre : chacune à au moins ECART (en % de la barre) de sa voisine, dans l'ordre du temps */
+const ECART = 13.5, NOMR = { coeur: 'Un cœur', baraka: 'BarakAllahu fik', voix: 'La voix' };
+const epingles = () => { const r = regard(), l = marques(r).sort((a, b) => a.t - b.t), e = Math.min(ECART, 100 / Math.max(1, l.length - 1)), x = l.map(m => (m.t - r.a) / r.d * 100);
+  x.forEach((v, i) => { x[i] = Math.max(v, i ? x[i - 1] + e : 0); });
+  for (let i = x.length - 1; i >= 0; i--) x[i] = Math.min(x[i], i === x.length - 1 ? 100 : x[i + 1] - e);
+  return l.map((m, i) => `<button class="ep ${m.type} ${m.cote === coteIci() ? 'mienne' : ''} ${m === S.choisie ? 'on' : ''}" style="left:${x[i].toFixed(2)}%" data-a="rejoue:${S.marques.indexOf(m)}" aria-label="Revoir : ${NOMR[m.type]}"><i>${ic(ICM[m.type])}</i></button>`).join(''); };
+const bulleM = m => { if (!m) return ''; const lui = coteIci() === 'lui', mien = m.cote === coteIci(); return `<div class="bm ${m.type}">${moi(mien ? lui ? dest() : 'moi' : lui ? 'moi' : dest(), 'gd')}<span><small>De ${mien ? 'toi' : lui ? deQui(dest()) : GENS[dest()][0]}</small>${m.type === 'voix' ? vocal(m.d) : `<b>${ic(ICM[m.type])}${m.type === 'baraka' ? 'BarakAllahu fik' : 'Un cœur'}</b>`}</span></div>`; };
 const zoneBulle = () => { const m = active(); S.bm = m || null; return `<div class="bulles" id="bulle" role="status">${bulleM(m)}</div>`; };
 /* chez le proche : une carte courte qui donne envie. La longueur de la leçon n'est écrite nulle part. */
 E.chezm = () => { const m = S.duo.envoi, k = dest(); return { scene: m.im, type: 'rien', seul: 1, corps: `${tete('Pour toi', retour)}<div class="chezm"><div class="chez">${moi(k, 'mini1')}<span>Le téléphone de ${GENS[k][0]}</span></div>
@@ -345,7 +372,8 @@ const F = {
   recomment: k => `<div class="qui1">${moi(k, 'gd')}<h2>${GENS[k][0]}</h2></div><button class="mode on" data-a="recoenvoi:${k}:0">${ic('EyeOff')}<span><b>Discrètement</b><small>Sans ton nom</small></span><em>${ic('Star')}Conseillé</em></button><button class="mode" data-a="recoenvoi:${k}:1">${moi('moi', 'mini1')}<span><b>Avec mon nom</b><small>${GENS[k][0]} saura que c’est toi</small></span></button><p class="calme">Tu ne verras jamais si c’est regardé.</p>`,
   recofait: a => { const [k, nom] = a.split(':'); return `<div class="recook"><span class="gdr">${anneau(1, 'clos1')}${ic('Check')}</span><h2>C’est recommandé</h2><p>${+nom ? 'Avec ton nom.' : 'Sans ton nom.'} Aucune alerte.</p></div><button class="plein" data-a="chez:${k}:${nom}">${ic('Eye')}Voir chez ${GENS[k][0]}</button><button class="discret" data-a="feuille:">Terminer</button>`; },
   /* envoyer un moment : un appui sur « Envoyer ce moment », un appui sur la personne */
-  moment: () => { const a = S.moment.a, l = S.l; return `<h2>Envoyer ce moment à qui ?</h2><div class="apercu" ${img(l.im)}><em>${ic('Extrait')}3 min</em><b>${nb(l.t0)}</b></div>${choixGens('momenvoi')}<div class="deux"><button class="pale" data-a="mom:-30" ${a > 0 ? '' : 'disabled'}>${ic('Gauche')}Plus tôt</button><button class="pale" data-a="mom:30" ${a + D_CLIP < l.d ? '' : 'disabled'}>Plus tard${ic('Right')}</button></div><p class="calme">De ${mmss(a)} à ${mmss(a + D_CLIP)}</p>`; },
+  moment: () => { const a = S.moment.a, l = S.l; return `<h2>Envoyer ce moment à qui ?</h2><div class="apercu" ${img(l.im)}><em>${ic('Extrait')}3 min</em><b>${nb(l.t0)}</b></div><p class="calme">De ${mmss(a)} à ${mmss(a + D_CLIP)}</p>${choixGens('momenvoi')}<div class="deux"><button class="pale" data-a="mom:-30" ${a > 0 ? '' : 'disabled'}>${ic('Gauche')}Plus tôt</button><button class="pale" data-a="mom:30" ${a + D_CLIP < l.d ? '' : 'disabled'}>Plus tard${ic('Right')}</button></div><button class="wab" data-a="wa">${ic('Send')}Envoyer par WhatsApp</button>`; },
+  wa: () => { const a = S.moment.a, l = S.l; return `<h2>Par WhatsApp</h2><div class="wam"><p>Regarde ce moment.</p><button class="walien" data-a="walien" aria-label="Ouvrir le lien"><i ${img(l.im)}>${ic('PlayFilled')}</i><span><b>${nb(l.t0)}</b><u>Lien Durus · à ${mmss(a)}</u></span></button></div><p class="calme">Toucher le lien ouvre ce moment dans Durus.</p><button class="plein" data-a="waenvoi">${ic('Send')}Envoyer</button><p class="calme">Maquette : rien n’est envoyé.</p>`; },
   momfait: k => `<div class="recook"><span class="gdr">${anneau(1, 'clos1')}${ic('Check')}</span><h2>Envoyé ${A_QUI[k]}</h2><p>3 minutes, rien de plus.</p></div><button class="plein" data-a="cote:lui">${ic('Eye')}Voir chez ${GENS[k][0]}</button><button class="discret" data-a="feuille:">Terminer</button>`,
   joindre: k => `<h2>Envoyer</h2><div class="qui">${[['PlayFilled', 'Leçon', 'lecon'], ['Films', 'Compilation', 'com'], ['Words', 'Carte', 'carte'], ['Image', 'Photo', 'photo'], ['Fichier', 'Fichier', 'fichier']].map(x => `<button data-a="joint:${k}:${x[2]}"><i>${ic(x[0])}</i><b>${x[1]}</b></button>`).join('')}</div>`,
   profil: () => `<div class="qui1">${moi('moi', 'gd')}<h2>À ma façon</h2></div><div class="couls"><button data-a="couleur:A" class="${cfg.couleur !== 'B' ? 'on' : ''}" style="background-image:url(img/dunes-nuit.webp)">${ic('Crescent')}Nuit</button><button data-a="couleur:B" class="${cfg.couleur === 'B' ? 'on' : ''}" style="background-image:url(img/dunes-j.webp)">${ic('Sun')}Jour</button></div>
@@ -432,6 +460,7 @@ function compte(l) { if (!l.s) return; const f = S.faits[l.s] || 0; if (l.i === 
 /* fin : devant l'écran, on choisit ; en écoute, deux mots reviennent, puis la suite part seule */
 function finFilm() {
   const l = S.l, devant = vue().n === 'lecteur';
+  vue1(l.recu);
   if (devant && l.ch === undefined) {
     S.pile.pop(); S.l = null; S.son = null; S.feuille = null;
     if (l.vs) { quitter(vue().n); return dessine(false); }
@@ -482,6 +511,7 @@ const A = {
   lecon(id, i) { S.mon = id; const l = S.l; if (l && l.s === id && l.i === +i && !l.vs) { S.feuille = null; delete l.expl; joueFilm(); if (vue().n === 'fini') S.pile.pop(); return vue().n === 'lecteur' ? dessine() : aller({ n: 'lecteur' }); } ouvreFilm(leconFilm(id, i)); },
   seule(k) { ouvreFilm(seuleFilm(k)); },
   compil(id) { ouvreFilm(compilFilm(id)); },
+  recu(k) { const v = recue(+k); ouvreFilm({ recu: +k, vs: [v.s, v.i], t0: v.t0, qui: v.qui, d: v.d, im: v.im }); },
   tard(k) { const x = S.tard[k]; ouvreFilm({ t0: x.t0, qui: x.qui, d: x.d, im: x.im }); },
   ensemble() { A.lecon('fond', 2); S.l.ens = 1; dessine(); },
   /* une carte ramène à la seconde exacte de la vidéo ; « retour » ramène à la carte */
@@ -554,20 +584,31 @@ const A = {
   mot(k, ...x) { S.msgs[k].push({ de: 'moi', x: x.join(':') }); repond(k, { de: k === 'famille' ? 'mere' : k, x: 'Avec plaisir !' }); dessine(); },
   envoi(k) { const c = q$('#msg'), x = c.value.trim(); if (!x) return A.parler('conv,' + k); c.value = ''; S.msgs[k].push({ de: 'moi', x }); repond(k, { de: k === 'famille' ? 'mere' : k, x: 'Bien reçu, merci !' }); dessine(); q$('#msg').focus({ preventScroll: true }); },
   joint(k, t) { S.feuille = null; const s = sen(S.mon); S.msgs[k].push({ de: 'moi', ...{ lecon: { lecon: [s.id, ici(s)] }, com: { com: 'priere-1' }, carte: { carte: 2 }, photo: { fichier: 'Photo.jpg' }, fichier: { fichier: 'Notes.pdf' } }[t] }); repond(k, { de: k === 'famille' ? 'pere' : k, x: 'Merci !' }); dessine(); },
+  chatvu() { S.chatVu = true; dessine(); },
   vocal(_, b) { boite.querySelectorAll('.vocal').forEach(x => x.classList.toggle('va', x === b && !x.classList.contains('va'))); dire('Maquette, sans son'); },
   lire(_, b) { b.classList.remove('bat'); void b.offsetWidth; b.classList.add('bat'); dire('Lu à voix haute. Maquette, sans son'); },
   reac(type) {
-    const r = regard(); S.marques.push({ cle: r.cle, t: r.t, type, cote: coteIci() }); dessine();
+    const r = regard(); S.marques.push({ cle: r.cle, t: r.t, type, cote: coteIci() }); if (type === 'coeur' && S.l?.recu !== undefined && vue().n === 'lecteur') { vue1(S.l.recu); if (!S.recu.aime.includes(S.l.recu)) S.recu.aime.unshift(S.l.recu); }
+    dessine();
     const e = document.createElement('i'); e.className = 'vole ' + type; e.innerHTML = ic(ICM[type]); q$('.app').append(e); setTimeout(() => e.remove(), 1100);
     dire('Posé à ce moment');
+  },
+  rejoue(k) {
+    const m = S.marques[+k]; S.choisie = m;
+    if (vue().n === 'clip') Object.assign(S.cl, { t: Math.max(0, m.t - S.cl.a), joue: true, fini: false }); else { S.l.t = m.t; joueFilm(); S.l.t = m.t; }
+    dessine(); if (m.type === 'voix') q$('#bulle .vocal')?.classList.add('va');
   },
   moment() { const l = S.l; S.attend = l.joue; pauseFilm(); S.moment = { a: passageDe(l.t - 60).a }; S.feuille = 'moment'; dessine(); },
   mom(d) { S.moment.a = passageDe(S.moment.a + +d).a; dessine(); },
   momenvoi(k) { S.duo = { mode: 'moment', cote: 'moi', k, envoi: passageDe(S.moment.a) }; S.feuille = 'momfait/' + k; dessine(); },
+  wa() { S.feuille = 'wa'; dessine(); },
+  waenvoi() { A.feuille(''); dire('Maquette : rien n’est envoyé'); },
+  walien() { S.duo = { mode: 'moment', cote: 'moi', k: 'mere', envoi: passageDe(S.moment.a) }; A.cote('lui'); A.voirclip(); },
   /* les deux côtés : « Toi » (tu retrouves ta vidéo), « Chez … » (son téléphone) */
   cote(c) {
     const o = S.duo; S.feuille = null;
-    if (c === 'moi') { Object.assign(S, { pile: [...o.retour.pile], l: o.retour.l, son: o.retour.son }); o.cote = 'moi'; if (S.l) joueFilm(); return dessine(false); }
+    if (c === 'moi') { Object.assign(S, { pile: [...o.retour.pile], l: o.retour.l, son: o.retour.son }); o.cote = 'moi'; const rep = o.mode === 'reac' && S.l && S.marques.filter(m => m.cote === 'lui' && m.cle === S.l.t0).pop();
+      if (S.l) joueFilm(); if (rep) { S.l.t = Math.max(0, rep.t - 1.5); S.choisie = null; } return dessine(false); }
     if (S.attend && S.l) joueFilm(); S.attend = false;
     if (o.mode === 'reac' || !o.envoi) o.envoi = passageDe(S.l.t - (o.mode === 'reac' ? 20 : 60));
     pauseFilm(); o.retour = { pile: [...S.pile], l: S.l, son: S.son }; o.cote = 'lui'; S.son = null; S.l = null;
@@ -657,6 +698,9 @@ function brancher(b) {
 /* mène directement à un changement, déjà en route : [ce qui brille, comment y arriver] */
 const enCours = (t = 262) => { S.l = { joue: true, ...leconFilm('fond', 2), t }; S.son = 'film'; };
 const DEMO = {
+  recues: ['.recug', () => { S.pile = [{ n: 'famille' }, { n: 'recues' }]; }],
+  bienvenue: ['.bienv', () => { enCours(); S.pile = [{ n: 'famille' }, { n: 'conv', id: 'famille' }]; S.nonLu = {}; }],
+  whatsapp: ['.wab', () => { S.l = { joue: false, ...leconFilm('wudu', 0), t: 1262 }; S.son = 'film'; S.pile.push({ n: 'lecteur' }); S.moment = { a: 1202 }; S.feuille = 'moment'; }],
   moment: ['.momb', () => { S.l = { joue: true, ...leconFilm('wudu', 0), t: 1262 }; S.son = 'film'; S.pile.push({ n: 'lecteur' }); S.duo = { mode: 'moment', cote: 'moi', k: 'mere' }; }],
   reac: ['.reacs .rc:not(.momb)', () => { enCours(); S.pile.push({ n: 'lecteur' }); S.duo = { mode: 'reac', cote: 'moi', k: 'mere' }; }],
   jour: ['', () => {}],
@@ -683,7 +727,7 @@ return {
     if (!S || !d.garder) { S = neuf(); derniere = ''; if (d.vue) S.pile = ONGLETS.includes(d.vue) ? [{ n: d.vue }] : [{ n: 'jour' }, { n: d.vue }]; if (d.demo) DEMO[d.demo][1](); }
     if (d.maj) S.maj = 'propose';
     dessine(false);
-    if (d.demo && DEMO[d.demo][0]) { const e = boite.querySelectorAll(DEMO[d.demo][0]), z = q$('.zone'); if (e[0]?.closest('.lignes')) { e[0].scrollIntoView({ block: 'nearest' }); e.forEach(x => x.classList.add('eclair')); } else if (e[0]) { const x = e[0].getBoundingClientRect(), y = z.getBoundingClientRect(); if (z.contains(e[0]) && x.bottom > y.bottom - 12) z.scrollTop += x.bottom - y.bottom + 24; e.forEach(x => x.classList.add('eclair')); } }
+    if (d.demo && DEMO[d.demo][0]) { const e = boite.querySelectorAll(DEMO[d.demo][0]), z = q$('.zone'); if (e[0]?.closest('.lignes')) { e[0].scrollIntoView({ block: 'nearest' }); e.forEach(x => x.classList.add('eclair')); } else if (e[0]) { const x = e[0].getBoundingClientRect(), y = z.getBoundingClientRect(); if (e[0].closest('.feuille')) e[0].scrollIntoView({ block: 'nearest' }); else if (z.contains(e[0]) && x.bottom > y.bottom - 12) z.scrollTop += x.bottom - y.bottom + 24; e.forEach(x => x.classList.add('eclair')); } }
   },
 };
 })();
