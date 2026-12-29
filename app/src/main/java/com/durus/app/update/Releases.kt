@@ -22,12 +22,27 @@ object Releases {
             .filter { it.versionCode > installed }.maxByOrNull { it.versionCode }
     }
 
+    /**
+     * The "what is new" lines of a release, in [language] (else English): under a `[fr]` / `[ar]` / `[en]` line,
+     * the lines that start with "- ". Any other text of the release is not shown to the family.
+     */
+    fun news(notes: String, language: String): List<String> {
+        val sections = HashMap<String, MutableList<String>>()
+        var current: MutableList<String>? = null
+        for (line in notes.lines().map { it.trim() }) when {
+            line.length == 4 && line.first() == '[' && line.last() == ']' -> current = sections.getOrPut(line.substring(1, 3)) { ArrayList() }
+            line.startsWith("- ") -> current?.add(line.removePrefix("- ").trim())
+            line.isNotEmpty() -> current = null
+        }
+        return (sections[language]?.takeIf { it.isNotEmpty() } ?: sections["en"].orEmpty()).take(3)
+    }
+
     private fun read(release: JsonObject): Updater.Update? {
         val code = release.text("tag_name")?.removePrefix("v")?.toIntOrNull() ?: return null
         val apk = release["assets"]?.jsonArray?.map { it.jsonObject }
             ?.firstOrNull { it.text("name").orEmpty().endsWith(".apk") } ?: return null
         val url = apk.text("browser_download_url") ?: return null
-        return Updater.Update(code, "1.0.$code", url, apk["size"]?.jsonPrimitive?.longOrNull ?: -1L)
+        return Updater.Update(code, "1.0.$code", url, apk["size"]?.jsonPrimitive?.longOrNull ?: -1L, release.text("body").orEmpty())
     }
 
     private fun JsonObject.text(key: String) = this[key]?.jsonPrimitive?.contentOrNull

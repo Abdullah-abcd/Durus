@@ -25,6 +25,14 @@ class ReleasesTest {
         assertNull(Releases.newest("[]", 87))
     }
 
+    @Test fun `what is new - in the language of the phone, else English, never the rest of the text`() {
+        val notes = "Version d'essai.\r\n\r\n[fr]\r\n- Le Coran\r\n- Plus simple\r\n\r\n[en]\r\n- The Quran\r\n\r\n[ar]"
+        assertEquals(listOf("Le Coran", "Plus simple"), Releases.news(notes, "fr"))
+        assertEquals(listOf("The Quran"), Releases.news(notes, "ar"))
+        assertEquals(emptyList<String>(), Releases.news("Automatic build. - nothing", "fr"))
+        assertEquals("[fr]\n- a", Releases.newest(release("v90", ","+"\"body\":\"[fr]\\n- a\""), 87)!!.notes)
+    }
+
     @Test fun `a release without APK is ignored`() {
         assertNull(Releases.newest("""{"tag_name":"v90","assets":[]}""", 87))
         assertNull(Releases.newest(release("v90", asset = "notes.txt"), 87))

@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** A newer Durus. [progress]: null = waits for a touch; below 0 = being prepared; 1 = Android installs it. */
 data class UpdateUi(val version: String, val progress: Float? = null, val problem: Problem? = null) {
@@ -46,7 +47,20 @@ class AppUpdates(
         }
     }
 
-    private suspend fun search(): Updater.Update? = find()?.also { u -> found = u; _state.update { it ?: UpdateUi(u.versionName) } }
+    private suspend fun search(): Updater.Update? = find()?.also { u ->
+        found = u
+        // A newer one than the one shown takes its place, unless an install is running.
+        _state.update { if (it?.progress != null || it?.version == u.versionName) it else UpdateUi(u.versionName) }
+    }
+
+    /** For the window of each opening: asks again, and starts the download so that installing is quick. */
+    suspend fun look(wait: Long = 10_000): Updater.Update? {
+        val u = search() ?: return null
+        val download = scope.launch { prepare(u) }
+        // A slow network does not hide the window for ever: the download goes on behind it.
+        withTimeoutOrNull(wait) { download.join() }
+        return u
+    }
 
     fun install() {
         val u = found ?: return

@@ -651,3 +651,9 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - `mesure/`: script measure copied from qg (workflow mesure.yml, read-only) + `durus.json`, `distance.py`, `liste.sha256`.
 - A yes to change whitelist/scholar files also updates `mesure/liste.sha256` (`sha256sum data/whitelist.json data/scholars.json data/scholar_meta.json`).
 - Merge to main only with their yes, and with [skip ci] (a plain push on main publishes).
+
+## Grande fenêtre de mise à jour (29/12, branche claude/project-thread-0eyr2y, non publié)
+- `update/UpdatePrompt.kt`, au-dessus des deux interfaces : à chaque ouverture (après 1 min d'absence), « Plus tard » possible, jamais
+  sur une leçon qui joue ; puis une fois « C'est à jour ». Nouveautés : `docs/nouveautes.txt` (release.yml les met dans la release).
+- Ne sert qu'à partir de la mise à jour qui SUIT son installation : un téléphone en retard n'a que l'ancienne bannière.
+- Limite : sans internet à l'ouverture, pas de fenêtre. Jamais essayée sur un vrai téléphone.

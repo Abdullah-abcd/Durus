@@ -103,6 +103,8 @@ class MainActivity : ComponentActivity() {
                     androidx.compose.runtime.CompositionLocalProvider(com.durus.app.ui.navigation.LocalNav provides nav) { DurusRoot(nav, play) }
                 }
             }, new = { com.durus.app.ui2.Ui2Root(settings.theme, nav) })
+            // Over both interfaces: the window "a new version is ready", and "you are up to date".
+            com.durus.app.update.UpdatePrompt(settings.theme)
         }
         lifecycleScope.launch {
             repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
@@ -274,7 +276,6 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
         return
     }
     val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
-    WhatsNewDialog()
     com.durus.app.ui.report.ReportDialogHost()
     BackHandler(enabled = nav.canGoBack || nav.tab != Screen.Home || homeScrolled) {
         when {
@@ -366,28 +367,4 @@ private fun BottomTabs(nav: Navigator) {
             )
         }
     }
-}
-
-/** After an update: a short list of what changed (shown once per version). */
-@Composable
-private fun WhatsNewDialog() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    var text by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) {
-        val seen = AppGraph.kv.get("seen_version")?.toIntOrNull()
-        AppGraph.kv.put("seen_version", com.durus.app.BuildConfig.VERSION_CODE.toString())
-        if (seen != null && seen < com.durus.app.BuildConfig.VERSION_CODE) {
-            val lang = java.util.Locale.getDefault().language
-            text = listOf("whatsnew_$lang.txt", "whatsnew_en.txt").firstNotNullOfOrNull { name ->
-                runCatching { context.assets.open(name).bufferedReader().use { it.readText() } }.getOrNull()
-            }
-        }
-    }
-    val t = text ?: return
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = { text = null },
-        title = { Text(stringResource(R.string.whats_new) + " · v" + com.durus.app.BuildConfig.VERSION_NAME) },
-        text = { Text(t.trim()) },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = { text = null }) { Text("OK") } },
-    )
 }

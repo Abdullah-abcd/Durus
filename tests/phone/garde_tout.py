@@ -246,7 +246,8 @@ def defiler():
     sh(f"input swipe {x} {bas} {x} {h} 700"); time.sleep(1.2)
 def lancer():
     sh(f"am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {PKG}/.ui.MainActivity"); time.sleep(12)
-    if trouve("OK"): appuyer("OK")  # « Quoi de neuf », apres une mise a jour
+    for t in ("OK", "Continue", "Continuer"):  # « Quoi de neuf » / « C'est a jour », apres une mise a jour
+        if trouve(t): appuyer(t)
 def fermer():
     """Comme une personne : Accueil, puis l'app enlevee ; tout est sur le disque."""
     sh("input keyevent 3"); time.sleep(4); sh(f"am force-stop {PKG}"); time.sleep(1)

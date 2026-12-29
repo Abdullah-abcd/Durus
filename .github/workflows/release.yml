@@ -168,6 +168,8 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ needs.preparer.outputs.sha }}", path: source }
       - uses: actions/download-artifact@v4
         with: { name: apk-publie, path: apk }
       - name: Publier dans le canal d'essai
@@ -180,11 +182,15 @@ jobs:
           SHA256: ${{ needs.compiler.outputs.sha256 }}
           R8: ${{ inputs.r8 && ' R8' || '' }}
         run: |
+          # What the update window shows (docs/nouveautes.txt), unless the family already has these lines.
+          nouveau=$(cat source/docs/nouveautes.txt 2>/dev/null || true)
+          deja=$(gh api "repos/$GH_REPO/releases/latest" --jq .body 2>/dev/null | tr -d '\r' || true)
+          [[ -z "$nouveau" || "$deja" == *"$nouveau"* ]] && nouveau=""
           cd apk
           echo "$SHA256  durus-1.0.$CODE.apk" | tee "durus-1.0.$CODE.apk.sha256" | sha256sum -c
           gh release create "v$CODE" "durus-1.0.$CODE.apk" "durus-1.0.$CODE.apk.sha256" --target "$SHA" \
             --prerelease --latest=false --title "Durus 1.0.$CODE (essai$R8)" \
-            --notes "Version d'essai${MOTEUR:+, moteur YouTube $MOTEUR}. Tous les essais ont reussi."
+            --notes "Version d'essai${MOTEUR:+, moteur YouTube $MOTEUR}. Tous les essais ont reussi.${nouveau:+$'\n\n'$nouveau}"
           # The one mistake that must never last: a trial version offered to the family.
           if [ "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = "v$CODE" ]; then
             gh release delete "v$CODE" --yes; echo "::error::GitHub a mis l'essai en 'latest' : version retiree."; exit 1

@@ -9,6 +9,8 @@ Tout part de GitHub > Actions > **Release** > Run workflow, **branche `main`** (
 | La donner à la famille | `famille` | `version` = 1002 | le même APK, sans recompiler, devient « latest » |
 | Revenir en arrière | `essai` | `depuis` = v1002 | l'ancien code avec un numéro neuf ; puis `famille` |
 
+- Avant un essai : 1 à 3 phrases simples « - … » dans `docs/nouveautes.txt`, sous `[fr]`, `[ar]`, `[en]`. La grande fenêtre de mise à
+  jour les montre, avant puis après l'installation. Des lignes que la famille a déjà reçues ne sont pas répétées.
 - La famille lit `releases/latest` : GitHub n'y met jamais une « prerelease ».
 - Téléphone d'essai : installer la première version d'essai à la main (page Releases, fichier `.apk`, par-dessus l'app),
   puis Réglages > À propos > 7 appuis rapides sur la version : « · essai » s'affiche. Ensuite, tout est proposé seul.

@@ -72,10 +72,11 @@ class Ecran:
         if self.find(rid="id/button1", pkg="packageinstaller") and self.find(rid="id/button2", pkg="packageinstaller"): return "confirmation"
         if self.find(pkg="packageinstaller"): return "installeur"
         if self.find(r"Installing….*|Downloading update….*"): return "installation"
-        if self.find("Install"): return "bouton"
+        if self.find(BOUTON): return "bouton"
         return "autre"
     def texte(self): return " | ".join(n[0] for n in self.L if n[0])[:300]
 
+BOUTON = "Install|Update"  # la banniere dit « Install », la grande fenetre « Update »
 def tap(n): sh(f"input tap {n[3]} {n[4]}"); time.sleep(1)
 def version():
     m = re.search(r"versionCode=(\d+)", sh(f"dumpsys package {PKG} | grep versionCode")); return int(m[1]) if m else 0
@@ -102,7 +103,7 @@ def installer(apk, permission=True):
         sh(f"appops set {PKG} REQUEST_INSTALL_PACKAGES allow"); sh(f"appops set {PKG} SYSTEM_ALERT_WINDOW allow")
     ouvrir(); r = attendre(["bouton"], 90, "banniere de mise a jour"); time.sleep(8)  # telechargement d'avance
     shot("banniere"); return r[0] == "bouton"
-def appuyer(quoi="Install"):
+def appuyer(quoi=BOUTON):
     n = Ecran().find(quoi)
     if not n: note(f"pas de bouton « {quoi} »"); return False
     tap(n); note(f"appui sur {quoi}"); return True
@@ -148,11 +149,17 @@ def cas_permission():
     if not n: note("ecran d'autorisation absent : " + e.texte()); return {"ok": False}
     tap(n); note("autorise"); shot("autorise"); sh("input keyevent 4"); time.sleep(2); shot("retour")
     note("processus : " + (sh(f"pidof {PKG}").strip() or "aucun"))
-    a = bouton_revient(20)
-    if a["bouton_revenu_s"] is None: return a
-    b = fin(); return {**a, **b, "ok": a["ok"] and b["ok"]}
+    # La grande fenetre continue seule au retour ; sinon le bouton revient.
+    e, s = attendre(["bouton", "confirmation", "installation"], 60, "retour dans l'app"); shot("au-retour")
+    if e == "bouton": b = fin(); return {**b, "bouton_revenu_s": round(s)}
+    if e == "confirmation": accepter()
+    if e != "rien" and e != "version": e, _ = attendre([], 60, "installation")
+    shot("fin"); return {"ok": e == "version", "fin": e}
 def cas_reglages():
     """L'autre porte : Reglages > Check for updates > Install, puis Annuler."""
+    if Ecran().find("Later"): appuyer("Later")  # la grande fenetre est par-dessus
+    time.sleep(2)
+    if Ecran().find("Skip"): appuyer("Skip"); time.sleep(2)  # l'accueil de la 1re ouverture, cache jusque-la
     n = Ecran().find("Settings")
     if not n: return {"ok": False, "fin": "pas de Reglages"}
     tap(n); time.sleep(3)

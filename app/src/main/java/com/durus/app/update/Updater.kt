@@ -28,7 +28,7 @@ import java.io.File
  * Once Durus itself has installed one update, the next ones can install without any prompt.
  */
 object Updater {
-    data class Update(val versionCode: Int, val versionName: String, val apkUrl: String, val size: Long = -1L)
+    data class Update(val versionCode: Int, val versionName: String, val apkUrl: String, val size: Long = -1L, val notes: String = "")
 
     /** Android's "Install?" screen waiting to be shown; the activity shows it as soon as it is visible. */
     val pendingConfirm = kotlinx.coroutines.flow.MutableStateFlow<Intent?>(null)
@@ -85,6 +85,13 @@ object Updater {
         }
     }
 
+    /** The file of [update] is already on the phone: installing it takes seconds. */
+    fun isReady(context: Context, update: Update) = apkVersion(context, apkFile(context, update.versionCode)) == update.versionCode.toLong()
+
+    /** True from the touch on "Install" until the button comes back. */
+    private val installing = java.util.concurrent.atomic.AtomicBoolean()
+    val busy get() = installing.get()
+
     fun canInstall(context: Context): Boolean = context.packageManager.canRequestPackageInstalls()
 
     fun openInstallPermission(context: Context) {
@@ -110,6 +117,12 @@ object Updater {
      */
     suspend fun downloadAndInstall(context: Context, requested: Update, onProgress: (Float) -> Unit = {}) {
         if (com.durus.app.core.Apercu.on) return
+        // The window, the banner and the notification can all ask: a second install would throw the first one away.
+        if (!installing.compareAndSet(false, true)) return
+        try { fetchAndInstall(context, requested, onProgress) } finally { installing.set(false) }
+    }
+
+    private suspend fun fetchAndInstall(context: Context, requested: Update, onProgress: (Float) -> Unit) {
         // A newer version may have been published since the banner appeared: take the newest.
         onProgress(-1f)
         val update = check()?.takeIf { it.versionCode >= requested.versionCode } ?: requested

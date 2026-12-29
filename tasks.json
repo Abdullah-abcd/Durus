@@ -1269,6 +1269,21 @@
      "doing"
     ]
    ]
+  },
+  {
+   "id": "T-067",
+   "title": "Grande fenêtre de mise à jour à chaque ouverture",
+   "status": "doing",
+   "note": "Branche claude/project-thread-0eyr2y ; part avec la publication unique",
+   "agent": "",
+   "createdAt": "2026-12-29T11:16:33+00:00",
+   "updatedAt": "2026-12-29T11:16:33+00:00",
+   "history": [
+    [
+     "2026-12-29T11:16:33+00:00",
+     "doing"
+    ]
+   ]
   }
  ]
 }
