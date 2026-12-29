@@ -220,12 +220,10 @@ private fun findSurah(row: com.durus.app.data.repo.CatalogRepository.Row?, n: In
     val reciter = if (AppGraph.catalog.isGroup(row.title)) null else arabic(row.title)
     val all = AppGraph.catalog.rows.value.filter { it.haram }.mapNotNull { arabic(it.title) }
     val surahs = Surahs.names.map { it.first }
-    fun ok(title: String, channel: String, seconds: Long) = SurahPick.accepts(title, channel, seconds, n, reciter, all)
     // His recent videos first (already on the phone).
     val local = (row.videos + row.channels.flatMap { ch -> ch.id?.let { AppGraph.catalog.channelLatest(it, 400) }.orEmpty() })
-        .distinctBy { it.id }.filter { !it.isShort && ok(it.title, it.channelName, it.durationSec) }
-    // A whole surah rather than a short passage: the longest.
-    local.maxByOrNull { it.durationSec }?.let { return it }
+        .distinctBy { it.id }.filter { !it.isShort }
+    SurahPick.longest(local, n, reciter, all, { it.title }, { it.channelName }, { it.durationSec })?.let { return it }
     val ids = row.channels.mapNotNull { it.id }.toSet()
     val voice = reciter ?: row.title
     var results = 0
@@ -233,7 +231,7 @@ private fun findSurah(row: com.durus.app.data.repo.CatalogRepository.Row?, n: In
     for (query in listOf("سورة ${surahs[n - 1]} $voice", "$voice سورة ${surahs[n - 1]} كاملة")) {
         val found = runCatching { AppGraph.newPipe.searchVideos(query, ids) }.onFailure { error = it }.getOrDefault(emptyList())
         results += found.size
-        found.filter { ok(it.title, it.channelName, it.durationSec) }.maxByOrNull { it.durationSec }?.let {
+        SurahPick.longest(found, n, reciter, all, { it.title }, { it.channelName }, { it.durationSec })?.let {
             return Video(it.videoId, it.title, it.channelId, it.channelName, it.publishedAt, it.durationSec)
         }
     }

@@ -91,4 +91,25 @@ class SurahPickTest {
         fun best(n: Int) = SurahPick.longest(videos, n, null, all, { it.first }, { "" }, { it.second })?.second
         assertEquals(1_500L, best(18)); assertNull(best(2))
     }
+
+    /** Another man of the same family, who is not in the app: the family name alone proves nothing there. */
+    @Test fun anotherManOfTheSameFamily() {
+        val khalid = "خالد بن علي الغامدي"
+        val list = all + khalid
+        fun k(title: String, channel: String = "") = SurahPick.accepts(title, channel, 1500, 18, khalid, list)
+        for (title in listOf("سورة الكهف سعد الغامدي", "سورة الكهف الشيخ سعد الغامدي", "سورة الكهف سعد بن سعيد الغامدي", "سورة الكهف سعد بن علي الغامدي"))
+            assertFalse(title, k(title))
+        assertFalse("channel", k("سورة الكهف", "القارئ سعد الغامدي"))
+        for (title in listOf("سورة الكهف خالد الغامدي", "سورة الكهف خالد بن علي الغامدي", "سورة الكهف الشيخ الغامدي", "سورة الكهف | الغامدي", "سورة الكهف الغامدي",
+            "سورة الكهف كاملة للقارئ الغامدي")) assertTrue(title, k(title))
+        assertTrue("channel", k("سورة الكهف", "خالد الغامدي"))
+    }
+
+    /** The screen once took the longest video by itself, so « complete first » had no effect in the app. */
+    @Test fun theScreenUsesThisChoice() {
+        val screen = "src/main/java/com/durus/app/ui/quran/QuranScreen.kt"
+        val code = listOf(screen, "app/$screen").map { java.io.File(it) }.first { it.exists() }.readText()
+        assertFalse("picks by length alone", "maxByOrNull { it.durationSec }" in code)
+        assertTrue("SurahPick.longest(" in code)
+    }
 }

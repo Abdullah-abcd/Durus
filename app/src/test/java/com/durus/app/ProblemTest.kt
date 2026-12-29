@@ -25,6 +25,11 @@ class ProblemTest {
         for (s in secrets) assertFalse(s, s in Scrub.clean("java.io.IOException: from /$s (port 1)\nopen $s: ENOENT"))
     }
 
+    @Test fun `no piece of an address stays`() {
+        for (text in listOf("failed to reach 192.168.1.23.", "from /::ffff:192.168.1.23 (port 5)", "from /[::ffff:192.168.1.23]:5", "ip=192.168.1.23.\nnext"))
+            assertFalse(text + " -> " + Scrub.clean(text), "168.1" in Scrub.clean(text) || ".23" in Scrub.clean(text))
+    }
+
     @Test fun `what helps to repair stays`() {
         val trace = "at com.durus.app.player.Playback.failed(Playback.kt:488)\nat a.b.C::d\nv1.0.1234 · 12:30:45 · youtubei.googleapis.com"
         assertEquals(trace, Scrub.clean(trace))
