@@ -92,6 +92,12 @@ object Updater {
     private val installing = java.util.concurrent.atomic.AtomicBoolean()
     val busy get() = installing.get()
 
+    /** The text of the release of version [code]; empty without an answer. */
+    suspend fun notesOf(code: Int): String = if (com.durus.app.core.Apercu.on) "" else withContext(Dispatchers.IO) {
+        val url = "https://api.github.com/repos/${BuildConfig.GITHUB_REPO}/releases/tags/v$code"
+        (outcome("update_notes") { Releases.body(Http.get(url, mapOf("Accept" to "application/vnd.github+json"))) } as? Outcome.Ok)?.value.orEmpty()
+    }
+
     fun canInstall(context: Context): Boolean = context.packageManager.canRequestPackageInstalls()
 
     fun openInstallPermission(context: Context) {

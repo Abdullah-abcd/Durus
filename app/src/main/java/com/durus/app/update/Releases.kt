@@ -22,6 +22,9 @@ object Releases {
             .filter { it.versionCode > installed }.maxByOrNull { it.versionCode }
     }
 
+    /** The text of one release, as GitHub answers it. */
+    fun body(json: String) = Json.parseToJsonElement(json).jsonObject.text("body").orEmpty()
+
     /**
      * The "what is new" lines of a release, in [language] (else English): under a `[fr]` / `[ar]` / `[en]` line,
      * the lines that start with "- ". Any other text of the release is not shown to the family.

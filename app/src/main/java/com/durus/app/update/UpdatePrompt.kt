@@ -53,6 +53,7 @@ import com.durus.app.player.Playback
 import com.durus.app.ui.theme.DurusTheme
 import com.durus.app.ui2.data.Ui2Graph
 import com.durus.app.ui2.data.UpdateUi
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The window comes back at each opening. "Later" holds until the app has been left for [away] milliseconds: a look at
@@ -161,7 +162,9 @@ private fun Updated(language: String) {
         if (seen == null || seen >= BuildConfig.VERSION_CODE) return@LaunchedEffect
         val kept = AppGraph.kv.get("update_news").orEmpty()
         val ofThisOne = kept.substringBefore('\n').toIntOrNull() == BuildConfig.VERSION_CODE
-        news = if (ofThisOne) Releases.news(kept.substringAfter('\n'), language) else emptyList()
+        // Installed by a version that did not keep them (the banner of before): asked once, now.
+        val notes = if (ofThisOne) kept.substringAfter('\n') else withTimeoutOrNull(5_000) { Updater.notesOf(BuildConfig.VERSION_CODE) }.orEmpty()
+        news = Releases.news(notes, language)
     }
     news?.let { UpdatedWindow(it) { news = null } }
 }
