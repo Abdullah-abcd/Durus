@@ -47,6 +47,22 @@ class QuranTest : StudyTest() {
     private fun tap(text: String) { compose.onAllNodesWithText(text, true)[0].performClick(); compose.waitForIdle() }
     private fun played() = world.played.map { (l, i) -> l.items[i].videoId }
 
+    /** The one who has everything comes first and is there before any choice; a number the chosen one lacks still plays, and says with whom. */
+    @Test fun `a surah he does not have is played by one who has it`() {
+        val part = soudays.copy(known = setOf(18)); val full = balila.copy(known = (1..114).toSet())
+        fake.reciters.value = listOf(part, houdhayfi, full); fake.answer = { n -> QueueItem("q$n", "سورة", "قناة", 900, "c3") }
+        open(Route.Quran); waitFor("Al-Baqara"); compose.onNodeWithTag("surah-2").performClick(); waitUntil { played() == listOf("q2") }
+        assertEquals(listOf(full.key to 2), fake.asked.toList()); shell.closePlayer(); compose.waitForIdle()
+        fake.asked.clear(); fake.chosen.value = part.key; fake.answer = { n -> if (fake.asked.size == 1) null else QueueItem("r$n", "سورة", "قناة", 900, "c3") }
+        compose.onNodeWithTag("reciter-${part.key}").performClick(); compose.waitForIdle(); compose.onNodeWithTag("surah-3").performClick(); waitUntil { played().last() == "r3" }
+        assertEquals(listOf(part.key to 3, full.key to 3), fake.asked.toList()); assertEquals("quran:3:${full.key}", world.played.last().first.key)
+    }
+    /** A saved recitation is a surah, and goes on, only when it surely is one. */
+    @Test fun `offline, a doubtful title plays alone`() {
+        online = false; fake.saved.value = listOf(recitation("e5", "ما تيسر من سورة يوسف عبد الرحمن السديس", soudays, 2_400))
+        open(Route.Quran); waitFor("Dans le téléphone"); tap("ما تيسر"); waitUntil { played() == listOf("e5") }
+        assertFalse(world.played.single().first.key.startsWith("quran:"))
+    }
     @Test fun `a reciter, a surah, and it plays`() {
         fake.last.value = recitation("v1", "سورة الكهف كاملة", houdhayfi, 1_900, 0.4f)
         open(Route.Quran); waitFor("On reprend ici"); look("quran")
@@ -82,7 +98,7 @@ class QuranTest : StudyTest() {
         open(Route.Quran); waitFor("سورة الكهف كاملة"); tap("سورة الكهف كاملة"); waitUntil { played() == listOf("v1") }; assertEquals(emptyList<Any>(), fake.asked.toList())
     }
     @Test fun `offline, what the phone has plays, the rest says why`() {
-        online = false; fake.saved.value = listOf(recitation("e5", "سورة يوسف", soudays, 2_400))
+        online = false; fake.saved.value = listOf(recitation("e5", "سورة يوسف عبد الرحمن السديس", soudays, 2_400))
         open(Route.Quran); waitFor("Dans le téléphone"); look("quran-offline")
         // His face, then a surah the phone does not have.
         compose.onNodeWithTag("reciter-${soudays.key}").performClick(); compose.waitForIdle(); scrollTo("Al-Baqara"); tap("Al-Baqara"); waitFor("Cette sourate demande Internet."); assertEquals(emptyList<String>(), played())
@@ -110,7 +126,7 @@ class QuranTest : StudyTest() {
         open(Route.Quran); waitFor("Récitateurs"); type("kahf"); killAndReturn(); waitFor("Al-Kahf"); compose.onNodeWithText("Récitateurs").assertDoesNotExist()
     }
     @Test fun `Arabic, dark`() {
-        fake.saved.value = listOf(recitation("e5", "سورة يوسف", soudays, 2_400))
+        fake.saved.value = listOf(recitation("e5", "سورة يوسف عبد الرحمن السديس", soudays, 2_400))
         open(Route.Quran, "ar", dark = true); waitFor("عبد الرحمن السديس", true); look("quran-ar"); tap("عبد الرحمن السديس"); waitFor("البقرة", true); look("quran-ar-reciter")
         assertEquals(0, compose.onAllNodesWithText("Al-Baqara").fetchSemanticsNodes().size)
     }

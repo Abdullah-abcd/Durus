@@ -12,6 +12,7 @@
     <string name="ui2_quran_read">Lire cette sourate</string>
     <string name="ui2_quran_nothing">Aucune récitation trouvée.</string>
     <string name="ui2_quran_try">Essaie le nom d’une sourate.</string>
+    <string name="ui2_quran_instead">Pas trouvé chez ce récitateur : on écoute %1$s.</string>
     <string name="ui2_quran_no_surah">Pas trouvé chez ce récitateur. Essaie un autre.</string>
     <string name="ui2_quran_failed">La recherche n’a pas marché. Réessaie.</string>
     <string name="ui2_quran_network">Cette sourate demande Internet.</string>

@@ -28,6 +28,12 @@ class SurahChainTest {
         val asked = ArrayList<Int>()
         assertNull(next(2, asked = asked) { null }); assertEquals((3..10).toList(), asked)
     }
+    @Test fun `what he does not have is passed over without asking, however long the gap`() {
+        val asked = ArrayList<Int>()
+        val found = runBlocking { SurahChain.next(2, { null }, { m -> asked += m; item(m) }, known = setOf(1, 2, 50))?.first }
+        assertEquals(50, found); assertEquals(listOf(50), asked)
+        assertNull(runBlocking { SurahChain.next(50, { null }, { item(it) }, known = setOf(50)) })
+    }
     @Test fun `the name of the list says the surah and the reciter`() {
         val list = SurahChain.list("'Abd ar-Rahmân As-Soudays", 18, item(18))
         assertEquals(18 to "'Abd ar-Rahmân As-Soudays", SurahChain.read(list.key)); assertEquals("v18", list.current!!.videoId)

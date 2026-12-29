@@ -129,7 +129,7 @@ class Faux:
         dos = [(T("ui2_back"), lambda: s.retour(), 0)] if len(s.pile) > 1 else []
         L = s.lecons()
         ligne = lambda l: (s.nom_(l), s.jouer(l[0], s.nom_(l)), 0)
-        if P == "today": r += [(T("ui2_thread"), s.aller("thread"), 0), (T("ui2_today"), rien, 0), (T("ui2_settings"), s.aller("set"), 0)] + ([(T("ui2_day_watch", "9 min"), rien, 0), (T("ui2_day_plan"), s.mettre(feuille="jour"), 0)] if L else [(T("ui2_day_coming"), rien, 0)])
+        if P == "today": r += [(T("ui2_thread"), s.aller("thread"), 0), (T("ui2_today"), rien, 0), (T("ui2_settings"), s.aller("set"), 0)] + ([(T("ui2_day_watch", "9 min"), rien, 0), (T("ui2_day_plan"), s.mettre(feuille="jour"), 0)] if L else [(T("ui2_day_coming"), rien, 0)]) + [(T("ui2_quran"), s.aller("quran"), 0)]
         if P == "explore":
             r += [(T("ui2_explore"), rien, 0), (T("ui2_search_hint"), s.mettre(saisie=True), 0), (T("ui2_filters"), s.mettre(feuille="filtres"), 0), ("Croyance" if s.langue == "fr" else "العقيدة", s.mettre(sujet="aqida"), 0)]
             if s.sujet: r += [(T("ui2_see_all"), s.aller("matiere"), 0)]
@@ -141,7 +141,7 @@ class Faux:
         if P == "livres": r += dos + [(T("ui2_books"), rien, 0), ("Kitâb at-Tawhîd", s.aller("livre"), 0)]
         if P == "livre": r += dos + [("Kitâb at-Tawhîd", rien, 0), (T("ui2_book_start", 1), rien, 0), (T("ui2_book_follow"), s.garder, s.suivi())]
         if P == "shorts": r += dos + [(T("ui2_error" if s.panne == "courts" else "ui2_short_none"), rien, 0)]
-        if P == "quran": r += dos + [(T("ui2_quran_hint"), s.mettre(saisie=True), 0)] + ([("Al-Fatiha · Sourate 1", s.aller("sourate"), 0)] if s.texte else [(T("ui2_quran_reciters"), rien, 0)])
+        if P == "quran": r += dos + [(T("ui2_quran_hint"), s.mettre(saisie=True), 0)] + ([("Al-Fatiha · Sourate 1", s.aller("sourate"), 0)] if s.texte else [(T("ui2_quran_reciters"), rien, 0), ("Al-Fatiha", s.jouer("sourate-1", "1 · Al-Fatiha"), 0)])
         if P == "sourate": r += dos + [(T("ui2_quran_listen"), rien, 0)]
         if P == "compilations": r += dos + [(N.COMPILATION["title_fr"], s.aller("compilation"), 0)]
         if P == "compilation": x = N.COMPILATION["segments"][0]; r += dos + [(T("ui2_comp_play"), s.jouer("extrait", ""), 0), (x["label_fr"][:1].upper() + x["label_fr"][1:], rien, 0), ("Autre" if s.panne == "savant" else x["scholar"], rien, 0)]

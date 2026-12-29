@@ -93,6 +93,8 @@ data class PlayerUi(
     /** « Revenir au tirage ». */
     val fromDraw: Boolean = false, val today: LocalDate = LocalDate.now(),
     val piece: PieceUi? = null,
+    /** A recitation that goes on: which surah this is, readable without the title. */
+    val surah: Int? = null,
 )
 
 fun stageOf(p: Playback.UiState, official: Boolean, online: Boolean, saved: Boolean): Stage = when {
@@ -132,6 +134,7 @@ fun playerUi(l: Learning?, p: Playback.UiState, view: PlayerView, official: Bool
         stage, video.copy(needsNetwork = false), p.buffering, gone = view.reason == BlockReason.Gone, official = Exit.Embed in view.exits && piece == null,
         hasNext = ctx.index < ctx.items.lastIndex && pathOpens(ctx, ctx.index + 1, l?.person?.progress.orEmpty()), hasPrevious = ctx.index > 0, speed = speed, subtitles = subtitles,
         piece = piece?.let { PieceUi(it, ctx.title, ctx.index, ctx.items, whole) },
+        surah = SurahChain.read(ctx.key)?.first,
     )
     if (l == null) return base
     if (piece != null) return base.copy(stage = stageOf(p, official, l.online, l.isSaved(piece.video)), scholarId = whole?.let { l.scholarId(it.videoId) }, online = l.online, today = l.today)

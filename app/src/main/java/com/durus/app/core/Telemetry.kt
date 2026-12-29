@@ -2,6 +2,7 @@ package com.durus.app.core
 
 import android.os.Build
 import com.durus.app.BuildConfig
+import com.durus.core.util.outcome
 import kotlinx.coroutines.launch
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -26,7 +27,10 @@ object Telemetry {
     fun send(kind: String, text: String): Boolean = runCatching { keep(kind, text) && flush() }.getOrDefault(false)
 
     /** Only writes it on the phone. False if that was not possible. */
-    fun keep(kind: String, text: String): Boolean = !Apercu.on && queue.add(kind, message(kind, text))
+    fun keep(kind: String, text: String): Boolean {
+        android.util.Log.i("Durus", "signalement $kind: " + text.lineSequence().first()) // lu par les essais
+        return !Apercu.on && queue.add(kind, message(kind, text))
+    }
 
     /** Sends what is waiting (app start, network back, new report). */
     fun flush(): Boolean = Apercu.on || queue.flush(::post)
@@ -46,6 +50,24 @@ object Telemetry {
                 }
                 if (allowed) send("diag", text)
             }
+        }
+    }
+
+    /**
+     * Something that should have played did not (the person only sees a message): one line per [case] a day,
+     * five cases a day at most. Returns at once, from any thread. Kept as seen once it is written for sending.
+     */
+    fun problem(case: String, detail: String) {
+        if (Apercu.on) return
+        AppGraph.io.launch {
+            outcome("problem_report") {
+                val prefs = AppGraph.app.getSharedPreferences("reports", android.content.Context.MODE_PRIVATE)
+                val day = System.currentTimeMillis() / 86_400_000L
+                val seen = synchronized(this@Telemetry) {
+                    DayLimit.add(prefs.getString("problem_diag", null), day, case)?.also { prefs.edit().putString("problem_diag", it).apply() }
+                }
+                if (seen != null) send("diag", "$case\n$detail")
+            }.orReport()
         }
     }
 

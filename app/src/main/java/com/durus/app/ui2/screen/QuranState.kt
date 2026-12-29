@@ -7,7 +7,9 @@ import androidx.lifecycle.viewModelScope
 import com.durus.app.core.AppGraph
 import com.durus.app.core.NetworkState
 import com.durus.app.core.orReport
+import com.durus.app.data.islamic.SurahPick
 import com.durus.app.data.islamic.Surahs
+import com.durus.app.data.islamic.SurahsKnown
 import com.durus.app.data.model.Download
 import com.durus.app.data.model.QueueItem
 import com.durus.app.data.model.Video
@@ -37,7 +39,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** [key]: his name as the white list writes it; [channels]: the only ones where he is looked for. */
-@Immutable data class Reciter(val key: String, val name: String, val ar: String?, val channels: Set<String>, /** His face, when the app has one. */ val photo: String? = null) {
+@Immutable data class Reciter(
+    val key: String, val name: String, val ar: String?, val channels: Set<String>, /** His face, when the app has one. */ val photo: String? = null,
+    /** The surahs found for him when we measured; null: not known. */ val known: Set<Int>? = null,
+    /** Whose voice a recitation must be; null: a row of several voices. */ val voice: String? = ar ?: name,
+) {
+    fun lacks(n: Int) = known != null && n !in known
+
     fun label(language: String) = if (language == "ar") ar ?: name else name
 }
 
@@ -73,7 +81,8 @@ object RealQuran : QuranSource {
         rows.map { r ->
             val scholar = AppGraph.scholars.get(r.title)
             val photo = scholar?.photo ?: r.channels.firstOrNull { it.official && it.dedicatedTo == r.title }?.avatar
-            Reciter(r.title, r.title.substringBefore(" ("), scholar?.nameAr, r.channels.mapNotNullTo(HashSet()) { it.id }, photo)
+            val voice = Recitations.voice(r.title)
+            Reciter(r.title, r.title.substringBefore(" ("), scholar?.nameAr, r.channels.mapNotNullTo(HashSet()) { it.id }, photo, SurahsKnown.of(voice), voice)
         }
     }.flowOn(Dispatchers.IO)
 
@@ -123,9 +132,24 @@ object RealQuran : QuranSource {
     val chosen: String? = null, val recent: Recent? = null,
 ) {
     /** The one whose surahs the page shows: touched, else chosen before, else heard last, else the first. */
-    fun reciter(touched: String?): Reciter? = listOfNotNull(touched, chosen, recent?.reciter).firstNotNullOfOrNull { k -> reciters.firstOrNull { it.key == k } } ?: reciters.firstOrNull()
+    fun reciter(touched: String?): Reciter? = listOfNotNull(touched, chosen, recent?.reciter).firstNotNullOfOrNull { k -> reciters.firstOrNull { it.key == k } } ?: ordered.firstOrNull()
+
+    /** Those who have the most surahs first: the whole Qur'an before a part of it. */
+    val ordered: List<Reciter> by lazy { reciters.sortedByDescending { it.known?.size ?: 0 } }
+    private val names by lazy { reciters.mapNotNull { it.ar } }
+
     /** The surah [n] of [reciter], when the phone has it. */
-    fun here(reciter: Reciter, n: Int): RecitationUi? = saved.filter { it.item.channelId in reciter.channels }.let { mine -> Surahs.longest(mine, n, { it.item.title }, { it.item.durationSec }) }
+    fun here(reciter: Reciter, n: Int): RecitationUi? = saved.filter { it.item.channelId in reciter.channels }.let { mine ->
+        SurahPick.longest(mine, n, reciter.voice, names, { it.item.title }, { it.item.channelName }, { it.item.durationSec })
+    }
+
+    /** Which surah, by whom, a recitation of the phone surely is; null: it plays alone. */
+    fun surahOf(item: QueueItem): Pair<Reciter, Int>? = ordered.filter { item.channelId in it.channels }.firstNotNullOfOrNull { r ->
+        (1..Surahs.names.size).firstOrNull { SurahPick.accepts(item.title, item.channelName, item.durationSec, it, r.voice, names) }?.let { r to it }
+    }
+
+    /** Whom to hear surah [n] from when [reciter] does not have it; null: nobody we know of. */
+    fun instead(reciter: Reciter, n: Int): Reciter? = ordered.firstOrNull { it.key != reciter.key && it.known?.contains(n) == true }
 }
 
 /** What was typed: surahs, reciters. */
@@ -138,7 +162,10 @@ object RealQuran : QuranSource {
 /** One touch: whose surah is looked for. */
 @Immutable data class Seek(val reciter: String, val surah: Int)
 enum class SeekEnd { NONE, FAILED }
-@Immutable data class SeekUi(val now: Seek? = null, val found: QueueItem? = null, val end: SeekEnd? = null, /** What [found] answers. */ val asked: Seek? = null)
+@Immutable data class SeekUi(
+    val now: Seek? = null, val found: QueueItem? = null, val end: SeekEnd? = null, /** What [found] answers. */ val asked: Seek? = null,
+    /** Not the reciter touched: he does not have it. */ val other: Reciter? = null,
+)
 
 class QuranModel(private val source: QuranSource, work: CoroutineDispatcher = Dispatchers.Default) : ViewModel() {
     val state: StateFlow<QuranUi> = combine(source.reciters, source.last, source.saved, source.chosen, source.recent) { r, l, s, c, recent -> QuranUi(r, l, s, chosen = c, recent = recent) }
@@ -150,13 +177,20 @@ class QuranModel(private val source: QuranSource, work: CoroutineDispatcher = Di
 
     fun choose(reciter: String) { viewModelScope.launch { outcome("quran_reciter") { source.choose(reciter) }.orReport() } }
 
-    /** Another touch replaces the first. */
-    fun seek(reciter: Reciter, n: Int) {
+    /** Another touch replaces the first. [instead]: who to ask when [reciter] does not have it. */
+    fun seek(reciter: Reciter, n: Int, instead: Reciter? = null) {
         job?.cancel()
         _seek.value = SeekUi(Seek(reciter.key, n))
         job = viewModelScope.launch {
-            _seek.value = when (val f = outcome("surah") { source.find(reciter, n) }) {
-                is Outcome.Ok -> f.value?.let { SeekUi(found = it, asked = Seek(reciter.key, n)) } ?: SeekUi(end = SeekEnd.NONE)
+            var other: Reciter? = null
+            var f = outcome("surah") { source.find(reciter, n) }
+            if (instead != null && f is Outcome.Ok && f.value == null) {
+                other = instead
+                _seek.value = SeekUi(Seek(instead.key, n))
+                f = outcome("surah") { source.find(instead, n) }
+            }
+            _seek.value = when (f) {
+                is Outcome.Ok -> f.value?.let { SeekUi(found = it, asked = Seek((other ?: reciter).key, n), other = other) } ?: SeekUi(end = SeekEnd.NONE)
                 is Outcome.Fail -> { f.orReport(); SeekUi(end = SeekEnd.FAILED) }
             }
         }

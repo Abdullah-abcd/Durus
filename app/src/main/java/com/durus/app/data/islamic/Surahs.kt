@@ -49,53 +49,6 @@ object Surahs {
             .map { it + 1 }
     }
 
-    /*
-     * Which video is surah [n], whole. A wrong surah or a piece of one would be served as if it were the surah, so a doubtful
-     * title is refused: better « not found » than something else. Only the title is read, nothing of the sound.
-     */
-
-    private val marks = Regex("[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]")
-    private fun plain(text: String) = marks.replace(text, "").replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ة', 'ه').replace('ى', 'ي')
-    private val spelled by lazy { names.map { plain(it.first) } }
-    private fun word(words: String) = Regex("(?<![\\p{L}])(?:[وبف]?(?:ال)?)(?:$words)(?![\\p{L}])")
-    /** A piece, several surahs, teaching, repeating, or a talk about a surah. */
-    private val refused by lazy {
-        listOf(
-            word("جزء|اجزاء|قسم|حلقه|مقطع|مقاطع|اواخر|اوائل|خواتيم|خواتم|خاتمه|اخر|تفسير|شرح|خطبه|درس|دروس|محاضره|فضل|فوائد|تدبر|وقفات|رقيه|مكرر|مكرره|تكرار|معلم|اطفال|تعليم|سور|سورتي|سورتا|سورتين"),
-            Regex("ما تيسر|من سور|من [0-9٠-٩]|(?i)\\bpart\\b"),
-            // Two numbers joined: a range of verses (« 1-141 »).
-            Regex("[0-9٠-٩]\\s*(?:[-–—~]|الي)\\s*[0-9٠-٩]"),
-        )
-    }
-    /** A count of verses: a piece, unless the title says that it is complete. */
-    private val verses by lazy { word("ايه|ايات") }
-    private val complete = Regex("كامل")
-    /** « (1) » after a title: one part of several, unless it is the number of the surah itself. */
-    private val numbered = Regex("[(\\[]\\s*([0-9٠-٩])\\s*[)\\]]")
-    /* Made once: the page asks about every surah and every saved video. */
-    private val after by lazy { spelled.map { Regex("سوره\\s+$it(?![\\p{L}])") } }
-    private val joined by lazy { spelled.map { Regex("(?<![\\p{L}])و\\s*$it(?![\\p{L}])") } }
-    private val head by lazy { spelled.map { Regex("^[\\d\\s\\p{P}\\p{S}]*(?:تلاوه\\s+)?$it(?=\\s*(?:$|[\\p{P}\\p{S}\\d]))") } }
-    private val listed by lazy { spelled.map { Regex("^\\s*(?:كامله\\s*)?[،,+&|/\\-–—]\\s*(?:سوره\\s+)?$it(?=\\s*(?:$|[^\\p{L}\\s]|(?:الشيخ|للشيخ|القارئ|بصوت)))") } }
-
-    /** Is this title the whole surah [n] (1-based), as far as a title can say? */
-    fun whole(title: String, n: Int): Boolean {
-        val t = plain(title)
-        val name = spelled[n - 1]
-        if (refused.any { it.containsMatchIn(t) } || !complete.containsMatchIn(t) && verses.containsMatchIn(t)) return false
-        if (numbered.findAll(t).any { m -> m.groupValues[1].map { Character.digit(it, 10) }.single() != n }) return false
-        val said = after[n - 1].find(t)
-            // Without « سورة »: only a long name, alone at the head of the title. A name further on may be the reciter's.
-            ?: (if ("سوره" in t || name.length < 5) null else head[n - 1].find(t)) ?: return false
-        val rest = t.substring(said.range.last + 1)
-        // Another surah beside it: a video that holds several, and that begins or ends elsewhere.
-        return spelled.indices.none { it != n - 1 && (listed[it].containsMatchIn(rest) || after[it].containsMatchIn(t) || joined[it].containsMatchIn(t)) }
-    }
-
-    /** Whole surah [n] among [videos]: among those whose title says it, one that says « كاملة » first, then the longest. */
-    fun <T> longest(videos: List<T>, n: Int, title: (T) -> String, seconds: (T) -> Long): T? =
-        videos.filter { whole(title(it), n) }.maxWithOrNull(compareBy<T> { complete.containsMatchIn(plain(title(it))) }.thenBy(seconds))
-
     // ---- the search by name, however it is written ----
 
     private val article = Regex("^(al|an|ar|as|ash|ach|at|ad|adh|az|el)[ '’-]+(?=.)")

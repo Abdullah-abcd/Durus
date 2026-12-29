@@ -12,6 +12,7 @@
     <string name="ui2_quran_read">Read this surah</string>
     <string name="ui2_quran_nothing">No recitation found.</string>
     <string name="ui2_quran_try">Try the name of a surah.</string>
+    <string name="ui2_quran_instead">Not found for this reciter. Playing with %1$s.</string>
     <string name="ui2_quran_no_surah">Not found for this reciter. Try another one.</string>
     <string name="ui2_quran_failed">The search failed. Try again.</string>
     <string name="ui2_quran_network">This surah needs the internet.</string>

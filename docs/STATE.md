@@ -32,6 +32,10 @@ maintenance effort: the only acceptable action is tapping "Install" on an in-app
 - Public version later = website with official YouTube player (users block ads with Brave).
   Do NOT distribute an ad-free YouTube app publicly (Vanced was shut down by Google).
 
+## Coran sans savoir lire (29/12, T-066, pas publié)
+Un appui joue et la suite s'enchaîne ; un seul filtre « sourate entière » (`SurahPick`), disponibilité mesurée dans
+`assets/quran_dispo.tsv`, signalement seul des échecs. Choix et limites : `docs/refonte/DEMANDES-9.md`. Reste : téléphone virtuel, vrai téléphone.
+
 ## Status
 - [x] V1 code written (all files in this repo).
 - [x] First push to GitHub (2026-12-20).

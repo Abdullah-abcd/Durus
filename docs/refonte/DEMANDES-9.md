@@ -3,13 +3,23 @@
 ## Coran (nouvelle interface) : choix faits
 - Entrée : bouton « Coran » sur « Aujourd'hui » (la navigation n'est pas encore décidée, rien d'autre n'a bougé).
 - Page : « Continuer l'écoute » (un appui), visages des récitateurs, grille des 114 numéros (un appui joue, avec le dernier récitateur).
-- Fin d'une sourate : la suivante, dans l'ordre du Mushaf, même récitateur, écran éteint compris ; introuvable : on passe ; arrêt après la 114
+- Fin d'une sourate : la suivante, dans l'ordre du Mushaf, même récitateur, écran éteint compris ; arrêt après la 114
   (ou après 8 introuvables de suite, ou si la recherche ne répond pas). Sans Internet : seulement les téléchargées.
+- Sans choix fait, la page s'ouvre sur le récitateur qui a le plus de sourates (mesure du 29/12 : Mâhir Al-Mou'ayqilî, 114/114) ;
+  les autres sont rangés de même. Une sourate jamais trouvée chez lui est grisée ; on la touche quand même : cherchée chez lui,
+  sinon jouée par celui qui a tout, et un message le dit (le visage choisi devient alors le sien).
+- La suite automatique saute, sans les chercher, les sourates que ce récitateur n'a pas. Le lecteur affiche « 18 · Al-Kahf ».
 - Aucun texte du Coran, aucune traduction, aucun avis : les noms de `Surahs.kt` et les récitations des chaînes autorisées.
 
-## Reconnaître la sourate entière (`Surahs.whole`) : limites
-Seul le titre est lu, pas le son. Sont refusés : extraits, plages de versets, parties numérotées, leçons, répétitions, plusieurs sourates, nom de sourate perdu dans un titre.
-Restent possibles : une vidéo incomplète dont le titre ne le dit pas. Un titre en lettres latines n'est jamais reconnu (« pas trouvé »).
+## Reconnaître la sourate entière (`data/islamic/SurahPick.kt`, le seul filtre) : limites
+Sont lus le titre, le nom de la chaîne et la durée, pas le son. Refusés : extraits, versets, parties, leçons, répétitions, plusieurs
+sourates, autre lecture que Hafs, autre voix nommée, vidéo trop courte ou trop longue, récitateur ni dans le titre ni dans la chaîne.
+Restent possibles : une vidéo incomplète ou d'une autre voix dont rien ne le dit. Un titre en lettres latines n'est pas reconnu.
+Recherche avec le nom arabe du récitateur. Mesure : 783 sur 2052 trouvées, contre 229.
+Disponibilité : `app/src/main/assets/quran_dispo.tsv`, refait par `scripts/dispo_sourates.py <mesure.tsv>`. Ce n'est qu'un indice : deux
+sourates (Ad-Dawsarî 48, Al-Ghâmidî 86) y sont comptées alors que le filtre resserré les refuse (plusieurs sourates dans la vidéo).
+
+Une sourate introuvable ou une lecture refusée envoie seule un signalement (un par cas et par jour, 5 au plus ; son oui du 29/12).
 
 ## Ses retours
 - Leçon 3 proposée après 80 % de la 2 : la règle actuelle est 90 % ou la fin (`ProgressRule.kt`) ; ouvrir ne compte pas. Son premier essai

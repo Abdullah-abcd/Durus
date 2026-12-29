@@ -93,20 +93,25 @@ private fun quranHands(here: Route): QuranHands {
     val vm = viewModel(key = "quran") { QuranModel(source) }
     val state by vm.state.collectAsStateWithLifecycle(); val seek by vm.seek.collectAsStateWithLifecycle()
     val none = stringResource(R.string.ui2_quran_no_surah); val failed = stringResource(R.string.ui2_quran_failed); val network = stringResource(R.string.ui2_quran_network)
+    val instead = stringResource(R.string.ui2_quran_instead); val language = uiLanguage()
     // With its surah and its reciter, the next surah follows by itself at the end.
     val start: (QueueItem, String?, Int?) -> Unit = { item, reciter, n ->
         val list = if (reciter != null && n != null) SurahChain.list(reciter, n, item) else QueueContext.single(item)
         study.act("quran") { study.hands.play(list, 0, OpenedFrom.ELSEWHERE) }; shell.openPlayer()
     }
     // A recitation of the phone, or an old one: its surah and reciter are read from it.
-    val play: (QueueItem) -> Unit = { item ->
-        start(item, state.reciters.firstOrNull { item.channelId in it.channels }?.key, (1..Surahs.names.size).firstOrNull { Surahs.whole(item.title, it) })
-    }
+    val play: (QueueItem) -> Unit = { item -> state.surahOf(item).let { start(item, it?.first?.key, it?.second) } }
     // Whoever left the page is not brought to the player later; turning the phone is not leaving.
     val activity = LocalActivity.current
     DisposableEffect(vm) { onDispose { if (activity?.isChangingConfigurations != true) vm.leave() } }
     LaunchedEffect(seek) {
-        seek.found?.let { vm.answered(); if (shell.current == here) start(it, seek.asked?.reciter, seek.asked?.surah) }
+        seek.found?.let {
+            vm.answered()
+            if (shell.current == here) {
+                seek.other?.let { r -> messages.show(instead.format(r.label(language))) }
+                start(it, seek.asked?.reciter, seek.asked?.surah)
+            }
+        }
         seek.end?.let { vm.answered(); messages.show(if (it == SeekEnd.NONE) none else failed) }
     }
     val resume: (RecitationUi) -> Unit = {
@@ -115,7 +120,7 @@ private fun quranHands(here: Route): QuranHands {
     }
     return QuranHands(state, seek.now, play, resume, { reciter, n ->
         val saved = state.here(reciter, n)
-        if (saved != null) start(saved.item, reciter.key, n) else if (!online) messages.show(network) else vm.seek(reciter, n)
+        if (saved != null) start(saved.item, reciter.key, n) else if (!online) messages.show(network) else vm.seek(reciter, n, state.instead(reciter, n))
     }, vm::choose)
 }
 
@@ -157,12 +162,12 @@ fun QuranScreen() {
         }
         // Without internet, first what plays.
         if (!online) saved(state.saved, hands)
-        part("faces", "faces") { Faces(state.reciters, reciter, language) { touched = it.key; hands.choose(it.key) } }
+        part("faces", "faces") { Faces(state.ordered, reciter, language) { touched = it.key; hands.choose(it.key) } }
         val rows = (1..Surahs.names.size).chunked(columns)
         items(rows, { "g${it.first()}" }, { "grid" }) { row ->
             Row(Modifier.fillMaxWidth().padding(horizontal = Space.screen).padding(bottom = Space.s).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                 row.forEach { n ->
-                    Tile(n, when { hands.seek?.surah == n && hands.seek.reciter == reciter.key -> After.SEEKING; n in here -> After.HERE; else -> After.PLAY }, !online && n !in here, Modifier.weight(1f).fillMaxHeight()) { hands.ask(reciter, n) }
+                    Tile(n, when { hands.seek?.surah == n -> After.SEEKING; n in here -> After.HERE; else -> After.PLAY }, n !in here && (!online || reciter.lacks(n)), Modifier.weight(1f).fillMaxHeight()) { hands.ask(reciter, n) }
                 }
                 repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
@@ -269,7 +274,7 @@ fun ReciterScreen(key: String) {
         if (reciter == null) { otherwise(Page.Missing, online, study::retry); return@ScreenFrame }
         if (surahs.isEmpty()) part("nothing") { EmptyState(DurusIcons.Search, stringResource(R.string.ui2_quran_nothing), text = stringResource(R.string.ui2_quran_try)) }
         items(surahs, { it }, { "surah" }) { n ->
-            SurahRow(n, { hands.ask(reciter, n) }, when { hands.seek?.surah == n -> After.SEEKING; n in here -> After.HERE; else -> After.PLAY }, dim = !online && n !in here, line = n != surahs.last())
+            SurahRow(n, { hands.ask(reciter, n) }, when { hands.seek?.surah == n -> After.SEEKING; n in here -> After.HERE; else -> After.PLAY }, dim = n !in here && (!online || reciter.lacks(n)), line = n != surahs.last())
         }
     }
 }
@@ -285,9 +290,9 @@ fun SurahScreen(n: Int) {
         if (online) part("read") { OpenRow(stringResource(R.string.ui2_quran_read), { go("https://quran.com/$n") }, icon = DurusIcons.OpenBook, text = "quran.com") }
         if (state.reciters.isEmpty()) { noReciter(state, online, study::retry); return@ScreenFrame }
         part("title") { SectionTitle(stringResource(R.string.ui2_quran_listen)) }
-        items(state.reciters, { "r" + it.key }, { "reciter" }) { r ->
+        items(state.ordered, { "r" + it.key }, { "reciter" }) { r ->
             val here = remember(state, r) { state.here(r, n) != null }
-            Line(if (here || online) 1f else DIM, { hands.ask(r, n) }, line = r !== state.reciters.last()) {
+            Line(if (here || online && !r.lacks(n)) 1f else DIM, { hands.ask(r, n) }, line = r !== state.ordered.last()) {
                 Text(sameOrder(r.label(language)), Modifier.weight(1f), style = Type.strong)
                 Mark(when { hands.seek?.reciter == r.key -> After.SEEKING; here -> After.HERE; else -> After.PLAY })
             }

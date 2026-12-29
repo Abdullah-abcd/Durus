@@ -440,6 +440,7 @@ def _():
     refus = ("ui2_quran_no_surah", "ui2_quran_failed", "ui2_quran_network", *REFUS)
     b = attendre(lambda: lecteur()[0] and "joue" or voir(*refus, s=1), 150); media("pause"); f = capture("coran-un-appui")[0]
     il_faut("un appui : la sourate joue, ou un message dit pourquoi", b, [x.texte for x in ecran()][:20])
+    if b == "joue": verifie("le lecteur dit quelle sourate joue", cherche(re.compile(r".*1 · Al-Fatiha.*")), [x.texte for x in ecran()][:20], f)
     if b != "joue": verifie("ecouter une sourate", INCONNU, f"rien a jouer sur ce serveur : « {b.texte} »", f)
     rayon("ui2_compilations"); b = trouver(exact(COMPILATION["title_fr"])); capture("compilations"); il_faut("la liste des compilations", b); toucher(b); montre("la compilation", "ui2_comp_play", 20, "compilation")
     s = COMPILATION["segments"][0]; titre = s["label_fr"][:1].upper() + s["label_fr"][1:]; verifie("ses extraits ont leur titre et leur savant", trouver(exact(titre)) and cherche(exact(s["scholar"]))); trouver("ui2_comp_play", sens=-1); appuyer("ui2_comp_play")

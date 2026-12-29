@@ -31,13 +31,14 @@ object SurahChain {
     /**
      * The first surah after [n] that can be played; null after the last one. [saved]: the one of the phone. [search]: asks
      * YouTube, null without Internet (then only the phone). A surah that is not found is passed over; a search that fails
-     * stops the chain rather than jumping far ahead.
+     * stops the chain rather than jumping far ahead. [known]: those this reciter has, when we know it; the others are
+     * passed over without asking.
      */
-    suspend fun next(n: Int, saved: (Int) -> QueueItem?, search: (suspend (Int) -> QueueItem?)?): Pair<Int, QueueItem>? {
+    suspend fun next(n: Int, saved: (Int) -> QueueItem?, search: (suspend (Int) -> QueueItem?)?, known: Set<Int>? = null): Pair<Int, QueueItem>? {
         var misses = 0
         for (m in n + 1..Surahs.names.size) {
             saved(m)?.let { return m to it }
-            if (search == null) continue
+            if (search == null || known != null && m !in known) continue
             when (val found = outcome("surah_next") { search(m) }) {
                 is Outcome.Ok -> found.value?.let { return m to it } ?: if (++misses >= MISSES) return null else Unit
                 is Outcome.Fail -> return null

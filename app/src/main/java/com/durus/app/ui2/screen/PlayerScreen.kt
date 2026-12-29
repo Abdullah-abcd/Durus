@@ -1,5 +1,6 @@
 package com.durus.app.ui2.screen
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.rememberUpdatedState
 import com.durus.app.ui2.data.Learner
 import com.durus.app.ui2.data.LocalStudy
@@ -250,7 +251,8 @@ private fun LazyListScope.piece(p: PieceUi, ended: Boolean, actions: PlayerActio
 @Composable
 private fun Titles(video: VideoUi, state: PlayerUi) {
     val shell = LocalShell.current
-    Text(sameOrder(video.title), Modifier.padding(top = Space.l).semantics { heading() }, style = Type.title)
+    state.surah?.let { Text(sameOrder(it.toString() + " · " + surahName(it)), Modifier.padding(top = Space.l).testTag("player-surah"), color = Durus.colors.amber, style = Type.title) }
+    Text(sameOrder(video.title), Modifier.padding(top = if (state.surah == null) Space.l else Space.xs).semantics { heading() }, style = Type.title)
     video.titleAr?.let { ArabicText(it, latinSize = 14) }
     ScholarLine(video.scholar, state.scholarId?.let { id -> { shell.open(Route.Scholar(id)) } })
     state.book?.let { b ->

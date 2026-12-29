@@ -12,6 +12,7 @@
     <string name="ui2_quran_read">اقرأ هذه السورة</string>
     <string name="ui2_quran_nothing">لم نجد أي تلاوة.</string>
     <string name="ui2_quran_try">جرّب اسم سورة.</string>
+    <string name="ui2_quran_instead">لم نجدها عند هذا القارئ. نسمعها من %1$s.</string>
     <string name="ui2_quran_no_surah">لم نجدها عند هذا القارئ. جرّب قارئًا آخر.</string>
     <string name="ui2_quran_failed">لم ينجح البحث. حاول مرة أخرى.</string>
     <string name="ui2_quran_network">هذه السورة تحتاج إلى الإنترنت.</string>

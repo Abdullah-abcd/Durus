@@ -175,6 +175,7 @@ object Playback {
                         val cls = classify(ErrorSignal(answer.cause.error, answer.cause.message)).cls
                         refused = if (cls == FailureClass.Refused) NETWORK_REFUSED else answer.cause.message
                         offline = cls == FailureClass.Network && !PlayerParts.isRefusal(answer.cause)
+                        if (cls != FailureClass.Network && !PlayerParts.isRefusal(answer.cause)) failed(item.videoId, refused)
                         render()
                         if (PlayerParts.isRefusal(answer.cause) || cls != FailureClass.Network) return@launch
                         com.durus.app.core.NetworkState.returns.drop(1).first() // goes on by itself
@@ -475,7 +476,16 @@ object Playback {
                 upNext = if (asked == null) it.upNext else null,
             )
         }
+        if (asked == null && now == PlayerView.Status.Blocked) list?.current?.let { failed(it.videoId, _state.value.error) }
         countDown(view.takeIf { asked == null && !old })
+    }
+
+    /** The person only sees a message: we are told, once per video. */
+    private var told: String? = null
+    private fun failed(videoId: String, why: String?) {
+        if (told == videoId) return
+        told = videoId
+        com.durus.app.core.Telemetry.problem("playback failed: $videoId", why.orEmpty())
     }
 
     /** Short cuts of the network are not told: the lesson comes back by itself. */

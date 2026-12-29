@@ -24,35 +24,4 @@ class SurahsTest {
     @Test fun `in Explorer, only the beginning of a name`() {
         assertEquals(18, Surahs.named("kahf").first()); assertEquals(emptyList<Int>(), Surahs.named("ka")); assertEquals(emptyList<Int>(), Surahs.named("ahf")); assertEquals(emptyList<Int>(), Surahs.named("tawhid"))
     }
-    @Test fun `only a title that says the whole surah is taken`() {
-        val yes = mapOf(
-            "سورة الكهف" to 18, "سُورَةُ الْكَهْفِ كاملة" to 18, "سورة الكهف | الشيخ ابراهيم الأخضر" to 18, "الكهف - ماهر المعيقلي" to 18, "018 الكهف" to 18,
-            "تلاوة خاشعة لسورة الملك" to 0, "سورة الكهف، محمد صديق المنشاوي" to 18, "سورة الكهف - محمد ايوب" to 18, "سورة الملك (67)" to 67, "سورة البقرة كاملة 286 آية" to 2, "سورة ق 1445/9/21" to 50, "سورة محمد" to 47,
-        )
-        for ((title, n) in yes) if (n != 0) assertEquals(title, true, Surahs.whole(title, n))
-        val no = listOf(
-            // The name of the reciter is not the name of a surah.
-            "سورة الكهف | الشيخ ابراهيم الأخضر" to 14, "تلاوة للشيخ إبراهيم الأخضر" to 14, "سورة محمد - محمد السبيل" to 48,
-            // A piece.
-            "سورة الكهف من آية 1 إلى 10" to 18, "ما تيسر من سورة الكهف" to 18, "من سورة الكهف" to 18, "مقطع مؤثر من سورة الكهف" to 18, "أواخر سورة الكهف" to 18,
-            "آخر سورة الحشر" to 59, "سورة البقرة آية الكرسي" to 2, "سورة الكهف الآيات 1-10" to 18, "خواتيم سورة البقرة" to 2,
-            // Several surahs in one video.
-            "سورة الكهف و مريم" to 18, "سورة الملك و الكهف" to 18, "سورة الملك والقلم" to 67, "سورة الفرقان، الشعراء" to 25, "سورة يس و سورة الرحمن" to 36, "سور الملك" to 67,
-            // Not a recitation.
-            "تفسير سورة الكهف" to 18, "فضل سورة الكهف" to 18, "خطبة الجمعة: القيامة وأهوالها" to 75, "أهوال يوم القيامة" to 75, "القيامة وأهوالها" to 75, "ليلة الإسراء والمعراج" to 17,
-            "سورة الكهف مكررة للحفظ" to 18, "المصحف المعلم سورة الملك للأطفال" to 67,
-        )
-        for ((title, n) in no) assertEquals(title, false, Surahs.whole(title, n))
-        // A part by verses or by number, and two surahs split by a dash or a bar.
-        for ((title, n) in listOf("سورة البقرة 1-141" to 2, "سورة الكهف ١-٥٠" to 18, "سورة البقرة الجزء الأول" to 2, "سورة البقرة (1)" to 2, "سورة الملك - القلم" to 67, "سورة الفرقان | الشعراء" to 25))
-            assertEquals(title, false, Surahs.whole(title, n))
-    }
-    @Test fun `complete first, then the longest`() {
-        val videos = listOf("سورة الكهف" to 3_000L, "سورة الكهف كاملة" to 1_800L)
-        assertEquals(1_800L, Surahs.longest(videos, 18, { it.first }, { it.second })?.second)
-    }
-    @Test fun `the whole surah rather than a passage`() {
-        val videos = listOf("سورة الكهف" to 90L, "سورة الكهف كاملة" to 1_800L, "سورة مريم" to 3_000L)
-        assertEquals(1_800L, Surahs.longest(videos, 18, { it.first }, { it.second })?.second); assertEquals(null, Surahs.longest(videos, 2, { it.first }, { it.second }))
-    }
 }

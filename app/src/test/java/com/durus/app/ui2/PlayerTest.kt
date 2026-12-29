@@ -57,6 +57,12 @@ class PlayerTest : ScreenTest() {
     private fun list(l: Learning, id: String) = l.item(id)!!.let { item ->
         if (id.startsWith("t")) QueueContext("book:c1:tawhid", "Livre", (1..12).map { l.item("t$it")!! }, id.drop(1).toInt() - 1) else QueueContext("v:$id", item.title, listOf(item))
     }
+    @Test fun `a recitation that goes on says which surah it is`() {
+        val item = com.durus.app.data.model.QueueItem("q18", "سورة الكهف", "قناة", 1_800, "c1")
+        fun surah(ctx: com.durus.app.data.model.QueueContext) = playerUi(null, Playback.UiState(context = ctx), PlayerView(), false, null, 1f, false).surah
+        assertEquals(18, surah(com.durus.app.data.repo.SurahChain.list("Bandar Balîla", 18, item))); assertNull(surah(com.durus.app.data.model.QueueContext.single(item)))
+    }
+
     private fun ui(
         id: String = "v6", l: Learning = World.learning(), view: PlayerView = PlayerView(), event: HijriEvent? = null, state: (QueueContext) -> Playback.UiState = { Playback.UiState(it, it, isPlaying = true) },
     ): PlayerUi = playerUi(l, state(list(l, id)), view, false, below(l, id, event), 1f, false, event)
