@@ -1,0 +1,311 @@
+   11s Performing Streamed Install
+Success
+   19s   ecran : autre (Choose your scholars | Their lessons will come first everywhere. You can change it later in My list. | Search a scholar | Saudi Arabia | Ibn Bâz | العثيمين | Ibn 'Outheymine | الألباني | Al-Albânî | الفوزان | Sâlih Al-Fawzân | الشيخ | 'Abd Âl ach-Cheikh | اللحيدان | Al-Louhaydân | البدر | Al-'Abbâd )
+   28s   ecran : bouton
+   28s banniere de mise a jour : bouton apres 14 s
+   41s appui sur Install
+   45s   ecran : installation
+   46s confirmation d'Android : version 90002 installee apres 5 s
+
+ED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: com.durus.app UnderlyingNetworks: Null] ]
+12-29 13:54:31.484   643   908 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=68, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: com.durus.app UnderlyingNetworks: Null] ]
+12-29 13:54:31.484   643   908 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=68, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: com.durus.app UnderlyingNetworks: Null] ]
+12-29 13:54:31.544  2469  2469 V ActivityThread: getPackageInfo() caused update to cached ApplicationInfo for package com.durus.app
+12-29 13:54:31.546  2469  2469 I com.durus.app: AssetManager2(0x759c853190b8) locale list changing from [] to [en-US]
+12-29 13:54:31.549  2469  2469 I com.durus.app: AssetManager2(0x759c85313618) locale list changing from [] to [en-US]
+12-29 13:54:31.572  2469  2469 W com.durus.app: Method boolean androidx.compose.runtime.snapshots.SnapshotStateList.conditionalUpdate(boolean, kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-29 13:54:31.572  2469  2469 W com.durus.app: Common causes for lock verification issues are non-optimized dex code
+12-29 13:54:31.572  2469  2469 W com.durus.app: and incorrect proguard optimizations.
+12-29 13:54:31.572  2469  2469 W com.durus.app: Method boolean androidx.compose.runtime.snapshots.SnapshotStateList.conditionalUpdate$default(androidx.compose.runtime.snapshots.SnapshotStateList, boolean, kotlin.jvm.functions.Function1, int, java.lang.Object) failed lock verification and will run slower.
+12-29 13:54:31.572  2469  2469 W com.durus.app: Method java.lang.Object androidx.compose.runtime.snapshots.SnapshotStateList.mutate(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-29 13:54:31.572  2469  2469 W com.durus.app: Method void androidx.compose.runtime.snapshots.SnapshotStateList.update(boolean, kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-29 13:54:31.572  2469  2469 W com.durus.app: Method void androidx.compose.runtime.snapshots.SnapshotStateList.update$default(androidx.compose.runtime.snapshots.SnapshotStateList, boolean, kotlin.jvm.functions.Function1, int, java.lang.Object) failed lock verification and will run slower.
+12-29 13:54:31.570   643   665 E AppHibernationService: Package com.durus.app is not installed for user 0
+12-29 13:54:31.597   643   665 E AppHibernationService: Package com.durus.app is not installed for any user
+12-29 13:54:31.598   643   665 E AppHibernationService: Package com.durus.app is not installed for user 0
+12-29 13:54:31.598   643   665 E AppHibernationService: Package com.durus.app is not installed for any user
+12-29 13:54:31.671   643  1847 D ConnectivityService: requestNetwork for uid/pid:10216/2469 activeRequest: null callbackRequest: 71 [NetworkRequest [ REQUEST id=72, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: com.durus.app UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|LOST|NC
+12-29 13:54:31.702   643   908 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=72, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: com.durus.app UnderlyingNetworks: Null] ]
+12-29 13:54:31.703   643   908 V WifiNetworkFactory: Accepted network request NetworkRequest [ REQUEST id=72, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: com.durus.app UnderlyingNetworks: Null] ]
+12-29 13:54:31.713   643   908 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=72, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: com.durus.app UnderlyingNetworks: Null] ]
+12-29 13:54:31.715   643   908 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=72, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: com.durus.app UnderlyingNetworks: Null] ]
+12-29 13:54:31.716   643   908 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=72, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: com.durus.app UnderlyingNetworks: Null] ]
+12-29 13:54:31.739  1172  1420 I SatelliteAppTracker: onPackageAdded : com.durus.app
+12-29 13:54:31.808   643   966 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10216, mPackageName='com.durus.app, mAppProcessToken='null'}
+12-29 13:54:31.854  1254  1284 I Launcher.IconCache: Database bulk icon loading failed, using fallback bulk icon loading for: ComponentInfo{com.durus.app/com.durus.app.ui.MainActivity}
+12-29 13:54:31.865   643  1051 I MediaSessionStack: addSession to bottom of stack | record: com.durus.app/androidx.media3.session.id./6 (userId=0)
+12-29 13:54:31.870   643   942 I AppWidgetServiceImpl: Updating package stopped masked state for uid 10216 package com.durus.app isStopped false
+12-29 13:54:31.903   643  1847 D MediaSessionService: onSessionPlaybackStateChanged: record=com.durus.app/androidx.media3.session.id./6 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=49356, actions=7339703, custom actions=[], active item id=0, error=null}
+12-29 13:54:31.904   643  1847 D MediaSessionService: onSessionActiveStateChanged: record=com.durus.app/androidx.media3.session.id./6 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=49356, actions=7339703, custom actions=[], active item id=0, error=null}
+12-29 13:54:31.904   643  1847 D MediaSessionService: onSessionPlaybackStateChanged: record=com.durus.app/androidx.media3.session.id./6 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=49357, actions=7339703, custom actions=[], active item id=0, error=null}
+12-29 13:54:31.911   643   671 D LauncherAppsService: onPackageAdded: triggering onPackageAdded for user=UserHandle{0}, packageName=com.durus.app
+12-29 13:54:31.912   643   671 D LauncherAppsService: onPackageAdded: Skipping - package filtered for user=UserHandle{0}, packageName=com.durus.app
+12-29 13:54:31.912   643   671 D LauncherAppsService: onPackageAdded: triggering onPackageAdded for user=UserHandle{0}, packageName=com.durus.app
+12-29 13:54:31.912   643   671 D LauncherAppsService: onPackageAdded: triggering onPackageAdded for user=UserHandle{0}, packageName=com.durus.app
+12-29 13:54:32.016   519  1743 D NativePermissionController: updatePackagesForUid, UidPackageState{uid: 10216, packageNames: [com.durus.app]}
+12-29 13:54:32.045   643  1288 D CoreBackPreview: Window{51c82e1 u0 com.durus.app/com.durus.app.ui.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f250d45, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-29 13:54:32.103   643   957 D ShortcutService: adding package: com.durus.app userId=0
+12-29 13:54:32.133   643   643 I AppsFilter: interaction: PackageSetting{53e040 com.android.microdroid.empty_payload/10201} -> PackageSetting{d6a1855 com.durus.app/10216} BLOCKED
+12-29 13:54:32.194  1143  1143 I MediaPlayerList: Adding wrapped media player: com.durus.app at key: 1
+12-29 13:54:32.211  1143  1143 I MediaPlayerList: Adding wrapped media player: com.durus.app at key: 1
+12-29 13:54:32.266  1172  1420 I SatelliteAppTracker: onPackageModified : com.durus.app
+12-29 13:54:32.355   643   957 D ShortcutService: changing package: com.durus.app userId=0
+12-29 13:54:32.485  1004  1004 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: com.durus.app, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+12-29 13:54:32.719   778   784 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~9j7ZELwErNkZy77e9pWT-w==/com.durus.app-MUjKw4f7BsgSw7gurqNZjQ==/oat/x86_64/base.odex) is kOatUpToDate with filter 'verify' executable 'false'
+12-29 13:54:33.341  2469  2469 D WM-WorkerWrapper: Starting work for com.durus.app.work.RefreshWorker
+12-29 13:54:33.360   643   663 I ActivityTaskManager: Displayed com.durus.app/.ui.MainActivity for user 0: +3s156ms
+12-29 13:54:33.475   643  2466 D MediaSessionService: onSessionPlaybackStateChanged: record=com.durus.app/androidx.media3.session.id./6 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=50928, actions=7339703, custom actions=[Action:mName='-15 s, mIcon=2131099744, mExtras=Bundle[EMPTY_PARCEL], Action:mName='+15 s, mIcon=2131099739, mExtras=Bundle[EMPTY_PARCEL]], active item id=0, error=null}
+12-29 13:54:33.478   643   761 I ImeTracker: com.durus.app:7b89de15: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-29 13:54:33.487  2469  2469 I ImeTracker: com.durus.app:7b89de15: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-29 13:54:33.510  1536  1536 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.durus.app, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-29 13:54:33.513   643  2078 W PackageConfigPersister: App-specific configuration not found for packageName: com.durus.app and userId: 0
+12-29 13:54:33.952  2783  2783 D nativeloader: Configuring clns-shared-9 for other apk /system/priv-app/GooglePackageInstaller/GooglePackageInstaller.apk. target_sdk_version=36, uses_libraries=, library_path=/system/priv-app/GooglePackageInstaller/lib/x86_64:/system/lib64:/system_ext/lib64, permitted_path=/data:/mnt/expand:/data/user_de/0/com.google.android.packageinstaller:/system/priv-app/GooglePackageInstaller:/system/lib64:/system_ext/lib64
+12-29 13:54:34.026  1675  1675 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.durus.app], userId:[0], reason:[package is added.].
+12-29 13:54:34.165  1675  2500 I AiAiEcho: AppIndexer Package:[com.durus.app] UserProfile:[0] Enabled:[true].
+12-29 13:54:34.165  1675  2500 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.durus.app], userId:[0], reason:[package is updated.].
+12-29 13:54:35.156  1172  1172 D CarrierSvcBindHelper: onPackageAdded: com.durus.app
+12-29 13:54:35.309  1172  1418 D ImsResolver: maybeAddedImsService, packageName: com.durus.app
+12-29 13:54:35.314  1172  1418 V ImsResolver: searchForImsServices: package=com.durus.app, users=[UserHandle{0}]
+12-29 13:54:35.321  1172  1418 V ImsResolver: searchForImsServices: package=com.durus.app, users=[UserHandle{0}]
+12-29 13:54:35.420  1172  1172 W VvmPkgInstalledRcvr: carrierVvmPkgAdded: carrier vvm packages doesn't contain com.durus.app
+12-29 13:54:35.455  1172  1172 D CarrierSvcBindHelper: onPackageModified: com.durus.app
+12-29 13:54:35.596  1172  1418 D ImsResolver: maybeAddedImsService, packageName: com.durus.app
+12-29 13:54:35.596  1172  1418 V ImsResolver: searchForImsServices: package=com.durus.app, users=[UserHandle{0}]
+12-29 13:54:35.601  1172  1418 V ImsResolver: searchForImsServices: package=com.durus.app, users=[UserHandle{0}]
+12-29 13:54:35.603  1172  1172 D SatelliteController: packageStateChanged: package:com.durus.app DefaultSmsPackageName:com.google.android.apps.messaging
+12-29 13:54:36.246  1525  2927 I Blockstore: [DataStoreImpl] Clearing Blockstore Data for package com.durus.app [CONTEXT service_id=258 ]
+12-29 13:54:37.352  1365  2513 I FontLog : Package com.durus.app has no metadata [CONTEXT service_id=132 ]
+12-29 13:54:38.691   778   784 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~9j7ZELwErNkZy77e9pWT-w==/com.durus.app-MUjKw4f7BsgSw7gurqNZjQ==/oat/x86_64/base.odex) is kOatUpToDate with filter 'verify' executable 'false'
+12-29 13:54:39.110   643   697 I AppsFilter: interaction: PackageSetting{53e040 com.android.microdroid.empty_payload/10201} -> PackageSetting{d6a1855 com.durus.app/10216} BLOCKED
+12-29 13:54:39.375  1172  1420 I SatelliteAppTracker: onPackageModified : com.durus.app
+12-29 13:54:40.054   643   672 D SystemServerTimingAsync: ssm.onUnlockedUser-0_com.android.server.pm.PackageInstallerService$Lifecycle
+12-29 13:54:40.054   643   672 V SystemServerTimingAsync: ssm.onUnlockedUser-0_com.android.server.pm.PackageInstallerService$Lifecycle took to complete: 0ms
+12-29 13:54:40.199  1675  2382 I AiAiEcho: AppIndexer Package:[com.durus.app] UserProfile:[0] Enabled:[true].
+12-29 13:54:40.199  1675  2382 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.durus.app], userId:[0], reason:[package is updated.].
+12-29 13:54:41.315  2469  2478 I com.durus.app: Background concurrent mark compact GC freed 16MB AllocSpace bytes, 147(6424KB) LOS objects, 49% free, 10MB/21MB, paused 268.026ms,547us total 654.526ms
+12-29 13:54:41.499  2469  3157 D ProfileInstaller: Installing profile for com.durus.app
+12-29 13:54:41.726   643   957 D ShortcutService: changing package: com.durus.app userId=0
+12-29 13:54:41.733   643   957 D ShortcutService: changing package: com.durus.app userId=0
+12-29 13:54:43.081   778   784 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~9j7ZELwErNkZy77e9pWT-w==/com.durus.app-MUjKw4f7BsgSw7gurqNZjQ==/oat/x86_64/base.odex) is kOatUpToDate with filter 'verify' executable 'false'
+12-29 13:54:43.223  2469  2478 W com.durus.app: Suspending all threads took: 36.713ms
+12-29 13:54:43.243  1172  1172 D CarrierSvcBindHelper: onPackageModified: com.durus.app
+12-29 13:54:43.260  2469  2535 W com.durus.app: Weak pointer dereference blocked for 17 milliseconds.
+12-29 13:54:43.342  2469  2524 I com.durus.app: IncrementDisableThreadFlip blocked for 15.354ms
+12-29 13:54:43.470  1172  1418 D ImsResolver: maybeAddedImsService, packageName: com.durus.app
+12-29 13:54:43.476  2469  2478 I com.durus.app: Background concurrent mark compact GC freed 9664KB AllocSpace bytes, 147(6196KB) LOS objects, 49% free, 9786KB/19MB, paused 38.597ms,21.350ms total 766.851ms
+12-29 13:54:43.480  1172  1418 V ImsResolver: searchForImsServices: package=com.durus.app, users=[UserHandle{0}]
+12-29 13:54:43.505  1172  1418 V ImsResolver: searchForImsServices: package=com.durus.app, users=[UserHandle{0}]
+12-29 13:54:43.523  1172  1172 D SatelliteController: packageStateChanged: package:com.durus.app DefaultSmsPackageName:com.google.android.apps.messaging
+12-29 13:54:44.835  2469  2704 I com.durus.app: AssetManager2(0x759c85333378) locale list changing from [] to [en-US]
+12-29 13:54:45.466  2469  2478 I com.durus.app: Background concurrent mark compact GC freed 8365KB AllocSpace bytes, 144(4032KB) LOS objects, 49% free, 8458KB/16MB, paused 1.533ms,653us total 340.540ms
+12-29 13:54:45.696  2469  2469 D WM-RescheduleReceiver: Received intent Intent { act=android.intent.action.BOOT_COMPLETED flg=0x89000010 cmp=com.durus.app/androidx.work.impl.background.systemalarm.RescheduleReceiver (has extras) }
+12-29 13:54:46.658   643  3269 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.PackageInstallerService$Lifecycle
+12-29 13:54:46.658   643  3269 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.PackageInstallerService$Lifecycle took to complete: 0ms
+12-29 13:54:46.890  2469  2478 I com.durus.app: Background concurrent mark compact GC freed 5844KB AllocSpace bytes, 116(3200KB) LOS objects, 49% free, 8850KB/17MB, paused 2.730ms,2.997ms total 173.677ms
+12-29 13:54:48.784  2469  2478 I com.durus.app: Background concurrent mark compact GC freed 6820KB AllocSpace bytes, 133(4112KB) LOS objects, 49% free, 9050KB/17MB, paused 855us,2.520ms total 535.340ms
+12-29 13:54:49.032  1254  1284 D SessionCommitReceiver: Removing unneeded PromiseIcon for package: com.durus.app, install reason: 0, alreadyAddedPromiseIcon: false
+12-29 13:54:50.486  2469  2478 I com.durus.app: Background concurrent mark compact GC freed 5640KB AllocSpace bytes, 128(4480KB) LOS objects, 49% free, 9106KB/17MB, paused 6.200ms,2.478ms total 343.875ms
+12-29 13:54:52.644  2469  2636 I com.durus.app: AssetManager2(0x759c853290f8) locale list changing from [] to [en-US]
+12-29 13:54:53.237  2469  2518 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=9b601549-4ff8-458e-ac85-59bf3b18ffd3, tags={ com.durus.app.work.RefreshWorker } ]
+12-29 13:54:58.340  2469  2636 I com.durus.app: AssetManager2(0x759c853290f8) locale list changing from [] to [en-US]
+12-29 13:54:58.933  1254  1284 D LauncherAppsCallbackImpl: onPackageAdded triggered for packageName=com.durus.app, user=UserHandle{0}
+12-29 13:54:58.934  1254  1284 D PackageUpdatedTask: Package updated: mOp=ADD packages=[com.durus.app], user=UserHandle{0}
+12-29 13:54:58.939  2469  2707 I com.durus.app: AssetManager2(0x759c853290f8) locale list changing from [] to [en-US]
+12-29 13:54:59.527   778   784 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~9j7ZELwErNkZy77e9pWT-w==/com.durus.app-MUjKw4f7BsgSw7gurqNZjQ==/oat/x86_64/base.odex) is kOatUpToDate with filter 'verify' executable 'false'
+12-29 13:54:59.586   643  1209 E SystemServiceRegistry: 	at com.android.server.pm.PackageInstallerSession.markAsSealed(PackageInstallerSession.java:2449)
+12-29 13:54:59.586   643  1209 E SystemServiceRegistry: 	at com.android.server.pm.PackageInstallerSession.commit(PackageInstallerSession.java:2198)
+12-29 13:54:59.586   643  1209 E SystemServiceRegistry: 	at android.content.pm.IPackageInstallerSession$Stub.onTransact(IPackageInstallerSession.java:466)
+12-29 13:54:59.658  1254  1284 D PackageUpdatedTask: Package updated: mOp=UPDATE packages=[com.durus.app], user=UserHandle{0}
+12-29 13:54:59.920   643   712 D InstallDependencyHelper: No missing dependency for com.durus.app
+12-29 13:55:00.037   643   697 I PackageManager: Update package com.durus.app code path from /data/app/~~9j7ZELwErNkZy77e9pWT-w==/com.durus.app-MUjKw4f7BsgSw7gurqNZjQ== to /data/app/vmdl1100467597.tmp; Retain data and using new
+12-29 13:55:00.114   643  2146 I ArtService: Adjusting the compiler filter for 'com.durus.app' from 'speed-profile' to 'verify' because there is no valid profile
+12-29 13:55:00.115   778   784 I artd    : GetBestInfo: /data/app/~~qbMSrY9So5nmoQ6q6fXGIg==/com.durus.app-EqdrA7Na3WQMbP84xSM7JQ==/base.apk has no usable artifacts
+12-29 13:55:00.116   778   784 I artd    : Running dex2oat: /apex/com.android.art/bin/art_exec --drop-capabilities --set-task-profile=Dex2OatBootComplete --set-priority=background --keep-fds=7:8:9:10:11:12 -- /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~qbMSrY9So5nmoQ6q6fXGIg==/com.durus.app-EqdrA7Na3WQMbP84xSM7JQ==/base.apk --oat-fd=8 --oat-location=/data/app/~~qbMSrY9So5nmoQ6q6fXGIg==/com.durus.app-EqdrA7Na3WQMbP84xSM7JQ==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context-fds=11:12 --class-loader-context=PCL[]{PCL[/system_ext/framework/androidx.window.extensions.jar]#PCL[/system_ext/framework/androidx.window.sidecar.jar]} --classpath-dir=/data/app/~~qbMSrY9So5nmoQ6q6fXGIg==/com.durus.app-EqdrA7Na3WQMbP84xSM7JQ== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-name:com.durus.app,app-version-name:1.0.90002,app-version-code:90002,art-version:360527520
+12-29 13:55:00.116   778   784 I artd    : Opened FDs: 7:/data/app/~~qbMSrY9So5nmoQ6q6fXGIg==/com.durus.app-EqdrA7Na3WQMbP84xSM7JQ==/base.apk 8:/data/app/~~qbMSrY9So5nmoQ6q6fXGIg==/com.durus.app-EqdrA7Na3WQMbP84xSM7JQ==/oat/x86_64/base.odex.fnBc1o.tmp 9:/data/app/~~qbMSrY9So5nmoQ6q6fXGIg==/com.durus.app-EqdrA7Na3WQMbP84xSM7JQ==/oat/x86_64/base.vdex.nHJMAV.tmp 10:/data/app/~~qbMSrY9So5nmoQ6q6fXGIg==/com.durus.app-EqdrA7Na3WQMbP84xSM7JQ==/oat/x86_64/base.odex.swap.JdONAP.tmp 11:/system_ext/framework/androidx.window.sidecar.jar 12:/system_ext/framework/androidx.window.extensions.jar 
+12-29 13:55:00.165  3800  3800 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~qbMSrY9So5nmoQ6q6fXGIg==/com.durus.app-EqdrA7Na3WQMbP84xSM7JQ==/base.apk --oat-fd=8 --oat-location=/data/app/~~qbMSrY9So5nmoQ6q6fXGIg==/com.durus.app-EqdrA7Na3WQMbP84xSM7JQ==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context-fds=11:12 --class-loader-context=PCL[]{PCL[/system_ext/framework/androidx.window.extensions.jar]#PCL[/system_ext/framework/androidx.window.sidecar.jar]} --classpath-dir=/data/app/~~qbMSrY9So5nmoQ6q6fXGIg==/com.durus.app-EqdrA7Na3WQMbP84xSM7JQ== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-name:com.durus.app,app-version-name:1.0.90002,app-version-code:90002,art-version:360527520
+12-29 13:55:00.176  3800  3800 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --output-vdex-fd=9 --class-loader-context-fds=11:12 --class-loader-context=PCL[]{PCL[/system_ext/framework/androidx.window.extensions.jar]#PCL[/system_ext/framework/androidx.window.sidecar.jar]} --classpath-dir=/data/app/~~qbMSrY9So5nmoQ6q6fXGIg==/com.durus.app-EqdrA7Na3WQMbP84xSM7JQ== --compiler-filter=verify --compilation-reason=install --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --comments=app-name:com.durus.app,app-version-name:1.0.90002,app-version-code:90002,art-version:360527520
+12-29 13:55:03.567   643  2146 I ArtService: Dexopt result: [packageName = com.durus.app] DexContainerFileDexoptResult{dexContainerFile=/data/app/~~qbMSrY9So5nmoQ6q6fXGIg==/com.durus.app-EqdrA7Na3WQMbP84xSM7JQ==/base.apk, primaryAbi=true, abi=x86_64, actualCompilerFilter=verify, status=PERFORMED, dex2oatWallTimeMillis=3447, dex2oatCpuTimeMillis=1370, sizeBytes=68918620, sizeBeforeBytes=0, extendedStatusFlags=[]}
+12-29 13:55:03.573   643   697 I AppsFilter: interaction: PackageSetting{44a6cd1 com.android.microdroid.empty_payload/10201} -> PackageSetting{6dc8ef1 com.durus.app/10216} BLOCKED
+12-29 13:55:03.573   643   697 I AppsFilter: interaction: PackageSetting{44a6cd1 com.android.microdroid.empty_payload/10201} -> PackageSetting{c911650 com.durus.app/10216} BLOCKED
+12-29 13:55:03.663   643   672 I ActivityManager: Force stopping com.durus.app appid=10216 user=-1: installPackageLI
+12-29 13:55:03.666   643   672 I ActivityManager: Killing 2469:com.durus.app/u0a216 (adj 0): stop com.durus.app due to installPackageLI
+12-29 13:55:03.698   643   752 W InputDispatcher: channel '51c82e1 com.durus.app/com.durus.app.ui.MainActivity' ~ Consumer closed input channel or an error occurred.  events=0x9
+12-29 13:55:03.698   643   752 E InputDispatcher: channel '51c82e1 com.durus.app/com.durus.app.ui.MainActivity' ~ Channel is unrecoverably broken and will be disposed!
+12-29 13:55:03.698   643   752 I WindowManager: WINDOW DIED Window{51c82e1 u0 com.durus.app/com.durus.app.ui.MainActivity}
+12-29 13:55:03.704   643   914 D ConnectivityService: releasing NetworkRequest [ REQUEST id=68, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: com.durus.app UnderlyingNetworks: Null] ] (release request)
+12-29 13:55:03.706   643   697 I PackageManager: installation completed for package:com.durus.app. Final code path: /data/app/~~qbMSrY9So5nmoQ6q6fXGIg==/com.durus.app-EqdrA7Na3WQMbP84xSM7JQ==
+12-29 13:55:03.707   643  1361 I MediaSessionStack: removeSession | record: com.durus.app/androidx.media3.session.id./6 (userId=0)
+12-29 13:55:03.708   643  1361 D MediaSessionService: destroySessionLocked: record=com.durus.app/androidx.media3.session.id./6 (userId=0)
+12-29 13:55:03.711   643  1225 I ImeTracker: com.durus.app:633aadb7: onRequestHide at ORIGIN_SERVER reason HIDE_REMOVE_CLIENT fromUser false
+12-29 13:55:03.715   643  1225 I ImeTracker: com.durus.app:633aadb7: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-29 13:55:03.716   643   697 I AppsFilter: interaction: PackageSetting{53e040 com.android.microdroid.empty_payload/10201} -> PackageSetting{d35fed4 com.durus.app/10216} BLOCKED
+12-29 13:55:03.759   643   672 W ActivityTaskManager: Force removing ActivityRecord{133010192 u0 com.durus.app/.ui.MainActivity t7 f}}: app died, no saved state
+12-29 13:55:03.779  1002  1048 V WindowManagerShell: Transition requested (#12): android.os.BinderProxy@df6c6f7 TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=7 effectiveUid=10216 displayId=0 isRunning=false baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 cmp=com.durus.app/.ui.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.durus.app/com.durus.app.ui.MainActivity} numActivities=0 lastActiveTime=48993 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@cbc2964} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=true lastNonFullscreenBounds=Rect(284, 660 - 796, 1740) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= false isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 0, 0) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=undefined}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 12 }
+12-29 13:55:03.834   643  2095 V ActivityManager: Got obituary of 2469:com.durus.app
+12-29 13:55:03.844   643   697 I ActivityManager: Force stopping com.durus.app appid=10216 user=0: pkg removed
+12-29 13:55:04.219   778   796 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~qbMSrY9So5nmoQ6q6fXGIg==/com.durus.app-EqdrA7Na3WQMbP84xSM7JQ==/oat/x86_64/base.odex) is kOatUpToDate with filter 'verify' executable 'false'
+12-29 13:55:04.237   643   770 W PackageConfigPersister: App-specific configuration not found for packageName: com.durus.app and userId: 0
+12-29 13:55:04.255  1172  1172 D CarrierSvcBindHelper: onPackageUpdateFinished: com.durus.app
+12-29 13:55:04.256  1172  1172 D CarrierSvcBindHelper: onPackageModified: com.durus.app
+12-29 13:55:04.260  1172  1420 I SatelliteAppTracker: onPackageUpdateFinished : com.durus.app
+12-29 13:55:04.260  1172  1420 I SatelliteAppTracker: onPackageModified : com.durus.app
+12-29 13:55:04.278  3898  3898 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.279  3727  3727 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.279  3568  3568 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.279  1054  1054 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.279  1675  1675 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.279  3514  3514 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.279  1676  1676 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.279  1004  1004 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.280  2496  2496 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.280  3376  3376 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.280  1598  1598 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.281  3543  3543 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.281  1536  1536 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.283  2661  2661 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.283  3418  3418 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.283  2254  2254 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.283  3678  3678 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.283  3319  3319 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.283  3496  3496 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.283  3583  3583 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.283  2783  2783 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.283  1339  1339 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.283  1982  1982 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.284  2844  2844 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.284  2985  2985 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.284  2867  2867 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.285  2269  2269 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.285  1148  1148 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.285  1525  1525 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.285  3035  3035 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.285  3662  3662 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.285  1711  1711 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.287  3846  3846 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.287  3182  3182 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.287  1899  1899 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.287  2544  2544 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.290  1240  1240 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.291  3468  3468 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.291  3890  3890 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.291  3844  3844 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.291  1808  1808 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.291  2004  2004 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.291  3105  3105 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.292  1770  1770 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.292  1365  1365 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.292  1790  1790 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.293  1002  1002 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.294  3845  3845 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.294  3859  3859 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.302   643   966 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10216, mPackageName='com.durus.app, mAppProcessToken='null'}
+12-29 13:55:04.302   643   957 D ShortcutService: replacing package: com.durus.app userId=0
+12-29 13:55:04.398  1004  1004 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: com.durus.app, current user: UserHandle{0}, packageChangeEvent: UPDATE, intent user: UserHandle{0}
+12-29 13:55:04.398  1675  2501 I AiAiEcho: AppIndexer Package:[com.durus.app] UserProfile:[0] Enabled:[true].
+12-29 13:55:04.398  1675  2501 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.durus.app], userId:[0], reason:[package is updated.].
+12-29 13:55:04.423   643   966 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10216, mPackageName='com.durus.app, mAppProcessToken='null'}
+12-29 13:55:04.441  1172  1418 D ImsResolver: maybeAddedImsService, packageName: com.durus.app
+12-29 13:55:04.441  1172  1418 V ImsResolver: searchForImsServices: package=com.durus.app, users=[UserHandle{0}]
+12-29 13:55:04.444  1172  1418 V ImsResolver: searchForImsServices: package=com.durus.app, users=[UserHandle{0}]
+12-29 13:55:04.456   643   643 I Telecom : CarModeTracker: Package com.durus.app is not tracked.: SSH.oR@ARI🔒
+12-29 13:55:04.580   643   643 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.625  3568  3568 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.625  3859  3859 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.625  3514  3514 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.625  3376  3376 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.625  3418  3418 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.625  3844  3844 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.625  3543  3543 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.625  2254  2254 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.626  1240  1240 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.626  1982  1982 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.626  3182  3182 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.626  3319  3319 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.626  3583  3583 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.626  2783  2783 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.626  3678  3678 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.626  2004  2004 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.626  2544  2544 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.626  3496  3496 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.626  3105  3105 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.626  3468  3468 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.626  2867  2867 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.626  2661  2661 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.627  1676  1676 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.627  2496  2496 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.627  1598  1598 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.628  1339  1339 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.628  1808  1808 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.628  3035  3035 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.628  3662  3662 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.628  2985  2985 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.628  3727  3727 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.628  3846  3846 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.629  3845  3845 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.629  1536  1536 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.631  3898  3898 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.632  1790  1790 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.632  1525  1525 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.633  2844  2844 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.633  2269  2269 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.633  1711  1711 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.634  3890  3890 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.640  1675  1675 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.647  1054  1054 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.647  1148  1148 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.648  1172  1172 W VvmPkgInstalledRcvr: carrierVvmPkgAdded: carrier vvm packages doesn't contain com.durus.app
+12-29 13:55:04.651  1172  1172 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.651  1770  1770 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.651  1899  1899 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.655  1002  1002 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.680  1172  1172 D SatelliteController: packageStateChanged: package:com.durus.app DefaultSmsPackageName:com.google.android.apps.messaging
+12-29 13:55:04.680  1172  1172 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.694   643   697 D PackageInstallerSession: Marking session 1100467597 as applied
+12-29 13:55:04.788  1365  1365 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.795   643   712 W BroadcastLoopers: Found previously unknown looper Thread[PackageInstaller,5,main]
+12-29 13:55:04.844  1004  1004 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:04.923   643   663 V WindowManager: Sent Transition (#12) createdAt=12-29 13:55:03.759 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=7 effectiveUid=10216 displayId=0 isRunning=false baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 cmp=com.durus.app/.ui.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.durus.app/com.durus.app.ui.MainActivity} numActivities=0 lastActiveTime=48993 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{4d2aefd Task{f4f724b #7 type=standard A=10216:com.durus.app}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=true lastNonFullscreenBounds=Rect(284, 660 - 796, 1740) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= false isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 0, 0) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=undefined}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 12 }
+12-29 13:55:05.102  1254  1254 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:05.111  1254  1254 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:05.633  1002  1002 W ziparchive: Unable to open '/data/app/~~9j7ZELwErNkZy77e9pWT-w==/com.durus.app-MUjKw4f7BsgSw7gurqNZjQ==/base.apk': No such file or directory
+12-29 13:55:05.636  1002  1002 E ndroid.systemui: Failed to open APK '/data/app/~~9j7ZELwErNkZy77e9pWT-w==/com.durus.app-MUjKw4f7BsgSw7gurqNZjQ==/base.apk': I/O error
+12-29 13:55:05.639  1002  1002 W ResourcesManager: failed to preload asset path '/data/app/~~9j7ZELwErNkZy77e9pWT-w==/com.durus.app-MUjKw4f7BsgSw7gurqNZjQ==/base.apk'
+12-29 13:55:05.639  1002  1002 W ResourcesManager: java.io.IOException: Failed to load asset path /data/app/~~9j7ZELwErNkZy77e9pWT-w==/com.durus.app-MUjKw4f7BsgSw7gurqNZjQ==/base.apk
+12-29 13:55:05.639  1002  1002 W ziparchive: Unable to open '/data/app/~~9j7ZELwErNkZy77e9pWT-w==/com.durus.app-MUjKw4f7BsgSw7gurqNZjQ==/base.apk': No such file or directory
+12-29 13:55:05.639  1002  1002 E ndroid.systemui: Failed to open APK '/data/app/~~9j7ZELwErNkZy77e9pWT-w==/com.durus.app-MUjKw4f7BsgSw7gurqNZjQ==/base.apk': I/O error
+12-29 13:55:05.639  1002  1002 E ResourcesManager: failed to add asset path '/data/app/~~9j7ZELwErNkZy77e9pWT-w==/com.durus.app-MUjKw4f7BsgSw7gurqNZjQ==/base.apk'
+12-29 13:55:05.639  1002  1002 E ResourcesManager: java.io.IOException: Failed to load asset path /data/app/~~9j7ZELwErNkZy77e9pWT-w==/com.durus.app-MUjKw4f7BsgSw7gurqNZjQ==/base.apk
+12-29 13:55:05.639  1002  1002 W PackageManager: Failure retrieving resources for com.durus.app
+12-29 13:55:05.848   643   673 I ActivityManager: Start proc 4092:com.durus.app/u0a216 for broadcast {com.durus.app/com.durus.app.update.UpdatedReceiver}
+12-29 13:55:05.861  4092  4092 I com.durus.app: Using CollectorTypeCMC GC.
+12-29 13:55:05.861  4092  4092 W com.durus.app: Unexpected CPU variant for x86: x86_64.
+12-29 13:55:05.861  4092  4092 W com.durus.app: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, default
+12-29 13:55:05.880   643   643 W AlarmManager: Package com.durus.app, uid 10216 lost permission to set exact alarms!
+12-29 13:55:05.919   643   643 D ActivityThread: Package [com.durus.app] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-29 13:55:06.010  4092  4092 D nativeloader: Configuring clns-9 for other apk /data/app/~~qbMSrY9So5nmoQ6q6fXGIg==/com.durus.app-EqdrA7Na3WQMbP84xSM7JQ==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~qbMSrY9So5nmoQ6q6fXGIg==/com.durus.app-EqdrA7Na3WQMbP84xSM7JQ==/lib/x86_64:/data/app/~~qbMSrY9So5nmoQ6q6fXGIg==/com.durus.app-EqdrA7Na3WQMbP84xSM7JQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.durus.app
+12-29 13:55:06.015  4092  4092 I com.durus.app: AssetManager2(0x759c8531e518) locale list changing from [] to [en-US]
+12-29 13:55:06.061  4092  4092 V GraphicsEnvironment: com.durus.app is not listed in per-application setting
+12-29 13:55:06.061  4092  4092 V GraphicsEnvironment: com.durus.app is not listed in ANGLE allowlist or settings, returning default
+12-29 13:55:06.268   643   657 D ConnectivityService: requestNetwork for uid/pid:10216/4092 activeRequest: null callbackRequest: 138 [NetworkRequest [ REQUEST id=139, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: com.durus.app UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|LOST|NC
+12-29 13:55:06.275   643   908 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=139, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: com.durus.app UnderlyingNetworks: Null] ]
+12-29 13:55:06.275   643   908 V WifiNetworkFactory: Accepted network request NetworkRequest [ REQUEST id=139, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: com.durus.app UnderlyingNetworks: Null] ]
+12-29 13:55:06.275   643   908 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=139, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: com.durus.app UnderlyingNetworks: Null] ]
+12-29 13:55:06.275   643   908 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=139, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: com.durus.app UnderlyingNetworks: Null] ]
+12-29 13:55:06.275   643   908 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=139, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: com.durus.app UnderlyingNetworks: Null] ]
+12-29 13:55:06.686  4092  4137 I com.durus.app: AssetManager2(0x759c85312cb8) locale list changing from [] to [en-US]
+12-29 13:55:06.749   643  1051 V SplashScreenExceptionList: SplashScreen checking exception for package com.durus.app (target sdk:35) -> false
+12-29 13:55:06.779  1002  1048 V WindowManagerShell: Transition requested (#13): android.os.BinderProxy@ada7e77 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { flg=0x14000000 cmp=com.durus.app/.ui.MainActivity } baseActivity=ComponentInfo{com.durus.app/com.durus.app.ui.MainActivity} topActivity=ComponentInfo{com.durus.app/com.durus.app.ui.MainActivity} origActivity=null realActivity=ComponentInfo{com.durus.app/com.durus.app.ui.MainActivity} numActivities=1 lastActiveTime=84226 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@89a4ae4} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{cdb8b4d com.durus.app.ui.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=Rect(276, 692 - 804, 1772) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 1080, 2400) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=inactive}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 13 }
+12-29 13:55:06.780   643  1051 I ActivityTaskManager: START u0 {flg=0x14000000 xflg=0x4 cmp=com.durus.app/.ui.MainActivity} with LAUNCH_SINGLE_TASK from uid 10216 (BAL_ALLOW_SAW_PERMISSION) result code=0
+12-29 13:55:06.790  4092  4137 I PackageParsing: Parse times for '/data/user/0/com.durus.app/cache/updates/durus-90002.apk': parse=147ms, update_cache=0 ms
+12-29 13:55:06.828  4092  4092 I com.durus.app: AssetManager2(0x759c853164f8) locale list changing from [] to [en-US]
+12-29 13:55:07.037   643  2096 D CoreBackPreview: Window{ee59ebc u0 Splash Screen com.durus.app}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a84cd9f, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-29 13:55:07.222   643  2383 D ConnectivityService: requestNetwork for uid/pid:10216/4092 activeRequest: null callbackRequest: 140 [NetworkRequest [ REQUEST id=141, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: com.durus.app UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|LOST|NC
+12-29 13:55:07.232   643   908 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=141, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: com.durus.app UnderlyingNetworks: Null] ]
+12-29 13:55:07.232   643   908 V WifiNetworkFactory: Accepted network request NetworkRequest [ REQUEST id=141, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: com.durus.app UnderlyingNetworks: Null] ]
+12-29 13:55:07.232   643   908 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=141, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: com.durus.app UnderlyingNetworks: Null] ]
+12-29 13:55:07.233   643   908 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=141, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: com.durus.app UnderlyingNetworks: Null] ]
+12-29 13:55:07.233   643   908 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=141, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: com.durus.app UnderlyingNetworks: Null] ]
+12-29 13:55:07.270   643   663 V WindowManager: Sent Transition (#13) createdAt=12-29 13:55:06.719 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { flg=0x14000000 cmp=com.durus.app/.ui.MainActivity } baseActivity=ComponentInfo{com.durus.app/com.durus.app.ui.MainActivity} topActivity=ComponentInfo{com.durus.app/com.durus.app.ui.MainActivity} origActivity=null realActivity=ComponentInfo{com.durus.app/com.durus.app.ui.MainActivity} numActivities=1 lastActiveTime=84226 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{21232ab Task{3c4f5de #8 type=standard A=10216:com.durus.app}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{871dd08 com.durus.app.ui.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=Rect(276, 692 - 804, 1772) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 1080, 2400) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=inactive}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 13 }
+12-29 13:55:07.270   643   663 V WindowManager:         {WCT{RemoteToken{21232ab Task{3c4f5de #8 type=standard A=10216:com.durus.app}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0x9401325 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1},
+12-29 13:55:07.279  4092  4137 I Durus   : signalement version: from v90001 to v90002, installer: com.durus.app / com.durus.app
+12-29 13:55:07.549  1254  1284 D PackageUpdatedTask: Package updated: mOp=UPDATE packages=[com.durus.app], user=UserHandle{0}
