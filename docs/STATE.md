@@ -638,6 +638,11 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - Nouvelle interface, « Aujourd'hui » : 15 min (ou la leçon) du sentier + les cartes = journée complète, le reste libre. Choix : `docs/refonte/DEMANDES-8.md`.
   Tests JVM seulement : ni téléphone ni émulateur.
 
+## T-066 : Coran sans lire, et ses retours sur « Durus essai » (29/12, branche claude/project-thread-412c6y, non publié)
+- Coran : grille des 114, un appui, « Continuer l'écoute », la sourate suivante toute seule. Retours : fin de leçon, Shorts, « 15 min sur 1 h 33 ».
+  Choix, limites et questions : `docs/refonte/DEMANDES-9.md`. `Surahs.whole` et `Recitations.find` servent aussi l'ancienne interface.
+  Tests JVM seulement : ni téléphone ni émulateur ; la scène 9b de `tests/phone/nouvelle.py` n'a pas tourné.
+
 ## Mesure (28/12, branch claude/project-thread-ct1f9u, not on main)
 - `mesure/`: script measure copied from qg (workflow mesure.yml, read-only) + `durus.json`, `distance.py`, `liste.sha256`.
 - A yes to change whitelist/scholar files also updates `mesure/liste.sha256` (`sha256sum data/whitelist.json data/scholars.json data/scholar_meta.json`).

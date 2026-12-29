@@ -1,6 +1,22 @@
 package com.durus.app.ui2.screen
 
 import androidx.activity.compose.LocalActivity
+import com.durus.app.data.repo.SurahChain
+import coil.compose.AsyncImage
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -69,7 +85,7 @@ import com.durus.core.rec.OpenedFrom
 fun surahName(n: Int): String = Surahs.names[n - 1].let { (ar, latin) -> if (uiLanguage() == "ar") ar else latin }
 
 /** What the three pages share: the reciters, and a touch on a surah that ends in the player. */
-private class QuranHands(val state: QuranUi, val seek: Seek?, val play: (QueueItem) -> Unit, val resume: (RecitationUi) -> Unit, val ask: (Reciter, Int) -> Unit)
+private class QuranHands(val state: QuranUi, val seek: Seek?, val play: (QueueItem) -> Unit, val resume: (RecitationUi) -> Unit, val ask: (Reciter, Int) -> Unit, val choose: (String) -> Unit)
 
 @Composable
 private fun quranHands(here: Route): QuranHands {
@@ -77,18 +93,30 @@ private fun quranHands(here: Route): QuranHands {
     val vm = viewModel(key = "quran") { QuranModel(source) }
     val state by vm.state.collectAsStateWithLifecycle(); val seek by vm.seek.collectAsStateWithLifecycle()
     val none = stringResource(R.string.ui2_quran_no_surah); val failed = stringResource(R.string.ui2_quran_failed); val network = stringResource(R.string.ui2_quran_network)
-    val play: (QueueItem) -> Unit = { item -> study.act("quran") { study.hands.play(QueueContext.single(item), 0, OpenedFrom.ELSEWHERE) }; shell.openPlayer() }
+    // With its surah and its reciter, the next surah follows by itself at the end.
+    val start: (QueueItem, String?, Int?) -> Unit = { item, reciter, n ->
+        val list = if (reciter != null && n != null) SurahChain.list(reciter, n, item) else QueueContext.single(item)
+        study.act("quran") { study.hands.play(list, 0, OpenedFrom.ELSEWHERE) }; shell.openPlayer()
+    }
+    // A recitation of the phone, or an old one: its surah and reciter are read from it.
+    val play: (QueueItem) -> Unit = { item ->
+        start(item, state.reciters.firstOrNull { item.channelId in it.channels }?.key, (1..Surahs.names.size).firstOrNull { Surahs.whole(item.title, it) })
+    }
     // Whoever left the page is not brought to the player later; turning the phone is not leaving.
     val activity = LocalActivity.current
     DisposableEffect(vm) { onDispose { if (activity?.isChangingConfigurations != true) vm.leave() } }
     LaunchedEffect(seek) {
-        seek.found?.let { vm.answered(); if (shell.current == here) play(it) }
+        seek.found?.let { vm.answered(); if (shell.current == here) start(it, seek.asked?.reciter, seek.asked?.surah) }
         seek.end?.let { vm.answered(); messages.show(if (it == SeekEnd.NONE) none else failed) }
     }
-    return QuranHands(state, seek.now, play, { if (it.video.needsNetwork) messages.show(network) else play(it.item) }) { reciter, n ->
-        val saved = state.here(reciter, n)
-        if (saved != null) play(saved.item) else if (!online) messages.show(network) else vm.seek(reciter, n)
+    val resume: (RecitationUi) -> Unit = {
+        val recent = state.recent?.takeIf { r -> r.recitation.item.videoId == it.item.videoId }
+        if (it.video.needsNetwork) messages.show(network) else if (recent != null) start(it.item, recent.reciter, recent.surah) else play(it.item)
     }
+    return QuranHands(state, seek.now, play, resume, { reciter, n ->
+        val saved = state.here(reciter, n)
+        if (saved != null) start(saved.item, reciter.key, n) else if (!online) messages.show(network) else vm.seek(reciter, n)
+    }, vm::choose)
 }
 
 /** No reciter yet: the catalogue is on its way, or needs the internet. */
@@ -100,13 +128,17 @@ private fun LazyListScope.noReciter(state: QuranUi, online: Boolean, onRetry: ()
 fun QuranScreen() {
     val hands = quranHands(Route.Quran); val shell = LocalShell.current; val online = LocalOnline.current; val study = LocalStudy.current
     var text by rememberSaveable { mutableStateOf("") }
+    var touched by rememberSaveable { mutableStateOf<String?>(null) }
     val state = hands.state; val language = uiLanguage()
     val found = remember(text, state.reciters) { if (text.isBlank()) null else QuranFound.of(text, state.reciters) }
+    val reciter = state.reciter(touched)
+    val here = remember(state.saved, reciter) { if (reciter == null || state.saved.isEmpty()) emptySet() else (1..Surahs.names.size).filterTo(HashSet()) { state.here(reciter, it) != null } }
+    val columns = if (Durus.textSize.isHuge) 2 else 3
     ScreenFrame(
         stringResource(R.string.ui2_quran), above = { Text(stringResource(R.string.ui2_quran_kick), color = Durus.colors.text2, style = Type.kicker) },
         head = { SearchBox(text, stringResource(R.string.ui2_quran_hint), { text = it }, Modifier.fillMaxWidth().padding(top = Space.m, bottom = Space.xs)) },
     ) {
-        if (state.reciters.isEmpty()) { noReciter(state, online, study::retry); return@ScreenFrame }
+        if (state.reciters.isEmpty() || reciter == null) { noReciter(state, online, study::retry); return@ScreenFrame }
         if (found != null) {
             if (found.surahs.isEmpty() && found.reciters.isEmpty()) { part("nothing") { EmptyState(DurusIcons.Wave, stringResource(R.string.ui2_quran_nothing), text = stringResource(R.string.ui2_quran_try)) }; return@ScreenFrame }
             if (found.surahs.isNotEmpty()) {
@@ -116,19 +148,97 @@ fun QuranScreen() {
             if (found.reciters.isNotEmpty()) reciters(found.reciters, language) { shell.open(Route.Reciter(it.key)) }
             return@ScreenFrame
         }
-        state.last?.let { last ->
+        val recent = state.recent
+        val last = state.last
+        if (recent != null) part("continue") { Continue(recent, state.reciters.firstOrNull { it.key == recent.reciter }) { hands.resume(recent.recitation) } }
+        else if (last != null) {
             part("last-title", "title") { SectionTitle(stringResource(R.string.ui2_day_resume_here)) }
             part("last", "recitation") { VideoRow(last.video, { hands.resume(last) }) }
         }
         // Without internet, first what plays.
-        if (online) reciters(state.reciters, language) { shell.open(Route.Reciter(it.key)) }
-        if (state.saved.isNotEmpty()) {
-            part("saved-title", "title") { SectionTitle(stringResource(R.string.ui2_thread_here)) }
-            items(state.saved, { "d" + it.item.videoId }, { "recitation" }) { r ->
-                Column(Modifier.fillMaxWidth().padding(horizontal = Space.screen)) { VideoRow(r.video, { hands.play(r.item) }) }
+        if (!online) saved(state.saved, hands)
+        part("faces", "faces") { Faces(state.reciters, reciter, language) { touched = it.key; hands.choose(it.key) } }
+        val rows = (1..Surahs.names.size).chunked(columns)
+        items(rows, { "g${it.first()}" }, { "grid" }) { row ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = Space.screen).padding(bottom = Space.s).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                row.forEach { n ->
+                    Tile(n, when { hands.seek?.surah == n && hands.seek.reciter == reciter.key -> After.SEEKING; n in here -> After.HERE; else -> After.PLAY }, !online && n !in here, Modifier.weight(1f).fillMaxHeight()) { hands.ask(reciter, n) }
+                }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        if (!online) reciters(state.reciters, language) { shell.open(Route.Reciter(it.key)) }
+        if (online) saved(state.saved, hands)
+    }
+}
+
+private fun LazyListScope.saved(saved: List<RecitationUi>, hands: QuranHands) {
+    if (saved.isEmpty()) return
+    part("saved-title", "title") { SectionTitle(stringResource(R.string.ui2_thread_here)) }
+    items(saved, { "d" + it.item.videoId }, { "recitation" }) { r ->
+        Column(Modifier.fillMaxWidth().padding(horizontal = Space.screen)) { VideoRow(r.video, { hands.play(r.item) }) }
+    }
+}
+
+/** The face of a reciter; without a picture, the first letter of his Arabic name. */
+@Composable
+private fun Face(r: Reciter?, size: Dp, on: Boolean = false) = Box(
+    Modifier.size(size).border(if (on) 3.dp else 1.dp, if (on) Durus.colors.amber else Durus.colors.line, Radius.pill).padding(3.dp).clip(Radius.pill).background(Durus.colors.surface2),
+    contentAlignment = Alignment.Center,
+) {
+    Text((r?.ar ?: r?.name).orEmpty().take(1), style = Type.arabic(20, FontWeight.Bold))
+    r?.photo?.let { AsyncImage(it, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop) }
+}
+
+/** One touch, nothing to read: the face, the number, and a large triangle. */
+@Composable
+private fun Continue(recent: Recent, reciter: Reciter?, onClick: () -> Unit) {
+    val words = stringResource(R.string.ui2_quran_continue)
+    Row(
+        Modifier.padding(top = Space.m).fillMaxWidth().clip(Radius.card).background(Durus.colors.surface)
+            .clickable(role = Role.Button, onClickLabel = words, onClick = onClick).testTag("quran-continue").padding(Space.m),
+        horizontalArrangement = Arrangement.spacedBy(Space.m), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Face(reciter, 56.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(words, color = Durus.colors.text2, style = Type.kicker)
+            Text(sameOrder(recent.surah.toString() + " · " + surahName(recent.surah)), style = Type.section)
+            Text(sameOrder(recent.recitation.video.scholar), color = Durus.colors.text2, style = Type.small)
+        }
+        Box(Modifier.size(64.dp).background(Durus.colors.amber, Radius.pill), contentAlignment = Alignment.Center) { Icon(DurusIcons.PlayFilled, null, Modifier.size(32.dp), tint = Durus.colors.onAmber) }
+    }
+}
+
+/** Who recites: a touch on a face, and the numbers below play with him. */
+@Composable
+private fun Faces(all: List<Reciter>, on: Reciter, language: String, choose: (Reciter) -> Unit) = Column {
+    SectionTitle(stringResource(R.string.ui2_quran_reciters))
+    val first = remember { all.indexOfFirst { it.key == on.key }.coerceAtLeast(0) }
+    LazyRow(state = rememberLazyListState(first), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+        items(all, { it.key }) { r ->
+            Column(
+                Modifier.width(92.dp).clip(Radius.card).selectable(r.key == on.key, role = Role.RadioButton) { choose(r) }.testTag("reciter-${r.key}").padding(vertical = Space.xs),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.xs),
+            ) {
+                Face(r, 72.dp, r.key == on.key)
+                Text(sameOrder(r.label(language)), style = Type.tiny, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+    Spacer(Modifier.height(Space.m))
+}
+
+/** One surah in the grid: its number, large, then its name and what a touch does. */
+@Composable
+private fun Tile(n: Int, after: After, dim: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val seeking = if (after == After.SEEKING) stringResource(R.string.ui2_quran_seeking) else null
+    Column(
+        modifier.clip(Radius.card).background(Durus.colors.surface).clickable(role = Role.Button, onClick = onClick).testTag("surah-$n")
+            .alpha(if (dim) DIM else 1f).semantics { if (seeking != null) stateDescription = seeking }.padding(Space.s),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.xs),
+    ) {
+        Text(n.toString(), style = Type.title)
+        Text(surahName(n), color = Durus.colors.text2, style = Type.small, textAlign = TextAlign.Center)
+        Mark(after)
     }
 }
 

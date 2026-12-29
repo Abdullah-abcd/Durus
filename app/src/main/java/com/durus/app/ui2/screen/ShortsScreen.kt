@@ -5,6 +5,11 @@ import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -104,6 +109,7 @@ class ShortsActions(
     /** Null: this screen is the first of its tab, there is nothing to go back to. */ val back: (() -> Unit)? = {}, val toggle: (Int) -> Unit = {}, val again: () -> Unit = {}, val keep: (ShortUi) -> Unit = {}, val plan: (ShortUi) -> Unit = {},
     val share: (ShortUi) -> Unit = {}, val who: (ShortUi) -> Unit = {}, val another: () -> Unit = {}, val retry: () -> Unit = {},
     /** « Rester sur la leçon ». */ val stay: (ShortUi) -> Unit = {},
+    /** To that moment of the short. */ val seek: (Long) -> Unit = {},
 )
 
 @Composable
@@ -145,7 +151,7 @@ fun ShortsScreen(startId: String?) {
                 if (play.id != ui?.pack?.getOrNull(i)?.item?.videoId || play.stage == Stage.NOTHING) model.start(i)
                 else when (play.stage) { Stage.PLAYING, Stage.LOADING -> source.pause(); Stage.PAUSED -> source.resume(); else -> source.again() }
             },
-            again = source::again,
+            again = source::again, seek = source::seek,
             keep = { s -> s.lesson?.let { lesson -> val on = !s.video.kept; study.inOrder("keep") { study.hands.keep(lesson, on) }; messages.show(context.getString(if (on) R.string.ui2_kept else R.string.ui2_unkept)) } },
             plan = { s -> source.pause(); planning = s.item.videoId }, share = { s -> source.pause(); val piece = s.piece; if (piece == null) sharing.lesson(s.video) else sharing.extract(s.video.title, s.video.scholar, piece) },
             who = { s -> s.who?.let(hands::go) }, another = { touched = true; model.another() }, retry = model::retry,
@@ -235,7 +241,7 @@ private fun BoxScope.Pack(ui: ShortsUi, play: ShortPlay, place: () -> Place, act
             if (stopping) { stopped = play.id; left = null }
         }
     }
-    val inner = ShortsActions(actions.back, { if (!stopping) actions.toggle(it) else stopping = false }, actions.again, actions.keep, actions.plan, actions.share, actions.who, actions.another, actions.retry, actions.stay)
+    val inner = ShortsActions(actions.back, { if (!stopping) actions.toggle(it) else stopping = false }, actions.again, actions.keep, actions.plan, actions.share, actions.who, actions.another, actions.retry, actions.stay, actions.seek)
     VerticalPager(pager, Modifier.fillMaxSize().then(touches), key = { i -> ui.pack.getOrNull(i)?.item?.videoId ?: "end" }) { page ->
         val s = ui.pack.getOrNull(page)
         if (s == null) End(ui.more, inner) else {
@@ -305,7 +311,7 @@ private fun One(s: ShortUi, play: ShortPlay, place: () -> Place, page: Int, coun
                     s.whole?.durationSec?.takeIf { it > 0 }?.let { stringResource(R.string.ui2_stay_from, clockText(piece.startSec * 1000L), durationText(it)) } ?: stringResource(R.string.ui2_stay_from_unknown, clockText(piece.startSec * 1000L)),
                     color = OnPicture.text, style = Type.small, maxLines = if (huge) 3 else 2, overflow = TextOverflow.Ellipsis,
                 )
-                Line(place)
+                Line(place, actions.seek)
                 val done = stage == Stage.ENDED
                 val stay = s.stays && stage != Stage.NO_NETWORK
                 val next = @Composable { modifier: Modifier -> Wide(stringResource(R.string.ui2_short_next), if (done && !stay) Amber else Color(0x29FFFFFF), if (done && !stay) OnAmber else OnPicture.text, onNext, DurusIcons.Down, modifier) }
@@ -383,15 +389,34 @@ private fun Wide(text: String, background: Color, color: Color, onClick: () -> U
     Text(text, color = color, style = Type.button, textAlign = TextAlign.Center)
 }
 
-/** Drawn alone each second. */
+/** Drawn alone each second. A touch, or a finger drawn sideways, goes there; up and down stays with the pages. */
 @Composable
-private fun Line(place: () -> Place) {
+private fun Line(place: () -> Place, seek: (Long) -> Unit) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    Box(Modifier.padding(top = Space.xs, bottom = 14.dp).fillMaxWidth().height(4.dp).drawBehind {
-        val r = CornerRadius(size.height); drawRoundRect(Color(0x44FFFFFF), cornerRadius = r)
-        val p = place(); val w = if (p.length > 0) size.width * (p.at.toFloat() / p.length).coerceIn(0f, 1f) else 0f
-        if (w > 0) drawRoundRect(Amber, Offset(if (rtl) size.width - w else 0f, 0f), Size(w, size.height), r)
-    })
+    var held by remember { mutableStateOf<Float?>(null) }
+    val go by rememberUpdatedState(seek); val now by rememberUpdatedState(place)
+    val label = stringResource(R.string.ui2_play_bar)
+    fun share(x: Float, width: Int) = (x / width.coerceAtLeast(1)).coerceIn(0f, 1f).let { if (rtl) 1f - it else it }
+    fun to(part: Float) { val length = now().length; if (length > 0) go((part * length).toLong()) }
+    Box(
+        Modifier.fillMaxWidth().height(40.dp).testTag("short-bar")
+            .semantics {
+                contentDescription = label
+                progressBarRangeInfo = ProgressBarRangeInfo(now().let { if (it.length > 0) (it.at.toFloat() / it.length).coerceIn(0f, 1f) else 0f }, 0f..1f)
+                setProgress { part -> to(part.coerceIn(0f, 1f)); true }
+            }
+            .pointerInput(rtl) { detectTapGestures { to(share(it.x, size.width)) } }
+            .pointerInput(rtl) {
+                detectHorizontalDragGestures(onDragStart = { held = share(it.x, size.width) }, onDragEnd = { held?.let(::to); held = null }, onDragCancel = { held = null }) { change, _ -> held = share(change.position.x, size.width) }
+            }
+            .drawBehind {
+                val thick = 4.dp.toPx(); val top = Offset(0f, (size.height - thick) / 2)
+                val r = CornerRadius(thick); drawRoundRect(Color(0x44FFFFFF), top, Size(size.width, thick), r)
+                val p = now(); val part = held ?: if (p.length > 0) (p.at.toFloat() / p.length).coerceIn(0f, 1f) else 0f
+                val w = size.width * part
+                if (w > 0) drawRoundRect(Amber, Offset(if (rtl) size.width - w else 0f, top.y), Size(w, thick), r)
+            },
+    )
 }
 
 private val Amber = Color(0xFFF0B04A)

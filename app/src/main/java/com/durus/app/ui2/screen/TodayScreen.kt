@@ -146,6 +146,8 @@ fun TodayContent(state: TodayUi, actions: TodayActions = TodayActions(), update:
                 if (hero != null) part("path") { Path(state.path, state.lessonWords, actions.play) }
                 // Its own tab before: this is the way to it.
                 part("thread") { SecondaryButton(stringResource(R.string.ui2_thread), { shell.open(Route.Thread) }, Modifier.padding(top = Space.m).testTag("to-thread"), DurusIcons.Thread) }
+                // Within reach without going through « Explorer ».
+                part("quran") { SecondaryButton(stringResource(R.string.ui2_quran), { shell.open(Route.Quran) }, Modifier.padding(top = Space.s).testTag("to-quran"), DurusIcons.Wave) }
                 if (state.subjects.isNotEmpty()) part("ask") { Ask(state.subjects, actions.choose) }
                 if (state.next.isNotEmpty()) {
                     part("next") { SectionTitle(stringResource(R.string.ui2_day_next)) }
@@ -281,7 +283,9 @@ private fun Hero(h: HeroUi, actions: TodayActions, onPlan: () -> Unit) {
             actions.play, m, DurusIcons.PlayFilled, enabled = enabled,
         )
     }
-    VideoCard(h.video, { if (!h.video.needsNetwork) actions.play() }, onScholar = h.scholarId?.let { id -> { shell.open(Route.Scholar(id)) } }) {
+    // A long lesson: the picture itself says today asks only a part of it, « 15 min sur 1 h 33 », not a bare 1 h 33.
+    val part = if (h.piece && !h.free) stringResource(R.string.ui2_day_piece_of, durationText(h.minutes * 60L), durationText(h.video.durationSec)) else null
+    VideoCard(h.video, { if (!h.video.needsNetwork) actions.play() }, onScholar = h.scholarId?.let { id -> { shell.open(Route.Scholar(id)) } }, length = part) {
         watch()
         val other: @Composable (Modifier) -> Unit = { m -> QuietButton(stringResource(R.string.ui2_day_other), { shell.open(Route.Explore) }, m, DurusIcons.Explore) }
         // The path is already the plan: no day to choose for its lesson.

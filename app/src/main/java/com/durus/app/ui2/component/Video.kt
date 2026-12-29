@@ -103,7 +103,7 @@ private val grey = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation
  * with a very large text, a band of 96 dp.
  */
 @Composable
-fun VideoThumb(video: VideoUi, modifier: Modifier = Modifier, big: Boolean = false, badges: Boolean = true, shape: Shape = if (big) Radius.card else Radius.button) {
+fun VideoThumb(video: VideoUi, modifier: Modifier = Modifier, big: Boolean = false, badges: Boolean = true, shape: Shape = if (big) Radius.card else Radius.button, length: String? = null) {
     val c = Durus.colors
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     var attempt by remember(video.id) { mutableIntStateOf(0) }
@@ -134,7 +134,7 @@ fun VideoThumb(video: VideoUi, modifier: Modifier = Modifier, big: Boolean = fal
             }
         }
         if (video.done) Badge(Alignment.BottomStart, c.success, c.onSuccess, DurusIcons.Check, stringResource(R.string.ui2_seen))
-        if (video.durationSec > 0) Badge(Alignment.BottomEnd, OnPicture.veil, OnPicture.text, text = durationText(video.durationSec))
+        if (video.durationSec > 0) Badge(Alignment.BottomEnd, OnPicture.veil, OnPicture.text, text = length ?: durationText(video.durationSec))
     }
 }
 
@@ -160,10 +160,10 @@ fun Modifier.bigPicture(): Modifier {
 /** The big card: picture, French title, Arabic title, scholar. [below]: the buttons of the screen. */
 @Composable
 fun VideoCard(
-    video: VideoUi, onClick: () -> Unit, modifier: Modifier = Modifier, onScholar: (() -> Unit)? = null, below: @Composable () -> Unit = {},
+    video: VideoUi, onClick: () -> Unit, modifier: Modifier = Modifier, onScholar: (() -> Unit)? = null, length: String? = null, below: @Composable () -> Unit = {},
 ) = Column(modifier.fillMaxWidth()) {
     Column(Modifier.fillMaxWidth().clip(Radius.card).clickable(role = Role.Button, onClick = onClick)) {
-        VideoThumb(video, Modifier.align(Alignment.CenterHorizontally).bigPicture(), big = true)
+        VideoThumb(video, Modifier.align(Alignment.CenterHorizontally).bigPicture(), big = true, length = length)
         Text(sameOrder(video.title), Modifier.padding(top = 14.dp), style = Type.title)
         video.titleAr?.let { ArabicText(it, latinSize = 14) }
     }

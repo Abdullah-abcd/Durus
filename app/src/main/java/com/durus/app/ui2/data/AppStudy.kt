@@ -113,7 +113,8 @@ open class PersonHands(
     }
 
     override suspend fun play(list: QueueContext, index: Int, from: OpenedFrom, draw: DrawPlace?) {
-        if (list.items.size == 1) learner().play(list.items[0].videoId, from, draw = draw, otherwise = list)
+        // A recitation keeps its list: it says which surah follows.
+        if (list.items.size == 1 && !list.key.startsWith(com.durus.app.data.repo.SurahChain.PREFIX)) learner().play(list.items[0].videoId, from, draw = draw, otherwise = list)
         else learner().open(list.copy(index = index), from, draw = draw)
     }
 }

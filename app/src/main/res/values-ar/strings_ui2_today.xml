@@ -75,4 +75,6 @@
         <item>ذو القعدة</item>
         <item>ذو الحجة</item>
     </string-array>
+    <string name="ui2_day_piece_enough">تكفي %1$s دقيقة اليوم، ثم تتابع من الموضع نفسه.</string>
+    <string name="ui2_day_piece_of">%1$s من %2$s</string>
 </resources>

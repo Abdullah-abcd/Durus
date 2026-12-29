@@ -66,6 +66,7 @@ import com.durus.app.ui2.data.PathStepState
 import com.durus.app.ui2.data.current
 import com.durus.app.ui2.data.parsePaths
 import com.durus.app.ui2.design.Durus
+import com.durus.core.progress.DayPath
 import com.durus.app.ui2.design.DurusIcons
 import com.durus.app.ui2.design.Radius
 import com.durus.app.ui2.design.Space
@@ -150,6 +151,13 @@ private fun GoOn(p: PathProgress, saved: Set<String>, play: (PathProgress, Int) 
     )
 }
 
+/** A lesson of 1 h 30 is not to be heard at once: the day asks a part of it. */
+@Composable
+private fun LongNote(p: PathProgress) {
+    if (p.finished || p.path.lessons[p.here].seconds <= DayPath.WHOLE_SECONDS) return
+    Text(stringResource(R.string.ui2_day_piece_enough, (DayPath.STEP_SECONDS / 60).toString()), color = Durus.colors.text2, style = Type.small)
+}
+
 @Composable
 fun PathsContent(state: PathsUi?, play: (PathProgress, Int) -> Unit = { _, _ -> }) {
     val shell = LocalShell.current
@@ -165,6 +173,7 @@ fun PathsContent(state: PathsUi?, play: (PathProgress, Int) -> Unit = { _, _ -> 
                     Text(stringResource(R.string.ui2_paths_here), color = Durus.colors.text2, style = Type.kicker)
                     Text(subjectName(last.path.subject) + " · " + stringResource(R.string.ui2_paths_lesson, (last.here + 1).toString()), style = Type.section)
                     GoOn(last, state.saved, play)
+                    LongNote(last)
                 }
             }
             part("all") { SectionTitle(stringResource(R.string.ui2_paths_all)) }
@@ -207,7 +216,12 @@ fun PathContent(state: PathsUi?, id: String, play: (PathProgress, Int) -> Unit =
                     Text(if (p.finished) stringResource(R.string.ui2_paths_finished) + " · " + count else count, style = Type.section, textAlign = TextAlign.Center)
                 }
             }
-            part("go") { GoOn(p, state.saved, play, Modifier.padding(top = Space.m, bottom = Space.l)) }
+            part("go") {
+                Column(Modifier.padding(top = Space.m, bottom = Space.l), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                    GoOn(p, state.saved, play)
+                    LongNote(p)
+                }
+            }
             p.path.lessons.forEachIndexed { i, lesson ->
                 part("l:${lesson.id}", "step") {
                     val step = p.states[i]

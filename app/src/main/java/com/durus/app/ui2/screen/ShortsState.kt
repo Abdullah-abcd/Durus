@@ -79,6 +79,8 @@ interface ShortsSource {
     fun pause() {}
     /** From its start: heard to the end, or refused. */
     fun again() {}
+    /** To [ms] of the short in the player. */
+    fun seek(ms: Long) {}
     @Composable fun Film(modifier: Modifier) {}
 
     object None : ShortsSource
@@ -108,6 +110,7 @@ object RealShorts : ShortsSource {
     override fun resume() = Playback.playOrRecover()
     override fun pause() { if (mine()) Playback.player?.pause() }
     override fun again() { if (Playback.state.value.ended) Playback.player?.run { seekTo(0); play() } else Playback.state.value.context?.let { Playback.play(it, it.index) } }
+    override fun seek(ms: Long) { if (mine()) Playback.player?.seekTo(ms) }
     private fun mine() = Playback.state.value.context?.key == LibraryRepository.SHORTS
 
     /** Transparent until its first image: the picture of the short stays under it, never a black flash. */

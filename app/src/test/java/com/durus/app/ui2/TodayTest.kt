@@ -123,6 +123,13 @@ class TodayTest : ScreenTest() {
         assertEquals("what is left is short: whole", 19, on(World.learning(walking(sec = 3_600 - 19 * 60))).hero!!.minutes)
     }
 
+    @Test fun `a lesson left at 80 percent is resumed, not skipped, and one merely opened is not counted`() {
+        val almost = on(World.learning(Person(progress = listOf(row("p1", 3_600, 3_600, done = true, at = 1), row("p2", 384, 480, at = 2)))))
+        assertEquals("p2", almost.hero!!.video.id); assertEquals(Kicker.RESUME, almost.hero!!.kicker)
+        val opened = on(World.learning(Person(progress = listOf(row("p1", 3_600, 3_600, done = true, at = 1), row("p2", 2, 480, at = 2)))))
+        assertEquals("p2", opened.hero!!.video.id); assertEquals(Kicker.NEXT_LESSON, opened.hero!!.kicker)
+    }
+
     @Test fun `the piece heard and no card - the day is complete, and nothing more is asked`() {
         val s = on(World.learning(walking(listOf(World.journal(0, "listen", "p1", 900)), sec = 1_800)))
         assertEquals(Kicker.COMPLETE, s.hero!!.kicker); assertTrue(s.hero!!.free); assertTrue(s.path.all { it.state == PathState.DONE }); assertEquals(2, s.path.size)

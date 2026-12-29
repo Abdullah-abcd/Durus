@@ -2,16 +2,20 @@ package com.durus.app.ui2
 
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import com.durus.app.data.model.QueueItem
 import com.durus.app.ui2.component.VideoUi
 import com.durus.app.ui2.nav.Route
 import com.durus.app.ui2.screen.QuranSource
+import com.durus.app.ui2.screen.Recent
+import androidx.compose.ui.test.onNodeWithTag
 import com.durus.app.ui2.screen.RecitationUi
 import com.durus.app.ui2.screen.Reciter
 import java.util.concurrent.CopyOnWriteArrayList
@@ -34,6 +38,8 @@ class QuranTest : StudyTest() {
         override val reciters = MutableStateFlow(listOf(soudays, houdhayfi, balila)); override val last = MutableStateFlow<RecitationUi?>(null); override val saved = MutableStateFlow(emptyList<RecitationUi>())
         val asked = CopyOnWriteArrayList<Pair<String, Int>>(); var answer: suspend (Int) -> QueueItem? = { QueueItem("q$it", "سورة", "قناة", 900, "c1") }
         override suspend fun find(reciter: Reciter, n: Int): QueueItem? { asked += reciter.key to n; return answer(n) }
+        override val chosen = MutableStateFlow<String?>(null); override val recent = MutableStateFlow<Recent?>(null)
+        override suspend fun choose(reciter: String) { chosen.value = reciter }
     }
     private val fake = Fake()
     @Before fun fill() { quran = fake }
@@ -54,6 +60,23 @@ class QuranTest : StudyTest() {
         tap("quran.com"); assertEquals(listOf("https://quran.com/67"), opened.toList())
         tap(balila.name); waitUntil { played().isNotEmpty() }; assertEquals(listOf(balila.key to 67), fake.asked.toList())
     }
+    @Test fun `without reading - one touch on a number plays it with the reciter, and his list names what follows`() {
+        fake.chosen.value = balila.key
+        open(Route.Quran); waitFor("Al-Baqara")
+        compose.onNodeWithTag("surah-2").performClick(); waitUntil { played() == listOf("q2") }
+        assertEquals(listOf(balila.key to 2), fake.asked.toList()); assertEquals("quran:2:${balila.key}", world.played.single().first.key)
+    }
+    @Test fun `a face touched is the reciter from then on`() {
+        open(Route.Quran); waitFor("Al-Baqara"); compose.onNodeWithTag("reciter-${houdhayfi.key}").performClick(); compose.waitForIdle()
+        waitUntil { fake.chosen.value == houdhayfi.key }
+        compose.onNodeWithTag("surah-3").performClick(); waitUntil { played().isNotEmpty() }; assertEquals(listOf(houdhayfi.key to 3), fake.asked.toList())
+    }
+    @Test fun `continue listening is one large button`() {
+        fake.recent.value = Recent(houdhayfi.key, 18, recitation("v18", "سورة الكهف", houdhayfi, 1_900, 0.4f))
+        open(Route.Quran); waitFor("Continuer l’écoute"); look("quran-continue")
+        compose.onNodeWithTag("quran-continue").performClick(); waitUntil { played() == listOf("v18") }
+        assertEquals("quran:18:${houdhayfi.key}", world.played.single().first.key); assertEquals(emptyList<Any>(), fake.asked.toList())
+    }
     @Test fun `the last one goes on`() {
         fake.last.value = recitation("v1", "سورة الكهف كاملة", houdhayfi, 1_900, 0.4f)
         open(Route.Quran); waitFor("سورة الكهف كاملة"); tap("سورة الكهف كاملة"); waitUntil { played() == listOf("v1") }; assertEquals(emptyList<Any>(), fake.asked.toList())
@@ -61,8 +84,9 @@ class QuranTest : StudyTest() {
     @Test fun `offline, what the phone has plays, the rest says why`() {
         online = false; fake.saved.value = listOf(recitation("e5", "سورة يوسف", soudays, 2_400))
         open(Route.Quran); waitFor("Dans le téléphone"); look("quran-offline")
-        compose.onAllNodesWithText(soudays.name).apply { get(fetchSemanticsNodes().lastIndex).performClick() }; waitFor("Al-Baqara"); tap("Al-Baqara"); waitFor("Cette sourate demande Internet."); assertEquals(emptyList<String>(), played())
-        type("youssouf"); type("yusuf"); shoot("quran-offline-reciter"); tap("Yusuf"); waitUntil { played() == listOf("e5") }; assertEquals(emptyList<Any>(), fake.asked.toList())
+        // His face, then a surah the phone does not have.
+        compose.onNodeWithTag("reciter-${soudays.key}").performClick(); compose.waitForIdle(); scrollTo("Al-Baqara"); tap("Al-Baqara"); waitFor("Cette sourate demande Internet."); assertEquals(emptyList<String>(), played())
+        compose.onNode(vertical).performScrollToNode(hasTestTag("surah-12")); shoot("quran-offline-reciter"); compose.onNodeWithTag("surah-12").performClick(); waitUntil { played() == listOf("e5") }; assertEquals(emptyList<Any>(), fake.asked.toList())
     }
     @Test fun `not found, then no answer`() {
         fake.answer = { null }; open(Route.Reciter(soudays.key)); waitFor("Al-Fatiha"); tap("Al-Fatiha"); waitFor("Pas trouvé chez ce récitateur. Essaie un autre."); shoot("quran-not-found")

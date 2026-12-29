@@ -109,6 +109,24 @@ class PlayerTest : ScreenTest() {
         assertEquals(0, ui(l = World.learning(p, choices = Choices(wordsLater = World.today.toEpochDay())), state = ended).cards)
     }
 
+    @Test fun `who has no card is offered the first one at the end, not after the Qur'an`() {
+        val none = Person(World.person.progress, World.person.journal, World.person.plan)
+        assertFalse(ui(l = World.learning(none)).firstCard); assertTrue(ui(l = World.learning(none), state = ended).firstCard)
+        assertFalse(ui(l = World.learning(none, choices = Choices(wordsLater = World.today.toEpochDay())), state = ended).firstCard)
+        val some = Person(World.person.progress, World.person.journal, World.person.plan, cards = listOf(World.card(1, "v6")))
+        assertFalse(ui(l = World.learning(some), state = ended).firstCard)
+        val surah: (QueueContext) -> Playback.UiState = { Playback.UiState(it.copy(key = "quran:18:x"), it.copy(key = "quran:18:x"), ended = true) }
+        ui(l = World.learning(some), state = surah).let { assertEquals(0, it.cards); assertFalse(it.firstCard) }
+        assertFalse(ui(l = World.learning(none), state = surah).firstCard)
+    }
+
+    @Test fun `while cards are offered, the next lesson waits`() {
+        val l = World.learning(Person(World.person.progress, World.person.journal, World.person.plan))
+        var stopped = 0
+        show { Page(ui("t3", l) { ended(it).copy(upNext = next(l, it)) }, PlayerActions(PictureActions(stopNext = { stopped++ }))) }
+        compose.waitUntil(5_000) { stopped > 0 }
+    }
+
     @Test fun `times and speeds`() {
         assertEquals("0:00", clockText(0)); assertEquals("9:12", clockText(552_000)); assertEquals("1:33:00", clockText(5_580_000))
         assertEquals("1×", speedText(1f, "fr")); assertEquals("1,25×", speedText(1.25f, "fr")); assertEquals("1.25×", speedText(1.25f, "ar"))

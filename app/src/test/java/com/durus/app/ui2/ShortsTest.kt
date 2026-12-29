@@ -1,5 +1,7 @@
 package com.durus.app.ui2
 
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.onAllNodesWithTag
 import android.app.Application
 import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
@@ -47,6 +49,7 @@ class ShortsTest : StudyTest() {
         override fun resume() { said += "resume"; play.value = play.value.copy(stage = Stage.PLAYING) }
         override fun pause() { if (play.value.stage == Stage.PLAYING) { said += "pause"; play.value = play.value.copy(stage = Stage.PAUSED) } }
         override fun again() { said += "again"; play.value = play.value.copy(stage = Stage.PLAYING) }
+        override fun seek(ms: Long) { said += "seek $ms"; place.value = place.value.copy(at = ms) }
         fun end() { place.value = Place(60_000, 60_000); play.value = play.value.copy(stage = Stage.ENDED) }
         fun starts() = said.filter { it.startsWith("start") }.map { it.split(' ')[1] }
     }
@@ -91,6 +94,15 @@ class ShortsTest : StudyTest() {
         val french = title(0); val raw = kotlinx.coroutines.runBlocking { world.lessons.titles(fake.here.map { it.videoId }) }
         fake.here.replaceAll { it.copy(title = raw.getValue(it.videoId).title) }; assertTrue(title(0) != french)
         open(Route.Shorts()); waitFor("1 / 6"); waitFor(french)
+    }
+
+    @Test fun `a touch on the line, or a finger drawn along it, moves inside the short`() {
+        open(Route.Shorts()); waitFor("1 / 6"); waitUntil { fake.starts().size == 1 }
+        fun seeks() = fake.said.filter { it.startsWith("seek") }.map { it.substringAfter(' ').toLong() }
+        compose.onAllNodesWithTag("short-bar")[0].performTouchInput { down(center); up() }; compose.waitForIdle()
+        assertEquals(30_000.0, seeks().single().toDouble(), 1_000.0)
+        compose.onAllNodesWithTag("short-bar")[0].performTouchInput { swipeRight(width * 0.1f, width * 0.75f, 300) }; compose.waitForIdle()
+        assertEquals(45_000.0, seeks().last().toDouble(), 1_500.0); compose.onNodeWithText("1 / 6").assertIsDisplayed(); assertEquals("nothing else happened", 1, fake.starts().size)
     }
 
     @Test fun `a swipe goes to the next one, and back where it was left`() {

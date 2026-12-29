@@ -435,6 +435,12 @@ def _():
     verifie("un court est montre", True if b == "ui2_share" else INCONNU, "" if b == "ui2_share" else "aucun court n'est arrive de YouTube sur ce serveur", f)
     rayon("ui2_quran"); montre("Coran montre les recitateurs", "ui2_quran_reciters", 40, "coran"); appuyer("ui2_quran_hint"); sh("input text fatiha"); souffler(1); sh("input keyevent 66")
     b = montre("« fatiha » trouve la sourate", re.compile(r"Al-Fatiha.*"), 20, "coran-recherche"); toucher(b); montre("la sourate propose les recitateurs", "ui2_quran_listen", 20, "sourate")
+    aller("ui2_today"); appuyer("ui2_quran", loin=True); montre("Coran s'ouvre depuis Aujourd'hui", "ui2_quran_reciters", 40, "coran-aujourdhui")
+    b = trouver(exact("Al-Fatiha")); il_faut("la grille des sourates", b); toucher(b)  # un seul appui sur la sourate
+    refus = ("ui2_quran_no_surah", "ui2_quran_failed", "ui2_quran_network", *REFUS)
+    b = attendre(lambda: lecteur()[0] and "joue" or voir(*refus, s=1), 150); media("pause"); f = capture("coran-un-appui")[0]
+    il_faut("un appui : la sourate joue, ou un message dit pourquoi", b, [x.texte for x in ecran()][:20])
+    if b != "joue": verifie("ecouter une sourate", INCONNU, f"rien a jouer sur ce serveur : « {b.texte} »", f)
     rayon("ui2_compilations"); b = trouver(exact(COMPILATION["title_fr"])); capture("compilations"); il_faut("la liste des compilations", b); toucher(b); montre("la compilation", "ui2_comp_play", 20, "compilation")
     s = COMPILATION["segments"][0]; titre = s["label_fr"][:1].upper() + s["label_fr"][1:]; verifie("ses extraits ont leur titre et leur savant", trouver(exact(titre)) and cherche(exact(s["scholar"]))); trouver("ui2_comp_play", sens=-1); appuyer("ui2_comp_play")
     b = attendre(lambda: lecteur()[0] and "joue" or voir(*REFUS, s=1), 150); titre_dit = lecteur()[3]; media("pause"); f = capture("compilation-lecteur")[0]

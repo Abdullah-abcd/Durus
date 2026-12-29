@@ -9,6 +9,8 @@ import com.durus.app.core.AppGraph
 import com.durus.app.data.model.QueueContext
 import com.durus.app.data.model.QueueItem
 import com.durus.app.data.repo.LibraryRepository.Companion.SHORTS
+import com.durus.app.data.repo.Recitations
+import com.durus.app.data.repo.SurahChain
 import com.durus.app.data.repo.SettingsRepository.ClipEnd
 import com.durus.app.player2.AppMedia
 import com.durus.app.player2.Steps
@@ -198,6 +200,7 @@ object Playback {
     private fun handed(new: QueueContext) {
         ignoredUpTo = controller.state.value.playId?.value ?: 0
         list = new
+        remember(new)
     }
 
     /** The new interface: nothing starts by itself, except the next lesson of a book, after its countdown (EXPERIENCE-2 §6). */
@@ -343,6 +346,7 @@ object Playback {
                 else ctx.items.withIndex().filter { it.value.videoId == video }.minByOrNull { kotlin.math.abs(it.index - ctx.index - 1) }
                     ?.let { ctx.copy(index = it.index, positionMs = 0, finished = false, updatedAt = now()) } ?: return
             follow = null
+            list?.let(::remember)
             _state.update { it.copy(endChoices = null) }
             if (list?.key != ctx.key) fillQueue()
         }
@@ -371,6 +375,7 @@ object Playback {
             if (view.wantPlay && i > ctx.index) goOn(ctx, i, tapped = false)
             return
         }
+        if (ctx.key.startsWith(SurahChain.PREFIX)) { chain(ctx, view.playId?.value ?: 0, atEnd = true); return }
         if (ctx.key == SHORTS || follow != null || onlyBooksFollow) return
         scope.launch {
             val alone = ctx.items.size == 1
@@ -392,6 +397,8 @@ object Playback {
     /** Near the end of the last lesson of a list: what follows is chosen now, so that it starts even with the screen off. */
     private fun decideEarly(playId: Long) {
         val ctx = list ?: return
+        val ctxNow = list
+        if (ctxNow != null && ctxNow.key.startsWith(SurahChain.PREFIX)) { if (playId > ignoredUpTo && asked == null) chain(ctxNow, playId); return }
         if (playId <= ignoredUpTo || decidedFor == playId || asked != null || follow != null || onlyBooksFollow) return
         if (ctx.key == SHORTS || ctx.index < ctx.items.lastIndex || !settings.current.autoplay) return
         if (controller.state.value.status != PlayerView.Status.Playing) return
@@ -402,6 +409,45 @@ object Playback {
             if (list?.items?.size != ctx.items.size) { decidedFor = 0; return@launch } // a lesson was added after this one
             follow = next
             fillQueue()
+        }
+    }
+
+    /**
+     * The surah after this one: looked for once per playback, before its end when there is time, else at its end. The service
+     * stays while it is looked for, so that it starts with the screen off.
+     */
+    private fun chain(ctx: QueueContext, playId: Long, atEnd: Boolean = false) {
+        // The search ahead of the end found nothing (the network, often): once more at the end itself.
+        if (atEnd && chainMissed == playId) { chainMissed = 0; chainFor = 0 }
+        if (chainFor == playId || follow != null) return
+        chainFor = playId
+        scope.launch {
+            controller.busy.value = true
+            try {
+                var next = Recitations.after(ctx)
+                // It was still being looked for when the surah ended: the same second chance.
+                if (next == null && !atEnd && controller.state.value.status == PlayerView.Status.Ended) next = Recitations.after(ctx)
+                if (next == null) { if (!atEnd) chainMissed = playId; return@launch }
+                // Only if the user did not start something else meanwhile.
+                if (asked != null || follow != null || list?.key != ctx.key) return@launch
+                follow = UpNext(next, UpNextKind.SERIES, 0, ctx.current)
+                fillQueue()
+                queueJob?.join()
+            } finally {
+                controller.busy.value = false
+            }
+        }
+    }
+    private var chainFor = 0L
+    private var chainMissed = 0L
+
+    /** The reciter and the recitation heard last, for the page of the Qur'an. */
+    private fun remember(ctx: QueueContext) {
+        val (_, reciter) = SurahChain.read(ctx.key) ?: return
+        val item = ctx.current ?: return
+        AppGraph.io.launch {
+            AppGraph.settingsStore.changeText(SurahChain.RECITER) { reciter }
+            AppGraph.settingsStore.changeText(SurahChain.LAST) { org.json.JSONObject().put("k", ctx.key).put("i", item.toJson()).toString() }
         }
     }
 

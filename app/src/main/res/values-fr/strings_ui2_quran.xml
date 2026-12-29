@@ -16,4 +16,5 @@
     <string name="ui2_quran_failed">La recherche n’a pas marché. Réessaie.</string>
     <string name="ui2_quran_network">Cette sourate demande Internet.</string>
     <string name="ui2_quran_seeking">Recherche en cours</string>
+    <string name="ui2_quran_continue">Continuer l’écoute</string>
 </resources>

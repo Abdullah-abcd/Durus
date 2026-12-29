@@ -186,8 +186,14 @@ fun PlayerContent(
     val stopped by rememberUpdatedState(state.stage == Stage.PAUSED)
     val keepPassage: (String?) -> Unit = { w -> goesOn = playing; if (playing) actions.picture.toggle(); word = w; passageAt = place.value.at }
     val on = remember(actions) { actions.picture.withSpeed { speeds = true } }
+    // Cards are offered: the next lesson of the path waits for a touch, or the offer would go away after a few seconds.
+    // Only the first card ever: for who has cards, the next lesson of a book starts as before.
+    val offers = state.stage == Stage.ENDED && state.firstCard
+    LaunchedEffect(offers, state.countdown != null) { if (offers && state.countdown != null) actions.picture.stopNext() }
     val list = rememberLazyListState()
     LaunchedEffect(state.video?.id) { list.scrollToItem(0) }
+    // The lesson ends: what comes next (the way back, the cards) is at the top of the page, wherever it had been read to.
+    LaunchedEffect(state.stage == Stage.ENDED) { if (state.stage == Stage.ENDED) list.scrollToItem(0) }
     // « Garder ce passage » comes when the lesson begins to play, above a title that stays where it is: it would be there, unseen.
     val canKeep = (state.stage == Stage.PLAYING || state.stage == Stage.PAUSED) && (state.piece == null || state.piece.whole != null)
     LaunchedEffect(canKeep) { if (canKeep && list.firstVisibleItemIndex <= 1 && list.firstVisibleItemScrollOffset == 0) list.scrollToItem(0) }
@@ -212,6 +218,7 @@ fun PlayerContent(
             if (state.piece != null) { piece(state.piece, state.stage == Stage.ENDED, actions); return@LazyColumn }
             part("actions") { Actions(state, video, actions) { planning = true } }
             if (state.stage == Stage.ENDED && state.cards > 0) part("cards") { Cards(state, actions) }
+            if (state.stage == Stage.ENDED && state.firstCard) part("first-card") { FirstCard({ keepPassage(null) }, actions.cardsLater) }
             belowLesson(state, actions)
         }
     }
@@ -281,6 +288,16 @@ private fun Cards(state: PlayerUi, actions: PlayerActions) = Column(
     Text(stringResource(if (state.lessonCards) R.string.ui2_play_lesson_words else R.string.ui2_play_cards, state.cards.toString()), style = Type.section)
     PrimaryButton(stringResource(R.string.ui2_play_cards_see), actions.cards, icon = DurusIcons.Words)
     QuietButton(stringResource(R.string.ui2_day_later), actions.cardsLater)
+}
+
+/** No card yet: the first one is kept from the lesson that has just been heard. */
+@Composable
+private fun FirstCard(add: () -> Unit, later: () -> Unit) = Column(
+    Modifier.padding(top = Space.m).fillMaxWidth().background(Durus.colors.surface, Radius.card).padding(Space.l), verticalArrangement = Arrangement.spacedBy(Space.m),
+) {
+    Text(stringResource(R.string.ui2_play_first_card), style = Type.section)
+    PrimaryButton(stringResource(R.string.ui2_cards_add), add, icon = DurusIcons.Words)
+    QuietButton(stringResource(R.string.ui2_day_later), later)
 }
 
 /** The two ways back, side by side; one under the other when the words are large. */

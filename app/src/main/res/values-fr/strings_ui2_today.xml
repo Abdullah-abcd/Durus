@@ -75,4 +75,6 @@
         <item>Dhoul-Qi’da</item>
         <item>Dhoul-Hijja</item>
     </string-array>
+    <string name="ui2_day_piece_enough">%1$s minutes suffisent aujourd’hui. La suite reprendra au même endroit.</string>
+    <string name="ui2_day_piece_of">%1$s sur %2$s</string>
 </resources>

@@ -21,6 +21,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.durus.app.core.AppGraph
 import com.durus.app.data.model.Download
+import com.durus.app.data.repo.SurahChain
 import com.durus.app.ui2.data.RawTitle
 import com.durus.app.player.Playback
 import com.durus.app.ui2.component.VideoUi
@@ -86,6 +87,8 @@ data class PlayerUi(
     val countdown: CountdownUi? = null,
     /** At the end: cards made from this lesson, or cards that wait. */
     val cards: Int = 0, val lessonCards: Boolean = false,
+    /** At the end, for who has no card yet: the way to make one. */
+    val firstCard: Boolean = false,
     val below: BelowUi = BelowUi(),
     /** « Revenir au tirage ». */
     val fromDraw: Boolean = false, val today: LocalDate = LocalDate.now(),
@@ -133,6 +136,8 @@ fun playerUi(l: Learning?, p: Playback.UiState, view: PlayerView, official: Bool
     if (l == null) return base
     if (piece != null) return base.copy(stage = stageOf(p, official, l.online, l.isSaved(piece.video)), scholarId = whole?.let { l.scholarId(it.videoId) }, online = l.online, today = l.today)
     val ended = stage == Stage.ENDED
+    // After a recitation, no card is offered: the Qur'an is not made into words here.
+    val asksCards = ended && SurahChain.read(ctx.key) == null && l.choices.wordsLater != l.today.toEpochDay()
     val lessonCards = if (ended) l.person.cards.count { it.videoId == id } else 0
     val chained = l.choices.chained.planFirst
     fun line(id: String) = cards[id]?.let(l::now) ?: l.ui(id)
@@ -148,7 +153,8 @@ fun playerUi(l: Learning?, p: Playback.UiState, view: PlayerView, official: Bool
         },
         countdown = p.upNext?.let { up -> up.ctx.current?.let { n -> CountdownUi(l.ui(n.videoId) ?: stranger(n, l), up.secondsLeft) } },
         // The cards of the day done: those that wait are not pushed any more.
-        cards = if (!ended || l.choices.wordsLater == l.today.toEpochDay()) 0 else if (lessonCards > 0) lessonCards
+        firstCard = asksCards && l.person.cards.isEmpty(),
+        cards = if (!asksCards) 0 else if (lessonCards > 0) lessonCards
             else if (DayPath.of(l.today, l.entries, l.waitingCards).dots.any { it.step == PathStep.WORDS && it.state == PathState.DONE }) 0 else l.waitingCards, lessonCards = lessonCards > 0,
         below = if (under == null) BelowUi() else BelowUi(
             event, under.event.mapNotNull { line(it.id) }, under.next?.let { line(it.video.id) }, under.further.mapNotNull { line(it.id) }, under.complement.mapNotNull { line(it.id) },
@@ -186,7 +192,9 @@ class PlayerControls(val speed: Float = 1f, val subtitles: Boolean = false, val 
 
 /** The page of the player: what plays, crossed with the person. */
 @OptIn(ExperimentalCoroutinesApi::class)
-fun playerFlow(learner: Learner, study: Study, playback: Flow<Pair<Playback.UiState, PlayerView>>, controls: Flow<PlayerControls>): Flow<PlayerUi> {
+fun playerFlow(
+    learner: Learner, study: Study, playback: Flow<Pair<Playback.UiState, PlayerView>>, controls: Flow<PlayerControls>, recitation: (QueueItem) -> Boolean = { false },
+): Flow<PlayerUi> {
     val under = playback.map { (p, _) -> p.context?.current?.videoId }.distinctUntilChanged()
         .flatMapLatest { id -> if (id == null || ExtractId.of(id) != null) flowOf(null) else belowFlow(learner, study, id).onStart { emit(null) } }
     // Asked again when the catalogue changes: an extract may outlive its place in the white list, its button does not.
@@ -195,6 +203,8 @@ fun playerFlow(learner: Learner, study: Study, playback: Flow<Pair<Playback.UiSt
     return combine(learner.now, playback, combine(under, whole, ::Pair), controls) { l, (p, view), (b, w), c ->
         val here = b?.takeIf { it.id == p.context?.current?.videoId }
         playerUi(l, p, view, c.official, here?.under, c.speed, c.subtitles, here?.event, here?.cards.orEmpty(), w?.takeIf { it.id == p.context?.current?.videoId }?.lesson)
+            // A recitation opened from elsewhere than its page (the thread, the phone) has no cards either.
+            .let { ui -> if (ui.stage == Stage.ENDED && p.context?.current?.let(recitation) == true) ui.copy(cards = 0, firstCard = false) else ui }
     }.distinctUntilChanged().flowOn(Dispatchers.Default)
 }
 
@@ -204,6 +214,7 @@ class PlayerModel(private val learner: Learner, private val study: Study) : View
     val state: StateFlow<PlayerUi> = playerFlow(
         learner, study, combine(Playback.state, AppGraph.player.state, ::Pair),
         combine(Playback.speed, AppGraph.settings.settings.map { it.subtitles }, AppGraph.player.official.shown.map { it != null }, ::PlayerControls),
+        recitation = { AppGraph.catalog.isRecitation(com.durus.app.data.model.Video(it.videoId, it.title, it.channelId, it.channelName, 0, it.durationSec)) },
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlayerUi(if (Playback.state.value.context == null) Stage.NOTHING else Stage.LOADING))
 
     /** Only the bar of the picture reads it. */

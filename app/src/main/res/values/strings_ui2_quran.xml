@@ -16,4 +16,5 @@
     <string name="ui2_quran_failed">The search failed. Try again.</string>
     <string name="ui2_quran_network">This surah needs the internet.</string>
     <string name="ui2_quran_seeking">Searching</string>
+    <string name="ui2_quran_continue">Continue listening</string>
 </resources>

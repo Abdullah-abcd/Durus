@@ -75,4 +75,6 @@
         <item>Dhul-Qa’dah</item>
         <item>Dhul-Hijjah</item>
     </string-array>
+    <string name="ui2_day_piece_enough">%1$s minutes are enough for today. It will go on from the same place.</string>
+    <string name="ui2_day_piece_of">%1$s of %2$s</string>
 </resources>

@@ -313,6 +313,7 @@ class LegacyImporter(
                 key.startsWith("ch:") -> ListKind.CHANNEL to (channelIdOf(ref) ?: channelId(ref) ?: ref)
                 key.startsWith("dl:") -> ListKind.DOWNLOADS to ref
                 key.startsWith("v:") -> ListKind.SINGLE to ref
+                key.startsWith("quran:") -> ListKind.SINGLE to null
                 else -> ListKind.PLAYLIST to null
             }
         }
