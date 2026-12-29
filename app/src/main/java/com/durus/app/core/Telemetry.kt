@@ -54,7 +54,7 @@ object Telemetry {
         return (head + text).encodeToByteArray().let { if (it.size > MAX) it.copyOf(MAX).decodeToString() else it.decodeToString() }
     }
 
-    private fun post(kind: String, body: String): ReportQueue.Outcome = try {
+    private fun post(kind: String, body: String): ReportQueue.Outcome = if (System.getProperty("durus.noReports") != null) ReportQueue.Outcome.SENT else try {
         val request = okhttp3.Request.Builder()
             .url("https://ntfy.sh/$TOPIC")
             .header("Title", "Durus $kind")

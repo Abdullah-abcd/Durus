@@ -100,7 +100,15 @@ android {
         buildConfig = true
     }
 
-    testOptions { unitTests.isIncludeAndroidResources = true }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        // Tests never write into the real box of problem reports.
+        unitTests.all {
+            it.systemProperty("durus.noReports", "1")
+            // The message of a failed test in the log of GitHub too: a line number alone does not say which wait gave up.
+            it.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        }
+    }
 
     lint {
         checkReleaseBuilds = false

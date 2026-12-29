@@ -36,6 +36,8 @@ jobs:
         with: { name: "${{ inputs.apk }}", path: /tmp/publie }
       - if: inputs.apk
         run: mv /tmp/publie/*.apk /tmp/app.apk
+      - name: Les essais n'ecrivent pas dans la vraie boite des signalements
+        run: python3 tests/phone/sans_rapports.py
       - uses: actions/setup-java@v4
         if: ${{ !inputs.apk }}
         with: { distribution: temurin, java-version: "17" }
@@ -88,6 +90,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Essayer l'essai (faux telephone)
         run: python3 tests/phone/test_nouvelle.py
+      - name: Les essais n'ecrivent pas dans la vraie boite des signalements
+        run: python3 tests/phone/sans_rapports.py
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4

@@ -51,6 +51,8 @@ jobs:
       - name: Compiler la version d'essai
         run: |
           if [ "${{ matrix.version }}" = temoin ]; then git worktree add /tmp/src 8058739; else ln -s "$PWD" /tmp/src; fi
+          # Apres le choix des sources, la version d'avant comprise : un essai n'ecrit pas dans la vraie boite des signalements.
+          (cd /tmp/src/ && python3 "$GITHUB_WORKSPACE/tests/phone/sans_rapports.py")
           cd /tmp/src/ && gradle :app:assembleEssai -PversionCode=99999 -PghRepo=${{ github.repository }}
           cp app/build/outputs/apk/essai/app-essai.apk /tmp/essai.apk
       - name: Autoriser l'acceleration
