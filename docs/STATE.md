@@ -8,6 +8,8 @@ Read this first in any new session. Last update: 2026-12-20.
 ## T-066 (29/12) : Coran dans l'ancienne page aussi (pas publié)
 `ui/quran/QuranScreen.kt` : continuer, 114 numéros à un appui, sourate suivante enchaînée ; règles communes `data/repo/QuranRules.kt`
 (détails `docs/refonte/DEMANDES-9.md`). Essai `coran_hors_ligne` adapté, pas encore lancé ; rien vu sur un téléphone.
+CI « niveaux+coran » en échec sur 2a52140 (2 scènes) : remis la voix à choisir après une sourate cherchée, et la ligne « Coran et récitations »
+au-dessus des numéros. Tests JVM verts ; scènes pas rejouées sur émulateur.
 
 ## T-068 (29/12) : publication de la nouvelle interface pas préparée, défaut NON changé
 - Bloquant : aucune branche `catalog` publiée. « Durus essai » portait son catalogue (`assets/catalogue.zip`, 12 Mo) ; l'application publiée n'en a pas :

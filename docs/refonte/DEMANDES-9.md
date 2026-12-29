@@ -17,8 +17,9 @@ partagées avec la nouvelle (`data/repo/QuranRules.kt`), avec son apparence actu
 - En haut « Continuer l'écoute », puis les visages en une rangée, puis les 114 grands numéros : un appui joue, avec le dernier
   récitateur, sinon celui qui a le plus de sourates. La suivante s'enchaîne. Un visage ouvre sa page, comme avant.
 - Sourate non connue chez lui : pâlie ; repli comme sur la nouvelle page. Le téléchargé passe d'abord.
-- Sans Internet ou introuvable : un message écrit dans la page. La recherche d'une sourate la joue directement
-  (plus de « choisis un récitateur » après la recherche).
+- Sans Internet ou introuvable : un message écrit dans la page.
+- Comme avant : une sourate trouvée par la recherche reste choisie, puis on touche une voix. « Coran et récitations »
+  a sa ligne sous les visages, au-dessus des numéros.
 
 ## Reconnaître la sourate entière (`data/islamic/SurahPick.kt`, le seul filtre) : limites
 Sont lus le titre, le nom de la chaîne et la durée, pas le son. Refusés : extraits, versets, parties, leçons, répétitions, plusieurs

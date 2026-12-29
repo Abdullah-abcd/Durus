@@ -21,6 +21,7 @@ import com.durus.app.data.repo.SettingsRepository.ThemeMode
 import com.durus.app.data.repo.KeptSurah
 import com.durus.app.data.repo.Reciter
 import com.durus.app.ui.quran.QuranGrid
+import com.durus.app.ui.quran.quranSurahs
 import com.durus.app.ui.theme.DurusTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
@@ -37,6 +38,13 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class QuranPageTest {
     @get:Rule val compose = createEmptyComposeRule()
+
+    @Test fun `a searched surah waits for a voice`() {
+        assertEquals(listOf(18), quranSurahs("kahf", picking = false))
+        assertEquals(emptyList<Int>(), quranSurahs("", picking = true)) // chosen, search emptied: only the voices
+        assertEquals(emptyList<Int>(), quranSurahs("soudays", picking = true))
+        assertEquals(114, quranSurahs("", picking = false).size)
+    }
 
     @Test fun `one touch`() {
         val reciter = Reciter("Mâhir", "Mâhir", null, setOf("c"))

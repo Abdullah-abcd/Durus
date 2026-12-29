@@ -27,6 +27,7 @@ import com.durus.app.ui.components.CenteredMessage
 import com.durus.app.ui.components.SearchField
 import com.durus.app.ui.components.SectionTitle
 import com.durus.app.ui.scholar.ScholarFace
+import com.durus.app.ui.scholar.ScholarMedallion
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -38,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -82,7 +84,7 @@ import kotlinx.coroutines.withContext
 /**
  * The Qur'an tab, usable without reading: « continue » on top, the reciters by their faces, then the 114 big numbers.
  * One touch plays the surah with the reciter heard last (else the one who has the most), and the next ones follow by
- * themselves. A face opens that reciter's own page.
+ * themselves. A face opens that reciter's own page. A surah found by the search is kept while the voice is chosen.
  */
 @Composable
 fun QuranScreen(nav: Navigator, play: PlayActions) {
@@ -92,14 +94,17 @@ fun QuranScreen(nav: Navigator, play: PlayActions) {
     val recent = remember(quran.kept, quran.reciters) { QuranRules.recent(quran.kept, quran.reciters) }
     val current = remember(quran.chosen, recent, quran.reciters) { QuranRules.pick(quran.reciters, quran.chosen, recent?.reciter?.key) }
     val searching = query.isNotBlank()
+    // Surah chosen from the search (0 = none): the next face tapped recites it.
+    var chosen by rememberSaveable { mutableIntStateOf(0) }
+    val picking = chosen > 0
     // "2", "al" or "cheikh" name nobody: no reciter then, rather than all of them.
     val names = remember(query) { NameMatcher.words(query).any { w -> w.any { it.isLetter() } } }
     val faces = remember(rows, query) {
         if (!searching) rows else if (!names) emptyList() else rows.filter { NameMatcher.matches(query, AppGraph.scholars.spellings(it.title)) }
     }
     // Reciters who only have a channel inside a group ("Quran and recitations").
-    val channels = remember(rows, query) {
-        if (!names) emptyList() else rows.filter { AppGraph.catalog.isGroup(it.title) }.flatMap { it.channels }
+    val channels = remember(rows, query, picking) {
+        if (!names || picking) emptyList() else rows.filter { AppGraph.catalog.isGroup(it.title) }.flatMap { it.channels }
             .filter { NameMatcher.matches(query, listOf(it.name)) }
     }
     Column(Modifier.fillMaxSize()) {
@@ -112,22 +117,51 @@ fun QuranScreen(nav: Navigator, play: PlayActions) {
             return@Column
         }
         SearchField(query, stringResource(R.string.search_quran)) { query = it }
+        if (picking) {
+            val drop = { quran.player.cancel(); chosen = 0 }
+            BackHandler(onBack = drop)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                .background(Accent.copy(alpha = 0.14f), RoundedCornerShape(14.dp)).padding(start = 14.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                val name = Surahs.names[chosen - 1].let { if (LocalContext.current.resources.configuration.locales[0].language == "ar") it.first else it.second }
+                Text(stringResource(R.string.quran_pick_voice, name), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                IconButton(onClick = drop) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cancel)) }
+            }
+        }
         QuranProblem(quran.player)
         val focus = LocalFocusManager.current
+        // "Coran et récitations" is not one voice: its own line, in sight, not at the far end of the row of faces.
+        val (groups, people) = faces.map { it.title }.partition { !picking && AppGraph.catalog.isGroup(it) }
         QuranGrid(
-            surahs = remember(query) { if (searching) Surahs.search(query) else (1..Surahs.names.size).toList() },
-            reciters = faces.map { it.title }, current = current?.takeIf { !searching },
-            recent = recent?.takeIf { !searching },
+            surahs = remember(query, picking) { quranSurahs(query, picking) },
+            reciters = people, current = current?.takeIf { !searching && !picking },
+            recent = recent?.takeIf { !searching && !picking }, picking = picking,
             dim = { n -> current != null && current.lacks(n) && quran.here(current, n) == null },
             busy = { n -> quran.player.busy(n) },
             onContinue = { recent?.let(quran::resume) },
-            onSurah = { n -> focus.clearFocus(); current?.let { quran.player.play(it, n) } },
+            onSurah = { n ->
+                focus.clearFocus()
+                if (searching) { quran.player.cancel(); chosen = n; query = "" } else current?.let { quran.player.play(it, n) }
+            },
             none = searching && faces.isEmpty() && channels.isEmpty() && Surahs.search(query).isEmpty(),
             face = { title ->
-                ScholarFace(title, nav, size = 72.dp) { nav.open(Screen.ReciterPage(title)) }
+                ScholarFace(title, nav, size = 72.dp) {
+                    if (!picking) nav.open(Screen.ReciterPage(title))
+                    else quran.reciters.firstOrNull { it.key == title }?.let { quran.player.play(it, chosen) { chosen = 0 } }
+                }
+                if (picking && quran.player.busy(chosen, title)) CircularProgressIndicator(Modifier.padding(top = 32.dp).size(32.dp), color = Accent)
             },
             label = { com.durus.app.ui.components.scholarLabel(it) },
         ) {
+            items(groups, key = { "g$it" }, span = { GridItemSpan(maxLineSpan) }) { title ->
+                val open = { nav.open(Screen.ReciterPage(title)) }
+                Row(Modifier.fillMaxWidth().clickable(onClick = open).padding(horizontal = 6.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    ScholarMedallion(title, nav, width = 40.dp, showName = false, onClick = open)
+                    Spacer(Modifier.width(12.dp))
+                    Text(com.durus.app.ui.components.scholarLabel(title), fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 2)
+                }
+            }
             items(channels, key = { "c" + it.url }, span = { GridItemSpan(maxLineSpan) }) { ch ->
                 Row(Modifier.fillMaxWidth().clickable { nav.open(Screen.ChannelPage(ch)) }.padding(horizontal = 6.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
@@ -140,12 +174,16 @@ fun QuranScreen(nav: Navigator, play: PlayActions) {
     }
 }
 
+/** The numbers to show: those searched, else the 114, except while a voice is being chosen. */
+internal fun quranSurahs(query: String, picking: Boolean): List<Int> =
+    if (query.isNotBlank()) Surahs.search(query) else if (picking) emptyList() else (1..Surahs.names.size).toList()
+
 /** The page under the search bar. It reads nothing by itself, so that a test can draw it. */
 @Composable
 fun QuranGrid(
     surahs: List<Int>, reciters: List<String>, current: Reciter?, recent: KeptSurah?, dim: (Int) -> Boolean, busy: (Int) -> Boolean,
     onContinue: () -> Unit, onSurah: (Int) -> Unit, none: Boolean, face: @Composable (String) -> Unit, label: @Composable (String) -> String,
-    more: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit = {},
+    picking: Boolean = false, more: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit = {},
 ) {
     val arabic = LocalContext.current.resources.configuration.locales[0].language == "ar"
     LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize(), contentPadding = PaddingValues(10.dp)) {
@@ -163,7 +201,9 @@ fun QuranGrid(
             }
         }
         if (none) line("none") { CenteredMessage(stringResource(R.string.no_results)) }
-        if (reciters.isNotEmpty()) line("reciters") {
+        // While a voice is chosen, every face is in sight; else one row, above the numbers.
+        if (picking) items(reciters, key = { "r$it" }) { title -> Box(contentAlignment = Alignment.TopCenter) { face(title) } }
+        else if (reciters.isNotEmpty()) line("reciters") {
             androidx.compose.foundation.lazy.LazyRow {
                 items(reciters, key = { it }) { title -> Box(Modifier.width(104.dp), contentAlignment = Alignment.TopCenter) { face(title) } }
             }
@@ -216,6 +256,9 @@ private class SurahPlayer(private val scope: kotlinx.coroutines.CoroutineScope, 
     var instead = ""
     var language = ""
 
+    /** The user changed his mind: the surah being looked for must not start. */
+    fun cancel() { job?.cancel(); now = null; problem = null }
+
     fun busy(n: Int, reciter: String? = null) = now?.let { it.second == n && (reciter == null || it.first == reciter) } == true
 
     /** With its surah and its reciter, the next surah follows by itself at the end. */
@@ -225,9 +268,9 @@ private class SurahPlayer(private val scope: kotlinx.coroutines.CoroutineScope, 
         play.playList(list.key, list.title, list.items, 0)
     }
 
-    fun play(reciter: Reciter, n: Int) {
-        job?.cancel(); now = null; problem = null
-        QuranRules.here(saved, reciter, n, all) { it }?.let { return start(reciter, n, it) }
+    fun play(reciter: Reciter, n: Int, onFound: () -> Unit = {}) {
+        cancel()
+        QuranRules.here(saved, reciter, n, all) { it }?.let { onFound(); return start(reciter, n, it) }
         val mine = reciter.key to n
         now = mine
         job = scope.launch {
@@ -239,7 +282,7 @@ private class SurahPlayer(private val scope: kotlinx.coroutines.CoroutineScope, 
                     if (item == null) problem = R.string.quran_not_found
                     else {
                         if (who.key != reciter.key) android.widget.Toast.makeText(context, instead.format(who.label(language)), android.widget.Toast.LENGTH_LONG).show()
-                        start(who, n, item)
+                        onFound(); start(who, n, item)
                     }
                 }
             }
