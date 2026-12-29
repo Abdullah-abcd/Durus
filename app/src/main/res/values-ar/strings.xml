@@ -407,17 +407,4 @@
     <string name="search_surah">السورة: الاسم أو الرقم</string>
     <string name="books_by_level">شروح الكتب حسب المستوى</string>
     <string name="no_course_level">لا توجد دورة كاملة هنا في هذا المستوى بعد.</string>
-    <string name="prompt_title">إصدار جديد من دروس جاهز 🎁</string>
-    <string name="prompt_plain">يُحسّن دروس لك ولعائلتك.</string>
-    <string name="prompt_ready">تم تنزيله: لن يستغرق إلا ثوانيَ.</string>
-    <string name="prompt_keep">تبقى دروسك وبطاقاتك.</string>
-    <string name="prompt_update">حدِّث</string>
-    <string name="prompt_later">لاحقًا</string>
-    <string name="prompt_installing">جارٍ التثبيت… ثوانٍ قليلة.</string>
-    <string name="prompt_installing_closed">جارٍ التثبيت… سيُغلق دروس. اضغط إشعار «تم تحديث دروس» للعودة.</string>
-    <string name="done_title">أصبح التطبيق محدَّثًا ✓</string>
-    <string name="done_news">جزاك الله خيرًا! إليك الجديد:</string>
-    <string name="done_plain">جزاك الله خيرًا! لديك أحدث إصدار من دروس.</string>
-    <string name="done_continue">متابعة</string>
-    <string name="prompt_allow">اسمح لدروس بتثبيت التحديث، ثم ارجع.</string>
 </resources>

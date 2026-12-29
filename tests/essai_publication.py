@@ -71,17 +71,6 @@ case "$*" in *releases/tags/*) echo '{json.dumps(rel)}';; *releases/latest*) ech
 """); (b / "gh").chmod(0o755)
         r, _ = self.joue("publier-famille", VERSION=version, PATH=f"{b}:{os.environ['PATH']}")
         return r.returncode == 0 and f"GH release edit v{code} --prerelease=false --latest" in r.stdout
-    def test_nouveautes_une_seule_fois(self):
-        b = self.t / "bin"; b.mkdir(exist_ok=True); apk = self.d / "apk"; apk.mkdir(); (apk / "durus-1.0.1005.apk").write_text("a\n")
-        sha = subprocess.run(["sha256sum", "durus-1.0.1005.apk"], cwd=apk, capture_output=True, text=True).stdout.split()[0]
-        news = self.d / "source/docs/nouveautes.txt"; news.parent.mkdir(parents=True); news.write_text("[fr]\n- Le Coran\n")
-        def notes(deja):
-            (b / "famille.txt").write_text(deja); (b / "gh").write_text(f"#!/bin/bash\ncase \"$*\" in *releases/latest*tag_name*) echo v87;; *releases/latest*) cat {b}/famille.txt;; *) printf '%s\\n' \"$@\";; esac\n"); (b / "gh").chmod(0o755)
-            r, _ = self.joue("publier-essai", CODE="1005", SHA="x", SHA256=sha, MOTEUR="", R8="", PATH=f"{b}:{os.environ['PATH']}")
-            self.assertEqual(r.returncode, 0, r.stderr); return r.stdout
-        self.assertIn("reussi.\n\n[fr]\n- Le Coran\n", notes("Automatic build."))
-        self.assertNotIn("Le Coran", notes("Version d'essai.\r\n\r\n[fr]\r\n- Le Coran"))
-
     def test_famille(self):
         self.assertTrue(self.famille("1002")); self.assertTrue(self.famille("v1002"))
         self.assertFalse(self.famille("")); self.assertFalse(self.famille("80"))  # vide ; plus ancienne

@@ -2,7 +2,6 @@ package com.durus.app
 
 import com.durus.app.ui2.data.AppUpdates
 import com.durus.app.ui2.data.UpdateUi
-import com.durus.app.update.Openings
 import com.durus.app.update.UpdateSearch
 import com.durus.app.update.Updater
 import com.durus.core.util.Failure
@@ -48,22 +47,6 @@ class UpdateSearchTest {
         testScheduler.advanceTimeBy(24 * 3_600_000L); runCurrent(); assertEquals(4, asked)
         repeat(20) { returns.value++; runCurrent() }
         assertNull(search.await()); assertEquals(UpdateSearch.TRIES, asked)
-    }
-
-    @Test fun `the window - found and downloaded, a slow download does not hide it`() = runTest {
-        val prepared = ArrayList<Updater.Update>()
-        val quick = AppUpdates(this, MutableStateFlow(false), { true }, {}, { _, _ -> }, { prepared += it }, { new })
-        assertEquals(new, quick.look()); assertEquals(listOf(new), prepared); assertEquals(UpdateUi("1.0.999"), quick.state.value); assertEquals(0, currentTime)
-        val end = CompletableDeferred<Unit>()
-        val slow = AppUpdates(this, MutableStateFlow(false), { true }, {}, { _, _ -> }, { end.await() }, { new })
-        assertEquals(new, slow.look()); assertEquals(10_000, currentTime); end.complete(Unit)
-    }
-
-    @Test fun `the window - at each opening, « later » holds a few minutes`() {
-        val o = Openings(away = 1000)
-        o.back(0); assertFalse(o.closed)
-        o.close(); o.left(10); o.back(500); assertTrue(o.closed)
-        o.left(600); o.back(1600); assertFalse(o.closed)
     }
 
     @Test fun `the new interface - shown, one install at a time, and the button comes back`() = runTest {

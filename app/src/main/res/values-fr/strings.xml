@@ -407,17 +407,4 @@
     <string name="search_surah">Sourate : nom ou numéro</string>
     <string name="books_by_level">Livres expliqués par niveau</string>
     <string name="no_course_level">Pas encore de cours complet ici à ce niveau.</string>
-    <string name="prompt_title">Un nouveau Durus est prêt 🎁</string>
-    <string name="prompt_plain">Il améliore Durus pour toi et ta famille.</string>
-    <string name="prompt_ready">Déjà téléchargé : quelques secondes.</string>
-    <string name="prompt_keep">Tes leçons et tes cartes restent.</string>
-    <string name="prompt_update">Mettre à jour</string>
-    <string name="prompt_later">Plus tard</string>
-    <string name="prompt_installing">Installation… quelques secondes.</string>
-    <string name="prompt_installing_closed">Installation… Durus va se fermer. Touche la notification « Durus est à jour » pour revenir.</string>
-    <string name="done_title">C’est à jour ✓</string>
-    <string name="done_news">Merci ! Voici ce qui est nouveau :</string>
-    <string name="done_plain">Merci ! Tu as le dernier Durus.</string>
-    <string name="done_continue">Continuer</string>
-    <string name="prompt_allow">Autorise Durus à installer la mise à jour, puis reviens.</string>
 </resources>
