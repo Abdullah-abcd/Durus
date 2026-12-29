@@ -637,3 +637,8 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 ## T-064 : la journée complète (29/12, branche claude/project-thread-412c6y, non publié)
 - Nouvelle interface, « Aujourd'hui » : 15 min (ou la leçon) du sentier + les cartes = journée complète, le reste libre. Choix : `docs/refonte/DEMANDES-8.md`.
   Tests JVM seulement : ni téléphone ni émulateur.
+
+## Mesure (28/12, branch claude/project-thread-ct1f9u, not on main)
+- `mesure/`: script measure copied from qg (workflow mesure.yml, read-only) + `durus.json`, `distance.py`, `liste.sha256`.
+- A yes to change whitelist/scholar files also updates `mesure/liste.sha256` (`sha256sum data/whitelist.json data/scholars.json data/scholar_meta.json`).
+- Merge to main only with their yes, and with [skip ci] (a plain push on main publishes).
