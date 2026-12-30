@@ -20,4 +20,6 @@ Le serveur en ligne demande le secret `INVITATION` et la variable `ANDROID_CERT`
 - La première clé publique vue d'un proche est crue : comparer le « code de sécurité » de vive voix.
 - Un proche qui rend l'historique pourrait l'inventer : ces messages sont marqués « rendu par … ».
 - Tout membre peut se porter garant d'un autre : les autres voient un avis « nouveau compte … confirmé par … ».
+- Le serveur pourrait ajouter un faux membre : il apparaît dans la liste, et recevrait les messages « à toute la famille » suivants.
+- Sans réseau, rien ne se lit (aucune copie sur le téléphone).
 - Pas encore : photos, fichiers, notifications, appels.

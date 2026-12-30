@@ -26,7 +26,7 @@ export class Famille extends DurableObject {
     this.sql = ctx.storage.sql;
     this.sql.exec(`
       CREATE TABLE IF NOT EXISTS membres(compte TEXT PRIMARY KEY, jeton TEXT, nom TEXT, pub TEXT, coffre TEXT,
-        progres TEXT, remplace_par TEXT, garant TEXT);
+        progres TEXT, remplace_par TEXT, garant TEXT, preuve TEXT);
       CREATE TABLE IF NOT EXISTS messages(seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT, compte TEXT, env TEXT,
         UNIQUE(id, compte));
       CREATE TABLE IF NOT EXISTS secours(id TEXT PRIMARY KEY, compte TEXT, demande TEXT, etat TEXT, cree INTEGER);
@@ -34,6 +34,15 @@ export class Famille extends DurableObject {
   }
 
   un(q, ...a) { return this.sql.exec(q, ...a).toArray()[0]; }
+
+  // Seulement des conversations que la personne qui rend partage déjà avec l'ancien compte.
+  copier(messages, moi, ancien, nouveau) {
+    for (const x of Array.isArray(messages) ? messages.slice(0, 100) : []) {
+      const partage = texte(x.id, 60) && texte(x.env, 60_000) &&
+        this.un("SELECT 1 FROM messages a JOIN messages c ON a.id=c.id WHERE a.id=? AND a.compte=? AND c.compte=?", x.id, moi, ancien);
+      if (partage) this.sql.exec("INSERT OR IGNORE INTO messages(id,compte,env) VALUES(?,?,?)", x.id, nouveau, x.env);
+    }
+  }
 
   async membre(req) {
     const [compte, jeton] = (req.headers.get("authorization") || "").replace("Bearer ", "").split(".");
@@ -44,7 +53,6 @@ export class Famille extends DurableObject {
 
   async fiche(b) {
     if (![b.compte, b.jeton].every((v) => texte(v, 100)) || !texte(b.nom, 40) || !texte(b.pub, 4000) || !texte(b.coffre, 8000)) return null;
-    if (this.un("SELECT 1 FROM membres WHERE compte=?", b.compte)) return null;
     return [b.compte, await sha(b.jeton), b.nom.trim(), b.pub, b.coffre];
   }
 
@@ -61,6 +69,9 @@ export class Famille extends DurableObject {
       if (!invite()) return json({ erreur: "invitation" }, 403);
       const f = await this.fiche(b);
       if (!f) return json({ erreur: "demande refusée" }, 409);
+      // Réseau coupé juste après la création : la même demande repasse sans rien créer de plus.
+      const deja = this.un("SELECT jeton FROM membres WHERE compte=?", f[0]);
+      if (deja) return deja.jeton === f[1] ? json({ ok: true }) : json({ erreur: "demande refusée" }, 409);
       if (this.un("SELECT 1 FROM membres WHERE nom=? AND remplace_par IS NULL", f[2])) return json({ erreur: "nom déjà pris" }, 409);
       this.sql.exec("INSERT INTO membres(compte,jeton,nom,pub,coffre) VALUES(?,?,?,?,?)", ...f);
       return json({ ok: true });
@@ -70,7 +81,7 @@ export class Famille extends DurableObject {
     if (p === "/secours" && m === "POST") {
       if (!invite()) return json({ erreur: "invitation" }, 403);
       const f = await this.fiche(b);
-      if (!f) return json({ erreur: "demande refusée" }, 409);
+      if (!f || this.un("SELECT 1 FROM membres WHERE compte=?", f[0])) return json({ erreur: "demande refusée" }, 409);
       this.sql.exec("DELETE FROM secours WHERE cree < ?", Date.now() - 3600_000);
       if (this.un("SELECT COUNT(*) n FROM secours").n >= 20) return json({ erreur: "trop de demandes" }, 429);
       const id = crypto.randomUUID();
@@ -92,7 +103,7 @@ export class Famille extends DurableObject {
       return json({ ok: true });
     }
     if (p === "/membres" && m === "GET") {
-      return json(this.sql.exec("SELECT compte,nom,pub,remplace_par,garant FROM membres").toArray());
+      return json(this.sql.exec("SELECT compte,nom,pub,remplace_par,garant,preuve FROM membres").toArray());
     }
     if (p === "/messages" && m === "POST") {
       const ok = texte(b.id, 60) && texte(b.env, 60_000) && Array.isArray(b.pour) && b.pour.length > 0 && b.pour.length <= 50 &&
@@ -113,7 +124,13 @@ export class Famille extends DurableObject {
       const [compte, , nom, pub] = JSON.parse(s.demande);
       return json({ compte, nom, pub });
     }
-    // Le proche envoie d'abord les messages rechiffrés (par paquets), puis approuve.
+    // Un autre proche peut ensuite rendre aussi ce qu'il partageait.
+    if (p === "/rendre" && m === "POST") {
+      const ancien = this.un("SELECT compte FROM membres WHERE compte=? AND remplace_par=?", b.ancien, b.nouveau);
+      if (!ancien) return json({ erreur: "membre" }, 400);
+      this.copier(b.messages, moi.compte, b.ancien, b.nouveau);
+      return json({ ok: true });
+    }
     let r = p.match(/^\/secours\/([\w-]+)\/(messages|approuver)$/);
     if (r && m === "POST") {
       const s = this.un("SELECT * FROM secours WHERE id=? AND etat='attente' AND cree > ?", r[1], Date.now() - 3600_000);
@@ -121,17 +138,14 @@ export class Famille extends DurableObject {
       const ancien = this.un("SELECT * FROM membres WHERE compte=? AND remplace_par IS NULL", b.ancien);
       if (!ancien || ancien.compte === moi.compte) return json({ erreur: "membre" }, 400);
       const f = JSON.parse(s.demande);
+      if (f[2].toLocaleLowerCase() !== ancien.nom.toLocaleLowerCase()) return json({ erreur: "ce code est à un autre nom" }, 400);
       if (r[2] === "messages") {
-        for (const x of Array.isArray(b.messages) ? b.messages.slice(0, 100) : []) {
-          // Seulement des conversations que le proche partage déjà avec l'ancien compte.
-          const partage = texte(x.id, 60) && texte(x.env, 60_000) &&
-            this.un("SELECT 1 FROM messages a JOIN messages c ON a.id=c.id WHERE a.id=? AND a.compte=? AND c.compte=?", x.id, moi.compte, ancien.compte);
-          if (partage) this.sql.exec("INSERT OR IGNORE INTO messages(id,compte,env) VALUES(?,?,?)", x.id, f[0], x.env);
-        }
+        this.copier(b.messages, moi.compte, ancien.compte, f[0]);
         return json({ ok: true });
       }
+      if (!texte(b.preuve, 200)) return json({ erreur: "preuve" }, 400);
       this.ctx.storage.transactionSync(() => {
-        this.sql.exec("INSERT INTO membres(compte,jeton,nom,pub,coffre,garant) VALUES(?,?,?,?,?,?)", f[0], f[1], ancien.nom, f[3], f[4], moi.compte);
+        this.sql.exec("INSERT INTO membres(compte,jeton,nom,pub,coffre,garant,preuve) VALUES(?,?,?,?,?,?,?)", f[0], f[1], ancien.nom, f[3], f[4], moi.compte, b.preuve);
         this.sql.exec("UPDATE membres SET remplace_par=? WHERE compte=?", f[0], ancien.compte);
         this.sql.exec("UPDATE secours SET etat='acceptee' WHERE id=?", s.id);
       });

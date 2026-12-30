@@ -61,7 +61,7 @@ class Ecran : ComponentActivity() {
             val d = demande
             if (d != null && f != null) {
                 faire({ if (f.secoursAccepte(d)) { f.entrer(); true } else false }, silencieux = true) {
-                    if (it) { demande = null; discussions() }
+                    if (it) { demande = null; tiroir.demande = null; discussions() }
                 }
             } else if (f != null && page != "accueil") {
                 faire({ f.actualiser() }, silencieux = true) { if (page == "conversation") dessinerMessages() }
@@ -75,7 +75,11 @@ class Ecran : ComponentActivity() {
         tiroir = Tiroir(this)
         onBackPressedDispatcher.addCallback(this) { if (page == "accueil" || page == "discussions") finish() else discussions() }
         val secret = tiroir.lire()
-        if (secret == null) accueil() else {
+        val code = tiroir.demande
+        if (secret != null && code != null) {
+            famille = Famille(BuildConfig.SERVEUR, Racine(secret), carnet)
+            demande = Famille.Demande(code).also(::attente)
+        } else if (secret == null) accueil() else {
             montrer(texte("Ouverture…"))
             val f = Famille(BuildConfig.SERVEUR, Racine(secret), carnet)
             faire({ f.entrer() }, echec = { reessayer(it) }) { famille = f; discussions() }
@@ -149,7 +153,10 @@ class Ecran : ComponentActivity() {
         montrer(colonne(
             texte("Messages", 30f, VERT), texte("Essai. Écris seulement de faux messages."), nom, code,
             bouton("Créer mon compte") {
-                if (rempli()) cle({ it.creer(nom.text.toString().trim()) }) { f -> f.rejoindre(code.text.toString().trim(), nom.text.toString().trim()) }
+                // Si la création a été coupée, on reprend la même clé d'accès au lieu d'en créer une autre.
+                if (rempli()) cle({ c -> tiroir.lire("neuf") ?: c.creer(nom.text.toString().trim()).also { tiroir.ranger(it, "neuf") } }) { f ->
+                    f.rejoindre(code.text.toString().trim(), nom.text.toString().trim())
+                }
             },
             bouton("J'ai déjà un compte", false) { cle({ it.retrouver() }) { f -> f.entrer() } },
             bouton("J'ai perdu mon accès : un proche m'aide", false) {
@@ -158,7 +165,7 @@ class Ecran : ComponentActivity() {
                         val secret = CleAcces(this@Ecran).creer(nom.text.toString().trim())
                         val f = Famille(BuildConfig.SERVEUR, Racine(secret), carnet)
                         faire({ f.demanderSecours(code.text.toString().trim(), nom.text.toString().trim()) }) {
-                            tiroir.ranger(secret); famille = f; demande = it; attente(it)
+                            tiroir.ranger(secret); tiroir.demande = it.code; famille = f; demande = it; attente(it)
                         }
                     } catch (e: Exception) { dire(e.message ?: "Erreur") }
                 }
@@ -171,14 +178,19 @@ class Ecran : ComponentActivity() {
             try {
                 val secret = obtenir(CleAcces(this@Ecran))
                 val f = Famille(BuildConfig.SERVEUR, Racine(secret), carnet)
-                faire({ entrer(f) }) { tiroir.ranger(secret); famille = f; discussions() }
+                faire({ entrer(f) }) { tiroir.vider(); tiroir.ranger(secret); famille = f; discussions() }
             } catch (e: Exception) { dire(e.message ?: "Erreur") }
         }
     }
 
     private fun reessayer(m: String) = montrer(colonne(
-        texte(m), bouton("Réessayer") { recreate() }, bouton("Retour à l'accueil", false) { tiroir.vider(); accueil() },
+        texte(m), bouton("Réessayer") { recreate() }, bouton("Retour à l'accueil", false) { confirmerOubli { tiroir.vider(); accueil() } },
     ))
+
+    private fun confirmerOubli(oublier: () -> Unit) {
+        AlertDialog.Builder(this).setMessage("Ce téléphone va oublier le compte ou le code en cours. Continuer ?")
+            .setPositiveButton("Oui, oublier") { _, _ -> oublier() }.setNegativeButton("Non", null).show()
+    }
 
     private fun attente(d: Famille.Demande) {
         page = "accueil"
@@ -190,7 +202,7 @@ class Ecran : ComponentActivity() {
             texte("Montre ce code à un proche", 24f, VERT),
             texte("Il doit te voir, en vrai ou en vidéo. Sur son téléphone : « Aider un proche à revenir ». Le code marche une heure."),
             qr, texte(d.code, 13f).apply { setTextIsSelectable(true) },
-            bouton("Annuler", false) { tiroir.vider(); accueil() },
+            bouton("Annuler", false) { confirmerOubli { tiroir.vider(); famille = null; accueil() } },
         ))
     }
 
@@ -202,7 +214,10 @@ class Ecran : ComponentActivity() {
         val vues = mutableListOf<View>(texte("Bonjour ${f.nom}", 26f, VERT), bouton("Toute la famille") { conversation(null) })
         for (m in f.autres()) {
             vues += bouton(m.nom, false) { conversation(m.compte) }
-            m.garant?.let { g -> vues += texte("Nouveau compte de ${m.nom}, confirmé par ${if (g == f.compte) "toi" else f.membre(f.actuel(g))?.nom}.", 13f, 0xFF8A5A00.toInt()) }
+            m.garant?.let { g ->
+                vues += texte("Nouveau compte de ${m.nom}, confirmé par ${if (g == f.compte) "toi" else f.membre(f.actuel(g))?.nom}.", 13f, 0xFF8A5A00.toInt())
+                if (g != f.compte) vues += bouton("Rendre nos messages à ${m.nom}", false) { rendre(m) }
+            }
         }
         val appris = f.progres.optInt("cartes")
         vues += texte("Mes progrès (essai) : $appris cartes apprises", 16f)
@@ -218,6 +233,13 @@ class Ecran : ComponentActivity() {
                 }.setNegativeButton("Non", null).show()
         }
         montrer(colonne(*vues.toTypedArray()))
+    }
+
+    private fun rendre(m: Membre) {
+        val f = famille ?: return
+        AlertDialog.Builder(this).setMessage("Seulement si tu sais que c'est bien ${m.nom}. Ton téléphone lui rendra vos messages privés.")
+            .setPositiveButton("Rendre") { _, _ -> faire({ f.rendre(m.compte) }) { dire("C'est fait : $it messages rendus.") } }
+            .setNegativeButton("Annuler", null).show()
     }
 
     private fun choisirProche() {
@@ -239,20 +261,15 @@ class Ecran : ComponentActivity() {
             .setPositiveButton("Scanner le code") { _, _ ->
                 aSecourir = m.compte
                 if (colle.text.isNotBlank()) secourir(colle.text.toString())
-                else scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false).setPrompt("Code de ${m.nom}"))
+                else scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setOrientationLocked(false).setBeepEnabled(false).setPrompt("Code de ${m.nom}"))
             }
             .setNegativeButton("Annuler", null).show()
     }
 
     private fun secourir(code: String) {
-        val f = famille ?: return
-        val ancien = aSecourir ?: return
+        val f = famille ?: return dire("Recommence : « Aider un proche à revenir ».")
+        val ancien = aSecourir ?: return dire("Recommence : « Aider un proche à revenir ».")
         faire({ f.secourir(code, ancien) }) { dire("C'est fait : $it messages rendus."); discussions() }
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); outState.putString("aSecourir", aSecourir) }
-    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
-        super.onRestoreInstanceState(savedInstanceState); aSecourir = savedInstanceState.getString("aSecourir")
     }
 
     // ---- Conversation ----
@@ -266,7 +283,7 @@ class Ecran : ComponentActivity() {
         val s = ScrollView(this).apply { addView(l); layoutParams = LinearLayout.LayoutParams(-1, 0, 1f) }
         liste = l; defilement = s
         val saisie = EditText(this).apply {
-            hint = "Message"; textSize = 17f; maxLines = 4; layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            hint = "Message"; textSize = 17f; maxLines = 4; filters = arrayOf(android.text.InputFilter.LengthFilter(LONGUEUR_MAX)); layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             setText(brouillons[cle] ?: "")
             addTextChangedListener(object : android.text.TextWatcher {
                 override fun afterTextChanged(e: android.text.Editable) { brouillons[cle] = e.toString() }
@@ -291,7 +308,7 @@ class Ecran : ComponentActivity() {
         }
         val bas = LinearLayout(this).apply { gravity = Gravity.BOTTOM; setPadding(dp(12), dp(4), dp(12), dp(8)); addView(saisie); addView(envoyer) }
         val haut = colonne(texte("‹  $titre", 22f, VERT).apply { setOnClickListener { discussions() } })
-        if (avecQui != null) f.membre(avecQui)?.let { m ->
+        if (avecQui != null) f.membre(f.actuel(avecQui))?.let { m ->
             haut.addView(texte("Code de sécurité : ${Cles.empreinte(m.pub)}", 12f, 0xFF5B6B63.toInt()))
         }
         montrer(LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(haut); addView(s); addView(bas) }, defilable = false)

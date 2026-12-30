@@ -82,16 +82,22 @@ class Tiroir(context: Context) {
         }.generateKey()
     }
 
-    fun ranger(secret: ByteArray) {
+    /** nom = "secret" (compte ouvert) ou "neuf" (créé mais pas encore confirmé par le serveur). */
+    fun ranger(secret: ByteArray, nom: String = "secret") {
         val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, cle()) }
-        p.edit().putString("iv", b64(c.iv)).putString("secret", b64(c.doFinal(secret))).apply()
+        p.edit().putString("$nom/iv", b64(c.iv)).putString(nom, b64(c.doFinal(secret))).apply()
     }
 
-    fun lire(): ByteArray? = runCatching {
+    fun lire(nom: String = "secret"): ByteArray? = runCatching {
         val c = Cipher.getInstance("AES/GCM/NoPadding")
-        c.init(Cipher.DECRYPT_MODE, cle(), GCMParameterSpec(128, unb64(p.getString("iv", null)!!)))
-        c.doFinal(unb64(p.getString("secret", null)!!))
+        c.init(Cipher.DECRYPT_MODE, cle(), GCMParameterSpec(128, unb64(p.getString("$nom/iv", null)!!)))
+        c.doFinal(unb64(p.getString(nom, null)!!))
     }.getOrNull()
+
+    /** Code de secours en attente : il survit à la fermeture de l'appli. */
+    var demande: String?
+        get() = p.getString("demande", null)
+        set(v) = p.edit().putString("demande", v).apply()
 
     fun vider() = p.edit().clear().apply()
 }

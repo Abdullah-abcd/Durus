@@ -1,6 +1,11 @@
 package essai
 
+import com.sun.net.httpserver.HttpServer
+import org.json.JSONArray
 import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.InetSocketAddress
+import java.net.URL
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import java.security.SecureRandom
 import kotlin.test.*
@@ -39,6 +44,19 @@ class BoutEnBoutTest {
     private val invitation = "essai-local"
     private fun tel(s: ByteArray) = Famille(serveur, Racine(s), Carnet())
 
+    private fun menteur(mentir: (JSONArray) -> Unit, essai: (String) -> Unit) {
+        val s = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        s.createContext("/") { e ->
+            val c = URL(serveur + e.requestURI).openConnection() as HttpURLConnection
+            e.requestHeaders.getFirst("authorization")?.let { c.setRequestProperty("authorization", it) }
+            var corps = c.inputStream.readBytes()
+            if (e.requestURI.path == "/membres") corps = JSONArray(String(corps)).also(mentir).toString().toByteArray()
+            e.sendResponseHeaders(200, corps.size.toLong()); e.responseBody.use { it.write(corps) }
+        }
+        s.start()
+        try { essai("http://127.0.0.1:${s.address.port}") } finally { s.stop(0) }
+    }
+
     @Test fun `changer de telephone, puis secours par un proche`() {
         assumeTrue(serveur.isNotEmpty())
         val suffixe = System.currentTimeMillis() % 100000
@@ -54,6 +72,9 @@ class BoutEnBoutTest {
         ali.envoyer(null, "à toute la famille")
         ali.envoyer(carim.compte, "secret pour Carim")
         repeat(230) { bilal.envoyer(ali.compte, "n$it") }  // plus d'une page
+        repeat(60) { ali.envoyer(null, "ب".repeat(LONGUEUR_MAX)) }  // de gros paquets à rendre
+        assertFails { ali.envoyer(null, "x".repeat(LONGUEUR_MAX + 1)) }
+        ali.rejoindre(invitation, "Ali$suffixe")  // renvoi après coupure : sans effet
         ali.garderProgres(JSONObject().put("cartes", 42))
 
         // Changement de téléphone : appli vide, même clé d'accès.
@@ -72,6 +93,7 @@ class BoutEnBoutTest {
         val demande = apres.demanderSecours(invitation, "Ali$suffixe")
         assertFalse(apres.secoursAccepte(demande))
         assertFails { bilal.secourir(demande.code.dropLast(4) + "0000", ali.compte) }
+        assertFails { bilal.secourir(demande.code, carim.compte) }  // mauvaise personne touchée
         assertFalse(apres.secoursAccepte(demande))
         val rendus = bilal.secourir(demande.code, ali.compte)
         assertTrue(apres.secoursAccepte(demande))
@@ -82,7 +104,7 @@ class BoutEnBoutTest {
         assertEquals(apres.compte, apres.liste(bilal.compte).first().de)
         assertNotNull(apres.liste(bilal.compte).first().transmisPar)
         assertTrue(apres.liste(carim.compte).isEmpty(), "Bilal ne peut pas rendre ce qu'il n'a pas")
-        assertEquals("à toute la famille", apres.liste(null).single().texte)
+        assertEquals(61, apres.liste(null).size)
         // L'ancien compte est fermé.
         assertEquals(401, assertFailsWith<Refus> { tel(sAli).entrer() }.code)
         // La suite marche, et Carim voit qui s'est porté garant.
@@ -93,6 +115,22 @@ class BoutEnBoutTest {
         assertEquals("tu es revenu", apres.liste(carim.compte).single().texte)
         carim.actualiser()
         assertEquals(listOf("secret pour Carim", "tu es revenu"), carim.liste(apres.compte).map { it.texte })
+        // Carim, qui n'était pas là, rend ensuite son privé.
+        assertEquals(2, carim.rendre(apres.compte))
+        apres.actualiser()
+        assertEquals(listOf("secret pour Carim", "tu es revenu"), apres.liste(carim.compte).map { it.texte })
+        // Un serveur menteur qui « remplace » Bilal par un autre compte n'est pas cru.
+        val pirate = tel(secret()); pirate.rejoindre(invitation, "Pirate$suffixe")
+        menteur({ a ->
+            for (i in 0 until a.length()) a.getJSONObject(i).let {
+                if (it.getString("compte") == bilal.compte) it.put("remplace_par", pirate.compte)
+                if (it.getString("compte") == pirate.compte) it.put("garant", carim.compte).put("preuve", "AAAA")
+            }
+        }) { adresse ->
+            val trompe = Famille(adresse, Racine(s2), Carnet()); trompe.entrer()
+            assertEquals(bilal.compte, trompe.actuel(bilal.compte))
+            assertNull(trompe.membre(pirate.compte))
+        }
         // Et un second changement de téléphone après le secours garde l'historique rendu.
         val encore = tel(s2); encore.entrer()
         assertEquals(232, encore.liste(bilal.compte).size)

@@ -8,7 +8,10 @@ import java.util.UUID
 
 class Refus(val code: Int, message: String) : Exception(message)
 
-class Membre(val compte: String, val nom: String, val pub: String, val remplacePar: String?, val garant: String?)
+class Membre(val compte: String, val nom: String, val pub: String, val remplacePar: String?, val garant: String?, val preuve: String? = null)
+
+const val LONGUEUR_MAX = 4000
+private fun lien(ancien: String, nouveau: String, pub: String) = "remplace\n$ancien\n$nouveau\n$pub".toByteArray()
 
 /** conversation : "famille" ou les deux comptes. transmisPar : historique rendu par un proche (non signé par l'auteur). */
 data class Message(val id: String, val de: String, val conversation: String, val texte: String, val quand: Long, val transmisPar: String?)
@@ -70,16 +73,25 @@ class Famille(private val serveur: String, private val racine: Racine, private v
 
     private fun lireMembres() {
         val a = JSONArray(http("GET", "/membres"))
-        membres = (0 until a.length()).map { a.getJSONObject(it) }.map {
+        val lus = (0 until a.length()).map { a.getJSONObject(it) }.map {
+            fun champ(c: String) = if (it.isNull(c)) null else it.getString(c)
             val compte = it.getString("compte")
             var pub = it.getString("pub")
             val connue = memoire.lire("pub/$compte")
-            // Une clé qui change pour un même compte est refusée : un vrai changement crée un nouveau compte, avec garant.
+            // Une clé qui change pour un même compte est refusée : un vrai changement crée un nouveau compte, signé par un proche.
             if (connue == null) memoire.ecrire("pub/$compte", pub) else pub = connue
-            Membre(compte, it.getString("nom"), pub,
-                if (it.isNull("remplace_par")) null else it.getString("remplace_par"),
-                if (it.isNull("garant")) null else it.getString("garant"))
+            Membre(compte, it.getString("nom"), pub, champ("remplace_par"), champ("garant"), champ("preuve"))
+        }.associateBy { it.compte }
+        // Le serveur ne peut pas décréter un remplacement : il faut la signature du garant.
+        fun prouve(ancien: Membre, nouveau: Membre): Boolean {
+            val garant = lus[nouveau.garant] ?: return false
+            if (garant.compte == ancien.compte || garant.compte == nouveau.compte) return false
+            return runCatching { Cles.verifier(garant.pub, unb64(nouveau.preuve!!), lien(ancien.compte, nouveau.compte, nouveau.pub)) }.isSuccess
         }
+        val remplaces = lus.values.mapNotNull { m -> lus[m.remplacePar]?.takeIf { prouve(m, it) }?.let { m.compte to it.compte } }.toMap()
+        val rejetes = lus.values.filter { it.garant != null && it.compte !in remplaces.values }.map { it.compte }.toSet()
+        membres = lus.values.filter { it.compte !in rejetes }
+            .map { Membre(it.compte, it.nom, it.pub, remplaces[it.compte], it.garant, it.preuve) }
     }
 
     fun membre(compte: String) = membres.firstOrNull { it.compte == compte }
@@ -92,6 +104,7 @@ class Famille(private val serveur: String, private val racine: Racine, private v
 
     /** avec = null : message à toute la famille. L'identifiant permet de renvoyer sans doublon. */
     fun envoyer(avec: String?, texte: String, id: String = UUID.randomUUID().toString()) {
+        require(texte.length <= LONGUEUR_MAX) { "Message trop long : coupe-le en plusieurs." }
         lireMembres()
         val pour = (if (avec == null) autres().map { it.compte } else listOf(actuel(avec))) + compte
         val contenu = JSONObject().put("conversation", conversation(avec)).put("texte", texte).put("quand", System.currentTimeMillis())
@@ -103,9 +116,11 @@ class Famille(private val serveur: String, private val racine: Racine, private v
         val o = Enveloppe.ouvrir(env, compte, cles) { membre(it)?.pub ?: error("auteur inconnu") }
         val c = o.contenu
         val origine = if (c.has("origine")) c.getString("origine") else null
-        // Seul le garant du compte peut transmettre de l'historique au nom d'un autre.
-        if (origine != null) require(membre(compte)?.garant == o.de) { "transmis par une personne non autorisée" }
         val conversation = c.getString("conversation")
+        // Historique rendu : par le garant, ou par la personne même avec qui c'était en privé.
+        if (origine != null) require(membre(compte)?.garant == o.de ||
+            conversation.split("+").map { actuel(it) }.toSet() == setOf(actuel(o.de), compte) &&
+            actuel(origine) in setOf(actuel(o.de), compte)) { "transmis par une personne non autorisée" }
         // Un message privé ne peut pas se faire passer pour une autre conversation.
         if (conversation != "famille" && origine == null) require(conversation.split("+").map { actuel(it) }.let { actuel(o.de) in it && actuel(compte) in it })
         return Message(o.id, actuel(origine ?: o.de), conversationActuelle(conversation), c.getString("texte"), c.getLong("quand"),
@@ -137,7 +152,7 @@ class Famille(private val serveur: String, private val racine: Racine, private v
 
     // ---- Secours : la clé d'accès est perdue, un proche se porte garant ----
 
-    class Demande(val code: String)
+    class Demande(val code: String)  // le code suffit pour reprendre l'attente après fermeture
 
     /** Sur le nouveau téléphone. Le code (à montrer en QR) contient l'empreinte : le serveur ne peut pas substituer ses clés. */
     fun demanderSecours(invitation: String, nom: String): Demande {
@@ -159,25 +174,47 @@ class Famille(private val serveur: String, private val racine: Racine, private v
         val d = JSONObject(http("GET", "/secours/$id"))
         val pub = d.getString("pub"); val nouveau = d.getString("compte")
         require(Cles.empreinte(pub).replace(" ", "") == empreinte) { "La clé reçue n'est pas celle affichée sur son téléphone. Arrête." }
-        // Conversation de famille où l'ancien compte était destinataire, ou privée entre nous deux.
-        val partages = messages.values.filter { m ->
-            val c = conversationActuelle(m.conversation)
-            if (c == "famille") true else c == conversation(ancien)
+        val cible = actuel(ancien)
+        require(d.getString("nom").equals(membre(cible)?.nom, ignoreCase = true)) {
+            "Ce code est au nom de « ${d.getString("nom")} », pas de « ${membre(cible)?.nom} ». Arrête."
         }
-        var envoyes = 0
-        partages.chunked(50).forEach { paquet ->
-            val a = JSONArray()
-            for (m in paquet) {
-                val contenu = JSONObject()
-                    .put("conversation", conversationActuelle(m.conversation).split("+").joinToString("+") { if (it == actuel(ancien)) nouveau else it })
-                    .put("texte", m.texte).put("quand", m.quand).put("origine", if (actuel(m.de) == actuel(ancien)) nouveau else m.de)
-                a.put(JSONObject().put("id", m.id).put("env", Enveloppe.fermer(m.id, compte, cles, mapOf(nouveau to pub), contenu)))
-                envoyes++
-            }
-            http("POST", "/secours/$id/messages", JSONObject().put("ancien", actuel(ancien)).put("messages", a))
+        memoire.ecrire("pub/$nouveau", pub)  // la clé vérifiée en vrai est celle qu'on gardera
+        val partages = messages.values.filter { val c = conversationActuelle(it.conversation); c == "famille" || c == conversation(cible) }
+        val envoyes = transmettre(partages, cible, nouveau, pub) { a ->
+            http("POST", "/secours/$id/messages", JSONObject().put("ancien", cible).put("messages", a))
         }
-        http("POST", "/secours/$id/approuver", JSONObject().put("ancien", actuel(ancien)))
+        http("POST", "/secours/$id/approuver", JSONObject().put("ancien", cible).put("preuve", b64(cles.signer(lien(cible, nouveau, pub)))))
         lireMembres()
         return envoyes
+    }
+
+    /** Après le secours par un autre : je rends à cette personne nos messages privés. */
+    fun rendre(qui: String): Int {
+        actualiser()
+        val nouveau = actuel(qui)
+        val anciens = membres.filter { it.compte != nouveau && actuel(it.compte) == nouveau }.map { it.compte }
+        require(anciens.isNotEmpty()) { "Cette personne n'a pas changé de compte." }
+        val prives = messages.values.filter { conversationActuelle(it.conversation) == conversation(nouveau) }
+        return anciens.sumOf { ancien ->
+            transmettre(prives, ancien, nouveau, membre(nouveau)!!.pub) { a ->
+                http("POST", "/rendre", JSONObject().put("ancien", ancien).put("nouveau", nouveau).put("messages", a))
+            }
+        }
+    }
+
+    /** Rechiffre pour la nouvelle clé, en paquets petits (le serveur refuse les gros envois). */
+    private fun transmettre(quoi: List<Message>, ancien: String, nouveau: String, pub: String, envoyer: (JSONArray) -> Unit): Int {
+        fun devient(c: String) = if (actuel(c) == actuel(ancien) || actuel(c) == nouveau) nouveau else actuel(c)
+        var paquet = JSONArray(); var taille = 0
+        for (m in quoi) {
+            val contenu = JSONObject()
+                .put("conversation", if (m.conversation == "famille") "famille" else m.conversation.split("+").map(::devient).sorted().joinToString("+"))
+                .put("texte", m.texte).put("quand", m.quand).put("origine", devient(m.de))
+            val env = Enveloppe.fermer(m.id, compte, cles, mapOf(nouveau to pub), contenu)
+            if (paquet.length() >= 50 || taille + env.length > 300_000) { envoyer(paquet); paquet = JSONArray(); taille = 0 }
+            paquet.put(JSONObject().put("id", m.id).put("env", env)); taille += env.length
+        }
+        if (paquet.length() > 0) envoyer(paquet)
+        return quoi.size
     }
 }
