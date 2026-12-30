@@ -80,3 +80,13 @@
 @font-face{font-family:Hafs;src:url(f/hafs.ttf) format('truetype');font-display:swap}
 .g-page .g-texte,.g-page .g-basmala{font-family:Hafs,serif}
 .g-basmala{text-align:center;font-size:1.5rem;margin:.2em 0 .4em}
+/* v17 : des pages comme un vrai Mushaf */
+.g-ou small{font-size:12.5px;color:var(--txt2)}.app .g-pg .g-texte{padding:10px 18px 2px}
+.g-fin{display:flex;align-items:center;gap:10px;margin:6px 18px 10px;color:var(--ortxt);font-size:13px;font-weight:700}.g-fin::before,.g-fin::after{content:"";flex:1;height:1px;background:#f0b95a3d}
+.g-sour{display:block;margin:8px 0 2px;text-align:center;text-align-last:center}.app .g-sour b{display:inline-block;font-size:.8em;line-height:2;min-width:70%;border-radius:40px;border:1px solid #f0b95a66;color:var(--ortxt)}
+.app .g-pg .g-basmala{text-align:center;margin:0;font-size:.9em}
+.g-v.g-ici{background:#7fe0b01f;border-radius:8px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.g-w.rare{color:#8fe8bd}
+.g-reprendre{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:22px;background:var(--or);color:var(--suror);font-weight:750;font-size:14.5px}.g-reprendre .ic{width:19px;height:19px}
+.g-mots{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:6px 0}.g-mots button{min-height:54px;padding:0 14px;border-radius:18px;background:var(--pale);font-size:26px;font-family:'Hafs',serif}.g-mots .on{color:#0b1420;background:#8fe8bd}
+.g-reprendre.g-haut{width:100%;justify-content:center;margin:4px 0 12px}.g-reprendre{justify-content:center}

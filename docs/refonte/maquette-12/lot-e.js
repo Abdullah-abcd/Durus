@@ -60,16 +60,16 @@
     if (tout || res) return `<p class="stf ${res ? 'davance' : ''}">${segs(o.p, res ? p.res : p.fr)}</p>${o.v.deux ? `<p class="seulm">${ic('Repeat')}Il redit, en arabe seul</p>` : ''}`;
     return ici() === 'avance' && a1(mode, 'phrase') ? `<p class="stf tutsais">${ic('Check')}Tu connais tous ces mots</p>` : '';
   };
-  /* ce qu'une machine a écrit porte un petit trait gris, jamais plus */
+  /* l'origine du texte se lit quand on la demande : dans « Le reste » et sur la carte d'un mot, jamais au milieu de l'écran */
   const SORTES = { officiel: 'Texte officiel', auto: 'Automatique', melange: 'Mélangé' };
   const sorteT = () => { const l = S().l; if (!l) return ''; return l.tr ||= Object.keys(SORTES)[[...String(l.t0)].reduce((a, c) => a + c.charCodeAt(0), 0) % 3]; };
   const machine = (p, k) => { const t = sorteT(); return t === 'auto' || t === 'melange' && (p === 2 || p === 3 && k > 3 || p === 5 && k < 3); };
-  const motsDe = o => { const n = nouveaux(), g = a1(modeIci(), 'mots'), lec = ici() === 'lecteur'; return PAGES[o.p].m.map((_, k) => { const m = mot(o.p, k), c = o.p + ':' + k, s = S(); return `<button data-a="motp:${c}" class="${n.some(x => x.ar === m.ar) || g && !su(m) || pris().has(m.ar) ? 'foc' : ''} ${s.flou === c ? 'flou' : ''} ${lec && machine(o.p, k) && !s.corr?.[c] ? 'machine' : ''} ${s.mt?.p === o.p && s.mt.k === k ? 'choisi' : ''} ${k <= o.k ? 'lu1' : ''} ${k === o.k ? 'ici1' : ''}">${m.ar}${g && !su(m) ? `<small>${esc(m.c)}</small>` : ''}</button>`; }).join(' '); };
+  const motsDe = o => { const n = nouveaux(), g = a1(modeIci(), 'mots'); return PAGES[o.p].m.map((_, k) => { const m = mot(o.p, k), c = o.p + ':' + k, s = S(); return `<button data-a="motp:${c}" class="${n.some(x => x.ar === m.ar) || g && !su(m) || pris().has(m.ar) ? 'foc' : ''} ${s.flou === c ? 'flou' : ''} ${s.mt?.p === o.p && s.mt.k === k ? 'choisi' : ''} ${k <= o.k ? 'lu1' : ''} ${k === o.k ? 'ici1' : ''}">${m.ar}${g && !su(m) ? `<small>${esc(m.c)}</small>` : ''}</button>`; }).join(' '); };
   const clePage = o => modeIci() + '/' + o.p;
   /* le mot touché : sa carte se pose au-dessus, le français reste à sa place */
-  const carteMot = () => { const x = S().mt; if (!x) return ''; const m = mot(x.p, x.k), a = pris().has(m.ar), dur = S().flou === x.p + ':' + x.k;
-    return `<div class="motd motc"><b class="ar" lang="ar">${m.ar}</b><span>${esc(m.fr)}</span><button class="plis ${a ? 'on' : ''}" data-a="motl:${x.p}:${x.k}" aria-pressed="${a}" aria-label="${a ? 'Dans ta liste. Toucher pour l’enlever' : 'Ajouter à ta liste'}">${ic(a ? 'Check' : 'Ajout')}${dur ? '' : `<em>${a ? 'Ta liste' : 'Ajouter'}</em>`}</button><button class="crayon ${dur ? 'dur' : ''}" data-a="corr:${x.p}:${x.k}" aria-label="Ce n’est pas le bon mot">${ic('Pen')}${dur ? '<em>Corriger</em>' : ''}</button></div>`; };
-  const enTete = () => { const s = S(), n = ici(); return `<div class="sthaut"><small class="exlab">Exemple</small>${n === 'lecteur' ? `<button class="trm" data-a="feuille:transc" aria-label="D’où vient le texte : ${SORTES[sorteT()]}">${SORTES[sorteT()]}<i>?</i></button>` : ''}${n === 'avance' ? '' : `<button class="tradb ${s.trad ? 'on' : ''}" data-a="trad" aria-pressed="${!!s.trad}">${s.trad ? ic('Check') : ''}Français</button>`}</div>`; };
+  const carteMot = () => { const x = S().mt; if (!x) return ''; const m = mot(x.p, x.k), a = pris().has(m.ar), dur = S().flou === x.p + ':' + x.k, doute = machine(x.p, x.k) && !S().corr?.[x.p + ':' + x.k];
+    return `<div class="motd motc"><div class="mtete"><b class="ar" lang="ar">${m.ar}</b><span>${esc(m.fr)}</span><button class="crayon ${dur ? 'dur' : ''}" data-a="corr:${x.p}:${x.k}" aria-label="Ce n’est pas le bon mot">${ic('Pen')}</button></div>${a ? `<div class="metat"><b role="status">${ic('Check')}Ajouté à ta liste</b><button class="oter" data-a="motl:${x.p}:${x.k}">Enlever</button></div>` : `<button class="plis" data-a="motl:${x.p}:${x.k}">${ic('Ajout')}Ajouter à ma liste</button>`}${dur || doute ? `<small class="mdoute">${dur ? 'Pas sûr d’avoir bien entendu. Touche le crayon.' : 'Mot écrit en écoutant'}</small>` : ''}</div>`; };
+  const enTete = () => { const s = S(), n = ici(); return `<div class="sthaut"><small class="exlab">Exemple</small>${n === 'avance' ? '' : `<button class="tradb ${s.trad ? 'on' : ''}" data-a="trad" aria-pressed="${!!s.trad}">${s.trad ? ic('Check') : ''}Français</button>`}</div>`; };
   const dansSt = o => `${enTete()}<div class="stc ${a1(modeIci(), 'mots') ? 'glose' : ''}"><p class="ar stl" lang="ar" data-p="${clePage(o)}">${motsDe(o)}</p></div><div class="strad">${dessous(o)}</div><div class="motz" role="status">${carteMot()}</div>`;
   BLOC.st = () => { const o = ou(); requestAnimationFrame(() => { taille(); allume(ou()); }); return dansSt(o); };
   /* une page tient toujours en deux lignes : sinon l'écriture baisse un peu */
@@ -85,7 +85,7 @@
     const pose = y => { f.style.cssText = c.style.cssText = l.style.cssText = ''; if (y === 1) return; const h = parseFloat(getComputedStyle(c).getPropertyValue('--l')), u = parseFloat(getComputedStyle(l).fontSize); c.style.setProperty('--l', h * y + 'px'); if (n && !large && !glose && app.clientHeight >= 480) c.style.height = `calc(var(--l)*3)`; l.style.setProperty('font-size', u * y + 'px', 'important'); f.style.setProperty('--z', 1 + (y - 1) * .75); };
     /* jamais au point de pousser les boutons hors de l'écran : le savant se fait petit d'abord, puis le texte cède un peu */
     const trop = () => Math.max(zone ? zone.scrollHeight - zone.clientHeight : 0, bas ? Math.ceil(f.getBoundingClientRect().bottom - bas.getBoundingClientRect().top) : 0);
-    let y = z; pose(y); if (rond) { rond.style.width = rond.style.height = rond.style.display = ''; const mini = bas ? 48 : 60; for (let i = 0, o; i < 16 && (o = trop()) > 1 && rond.offsetHeight > mini; i++) rond.style.width = rond.style.height = Math.max(mini, rond.offsetHeight - Math.max(4, o)) + 'px'; }
+    let y = z; pose(y); if (rond) { rond.style.width = rond.style.height = rond.style.display = ''; const mini = bas ? 76 : 92; for (let i = 0, o; i < 16 && (o = trop()) > 1 && rond.offsetHeight > mini; i++) rond.style.width = rond.style.height = Math.max(mini, rond.offsetHeight - Math.max(4, o)) + 'px'; }
     while (y > (bas ? .7 : .84) && trop() > 1) pose(y -= .05);
     let g = parseFloat(getComputedStyle(l).fontSize); for (let i = 0; i < 12 && l.offsetHeight > c.clientHeight + 3; i++) l.style.setProperty('font-size', (g *= .94) + 'px', 'important');
   }
@@ -110,18 +110,24 @@
     const m = PAGES[o.p].m; if (o.k < 0 || !m.every(su) || !m.some(appris) || f.has(c + '/' + o.p)) return; f.add(c + '/' + o.p); q('#sta .stc')?.classList.add('sue'); passe('bravop', `${ic('Check')}Toute la phrase`, 2000); };
   const passe = (cl, h, ms) => { const e = document.createElement('div'); e.className = cl; e.setAttribute('role', 'status'); e.innerHTML = h; (cl === 'bravop' ? q('#sta') : q('.vue')).append(e); setTimeout(() => { e.remove(); q('#sta .sue')?.classList.remove('sue'); }, ms); };
   /* toucher un mot = le vouloir dans sa liste. Le retirer ou le corriger : un toucher de plus, sur sa carte */
-  let tMot = 0; const partM = () => { clearTimeout(tMot); const s = S(); tMot = setTimeout(() => { if (S() === s && s.mt) { s.mt = null; const z = q('#sta .motz'); if (z) z.firstElementChild?.classList.add('sen-va'); q('#sta .choisi')?.classList.remove('choisi'); setTimeout(() => { if (!s.mt && z) z.innerHTML = ''; }, 350); } }, 4500); };
+  const ferme = () => { const s = S(); if (!s.mt) return; s.mt = null; const z = q('#sta .motz'); if (z) z.innerHTML = ''; q('#sta .choisi')?.classList.remove('choisi');
+    if (s.motPause) { s.motPause = false; if (ici() === 'avance') { if (s.av) s.av.joue = true; api.dessine(); } else api.joueFilm(); } };
+  /* toucher ailleurs ferme la carte, et la vidéo repart */
+  document.addEventListener('click', ev => { const s = S(); if (!s?.mt || s.feuille || !['lecteur', 'ecoute', 'avance'].includes(ici()) || ev.target.closest('.stl button,.motd,.feuille')) return; if (!ev.target.closest('button,a,input')) { ev.stopPropagation(); ev.preventDefault(); } ferme(); }, true);
   const veut = (m, oui) => { const s = S(); if (oui) { if (su(m) && m.n) { s.connus.delete(m.ar); if (carteSue(m.ar)) s.sus.delete(CARTES.findIndex(c => c.ar === m.ar)); oublis().add(m.ar); } pris().set(m.ar, m.fr); } else { pris().delete(m.ar); oublis().delete(m.ar); } };
-  A.motp = (p, k) => { const s = S(), m = mot(+p, +k); s.mt = { p: +p, k: +k }; if (s.flou !== p + ':' + k) veut(m, true); refait(); q('#sta .motc')?.classList.add('arrive'); partM(); };
-  A.motl = (p, k) => { const m = mot(+p, +k); veut(m, !pris().has(m.ar)); refait(); partM(); };
+  A.motp = (p, k) => { const s = S(), m = mot(+p, +k); s.mt = { p: +p, k: +k }; if (s.flou !== p + ':' + k) veut(m, true);
+    if (ici() === 'avance') { if (s.av?.joue) { s.av.joue = false; s.motPause = true; tais(); s.av.dit = -1; api.dessine(); return; } } else if (s.l?.joue) { s.motPause = true; api.pauseFilm(); }
+    refait(); q('#sta .motc')?.classList.add('arrive'); };
+  A.motl = (p, k) => { const m = mot(+p, +k); veut(m, !pris().has(m.ar)); refait(); };
   A.trad = () => { const s = S(); s.trad = !s.trad; s.feuille = null; api.dessine(); };
   F.maliste = () => { const l = [...pris()]; return `<h2>Ta liste</h2>${l.length ? `<div class="mlist">${l.map(([ar, fr], i) => `<div><b class="ar" lang="ar">${ar}</b><span>${esc(fr)}</span><button data-a="motoff:${i}" aria-label="Enlever ce mot">${ic('Close')}</button></div>`).join('')}</div><p>Ils reviendront dans tes cartes.</p>` : `<p>Touche un mot pendant la leçon : il vient ici.</p>`}`; };
   A.motoff = i => { const ar = [...pris().keys()][+i]; pris().delete(ar); oublis().delete(ar); api.dessine(); };
   F.transc = () => { const t = sorteT(), n = PAGES.flatMap((P, p) => P.m.map((_, k) => machine(p, k))), a = Math.round(100 * n.filter(Boolean).length / n.length);
-    return `<h2>${SORTES[t]}</h2><div class="partt" role="img" aria-label="${100 - a} % texte officiel, ${a} % automatique"><i style="flex:${100 - a}"></i><i class="m" style="flex:${a}"></i></div><div class="legt">${a < 100 ? `<p><b class="ar" lang="ar">كِتَابٌ</b><span><strong>Texte officiel · ${100 - a} %</strong><small>Écrit par le site du savant. Rédigé, pas toujours mot pour mot.</small></span></p>` : ''}${a ? `<p><b class="ar machine" lang="ar">كِتَابٌ</b><span><strong>Automatique · ${a} %</strong><small>Écrit par une machine qui écoute. Elle peut se tromper.</small></span></p>` : ''}</div><p class="petitt">Les voyelles et le français sont toujours automatiques.<br>Maquette : marque d’exemple.</p>`; };
+    return `<h2>D’où vient le texte</h2><div class="partt" role="img" aria-label="${100 - a} % du texte du site du savant"><i style="flex:${100 - a}"></i><i class="m" style="flex:${a}"></i></div><div class="legt">${a < 100 ? `<p><u></u><span><strong>${100 - a} % : texte du site du savant</strong><small>Rédigé, pas toujours mot pour mot.</small></span></p>` : ''}${a ? `<p><u class="m"></u><span><strong>${a} % : écrit en écoutant</strong><small>Il peut y avoir quelques erreurs.</small></span></p>` : ''}</div><p class="petitt">Maquette : exemple.</p>`; };
   A.taille = n => { S().tx = +n; api.dessine(); };
   const plusAvant = F.plus;
-  F.plus = a => { const n = pris().size, tx = S().tx || 0, h = plusAvant(a), x = `<div class="taillet" role="group" aria-label="Taille des sous-titres"><span>Taille</span>${['Normale', 'Grande', 'Très grande'].map((t, i) => `<button data-a="taille:${i}" class="${i === tx ? 'on' : ''}" aria-pressed="${i === tx}" aria-label="${t}">Aa</button>`).join('')}</div>${n ? `<button class="maliste" data-a="feuille:maliste">${ic('Words')}Ta liste<b>${n}</b></button>` : ''}`, son = window.Fonds?.actif ? `<button data-a="feuille:sons">${ic('Leaf')}Sons de la nature</button>` : '', g = h.replace('<div class="petits3">', y => y + son), i = g.indexOf('</section>'); return i < 0 ? g + x : g.slice(0, i) + x + g.slice(i); };
+  F.plus = a => { const n = pris().size, tx = S().tx || 0, h = plusAvant(a), x = `<div class="taillet" role="group" aria-label="Taille des sous-titres"><span>Taille</span>${['Normale', 'Grande', 'Très grande'].map((t, i) => `<button data-a="taille:${i}" class="${i === tx ? 'on' : ''}" aria-pressed="${i === tx}" aria-label="${t}">Aa</button>`).join('')}</div>${n ? `<button class="maliste" data-a="feuille:maliste">${ic('Words')}Ta liste<b>${n}</b></button>` : ''}`, dou = `<div class="options2"><button data-a="floute" class="${S().floute ? 'on' : ''}" role="switch" aria-checked="${!!S().floute}">${ic('Eye')}Flouter le savant</button><button data-a="feuille:transc">${ic('Text')}D’où vient le texte</button></div>`, son = window.Fonds?.actif ? `<button data-a="feuille:sons">${ic('Leaf')}Sons de la nature</button>` : '', g = h.replace('<div class="petits3">', y => y + son), i = g.indexOf('</section>'); return i < 0 ? g + x + dou : g.slice(0, i) + x + g.slice(i) + dou; };
+  A.floute = () => { const s = S(); s.floute = !s.floute; api.dessine(); };
 
   /* ---------- 3. l'écran « D'avance » : trois cases, gardées jusqu'à ce qu'on les décoche ---------- */
   const FACONS = {
@@ -166,50 +172,29 @@
 
   /* ---------- 4. la voix autour du savant : un liquide doux ---------- */
   const parole = t => Math.max(0, Math.min(1, 1.5 * Math.sin(t * .95) + 1.15)) * (.42 + .3 * Math.sin(t * 9.1) + .28 * Math.sin(t * 14.7 + 1.3 * Math.sin(t * 2.1)));
-  let niv = 0, lent = 0, image = 0, dernierT = -1, quand = 0, dernierMot = '', dernierS = null;
+  let niv = 0, image = 0, dernierT = -1, quand = 0, dernierS = null;
   /* simulé d'après les mots ; une vraie version lit le volume du son, quand elle y a droit */
   function force(ms) {
     if (!joue()) return 0; if (!['lecteur', 'ecoute', 'avance'].includes(ici())) return parole(ms / 1000);
     const t = temps0(); if (t !== dernierT) { dernierT = t; quand = ms; }
     const o = pos(t + Math.min(.22, (ms - quand) / 1000), modeIci()); if (!o.parle) return .03;
-    const c = o.i + ':' + o.k; if (c !== dernierMot) { dernierMot = c; if (o.k >= 0) goutte = PAGES[o.p].m[o.k].n ? 2.6 : 1.2; }
     return .22 + .78 * Math.exp(-(((o.x - .38) / .3) ** 2)) * (.82 + .18 * Math.sin(ms / 47));
   }
-  /* un vrai liquide : trois anneaux de points tenus par des ressorts. La voix pousse, chaque point tire ses voisins, l'eau poussée ici descend là,
-     et chaque anneau entraîne le suivant avec retard. Rien n'est rejoué : la même voix ne donne jamais deux fois la même forme */
-  const NPT = 96, PAS = 1 / 120, dTh = Math.PI * 2 / NPT, CO = Array.from({ length: NPT }, (_, i) => Math.cos(i * dTh)), SI = Array.from({ length: NPT }, (_, i) => Math.sin(i * dTh));
-  const eaux = [[17, 2.6, 1.35], [12, 2.5, 1.15], [8, 2.3, .95]].map(([k, c, v]) => ({ k, c, t: (v / dTh) ** 2, h: new Float32Array(NPT), v: new Float32Array(NPT) })), pousse = new Float32Array(NPT);
-  const bosse = (x, l) => { x = Math.abs(((x + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI); return Math.exp(-((x / l) ** 2)); };
-  let reliquat = 0, eauT = Math.random() * 500, goutte = 0;
-  function coule(dt) {
-    eauT += dt; let moy = 0; const e = niv;
-    for (let i = 0; i < NPT; i++) { let f = 0; for (let j = 0; j < 4; j++) f += (bruit(eauT * (.9 + j * .23) + j * 71) ** 2) * bosse(i * dTh - (bruit(eauT * .13 + j * 37) * 3 + j * 1.57) * 2, .3 + .09 * j); pousse[i] = f * (1.4 + 78 * e); moy += pousse[i] / NPT; }
-    if (goutte) { const a = Math.random() * Math.PI * 2, z = eaux[0]; for (let i = 0; i < NPT; i++) z.v[i] += goutte * bosse(i * dTh - a, .3); goutte = 0; }
-    for (reliquat = Math.min(.05, reliquat + dt); reliquat >= PAS; reliquat -= PAS) eaux.forEach((z, n) => {
-      const { h, v } = z, av = eaux[n - 1]?.h; let vg = v[NPT - 1], v0 = v[0], hg = h[NPT - 1], h0 = h[0];
-      for (let i = 0; i < NPT; i++) { const d = i + 1 < NPT, hi = h[i], vi = v[i], hd = d ? h[i + 1] : h0, vd = d ? v[i + 1] : v0;
-        v[i] = vi + PAS * (z.t * (hg + hd - 2 * hi) + 26 * (vg + vd - 2 * vi) - z.k * hi - z.c * vi + (av ? 24 * (av[i] - hi) : pousse[i] - moy * .55)); hg = hi; vg = vi; }
-      for (let i = 0; i < NPT; i++) h[i] += PAS * v[i]; });
-  }
-  function anneauEau(g, z, m, r, h, base, gain) {
-    const X = i => { i = (i + NPT) % NPT; return r + h * (base + gain * (z.h[i] > 0 ? Math.tanh(z.h[i]) : Math.tanh(z.h[i] * 1.6) * .42)); }, px = i => m + CO[i % NPT] * X(i), py = i => m + SI[i % NPT] * X(i);
-    g.beginPath(); g.moveTo((px(0) + px(NPT - 1)) / 2, (py(0) + py(NPT - 1)) / 2); for (let i = 0; i < NPT; i++) g.quadraticCurveTo(px(i), py(i), (px(i) + px(i + 1)) / 2, (py(i) + py(i + 1)) / 2); g.closePath();
-  }
+  /* les fréquences de la voix, en rond autour du savant : elles montent et descendent avec lui, les deux côtés en miroir */
+  const NB = 36, haut = new Float32Array(NB); let onde = 0;
   function voix(ms) {
     requestAnimationFrame(voix); if (document.hidden) return; if (window.Fonds?.actif) { q('canvas.survol')?.remove(); if (S()?.l && ['lecteur', 'ecoute', 'avance'].includes(ici()) && joue()) window.Fonds.voix(ou().parle); } else paysage(ms);
     const c = q('canvas.vr'); if (!c?.clientWidth || ms - image < 15) return; const d = Math.min(.05, (ms - image) / 1000), dt = d * 60; image = ms;
-    const v = calme ? .3 : force(ms); niv += (v - niv) * Math.min(1, (v > niv ? .22 : .06) * dt); lent += (niv - lent) * Math.min(1, .035 * dt);
-    if (!calme) coule(d); else if (dernierS === c) return; dernierS = c;
+    const v = calme ? .3 : force(ms); niv += (v - niv) * Math.min(1, (v > niv ? .2 : .07) * dt); if (!calme) onde += d; else if (dernierS === c) return; dernierS = c;
     const L = c.clientWidth, D = Math.min(2, devicePixelRatio || 1); if (c.width !== Math.round(L * D)) c.width = c.height = Math.round(L * D);
-    const g = c.getContext('2d'), m = L / 2, r = m * .53, h = m - r - 3;
-    g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, L, L); g.globalCompositeOperation = 'lighter';
-    const halo = g.createRadialGradient(m, m, r * .9, m, m, m); halo.addColorStop(0, `rgba(255,196,104,${.16 + .34 * lent})`); halo.addColorStop(.45, `rgba(240,170,80,${.05 + .13 * lent})`); halo.addColorStop(1, 'rgba(240,170,80,0)'); g.fillStyle = halo; g.fillRect(0, 0, L, L);
-    /* du plus loin au plus proche : la couche en retard est la plus large et la plus pâle */
-    for (const [n, base, gain, al] of [[2, .3, .72, .12], [1, .2, .66, .2], [0, .11, .56, .34]]) {
-      anneauEau(g, eaux[n], m, r, h, base, gain); const f = g.createRadialGradient(m, m, r * .85, m, m, r + h * .95); f.addColorStop(0, `rgba(255,214,140,${al * .55})`); f.addColorStop(1, `rgba(236,150,62,${al})`); g.fillStyle = f; g.fill();
-      g.lineJoin = 'round'; for (const [w, o] of [[9, .05], [4.5, .1], [1.3, n ? .3 : .75]]) { g.lineWidth = w; g.strokeStyle = `rgba(255,${232 - n * 14},${190 - n * 26},${o * (.6 + .5 * lent)})`; g.stroke(); }
+    const g = c.getContext('2d'), m = L / 2, r = L * .31, max = L * .17;
+    g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, L, L); g.lineCap = 'round'; g.lineWidth = Math.max(2, L * .016);
+    for (let k = 0; k < NB; k++) {
+      const forme = .25 + .75 * bruit(k * .42 + onde * 2.3) * (1 - .35 * k / NB), vise = niv * forme; haut[k] += (vise - haut[k]) * Math.min(1, .25 * dt);
+      const l = 1 + max * haut[k];
+      for (const sens of [1, -1]) { const a = Math.PI / 2 + sens * (k + .5) * Math.PI / NB, x = Math.cos(a), y = Math.sin(a); g.strokeStyle = `rgba(255,214,140,${.45 + .5 * haut[k]})`; g.beginPath(); g.moveTo(m + x * r, m + y * r); g.lineTo(m + x * (r + l), m + y * (r + l)); g.stroke(); }
     }
-    g.globalCompositeOperation = 'source-over'; c.parentNode.style.setProperty('--v', niv.toFixed(2));
+    c.parentNode.style.setProperty('--v', niv.toFixed(2));
   }
   BLOC.voix = portrait => `<div class="vsav rondv"><canvas class="vr grandes ${joue() ? 'va' : ''}" aria-hidden="true"></canvas>${portrait ? `<i class="portr" ${img('fawzan')}></i>` : `<i class="sansp">${ic('Sound')}</i>`}</div>`;
 
@@ -257,11 +242,13 @@
     const cache = s.nu; if (!cache && t.closest('button,a,input')) return void attend();
     ev.stopPropagation(); ev.preventDefault();
     const r = api.boite.getBoundingClientRect(), l = q('.app.large'), x = l ? (ev.clientY - r.top) / r.height : (ev.clientX - r.left) / r.width, cote = x < .5 ? -1 : 1, m = performance.now();
-    clearTimeout(tTap); if (m - tapA < 330 && cote === coteA) { tapA = m; saute(cote); attend(); return; }
+    clearTimeout(tTap); if (m - tapA < 330 && cote === coteA) { tapA = m; saute(cote); if (peutNu()) { clearTimeout(tNu); nu(true); } else attend(); return; }
     tapA = m; coteA = cote; saut = 0; tTap = setTimeout(() => { if (cache) montre(); else if (peutNu()) nu(true); }, 340);
   }
+  const grandAvant = A.large;
+  A.large = (...x) => { const s = S(); if (!s.large && ici() === 'lecteur' && s.l?.joue) { s.feuille = null; s.nu = true; clearTimeout(tNu); } return grandAvant(...x); };
   const lecteurNu = E.lecteur;
-  E.lecteur = v => { const b = api.boite, s = S(); if (!b.dataset.nu) { b.dataset.nu = 1; b.addEventListener('click', touche, true); b.addEventListener('focusin', ev => { if (S()?.nu && ev.target.matches?.(':focus-visible')) montre(); }); }
+  E.lecteur = v => { const b = api.boite, s = S(); b.classList.toggle('floute', !!s.floute); if (!b.dataset.nu) { b.dataset.nu = 1; b.addEventListener('click', touche, true); b.addEventListener('focusin', ev => { if (S()?.nu && ev.target.matches?.(':focus-visible')) montre(); }); }
     const r = lecteurNu(v); if (s.nu && !peutNu()) s.nu = false; if (!s.nu) attend(); r.cl += s.nu ? ' nu' : ''; return r; };
 
   /* le téléphone tourne : « Grand écran » est proposé quelques secondes, puis s'en va */
@@ -328,11 +315,11 @@
   { v: 16, k: 'davance', nom: 'Trois cases à cocher', i: 'Next', im: 'mer', d: 'Coche ce qui t’aide, une ou plusieurs. C’est gardé jusqu’à ce que tu décoches.' },
   { v: 16, k: 'lecaides', nom: 'Le résumé et tes mots', i: 'Text', im: 'lac', d: 'Le résumé pendant qu’il respire, tes mots dessous. Les deux s’allument ensemble.' },
   { v: 16, k: 'redit', nom: 'Il redit, en arabe seul', i: 'Repeat', im: 'monts', d: 'D’abord avec le français. Puis il s’efface : tu ne lis que l’arabe.' },
-  { v: 16, k: 'liquide', nom: 'La voix, comme de l’eau', i: 'Wave', im: 'mer', d: 'Regarde autour du savant : ça coule, ça pousse, ça redescend.' },
+  { v: 16, k: 'liquide', nom: 'La voix, en ondes', i: 'Wave', im: 'mer', d: 'Autour du savant, sa voix monte et descend.' },
   { v: 16, k: 'maliste', nom: 'Un mot dans ta liste', i: 'Words', im: 'lac', d: 'Touche un mot : il est à toi. Le français reste là.' },
   { v: 16, k: 'stpause', nom: 'Pause, avec − 15', i: 'Tasse', im: 'eau', d: 'Reculer de 15 secondes est revenu. Le cœur est près du titre.' },
   { v: 16, k: 'grandtexte', nom: 'Texte plus grand', i: 'Text', im: 'monts', d: 'Trois tailles, dans « … ». Marche aussi à l’horizontal.' },
-  { v: 16, k: 'transc', nom: 'Qui a écrit ce texte ?', i: 'Verified', im: 'plume', d: 'Officiel, automatique ou mélangé. Un petit trait gris : la machine.' },
+  { v: 16, k: 'transc', nom: 'Qui a écrit ce texte ?', i: 'Verified', im: 'plume', d: 'Dans « Le reste », quand tu veux le savoir.' },
   { v: 15, k: 'deuxlignes', nom: 'Deux lignes, rien ne bouge', i: 'Text', im: 'dunes', d: 'Les mots gris s’allument. « Français » le montre, et il reste.' },
   { v: 15, k: 'nue', nom: 'L’écran tout propre', i: 'Eye', im: 'lac', d: 'Tout part seul. Un toucher le ramène, deux à droite avancent.' },
   { v: 15, k: 'tourne', nom: 'Grand écran', i: 'Large', im: 'mer', d: 'Proposé cinq secondes quand ton téléphone tourne.' },

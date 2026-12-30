@@ -1,7 +1,7 @@
 /* lot g (maquette 16, « Coran, menus, micro ») : lire le Coran, les 114 d'un écran, récitateurs, parler comme avec un ami,
    « Aujourd'hui » reconnu comme menu, après la prière, icônes à fond de couleur. Tout est simulé. */
 (window.NEUFS_LOTS = window.NEUFS_LOTS || []).push(
-  { v: 16, k: 'g-lire', nom: 'Lire le Coran', i: 'OpenBook', im: 'dunes-nuit', d: 'Lis. Écoute si tu veux, en bas.' },
+  { v: 16, k: 'g-lire', nom: 'Lire le Coran', i: 'OpenBook', im: 'dunes-nuit', d: 'Des pages comme le Mushaf. Tu reprends à ta ligne. Touche un verset.' },
   { v: 16, k: 'g-sourates', nom: 'Les 114 sourates', i: 'Grid', im: 'pic', d: 'Numéro, nom, nom arabe. Juz ʿAmma en premier.' },
   { v: 16, k: 'g-recit', nom: 'Tes récitateurs', i: 'Sound', im: 'mer', d: 'Trois favoris. Le « ? » dit ce qu’on sait.' },
   { v: 16, k: 'g-parler', nom: 'Parler comme à un ami', i: 'Mic', im: 'lac-rose', d: 'Il lance le sujet. Tu réponds avec ses mots.' },
@@ -23,15 +23,26 @@
   const lance = n => { Object.assign(S().c, { n, t: 0, joue: true, fin: null, ph: 0, pt: 0, tour: 1, verset: 1, coeur: false }); api.pauseFilm(); S().son = 'coran'; };
   const ici = s => S().son === 'coran' && S().c.n === s ? Math.min(AYAS[s - 1] - 1, Math.floor(S().c.t / DUREE * AYAS[s - 1])) : -1;
   const chiffres = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
-  /* le texte, seulement s'il vient du fichier Tanzil (coran.js). Sinon des places vides, et on le dit */
-  const texte = s => {
-    const T = window.CORAN?.s?.[s - 1];
-    if (T) return `${s !== 1 && s !== 9 ? `<p class="g-basmala ar" lang="ar">${window.CORAN.s[0][0]}</p>` : ''}<div class="g-texte ar" lang="ar">${T.map((v, k) => `<span class="g-v" data-v="${k}">${v.replace(/&/g, '&amp;').replace(/</g, '&lt;')} <i>${chiffres(k + 1)}</i> </span>`).join('')}</div>
-      <p class="g-mention">Texte : <b>Complexe du Roi Fahd</b> (Hafs). Maquette.</p>`;
-    const n = Math.min(AYAS[s - 1], 60);
-    return `<div class="g-vide"><b>Le texte n’est pas encore là</b><small>${lie('Il viendra du fichier de Tanzil.net, jamais tapé à la main.')}</small></div>
-      <div class="g-places" aria-label="Places des versets, vides">${Array.from({ length: n }, (_, k) => `<span class="g-v" data-v="${k}"><em>${k + 1}</em><i style="width:${58 + (k * 37) % 36}%"></i>${k % 3 ? `<i style="width:${30 + (k * 23) % 50}%"></i>` : ''}</span>`).join('')}${AYAS[s - 1] > n ? `<small>et ${AYAS[s - 1] - n} autres versets</small>` : ''}</div>`;
-  };
+  /* le texte (coran.js) en pages, comme le Mushaf de Médine : 604 pages, la reprise au verset près */
+  const DEB = AYAS.reduce((t, n) => (t.push(t.at(-1) + n), t), [0]);
+  const rang = (tab, a) => { let l = 0, h = tab.length - 1; while (l < h) { const m = (l + h + 1) >> 1; if (tab[m] <= a) l = m; else h = m - 1; } return l; };
+  const sourate = a => rang(DEB, a) + 1, verset = a => a - DEB[sourate(a) - 1], page = a => rang(window.CORAN.p, a), juz = a => rang(window.CORAN.j, a) + 1;
+  const nu = w => w.replace(/[^\u0621-\u064A\u0671]/g, '');
+  let freq = null;
+  const rare = w => { freq ||= window.CORAN.s.flat().flatMap(v => v.split(' ')).reduce((m, w) => (m.set(nu(w), (m.get(nu(w)) || 0) + 1), m), new Map()); const k = nu(w); return k && freq.get(k) <= 2; };
+  const ech = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  /* la marque de « ma lecture » : un verset. Regarder une autre sourate ne la déplace jamais */
+  const marqueur = () => (O().marque ??= DEB[1] + 30);
+  const unePage = p => { const C = window.CORAN, fin = p < 603 ? C.p[p + 1] : 6236; let h = '';
+    for (let a = C.p[p]; a < fin; a++) { const s = sourate(a), k = verset(a);
+      if (!k) h += `<div class="g-sour" data-s="${s}"><b class="ar" lang="ar">${SOURATES[s - 1][0]}</b></div>${s !== 1 && s !== 9 ? `<p class="g-basmala ar" lang="ar">${C.s[0][0]}</p>` : ''}`;
+      h += `<span class="g-v" data-a="g_v:${a}" data-v="${a}">${C.s[s - 1][k].split(' ').map(w => `<span class="g-w ${O().verts && rare(w) ? 'rare' : ''}">${ech(w)}</span>`).join(' ')} <i>${chiffres(k + 1)}</i> </span>`; }
+    return `<section class="g-pg" data-p="${p}"><div class="g-texte ar" lang="ar">${h}</div><p class="g-fin"><span>${p + 1}</span></p></section>`; };
+  const enHaut = z => { const haut = z.getBoundingClientRect().top + 12; for (const e of z.querySelectorAll('.g-v')) { const r = e.getClientRects(); if (r.length && r[r.length - 1].bottom > haut + 20) return +e.dataset.v; } return null; };
+  const titre = a => { const s = sourate(a); return `<b>${s} · ${nom(s)}</b><small>page ${page(a) + 1} · juz ${juz(a)}</small>`; };
+  const va = (z, a) => { const e = z.querySelector(`.g-v[data-v="${a}"]`); if (e) z.scrollTop += e.getClientRects()[0].top - z.getBoundingClientRect().top - 14; };
+  const plus = z => { const dern = +[...z.querySelectorAll('.g-pg')].at(-1).dataset.p; if (dern < 603) z.querySelector('.g-fil').insertAdjacentHTML('beforeend', unePage(dern + 1)); };
+  const avant = z => { const prem = +z.querySelector('.g-pg').dataset.p; if (!prem) return; const h = z.scrollHeight; z.querySelector('.g-fil').insertAdjacentHTML('afterbegin', unePage(prem - 1)); z.scrollTop += z.scrollHeight - h; };
   const barre = s => {
     const c = S().c, o = O(), ailleurs = S().son === 'coran' && c.joue && c.n !== s, va = joue() && c.n === s;
     return `<div class="g-barre">${ailleurs ? `<button class="g-ailleurs" data-a="g_va">${ic('Sound')}<span>Il récite ${nom(c.n)}</span>${ic('Right')}</button>` : ''}<div>
@@ -41,38 +52,52 @@
   };
   let entendu = 0;
   E.g_lire = v => {
-    const s = v.s, o = O(), x = SOURATES[s - 1];
+    const o = O(); v.a ??= v.s === sourate(marqueur()) ? marqueur() : DEB[v.s - 1]; v.ma ??= v.a === marqueur(); v.s = sourate(v.a);
     return { scene: 'dunes-nuit', type: 'rien', seul: 1, cl: `g-page t${o.taille} ${o.surligne ? 'g-sur' : ''}`,
-      barre: `<header class="g-tete">${bt('retour', 'Back', 'Retour', 'ret')}<div><b>${s} · ${nom(s)}</b><span class="ar" lang="ar">${x[0]}</span></div>${bt('feuille:g_page', 'Text', 'Réglages de lecture')}</header>`,
-      corps: `${texte(s)}<nav class="g-suite">${s > 1 ? `<button data-a="g_page:-1">${ic('Back')}${nom(s - 1)}</button>` : '<span></span>'}${s < 114 ? `<button data-a="g_page:1">${nom(s + 1)}${ic('Right')}</button>` : ''}</nav>${barre(s)}`,
+      barre: `<header class="g-tete">${bt('retour', 'Back', 'Retour', 'ret')}<div class="g-ou">${titre(v.a)}</div>${bt('feuille:g_page', 'Text', 'Réglages de lecture')}</header>`,
+      corps: `<div class="g-fil">${unePage(page(v.a))}${page(v.a) < 603 ? unePage(page(v.a) + 1) : ''}</div><p class="g-mention">Texte : <b>Complexe du Roi Fahd</b> (Hafs). Maquette.</p>${v.ma ? '' : `<button class="g-reprendre" data-a="g_reprendre">${ic('OpenBook')}Ma lecture · page ${page(marqueur()) + 1}</button>`}${barre(v.s)}`,
       apres: z => {
         /* la barre a sa place sous le texte : elle ne cache jamais un verset */
-        z.after(z.querySelector('.g-barre'));
-        marque(z, s);
+        const pied = z.querySelector('.g-barre'), rep = z.querySelector('.g-reprendre'); z.after(pied); if (rep) pied.prepend(rep);
+        requestAnimationFrame(() => {
+          va(z, v.a); if (v.ma) z.querySelector(`.g-v[data-v="${v.a}"]`)?.classList.add('g-ici');
+          let t = 0; z.onscroll = () => { clearTimeout(t); t = setTimeout(() => { if (!z.isConnected) return; if (z.scrollTop < 60) avant(z); if (z.scrollHeight - z.scrollTop - z.clientHeight < 500) plus(z);
+            const a = enHaut(z); if (a === null) return; v.a = a; v.s = sourate(a); if (v.ma) o.marque = a; const t2 = z.closest('.app').querySelector('.g-ou'); if (t2) t2.innerHTML = titre(a); }, 160); };
+        });
+        marque(z, v.s);
       } };
   };
   const marque = (z, s) => {
-    const k = ici(s), e = z.querySelector(`.g-v[data-v="${k}"]`), avant = z.querySelector('.g-v.lu');
+    const k = ici(s), e = k < 0 ? null : z.querySelector(`.g-v[data-v="${DEB[s - 1] + k}"]`), avant = z.querySelector('.g-v.lu');
     if (e === avant) return; avant?.classList.remove('lu'); if (!e) return; e.classList.add('lu');
     if (O().suivre && joue()) { const r = e.getBoundingClientRect(), q = z.getBoundingClientRect(); if (r.top < q.top + 20 || r.bottom > q.bottom - 20) z.scrollTo({ top: z.scrollTop + r.top - q.top - z.clientHeight * .3, behavior: 'smooth' }); }
   };
+  A.g_malecture = () => A.g_lire(sourate(marqueur()));
+  A.g_reprendre = () => { const v = api.vue(); v.a = marqueur(); v.ma = true; redit(); };
+  A.g_ici = () => { const v = api.vue(); O().marque = v.a; v.ma = true; S().feuille = null; redit(); api.dire('Ta lecture reprendra ici'); };
+  /* toucher un verset : ses mots, un à un, à ajouter à sa liste */
+  A.g_v = a => { O().v = +a; S().feuille = 'g_verset'; redit(); };
+  F.g_verset = () => { const a = O().v ?? marqueur(), s = sourate(a), k = verset(a), l = O().liste ||= new Set();
+    return `<h2>${nom(s)} · verset ${k + 1}</h2><div class="g-mots" dir="rtl">${window.CORAN.s[s - 1][k].split(' ').filter(nu).map(w => `<button class="ar ${l.has(nu(w)) ? 'on' : ''}" lang="ar" data-a="g_mot:${nu(w)}" aria-pressed="${l.has(nu(w))}">${ech(w)}</button>`).join('')}</div><p class="petitt">Touche un mot à apprendre : il passe en vert, dans ta liste.<br>Son sens viendra d’une source choisie, pas encore branchée.</p><button class="pale" data-a="g_marque:${a}">${ic('Check')}Ma lecture reprend ici</button>`; };
+  A.g_mot = w => { const l = O().liste ||= new Set(); l.has(w) ? l.delete(w) : l.add(w); redit(); };
+  A.g_marque = a => { const v = api.vue(); O().marque = v.a = +a; v.ma = true; S().feuille = null; redit(); api.dire('Ta lecture reprendra ici'); };
   TICK.push((dt, n) => {
     const c = S().c, v = api.vue();
     if (n !== 'g_lire') { entendu = 0; return; }
     /* la sourate finit et la suivante commence : on reste sur sa page, sauf « Suivre » */
-    if (entendu === v.s && c.n !== v.s && S().son === 'coran' && O().suivre) { v.s = c.n; entendu = c.n; return redit(); }
+    if (entendu === v.s && c.n !== v.s && S().son === 'coran' && O().suivre) { v.s = c.n; v.a = DEB[c.n - 1]; v.ma = false; entendu = c.n; return redit(); }
     entendu = c.n;
     const z = api.q$('.zone'); if (z && joue()) marque(z, v.s);
   });
   A.g_lire = n => { S().feuille = null; api.aller({ n: 'g_lire', s: +n }); };
-  A.g_page = d => { const v = api.vue(); v.s = Math.min(114, Math.max(1, v.s + +d)); redit(); };
-  A.g_va = () => { api.vue().s = S().c.n; redit(); };
+  
+  A.g_va = () => { const v = api.vue(); v.s = S().c.n; v.a = DEB[v.s - 1]; v.ma = false; redit(); };
   A.g_joue = () => { const s = api.vue().s, c = S().c; if (S().son === 'coran' && c.n === s) { c.joue = !c.joue; if (c.joue) api.pauseFilm(); } else lance(s); entendu = s; redit(); };
   A.g_recule = () => { const c = S().c; c.t = Math.max(0, c.t - 15); c.fin = null; redit(); api.dire('15 s en arrière'); };
   A.g_suivre = () => { O().suivre = !O().suivre; redit(); api.dire(O().suivre ? 'La page suit la récitation' : 'Tu restes sur ta page'); };
   A.g_opt = k => { if (k === 'taille') O().taille = (O().taille + 1) % 3; else O()[k] = !O()[k]; redit(); };
   F.g_page = () => { const o = O(), l = (k, i, t, d, on) => `<button class="ligne inter" data-a="g_opt:${k}" role="switch" aria-checked="${on}">${ic(i)}<span><b>${t}</b><small>${d}</small></span><u class="${on ? 'on' : ''}"></u></button>`;
-    return `<h2>Lecture</h2>${l('surligne', 'Pen', 'Surligner', 'Le verset récité s’éclaire', o.surligne)}${l('suivre', 'Next', 'Suivre', 'La page avance avec la voix', o.suivre)}
+    return `<h2>Lecture</h2>${l('verts', 'Words', 'Mots rares en vert', 'Vus une ou deux fois dans le Coran', !!o.verts)}${l('surligne', 'Pen', 'Surligner', 'Le verset récité s’éclaire', o.surligne)}${l('suivre', 'Next', 'Suivre', 'La page avance avec la voix', o.suivre)}
       <button class="ligne" data-a="g_opt:taille">${ic('Text')}<span><b>Taille</b><small>${['Petite', 'Moyenne', 'Grande'][o.taille]}</small></span></button>
       <button class="ligne" data-a="feuille:recit">${ic('Sound')}<span><b>Récitateur</b><small>${esc(RECITATEURS[S().c.qui])}</small></span>${ic('Right')}</button>`; };
   /* depuis le lecteur : un bouton pour lire */
@@ -96,7 +121,7 @@
     const s = n => `<button data-a="g_lire:${n}" class="${n === S().c.n ? 'ici' : S().vus.has(n) ? 'vu' : ''}" aria-label="${n}, ${nom(n)}${S().vus.has(n) ? ', écoutée' : ''}"><em>${S().vus.has(n) ? ic('Check') : n}</em><span class="ar" lang="ar">${SOURATES[n - 1][0]}</span><b>${nom(n)}</b>${S().vus.has(n) ? `<u>${n}</u>` : ''}</button>`;
     const amma = Array.from({ length: 37 }, (_, i) => 114 - i);
     const envie = sec.querySelector('.f-motive')?.outerHTML || '';
-    sec.innerHTML = `${envie}<div class="g-titre"><h2>Juz ʿAmma</h2><small>la 30<sup>e</sup> partie, les petites</small></div>
+    sec.innerHTML = `<button class="g-reprendre g-haut" data-a="g_malecture">${ic('OpenBook')}Ma lecture · page ${page(marqueur()) + 1}</button>${envie}<div class="g-titre"><h2>Juz ʿAmma</h2><small>la 30<sup>e</sup> partie, les petites</small></div>
       <div class="g-sourates g-amma">${[1, ...amma].map(s).join('')}</div>
       <div class="g-titre"><h2>Toutes les autres</h2><small>de 2 à 77</small></div>
       <div class="g-sourates">${Array.from({ length: 76 }, (_, i) => i + 2).map(s).join('')}</div>`;
@@ -200,7 +225,7 @@
 
   /* ---------- démonstrations (les anciennes pointent vers le nouveau) ---------- */
   const pose = (...p) => { S().pile = p; };
-  DEMO['g-lire'] = ['.g-play', () => { lance(67); S().c.t = 6; pose({ n: 'coran' }, { n: 'g_lire', s: 67 }); }];
+  DEMO['g-lire'] = ['.g-play', () => pose({ n: 'coran' }, { n: 'g_lire', s: 2 })];
   DEMO['g-sourates'] = DEMO['f-coran'] = ['.g-sourates button.ici', () => pose({ n: 'coran' })];
   DEMO['g-recit'] = ['.g-q', () => { pose({ n: 'coran' }); S().feuille = 'f_recits'; }];
   DEMO['g-parler'] = DEMO['f-parler'] = DEMO['d-parler'] = ['.d-rond', () => { pose({ n: 'jour' }, { n: 'd_parler' }); D().p = null; }];

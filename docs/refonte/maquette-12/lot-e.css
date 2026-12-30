@@ -135,3 +135,19 @@
   #tel .avecst .c-cmd .c-gros{width:56px;height:56px}#tel .avecst .c-cmd button{height:48px}#tel .avecst .c-cmd .c-gros{height:56px}}
 .glose .stl button{margin-bottom:4px}
 @container (max-height:480px){#tel .avecst .strad:empty{display:none}#tel .vivant .temps{margin-top:-8px;margin-bottom:-4px}#tel .vivant .cmd{padding-top:0}.glose .stl button{margin-bottom:1px}#tel .vivant .stc.glose+.strad{padding-top:6px}#tel .app:has(.stc.glose) .vivant .vtitre{display:none!important}}
+/* v17 : une leçon calme */
+#tel .strad .stf,#tel .strad .davance{color:#fff}.strad i,.strad i.dit1,#tel .strad i.la1,#tel .strad .davance i{color:#fff;text-shadow:none}
+#tel .strad .stf i.v,#tel .strad .davance i.v{color:#8fe8bd;font-weight:650}
+#tel .vivant .st{background:radial-gradient(70% 58% at 50% 55%,#030b14b8,#030b1466 55%,#030b1400)}
+.glose .stl small{font:500 12px/14px Figtree,sans-serif;opacity:.72}
+#tel .app .vivant .vmil>.st{margin-bottom:6%}
+#tel .rondv>i{width:58%;height:58%}
+.floute .rondv>i,.floute .portr{filter:blur(5px)}
+.options2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.options2 button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:24px;background:var(--pale);font-size:14px;font-weight:650;text-align:center;padding:0 10px}.options2 .ic{width:19px;height:19px}.options2 .on{background:var(--or);color:var(--suror)}
+#tel #sta .motz .motd{flex-direction:column;align-items:stretch;gap:8px;min-width:250px;padding:10px 12px;border-radius:22px;background:#0b1826f2;box-shadow:0 10px 30px #000a}
+.mtete{display:flex;align-items:center;justify-content:space-between;gap:12px}#tel .motz .mtete button{background:none}
+#tel #sta .motz .motd .plis{justify-content:center;min-height:46px;border-radius:23px;background:var(--or);color:var(--suror);font-weight:750;font-size:15px}
+.metat{display:flex;align-items:center;justify-content:space-between;gap:10px}.metat b{display:flex;align-items:center;gap:6px;color:#8fe8bd;font-size:15px}.metat .ic{width:18px;height:18px}#tel #sta .motz .motd .oter{background:none;color:#ffffffa6;text-decoration:underline;font-size:13.5px}
+.mdoute{font-size:12.5px;color:#ffffff8c;text-align:center}
+.legt u{flex:none;width:14px;height:14px;border-radius:7px;background:var(--or)}.legt u.m{background:#ffffff59}
+#tel #sta .motz .motd .ar{font-size:26px;color:#fff}.metat b{white-space:nowrap}#tel #sta .motz .motd .crayon{background:none}
