@@ -87,6 +87,9 @@ fun ScholarScreen(name: String, nav: Navigator, play: PlayActions) {
             }.filter { (p, _) -> p.count >= 3 && com.durus.app.ui.components.isCourse(p.name, p.count) &&
                 com.durus.app.data.hub.CourseCheck.known(p.url) != false }
         }
+        // His books and his courses, one level at a time (the easiest he has, first).
+        var booksLevel by remember(name) { mutableStateOf<com.durus.app.data.hub.Level?>(null) }
+        var coursesLevel by remember(name) { mutableStateOf<com.durus.app.data.hub.Level?>(null) }
         var bio by remember { mutableStateOf(false) }
         if (bio) androidx.compose.material3.ModalBottomSheet(onDismissRequest = { bio = false }) {
             com.durus.app.ui.scholar.ScholarBio(name, nav) { bio = false }
@@ -116,14 +119,22 @@ fun ScholarScreen(name: String, nav: Navigator, play: PlayActions) {
             if (books.isNotEmpty()) {
                 item { SectionTitle(stringResource(R.string.book_explanations), boxed = true,
                     leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.MenuBook) }) }
-                items(books, key = { "b" + it.first.url }) { (p, ch) ->
+                val byLevel = books.groupBy { com.durus.app.data.hub.Courses.levelOf(it.first.name, it.first.count) }
+                val levels = byLevel.keys.sorted()
+                val level = booksLevel?.takeIf { it in byLevel } ?: levels.first()
+                item(key = "books-level") { com.durus.app.ui.components.LevelPicker(level, levels = levels) { booksLevel = it } }
+                items(byLevel.getValue(level), key = { "b" + it.first.url }) { (p, ch) ->
                     com.durus.app.ui.components.CourseRow(p, ch, nav) { nav.open(Screen.PlaylistPage(p, ch)) }
                 }
             }
             if (others.isNotEmpty()) {
                 item { SectionTitle(stringResource(R.string.full_courses), boxed = true,
                     leading = { com.durus.app.ui.components.SectionIcon(androidx.compose.material.icons.Icons.Outlined.School) }) }
-                items(others.take(12), key = { "o" + it.first.url }) { (p, ch) ->
+                val byLevel = others.groupBy { com.durus.app.data.hub.Courses.levelOf(it.first.name, it.first.count) }
+                val levels = byLevel.keys.sorted()
+                val level = coursesLevel?.takeIf { it in byLevel } ?: levels.first()
+                item(key = "courses-level") { com.durus.app.ui.components.LevelPicker(level, levels = levels) { coursesLevel = it } }
+                items(byLevel.getValue(level).take(12), key = { "o" + it.first.url }) { (p, ch) ->
                     com.durus.app.ui.components.CourseRow(p, ch, nav) { nav.open(Screen.PlaylistPage(p, ch)) }
                 }
             }

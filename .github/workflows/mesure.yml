@@ -1,0 +1,24 @@
+name: Mesure
+# Chaque jour, sans modèle. Un échec envoie un courriel GitHub. La preuve est le journal de ce passage.
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+    inputs:
+      essai_echec:
+        description: "Échouer exprès, pour vérifier que le courriel arrive"
+        type: boolean
+        default: false
+  push:
+    paths: ["mesure/**", ".github/workflows/mesure.yml"]
+permissions:
+  contents: read
+jobs:
+  mesure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 mesure/mesure.py
+      - if: ${{ inputs.essai_echec }}
+        run: "echo '::error::Échec demandé pour essayer le courriel.'; exit 1"

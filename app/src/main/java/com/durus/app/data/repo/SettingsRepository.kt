@@ -35,6 +35,8 @@ class SettingsRepository(private val kv: KvDao) {
         val episodeButtons: Boolean = true,
         /** At the end of a lesson, the next one starts after a 5 s countdown (can be cancelled). */
         val autoplay: Boolean = true,
+        /** Leaving the app during a video: it goes on in a small window. */
+        val smallWindow: Boolean = true,
     )
 
     private val _settings = MutableStateFlow(load())
@@ -55,6 +57,7 @@ class SettingsRepository(private val kv: KvDao) {
         maxQuality = kv.get("max_quality")?.toIntOrNull() ?: 0,
         episodeButtons = kv.get("episode_buttons") != "0",
         autoplay = kv.get("autoplay") != "0",
+        smallWindow = kv.get("small_window") != "0",
         // First start: titles in the phone's language when it is French or English.
         titleLanguage = (kv.get("title_language") ?: java.util.Locale.getDefault().language.takeIf { it == "fr" || it == "en" } ?: "")
             .takeIf { it.isNotEmpty() },
@@ -70,6 +73,7 @@ class SettingsRepository(private val kv: KvDao) {
     fun setClipEnd(c: ClipEnd) = update { kv.put("clip_end", c.name); it.copy(clipEnd = c) }
     fun setSpeedSteps(steps: List<Float>) = update { kv.put("speed_steps", steps.sorted().joinToString(",")); it.copy(speedSteps = steps.sorted()) }
     fun setAutoplay(on: Boolean) = update { kv.put("autoplay", if (on) "1" else "0"); it.copy(autoplay = on) }
+    fun setSmallWindow(on: Boolean) = update { kv.put("small_window", if (on) "1" else "0"); it.copy(smallWindow = on) }
     fun setEpisodeButtons(on: Boolean) = update { kv.put("episode_buttons", if (on) "1" else "0"); it.copy(episodeButtons = on) }
     fun setMaxQuality(h: Int) = update { kv.put("max_quality", h.toString()); it.copy(maxQuality = h) }
     fun setSkipButtons(on: Boolean) = update { kv.put("skip_buttons", if (on) "1" else "0"); it.copy(skipButtons = on) }

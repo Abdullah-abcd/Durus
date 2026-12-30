@@ -524,6 +524,12 @@ fun MoreButton(loading: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** "See more": opens the whole list of a row. */
+@Composable
+fun SeeAll(onClick: () -> Unit) {
+    TextButton(onClick = onClick) { Text(stringResource(R.string.see_all)) }
+}
+
 @Composable
 fun CenteredMessage(text: String, action: String? = null, onAction: () -> Unit = {}) {
     Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -535,6 +541,7 @@ fun CenteredMessage(text: String, action: String? = null, onAction: () -> Unit =
 /** "Cheikh 'Abd al-'Azîz Ibn Bâz" (French / English), or his Arabic name in Arabic. */
 @Composable
 fun scholarLabel(name: String): String {
+    if (com.durus.app.core.AppGraph.catalog.isGroup(name)) return name
     if (java.util.Locale.getDefault().language == "ar") {
         return androidx.compose.runtime.remember(name) { com.durus.app.core.AppGraph.scholars.get(name)?.nameAr } ?: name
     }
@@ -605,6 +612,7 @@ fun Tip(label: String, content: @Composable () -> Unit) {
  * there is one). Two scholars with the same short name keep their first name too ("Rabî' Al-Madkhalî").
  */
 fun scholarShort(name: String): String {
+    if (com.durus.app.core.AppGraph.catalog.isGroup(name)) return name
     val ar = java.util.Locale.getDefault().language == "ar"
     return ScholarShort.get(name, ar)
 }

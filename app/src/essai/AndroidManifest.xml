@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Trial build only (gradle :app:assembleEssai). Never part of the published app. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:networkSecurityConfig="@xml/essai_reseau">
+        <provider
+            android:name=".essai.FauxYoutube"
+            android:authorities="${applicationId}.essai"
+            android:exported="false" />
+    </application>
+</manifest>

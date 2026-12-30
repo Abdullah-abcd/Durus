@@ -63,6 +63,7 @@ import com.durus.app.data.model.videoIdFromUrl
 import com.durus.app.ui.mylist.MyListScreen
 import com.durus.app.ui.scholars.ScholarsScreen
 import com.durus.app.ui.topic.TopicScreen
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import androidx.lifecycle.repeatOnLifecycle
 import com.durus.app.update.Updater
@@ -106,7 +107,52 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        // The small window (WhatsApp on top, the video goes on): Android is told in advance.
+        lifecycleScope.launch {
+            kotlinx.coroutines.flow.combine(Playback.state, AppGraph.settings.settings, Playback.videoSize,
+                androidx.compose.runtime.snapshotFlow { nav.current }, Playback.going) { s, set, size, screen, going ->
+                com.durus.app.player.Pip.wanted(s, set.smallWindow, set.audioOnly, screen == Screen.Player, screen == Screen.Clips, going) to size
+            }.distinctUntilChanged().collect { (wanted, size) ->
+                pipWanted = wanted
+                com.durus.app.player.Pip.prepare(this@MainActivity, wanted, size)
+            }
+        }
         handleLink(intent)
+    }
+
+    private var pipWanted = false
+    /** The small window went away while the app was not on screen: closed, unless the app comes back. */
+    private var pipLeft = false
+
+    private var ownScreenAt = -10_000L
+    @Deprecated("Deprecated in Java")
+    @Suppress("DEPRECATION")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        ownScreenAt = android.os.SystemClock.elapsedRealtime()
+        super.startActivityForResult(intent, requestCode, options)
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        // Android also says "the user leaves" when the app itself opens a screen over the video ("Share").
+        if (pipWanted && android.os.SystemClock.elapsedRealtime() - ownScreenAt > 1_500) com.durus.app.player.Pip.enter(this, Playback.videoSize.value)
+    }
+
+    override fun onPictureInPictureModeChanged(isIn: Boolean, newConfig: android.content.res.Configuration) {
+        super.onPictureInPictureModeChanged(isIn, newConfig)
+        com.durus.app.player.Pip.active.value = isIn
+        val now = lifecycle.currentState
+        when {
+            isIn -> pipLeft = false
+            // Closed with its cross: the lesson stops too (a voice that goes on alone would surprise).
+            now == androidx.lifecycle.Lifecycle.State.CREATED -> Playback.player?.pause()
+            now != androidx.lifecycle.Lifecycle.State.RESUMED -> pipLeft = true
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        pipLeft = false
     }
 
     companion object { const val ACTION_OPEN_PLAYING = "com.durus.app.OPEN_PLAYING" }
@@ -134,8 +180,11 @@ class MainActivity : ComponentActivity() {
         }
         val text = intent?.dataString ?: intent?.getStringExtra(Intent.EXTRA_TEXT) ?: return
         val id = videoIdFromUrl(text) ?: return
-        lifecycleScope.launch { play.playById(id) }
+        // The last link wins: on a cut network, the title of an older one could arrive later and take its place.
+        linkJob?.cancel()
+        linkJob = lifecycleScope.launch { play.playById(id) }
     }
+    private var linkJob: kotlinx.coroutines.Job? = null
 
     override fun onStart() {
         super.onStart()
@@ -153,6 +202,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        if (pipLeft) { pipLeft = false; Playback.player?.pause() }
         Playback.setForeground(false)
         com.durus.app.core.AppVisibility.foreground = false
         controller?.let { MediaController.releaseFuture(it) }
@@ -167,6 +217,8 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
     val message by home.message.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val screen = nav.current
+    // In the small window: the video alone, no bars.
+    val pip by com.durus.app.player.Pip.active.collectAsStateWithLifecycle()
 
     LaunchedEffect(message) {
         message?.let {
@@ -211,7 +263,8 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             val showsRequested = with(Playback) { playback.showsRequested() }
-            if (screen != Screen.Player) Column {
+            if (pip) Unit
+            else if (screen != Screen.Player) Column {
                 val clipOnScreen = screen == Screen.Clips &&
                     playback.playing?.key == com.durus.app.data.repo.LibraryRepository.SHORTS
                 // A clip in the mini player opens the Clips tab (where clips belong), a lesson the player.
@@ -225,7 +278,8 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
                 MiniPlayer(playback) { }
             }
         }
-    ) { padding ->
+    ) { bars ->
+        val padding = if (pip) androidx.compose.foundation.layout.PaddingValues() else bars
         val saved = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
         Box(Modifier.fillMaxSize().padding(padding)) {
           // Keeps each screen's state (search text, scroll position...) when coming back to it.
@@ -244,10 +298,11 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
                 Screen.Clips -> com.durus.app.ui.clips.ClipsScreen(nav)
                 Screen.Inbox -> com.durus.app.ui.inbox.InboxScreen(nav, play)
                 is Screen.BookPage -> com.durus.app.ui.books.BookScreen(screen.book, nav)
-                is Screen.SeriesPage -> com.durus.app.ui.series.SeriesScreen(screen.level, nav)
+                is Screen.SeriesPage -> com.durus.app.ui.series.SeriesScreen(screen.level, nav, screen.subject)
+                is Screen.LibraryPage -> com.durus.app.ui.mylist.LibraryScreen(screen.kind, nav, play)
                 Screen.ScholarPrefs -> com.durus.app.ui.series.ScholarPrefsScreen(nav)
                 Screen.ForYou -> com.durus.app.ui.foryou.ForYouScreen(nav, play)
-                Screen.Quran -> com.durus.app.ui.quran.QuranScreen(nav)
+                Screen.Quran -> com.durus.app.ui.quran.QuranScreen(nav, play)
                 is Screen.ReciterPage -> com.durus.app.ui.quran.ReciterScreen(screen.name, nav, play)
                 is Screen.HubPage -> com.durus.app.ui.hub.HubScreen(screen.hub, nav, play)
                 is Screen.HubSection -> com.durus.app.ui.hub.HubSectionScreen(screen.hub, screen.index, nav, play)

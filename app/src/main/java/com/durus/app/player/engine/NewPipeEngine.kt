@@ -12,7 +12,6 @@ import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import org.schabi.newpipe.extractor.MediaFormat
-import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.services.youtube.dashmanifestcreators.YoutubeOtfDashManifestCreator
 import org.schabi.newpipe.extractor.services.youtube.dashmanifestcreators.YoutubeProgressiveDashManifestCreator
 import org.schabi.newpipe.extractor.stream.AudioStream
@@ -28,8 +27,11 @@ import java.io.ByteArrayInputStream
  * Turns a YouTube video id into something ExoPlayer can play, without ads.
  * Same approach as NewPipe: separate video and audio streams, each wrapped in a DASH manifest.
  */
-class NewPipeEngine : StreamEngine {
+class NewPipeEngine(private val onWaiting: (Boolean) -> Unit) : StreamEngine {
     override val name = "NewPipe"
+
+    /** Every source waits for the network to come back instead of failing (see [NetworkPatience]). */
+    private fun patience() = com.durus.app.player.NetworkPatience(onWaiting)
 
     private val dashFactory get() = YoutubeHttpDataSource.Factory()
         .setRangeParameterEnabled(true).setRnParameterEnabled(true)
@@ -46,7 +48,7 @@ class NewPipeEngine : StreamEngine {
         val live = info.streamType == StreamType.LIVE_STREAM || info.streamType == StreamType.AUDIO_LIVE_STREAM
         if (live && !info.hlsUrl.isNullOrEmpty()) {
             val item = mediaItem.buildUpon().setUri(info.hlsUrl).build()
-            return StreamEngine.Resolved(HlsMediaSource.Factory(hlsFactory).createMediaSource(item), 0)
+            return StreamEngine.Resolved(HlsMediaSource.Factory(hlsFactory).setLoadErrorHandlingPolicy(patience()).createMediaSource(item), 0)
         }
 
         val sources = ArrayList<MediaSource>()
@@ -67,18 +69,18 @@ class NewPipeEngine : StreamEngine {
                 .maxByOrNull { it.height }
             if (muxed != null) {
                 val item = mediaItem.buildUpon().setUri(muxed.content).build()
-                return StreamEngine.Resolved(ProgressiveMediaSource.Factory(progressiveFactory).createMediaSource(item), info.duration)
+                return StreamEngine.Resolved(ProgressiveMediaSource.Factory(progressiveFactory).setLoadErrorHandlingPolicy(patience()).createMediaSource(item), info.duration)
             }
         }
         if (sources.isEmpty()) {
             // Recent live recordings sometimes only offer a DASH or HLS manifest.
             info.dashMpdUrl?.takeIf { it.isNotEmpty() }?.let { url ->
                 val item = mediaItem.buildUpon().setUri(url).build()
-                return StreamEngine.Resolved(DashMediaSource.Factory(dashFactory).createMediaSource(item), info.duration)
+                return StreamEngine.Resolved(DashMediaSource.Factory(dashFactory).setLoadErrorHandlingPolicy(patience()).createMediaSource(item), info.duration)
             }
             info.hlsUrl?.takeIf { it.isNotEmpty() }?.let { url ->
                 val item = mediaItem.buildUpon().setUri(url).build()
-                return StreamEngine.Resolved(HlsMediaSource.Factory(hlsFactory).createMediaSource(item), info.duration)
+                return StreamEngine.Resolved(HlsMediaSource.Factory(hlsFactory).setLoadErrorHandlingPolicy(patience()).createMediaSource(item), info.duration)
             }
             throw IllegalStateException("No playable stream for $videoId")
         }
@@ -103,7 +105,7 @@ class NewPipeEngine : StreamEngine {
         )
         val factory = dashFactory
         val item = mediaItem.buildUpon().setUri(stream.content).build()
-        return DashMediaSource.Factory(DefaultDashChunkSource.Factory(factory), factory)
+        return DashMediaSource.Factory(DefaultDashChunkSource.Factory(factory), factory).setLoadErrorHandlingPolicy(patience())
             .createMediaSource(parsed, item)
     }
 
@@ -122,7 +124,7 @@ class NewPipeEngine : StreamEngine {
     }
 
     private fun fetch(videoId: String): StreamInfo {
-        val info = StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$videoId")
+        val info = com.durus.app.data.source.VideoDetails.read(videoId)
         synchronized(cache) { cache[videoId] = System.currentTimeMillis() to info }
         return info
     }
@@ -138,7 +140,7 @@ class NewPipeEngine : StreamEngine {
             .maxByOrNull { it.height } ?: return null
         return { item ->
             StreamEngine.Resolved(
-                ProgressiveMediaSource.Factory(progressiveFactory).createMediaSource(item.buildUpon().setUri(s.content).build()),
+                ProgressiveMediaSource.Factory(progressiveFactory).setLoadErrorHandlingPolicy(patience()).createMediaSource(item.buildUpon().setUri(s.content).build()),
                 info.duration
             )
         }

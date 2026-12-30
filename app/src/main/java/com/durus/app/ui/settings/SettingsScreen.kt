@@ -94,6 +94,8 @@ fun SettingsScreen(nav: Navigator) {
                 s.audioOnly) { Playback.setAudioOnly(it) }
             SwitchRow(stringResource(R.string.setting_skip_buttons), stringResource(R.string.setting_skip_buttons_desc),
                 s.skipButtons) { repo.setSkipButtons(it) }
+            SwitchRow(stringResource(R.string.setting_small_window), stringResource(R.string.setting_small_window_desc),
+                s.smallWindow) { repo.setSmallWindow(it) }
             SwitchRow(stringResource(R.string.setting_autoplay), stringResource(R.string.setting_autoplay_desc), s.autoplay) { repo.setAutoplay(it) }
             SwitchRow(stringResource(R.string.setting_episode_buttons), stringResource(R.string.setting_episode_buttons_desc),
                 s.episodeButtons) { repo.setEpisodeButtons(it) }

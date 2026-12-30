@@ -109,7 +109,7 @@ class NewPipeSource {
     data class DownloadInfo(val audioUrl: String, val audioSize: Long, val subtitlesUrl: String?, val item: QueueItem)
 
     fun downloadInfo(videoId: String): DownloadInfo {
-        val info = org.schabi.newpipe.extractor.stream.StreamInfo.getInfo(yt, "https://www.youtube.com/watch?v=$videoId")
+        val info = VideoDetails.read(videoId)
         val audio = info.audioStreams
             .filter { it.isUrl && it.deliveryMethod == org.schabi.newpipe.extractor.stream.DeliveryMethod.PROGRESSIVE_HTTP }
             .sortedWith(compareBy<org.schabi.newpipe.extractor.stream.AudioStream> {
@@ -126,7 +126,7 @@ class NewPipeSource {
 
     /** Title and channel of a single video (for links shared from outside). */
     fun videoItem(videoId: String): QueueItem {
-        val info = org.schabi.newpipe.extractor.stream.StreamInfo.getInfo(yt, "https://www.youtube.com/watch?v=$videoId")
+        val info = VideoDetails.read(videoId)
         val channelId = info.uploaderUrl?.substringAfter("/channel/", "")?.takeIf { it.startsWith("UC") }.orEmpty()
         return QueueItem(videoId, info.name, info.uploaderName.orEmpty(), info.duration, channelId,
             info.uploadDate?.offsetDateTime()?.toInstant()?.toEpochMilli() ?: 0L)

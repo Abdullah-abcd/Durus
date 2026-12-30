@@ -42,6 +42,14 @@ android {
             signingConfig = if (keyPassword != null && keyFile.exists())
                 signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
+        // Trial build for the virtual phone (fake YouTube in src/essai). Another app id and the test key:
+        // it can never replace the real app. build.yml publishes only assembleRelease.
+        create("essai") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".essai"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+        }
     }
 
     sourceSets["main"].assets.srcDir("$rootDir/data")

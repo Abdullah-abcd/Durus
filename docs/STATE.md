@@ -63,7 +63,7 @@ maintenance effort: the only acceptable action is tapping "Install" on an in-app
       chat; do NOT edit that repo from here. Also asked them: avatar URL + real official/subtitle data.
       Then re-copy output/whitelist.json and read an "avatar" field in Whitelist.parse.
 - [x] Refresh: active channels every time, inactive ones weekly (kv "rss:<id>"), progress shown.
-- [ ] Replace test channels with the real list (see docs/channel-research-prompt.md).
+- [x] Real channel list: done by the Savants project (old research prompt removed 29 Dec 2026, see git history).
 
 ## Done in v9 (1.0.9)
 Clean-architecture refactor (docs/ARCHITECTURE.md) merged: AppGraph, DB v2 + DAOs, sources, repositories,
@@ -495,6 +495,11 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
   (Http.client dns), B) PoToken, C) optional YouTube login.
 
 ## Quran page offline (T-013), published 2026-12-22 after v84
+## NOT published: branch `claude/essai-lecteur` (on top of coran-hors-ligne) — T-014: video playback trial, fake YouTube
+- Build type `essai` (app/src/essai, never in the release: checked by the workflow) + tests/phone/essai_lecteur.py, faux_youtube.py. Workflow `essai-lecteur.yml`, result = its log. Does not test YouTube itself.
+- Found: after a long network cut (about 50 s of reserve used up) the video does not restart by itself, "Réessayer" is needed (not fixed). essai.py now fails when nothing was tapped.
+
+## NOT published: branch `claude/coran-hors-ligne` (on top of the v82 branch) — T-013
 - Endless wheel on Quran (and For you) when first opened without network: ui/components/CatalogWaiting.kt (message + Retry,
   reloads by itself when the network returns). Phone trial scene `coran-hors-ligne`; the trial now also runs unit tests.
 
@@ -507,13 +512,52 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - Final review fixes: resume position kept after a network change / Retry, stale state, unreachable IPv4 (Route.goBack).
 - "Pour toi" or "Recommandé"? Advice to give: keep "Pour toi" (shorter, fits). No code.
 
-## Update install loop (T-007, branch claude/project-thread-7cgfgg, not published)
+## Update install loop (T-007, published in 1.0.87)
 - Reproduced on virtual phones (Android 11, 14, 16): Cancel, Back or Home on Android's confirm screen left the banner
   on "Installing…" about 90 s (Settings: "100 %" with no end). Closing from recents freed it. Now about 2 s everywhere.
 - The confirm screen is started with CLEAR_TASK: after Home, Android brought back the OLD screen, whose Install did nothing
   once its session was abandoned. An install still running after 90 s is left alone (up to 10 min more).
 - Trial: `.github/workflows/essai-maj.yml` + `tests/phone/essai_maj.py` (fake release server), report on branch `maj-report`.
 - Not checked: a real phone, a brand's own install screen (Xiaomi, Samsung), Play Protect, a slow install.
+
+## NOT published: branch `claude/project-thread-uclwc0` — T-008 (QG T-040), T-009 (QG T-015)
+- A long cut no longer stops the video. player/Recovery.kt: a Media3 `LoadErrorHandlingPolicy` tries network errors again every
+  1 to 5 s for 30 min at most; the player stays "buffering", so position, pause, wake lock and foreground service are kept.
+  Before, the player stopped and Android then killed the service with the screen off (seen in the trial on the old code).
+- Opening a video without network waits the same way; the last one chosen wins. Message "No connection. It will start again by itself."
+- Wi-Fi to mobile: the old links are refused (403), fresh ones are fetched at the same second; the service stays in the foreground
+  (PlaybackService.onUpdateNotification). The 2 automatic reloads per failure are given back after 1 min of good playback.
+- Not network (server says no, bad video): same limits as before, no loop. After 30 min: "Retry". Bot-check restart unchanged.
+- Trial essai_lecteur.py: long cut (screen on, screen off + 60 s), Wi-Fi to mobile, paused during the cut, opened offline, server refusing.
+- Trial essai.py checks the language: at least 3 texts of the wanted language (read from strings.xml), none of another; with a control scene.
+- NOT checked: a real phone (Samsung/Xiaomi battery saving, deep sleep), real YouTube links after a change of network, the 30 min limit
+  in real time (unit test only), live streams, next lesson of a playlist opened during a cut with the screen off.
+## Lists from BatchShuyukh copied (branch claude/project-thread-ue0sds, not on main)
+- 345 channels (+24, -13), 159 scholars (+6, -63), whitelist version 3. Re-copy + check: `python3 -I tools/sync_savants.py <BatchShuyukh>/output`.
+- Only output/whitelist.json (100 %); 95-99 and filtered lists stay out (app ignores hidden_videos). Bios still not copied.
+- The app downloads data/whitelist.json from main: the new channel list reaches phones only once merged into main.
+## NOT published: branch `claude/project-thread-45k2r6` (on top of project-thread-uclwc0) — T-012 to T-016
+- Ready since 2026-12-23 23:05 UTC: every trial green (screens on Android 14 and 11, playback, unit tests). Waits for the owner's yes (QG durus--D-026).
+- Asked by the owner on 2026-12-23 (six requests). One single version with the video repair (T-008, T-009).
+- T-012 small window: player/Pip.kt (picture-in-picture). Android 12+: auto-enter; before: onUserLeaveHint. Only while a picture
+  plays on the Player or Shorts page. Closed with its cross = paused. Setting `smallWindow`, on by default.
+- T-013 Shorts: cause = back after 10 min, the list was sorted again and the pager animated down to the clip's new place (~100).
+  Rules in ui/clips/ClipFollow.kt: the clip on screen never moves; slide only to the next page, jump otherwise; the page opens
+  directly on the right clip; no auto-next while the app is not on screen.
+- T-014 Quran: search (reciters, surahs, group channels). "Coran et récitations" is a group, not a person: no "Cheikh" before it.
+- T-015 full lists with search: ui/mylist/LibraryScreen.kt (history, continue, series, liked, watch later, playlists).
+- T-016 levels: ui/components/LevelPicker.kt on Home (books, courses), scholar page, series page. Choice kept (kv `level_*`).
+- Tests: ClipFollowTest, PipTest, ListSearchTest; tests/phone/essai_ecrans.py (workflow essai-ecrans, trial app filled through its
+  database, plus a control job: the old version must fail the Shorts scene).
+- Maven Central answers 429 in the sandbox: use Google's mirror through an init script (never in the repository).
+- First tester (2026-12-23), fixed: surah kept while a reciter is searched; "2" or "al" no longer lists every reciter; first letter finds
+  surahs; a line removed far down a list goes away; a search in French also translates the titles never shown; "Share" does not open
+  the small window (Android 8-11); offline is not "no course"; level names with big text; white names on the subject tiles (light theme).
+- Second tester, fixed: the chosen surah is freed once it plays; the small window also opens while the video loads (slow network, next lesson).
+- Third tester, fixed: a pause made while the video loads is known at once (`Playback.going`), so no paused small window; a surah being
+  looked for is cancelled by the cross, Back or another surah (read in the code, no automatic test: needs the real network).
+- Proof for T-013: the control job films the old version (it scrolls by itself, clips 10, 25, 13, 10); the new one stays on its clip.
+- To try only some screens: `[essai: fenetre, niveaux+coran]` in the commit message.
 
 ## Open questions (to confirm with the owner)
 - How to measure "scholar level" and "native Arabic".
@@ -522,6 +566,15 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - Redesign on another branch may change `docs/DESIGN.md` rules. Is 48 dp the minimum button size for this project?
 - `allowBackup="true"` (history may go to the Google backup): wanted? Warn users that free text in a report becomes public?
 - Is there a backup copy of the signing password outside GitHub?
+
+## Publication de la version prête (28/12, son oui : carte « Oui aux 3 »)
+- Branche claude/project-thread-jcpth9 = 45k2r6 + main. data/scholars.json, scholar_meta.json et whitelist.json = ceux de main (D-025 = Non).
+- essai_savants.py vise la nouvelle liste (non publiée) : ses échecs sur les noms retirés sont attendus ici.
+
+## Mesure (28/12, branch claude/project-thread-ct1f9u, not on main)
+- `mesure/`: script measure copied from qg (workflow mesure.yml, read-only) + `durus.json`, `distance.py`, `liste.sha256`.
+- A yes to change whitelist/scholar files also updates `mesure/liste.sha256` (`sha256sum data/whitelist.json data/scholars.json data/scholar_meta.json`).
+- Merge to main only with their yes, and with [skip ci] (a plain push on main publishes).
 
 ## Essai messages chiffrés (T-009, 30 déc., branche claude/project-thread-2os25w)
 Application à part dans `essais/messages/` (rien dans l'appli de la famille). Carte QG `durus--D-messages-prives` : « Oui, essaie ».

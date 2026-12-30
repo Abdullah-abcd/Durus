@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -65,14 +66,21 @@ val ArchShape = GenericShape { size, _ ->
 fun ScholarMedallion(name: String, nav: Navigator, width: Dp = 38.dp, showName: Boolean = true, nameColor: Color = Color.Unspecified,
                      onClick: (() -> Unit)? = null) {
     val scholar = remember(name) { AppGraph.scholars.get(name) }
+    // Not a person ("Quran and recitations"): the picture of a Quran, and no biography to open.
+    val group = AppGraph.catalog.isGroup(name)
     var open by remember { mutableStateOf(false) }
     // A tap opens his biography, unless the screen gives the tap another use (choosing him).
-    Row(Modifier.clickable { if (onClick != null) onClick() else open = true }, verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.clickable(enabled = onClick != null || !group) { if (onClick != null) onClick() else open = true }, verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier.size(width, width * 1.25f).border(1.5.dp, Accent, ArchShape).padding(2.dp).clip(ArchShape)
                 .background(Brush.verticalGradient(listOf(Color(0xFF3A2E10), Color(0xFF1A1405)))),
             contentAlignment = Alignment.Center
         ) {
+            if (group) {
+                androidx.compose.material3.Icon(androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_quran), null,
+                    tint = Accent, modifier = Modifier.padding(top = 4.dp).size(width * 0.55f))
+                return@Box
+            }
             val photo = scholar?.photo ?: remember(name) {
                 AppGraph.catalog.channelsOf(name).firstOrNull { it.official && it.dedicatedTo == name }?.avatar
             }

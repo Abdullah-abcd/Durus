@@ -72,6 +72,9 @@ object Courses {
         CourseSubject("arabic", T("Langue arabe", "Arabic", "اللغة العربية"), listOf("شرح الآجرومية", "شرح قطر الندى"), words = listOf("الآجرومية", "النحو", "قطر الندى", "الصرف")),
     )
 
+    /** The subjects shown at a level (the first steps are for beginners only). */
+    fun subjectsAt(level: Level) = subjects.filter { level == Level.BEGINNER || !it.onlyBeginner }
+
     private val beginnerWords = listOf("للمبتدئين", "مبادئ", "المبادئ", "الأصول الثلاثة", "القواعد الأربع", "نواقض", "الأربعين",
         "آداب", "أخلاق", "الأخلاق", "الجاهلية", "صفة الصلاة", "صفة صلاة", "شروط الصلاة", "الدروس المهمة", "تيسير", "مختصر",
         "الطهارة", "قصص الأنبياء", "جزء عم", "الآجرومية")
@@ -101,6 +104,9 @@ object Courses {
         if (!CourseCheck.long(ctx.items)) return false
         return Book.of(ctx.title) != null || com.durus.app.ui.components.isCourse(ctx.title, ctx.items.size.toLong()) && ctx.items.size >= 3
     }
+
+    /** A course of several lessons, begun: shown apart from the single videos. */
+    fun isSeries(ctx: QueueContext) = ctx.items.size > 1 && isCourse(ctx)
 
     /** The subject of a course, from the words of its title. */
     fun subjectOf(name: String): CourseSubject? = subjects.firstOrNull { s -> s.words.any { it in name } }
