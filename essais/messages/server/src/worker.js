@@ -63,10 +63,13 @@ export class Famille extends DurableObject {
     if (m === "POST" || m === "PUT") {
       try { b = await req.json(); } catch { return json({ erreur: "json" }, 400); }
     }
-    const invite = () => this.env.INVITATION && b.invitation === this.env.INVITATION;
+    // Le code est en minuscules : un clavier qui met une majuscule ou un espace ne doit pas bloquer.
+    const invite = () => this.env.INVITATION && String(b.invitation ?? "").trim().toLowerCase() === this.env.INVITATION.toLowerCase();
+    // Ce texte s'affiche tel quel sur le téléphone.
+    const MAUVAIS_CODE = "Ce n'est pas le bon code de famille. Ce n'est pas un mot de passe à choisir : recopie le code qu'on t'a donné.";
 
     if (p === "/rejoindre" && m === "POST") {
-      if (!invite()) return json({ erreur: "invitation" }, 403);
+      if (!invite()) return json({ erreur: MAUVAIS_CODE }, 403);
       const f = await this.fiche(b);
       if (!f) return json({ erreur: "demande refusée" }, 409);
       // Réseau coupé juste après la création : la même demande repasse sans rien créer de plus.
@@ -79,7 +82,7 @@ export class Famille extends DurableObject {
 
     // Nouveau téléphone sans son ancienne clé d'accès : il dépose une demande, un proche l'approuve après l'avoir vu.
     if (p === "/secours" && m === "POST") {
-      if (!invite()) return json({ erreur: "invitation" }, 403);
+      if (!invite()) return json({ erreur: MAUVAIS_CODE }, 403);
       const f = await this.fiche(b);
       if (!f || this.un("SELECT 1 FROM membres WHERE compte=?", f[0])) return json({ erreur: "demande refusée" }, 409);
       this.sql.exec("DELETE FROM secours WHERE cree < ?", Date.now() - 3600_000);

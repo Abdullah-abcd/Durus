@@ -148,10 +148,10 @@ class Ecran : ComponentActivity() {
     private fun accueil() {
         page = "accueil"; demande = null
         val nom = champ("Ton prénom").apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS }
-        val code = champ("Code de la famille")
+        val code = champ("Code reçu (ne l'invente pas)")
         val rempli = { if (nom.text.isBlank() || code.text.isBlank()) { dire("Écris ton prénom et le code de la famille."); false } else true }
         montrer(colonne(
-            texte("Messages", 30f, VERT), texte("Essai. Écris seulement de faux messages."), nom, code,
+            texte("Messages", 30f, VERT), texte("Essai. Écris seulement de faux messages."), nom, texte("Code de famille : il est déjà choisi, recopie celui qu'on t'a donné.", 15f), code,
             bouton("Créer mon compte") {
                 // Si la création a été coupée, on reprend la même clé d'accès au lieu d'en créer une autre.
                 if (rempli()) cle({ c -> tiroir.lire("neuf") ?: c.creer(nom.text.toString().trim()).also { tiroir.ranger(it, "neuf") } }) { f ->

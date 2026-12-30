@@ -87,7 +87,12 @@ for t in (A, B):
 def creer(t, prenom, compte):
     lancer(t, compte)
     ecrire(t, "^Ton prénom$", prenom)
-    ecrire(t, "^Code de la famille$", "essai-local")
+    ecrire(t, "^Code reçu", "1234")
+    toucher(t, "^Créer mon compte$")
+    chercher(t, "pas le bon code de famille"); toucher(t, "^OK$")  # mauvais code : message clair
+    lancer(t, compte, neuf=False)
+    ecrire(t, "^Ton prénom$", prenom)
+    ecrire(t, "^Code reçu", "essai-local")
     toucher(t, "^Créer mon compte$")
     chercher(t, f"Bonjour {prenom}")
 
@@ -106,7 +111,7 @@ photo(A, "4-nouveau-telephone"); ok("téléphone neuf : compte, messages et prog
 
 # Clé d'accès perdue : Bilal se porte garant avec le code (la caméra n'est pas essayée ici).
 lancer(A, "ali-autre-google")
-ecrire(A, "^Ton prénom$", "Ali"); ecrire(A, "^Code de la famille$", "essai-local")
+ecrire(A, "^Ton prénom$", "Ali"); ecrire(A, "^Code reçu", "essai-local")
 toucher(A, "J'ai perdu mon accès"); chercher(A, "Montre ce code"); photo(A, "5-code-de-secours")
 code = chercher(A, "^DURUS:")[0]
 toucher(B, "‹"); toucher(B, "Aider un proche à revenir"); toucher(B, "^Ali$")
