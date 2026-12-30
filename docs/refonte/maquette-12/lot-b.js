@@ -6,13 +6,13 @@ const S = () => api.S, va = () => api.dessine();
 /* ---------- les trois langues du début ---------- */
 const L = {
   fr: { ecoute: 'Écouter', lu: 'Lu à voix haute. Maquette, sans son', retour: 'Retour', suite: 'Continuer', langue: 'Choisis ta langue', qui: 'Homme ou femme ?', h: 'Un homme', f: 'Une femme', test: 'Quels mots arabes connais-tu ?', test2: 'Un petit jeu, très court.', jouer: 'Jouer', tard: 'Plus tard',
-    garde: 'Garde ton chemin', trouve: 'Retrouver mon compte', partout: 'Sur n’importe quel téléphone.', nom: 'Prénom ou nom', mdp: 'Mot de passe', voirmdp: 'Voir le mot de passe', creer: 'Créer', chercher: 'Retrouver', google: 'Avec Google', deja: 'J’ai déjà un compte', nouveau: 'Créer un compte', gardeok: 'C’est gardé', revoila: 'Te revoilà', mots: 'Mots connus', etapes: 'Étapes', places: 'Place dans les vidéos', sim: 'Maquette : rien n’est envoyé', regle: '4 signes au moins',
+    garde: 'Garde ton chemin', trouve: 'Retrouver mon compte', partout: 'Sur n’importe quel téléphone.', nom: 'Prénom ou nom', mdp: 'Mot de passe', voirmdp: 'Voir le mot de passe', creer: 'Créer', chercher: 'Retrouver', google: 'Avec Google', deja: 'J’ai déjà un compte', nouveau: 'Créer un compte', gardeok: 'C’est gardé', icone: 'Choisis ton icône', revoila: 'Te revoilà', mots: 'Mots connus', etapes: 'Étapes', places: 'Place dans les vidéos', sim: 'Maquette : rien n’est envoyé', regle: '4 signes au moins',
     inviter: 'Invite quelqu’un', inviter2: 'Avec une courte vidéo.', inv: 'Inviter', passer: 'Passer', fin: 'Commencer', pour: 'Pour qui ?', famille: 'Ma famille', proche: 'Un proche', choisis: 'La vidéo à envoyer', msgf: 'Salam ! Regarde. Et rejoins-nous, on apprend en famille.', msgp: 'Salam ! Regarde. Et rejoins-moi sur Durus.', voir: 'Voir ce que la personne reçoit', wa: 'Envoyer par WhatsApp', ex: 'Exemple' },
   en: { ecoute: 'Listen', lu: 'Read aloud. Mockup, no sound', retour: 'Back', suite: 'Continue', langue: 'Choose your language', qui: 'Man or woman?', h: 'A man', f: 'A woman', test: 'Which Arabic words do you know?', test2: 'A very short game.', jouer: 'Play', tard: 'Later',
-    garde: 'Keep your progress', trouve: 'Get my account back', partout: 'On any phone.', nom: 'First or last name', mdp: 'Password', voirmdp: 'Show the password', creer: 'Create', chercher: 'Find it', google: 'With Google', deja: 'I already have an account', nouveau: 'Create an account', gardeok: 'Saved', revoila: 'Welcome back', mots: 'Known words', etapes: 'Steps', places: 'Your place in videos', sim: 'Mockup: nothing is sent', regle: 'At least 4 signs',
+    garde: 'Keep your progress', trouve: 'Get my account back', partout: 'On any phone.', nom: 'First or last name', mdp: 'Password', voirmdp: 'Show the password', creer: 'Create', chercher: 'Find it', google: 'With Google', deja: 'I already have an account', nouveau: 'Create an account', gardeok: 'Saved', icone: 'Choose your icon', revoila: 'Welcome back', mots: 'Known words', etapes: 'Steps', places: 'Your place in videos', sim: 'Mockup: nothing is sent', regle: 'At least 4 signs',
     inviter: 'Invite someone', inviter2: 'With a short video.', inv: 'Invite', passer: 'Skip', fin: 'Start', pour: 'For whom?', famille: 'My family', proche: 'A friend', choisis: 'The video to send', msgf: 'Salam! Watch this. Join us, we learn as a family.', msgp: 'Salam! Watch this. Join me on Durus.', voir: 'See what they receive', wa: 'Send on WhatsApp', ex: 'Example' },
   ar: { ecoute: 'استمع', lu: 'يُقرأ بصوت. نموذج بلا صوت', retour: 'رجوع', suite: 'متابعة', langue: 'اختر لغتك', qui: 'رجل أم امرأة؟', h: 'رجل', f: 'امرأة', test: 'ما الكلمات العربية التي تعرفها؟', test2: 'لعبة قصيرة جدًا.', jouer: 'العب', tard: 'لاحقًا',
-    garde: 'احفظ تقدمك', trouve: 'استعادة حسابي', partout: 'على أي هاتف.', nom: 'الاسم', mdp: 'كلمة السر', voirmdp: 'إظهار كلمة السر', creer: 'إنشاء', chercher: 'استعادة', google: 'باستخدام Google', deja: 'لدي حساب', nouveau: 'إنشاء حساب', gardeok: 'تم الحفظ', revoila: 'أهلًا بعودتك', mots: 'كلمات معروفة', etapes: 'المراحل', places: 'موضعك في المقاطع', sim: 'نموذج: لا يُرسل شيء', regle: 'أربعة رموز على الأقل',
+    garde: 'احفظ تقدمك', trouve: 'استعادة حسابي', partout: 'على أي هاتف.', nom: 'الاسم', mdp: 'كلمة السر', voirmdp: 'إظهار كلمة السر', creer: 'إنشاء', chercher: 'استعادة', google: 'باستخدام Google', deja: 'لدي حساب', nouveau: 'إنشاء حساب', gardeok: 'تم الحفظ', icone: 'اختر رمزك', revoila: 'أهلًا بعودتك', mots: 'كلمات معروفة', etapes: 'المراحل', places: 'موضعك في المقاطع', sim: 'نموذج: لا يُرسل شيء', regle: 'أربعة رموز على الأقل',
     inviter: 'ادعُ شخصًا', inviter2: 'بمقطع قصير.', inv: 'دعوة', passer: 'تخطَّ', fin: 'ابدأ', pour: 'لمن؟', famille: 'عائلتي', proche: 'قريب أو صديق', choisis: 'المقطع المُرسَل', msgf: 'السلام عليكم! شاهد. وانضم إلينا، نتعلم في العائلة.', msgp: 'السلام عليكم! شاهد. وانضم إليّ في Durus.', voir: 'ماذا يصل إليه', wa: 'أرسل عبر واتساب', ex: 'مثال' },
 };
 const lg = () => S().lang || 'fr', T = () => L[lg()];
@@ -41,7 +41,7 @@ const pretC = () => cpt().nom.trim().length >= 2 && cpt().mdp.length >= 4;
 const gardes = () => { const s = S(), etapes = Object.values(s.faits).reduce((a, b) => a + b, 0); return [['Words', T().mots, s.sus.size + s.connus.size], ['Montee', T().etapes, etapes], ['Films', T().places, Object.keys(s.avance).length]]; };
 function compteCorps() {
   const c = cpt(), t = T(), r = c.mode === 'trouver';
-  if (c.fait) return `${DESSIN[3]()}<h1>${r ? t.revoila : t.gardeok}</h1>${c.fait === 'google' ? '<p class="qn">Google</p>' : c.nom.trim() ? `<p class="qn" dir="auto">${esc(c.nom.trim())}</p>` : ''}
+  if (c.fait) return `<button class="monico grand" data-a="feuille:icone">${moi('moi', 'tgd')}<b>${t.icone}</b></button><h1>${r ? t.revoila : t.gardeok}</h1>${c.fait === 'google' ? '<p class="qn">Google</p>' : c.nom.trim() ? `<p class="qn" dir="auto">${esc(c.nom.trim())}</p>` : ''}
     <ul class="gardes">${gardes().map((x, i) => `<li style="--d:${i * .25}s">${ic(x[0])}<span>${x[1]}</span><b>${x[2]}</b></li>`).join('')}</ul><p>${t.partout}</p><small>${r ? t.ex + ' · ' : ''}${t.sim}</small>`;
   return `${DESSIN[3]()}<h1>${r ? t.trouve : t.garde}</h1><p>${t.partout}</p>
     <label class="champ">${ic('Gens')}<input id="cnom" maxlength="60" placeholder="${t.nom}" aria-label="${t.nom}" autocomplete="username" value="${esc(c.nom)}" dir="auto"></label>
@@ -145,12 +145,12 @@ A.proche = (x, a, b) => {
 /* ---------- la semaine et les vidéos reçues, sur l'écran Famille ---------- */
 const vusSem = () => [...(S().faits.fond > 2 || S().vuEns ? ['moi'] : []), 'pere', 'mere'];
 const dejaVue = () => { const v = vusSem(); return `<div class="dejav" role="img" aria-label="Déjà vue par ${v.map(k => GENS[k][0]).join(', ')}">${['moi', 'pere', 'mere', 'frere'].map(k => `<span class="${v.includes(k) ? 'ok' : ''}">${moi(k)}${v.includes(k) ? `<em>${ic('Check')}</em>` : ''}<small>${v.includes(k) ? 'Vue' : 'Pas vue'}</small></span>`).join('')}</div>`; };
-const tuiles = () => `<span class="parp">${devant().map(k => { const v = recue(k); return `<span><i ${img(v.im)}>${ic('PlayFilled')}</i>${moi(v.de[0], 'mini1')}<em>${GENS[v.de[0]][0]}</em></span>`; }).join('')}</span>`;
+const tuiles = () => `<span class="parp">${devant().map(k => { const v = recue(k); return `<span><i ${img(v.im)}>${ic('PlayFilled')}</i>${moi(v.de[0], 'mini1')}<em>De ${GENS[v.de[0]][0]}</em></span>`; }).join('')}</span>`;
 const famille = E.famille;
 E.famille = v => {
   const r = famille(v); proches();
   r.corps = r.corps.replace('<div class="deux"><button class="plein" data-a="ensemble">', dejaVue() + '<div class="deux"><button class="plein" data-a="ensemble">');
-  if (devant().length) r.corps = r.corps.replace(/<button class="recue1"[\s\S]*?<\/button>/, `<button class="recue1 parpb" data-a="va:recues"><span class="titrep"><b>Pour toi</b><small>Une vidéo par personne</small>${ic('Right')}</span>${tuiles()}</button>`);
+  if (devant().length) r.corps = r.corps.replace(/<button class="recue1"[\s\S]*?<\/button>/, `<button class="recue1 parpb" data-a="va:recues"><span class="titrep"><b>Ils t’ont envoyé</b>${ic('Right')}</span>${tuiles()}</button>`);
   r.corps = r.corps.replace(/<\/div>$/, blocProches() + '</div>');
   return r;
 };
@@ -158,7 +158,7 @@ const recues = E.recues;
 E.recues = v => {
   const r = recues(v), l = devant(); if (!l.length) return r;
   const g = S().glis;
-  r.corps = r.corps.replace('<div class="rec">', `<div class="rec"><h2 class="unepar">Une par personne</h2><div class="choixp" role="group" aria-label="Qui l’a envoyée">${l.map((k, i) => { const q = recue(k).de[0]; return `<button data-a="glis:${i}" class="${i === g ? 'on' : ''}" aria-pressed="${i === g}">${moi(q, 'gd')}<b>${GENS[q][0]}</b></button>`; }).join('')}</div>`);
+  r.corps = r.corps.replace('<div class="rec">', `<div class="rec"><h2 class="unepar">Qui t’a envoyé quoi ?</h2><div class="choixp" role="group" aria-label="Qui t’a envoyé une vidéo">${l.map((k, i) => { const q = recue(k).de[0]; return `<button data-a="glis:${i}" class="${i === g ? 'on' : ''}" aria-pressed="${i === g}">${moi(q, 'gd')}<b>De ${GENS[q][0]}</b></button>`; }).join('')}</div>`);
   return r;
 };
 
@@ -213,7 +213,7 @@ document.addEventListener('scroll', e => { const z = e.target; if (z.classList?.
 
 /* ---------- en arabe : les cadres du test et de l'arrivée de l'invité (les titres des vidéos restent tels quels) ---------- */
 const AR = {
-  'Mots de tous les jours': 'كلمات الحياة اليومية', 'mots de tous les jours': 'كلمات الحياة اليومية', 'Mots des cours': 'كلمات الدروس', 'mots des cours': 'كلمات الدروس', 'Touche les mots que tu ne <span class="nc">connais pas</span>': 'المس الكلمات التي لا تعرفها', 'Je connais tout': 'أعرفها كلها', 'Je ne comprends rien': 'لا أفهم شيئًا', 'Et ce mot, ici ?': 'وهذه الكلمة هنا؟', 'Je ne sais plus': 'لم أعد أعرف', 'On connaît ton arabe': 'عرفنا مستواك في العربية', 'On part du début': 'نبدأ من البداية', 'Débutant': 'مبتدئ', 'Durus saute les mots que tu connais.': 'يتخطى Durus الكلمات التي تعرفها.', 'Une erreur ? Touche le mot, il revient.': 'أخطأت؟ المس الكلمة فتعود.', 'Estimation, chiffres d’exemple': 'تقدير، أرقام للمثال', 'C’est parti': 'لنبدأ', 'Passer le test': 'تخطي الاختبار', '>Suite<': '>التالي<', '</svg>Suite<': '</svg>التالي<', '>Exemple<': '>مثال<', ' sur ': ' من ',
+  'Mots de tous les jours': 'كلمات الحياة اليومية', 'mots de tous les jours': 'كلمات الحياة اليومية', 'Mots des cours': 'كلمات الدروس', 'mots des cours': 'كلمات الدروس', 'Touche les mots de cette phrase que tu ne <span class="nc">connais pas</span>': 'المس في هذه الجملة الكلمات التي لا تعرفها', 'Écouter la phrase': 'استمع إلى الجملة', 'Je connais tout': 'أعرفها كلها', 'Je ne comprends rien': 'لا أفهم شيئًا', 'Et ce mot, ici ?': 'وهذه الكلمة هنا؟', 'Je ne sais plus': 'لم أعد أعرف', 'On connaît ton arabe': 'عرفنا مستواك في العربية', 'On part du début': 'نبدأ من البداية', 'Débutant': 'مبتدئ', 'Durus saute les mots que tu connais.': 'يتخطى Durus الكلمات التي تعرفها.', 'Une erreur ? Touche le mot, il revient.': 'أخطأت؟ المس الكلمة فتعود.', 'Estimation, chiffres d’exemple': 'تقدير، أرقام للمثال', 'C’est parti': 'لنبدأ', 'Passer le test': 'تخطي الاختبار', '>Suite<': '>التالي<', '</svg>Suite<': '</svg>التالي<', '>Exemple<': '>مثال<', ' sur ': ' من ',
   'Le téléphone de la personne invitée': 'هاتف الشخص المدعو', 'Salam !': 'السلام عليكم!', 'Ton fils t’envoie': 'ابنك يرسل إليك', 'Ta fille t’envoie': 'ابنتك ترسل إليك', 'Ton ami t’envoie': 'صديقك يرسل إليك', 'Ton amie t’envoie': 'صديقتك ترسل إليك', 'Juste ta famille. Aucun inconnu.': 'عائلتك فقط. لا غرباء.', 'Tu seras un proche, pas la famille.': 'ستكون من المقربين، لا من العائلة.', 'Père, Frère et ton fils sont là.': 'الأب والأخ وابنك هنا.', 'Père, Frère et ta fille sont là.': 'الأب والأخ وابنتك هنا.', 'Rejoindre ma famille': 'الانضمام إلى عائلتي', 'Rejoindre ses proches': 'الانضمام إلى المقربين',
   'Qui es-tu ?': 'من أنت؟', 'Ton prénom': 'اسمك', 'Juste ton prénom, sans chiffre.': 'اسمك فقط، بلا أرقام.', 'Ton vrai prénom, pour qu’on te reconnaisse.': 'اسمك الحقيقي لنعرفك.', 'Dans la famille, tu es': 'أنت في العائلة', 'Entrer': 'دخول', 'Grand-mère': 'جدة', 'Grand-père': 'جد', 'grand-mère': 'جدة', 'grand-père': 'جد', '>Mère<': '>أم<', '</span>Mère<': '</span>أم<', '</span>Père<': '</span>أب<', '</span>Sœur<': '</span>أخت<', '</span>Frère<': '</span>أخ<', ', mère,': '، أم،', ', père,': '، أب،', ', sœur,': '، أخت،', ', frère,': '، أخ،', ', جدة,': '، جدة،', ', جد,': '، جد،', ' est là': ' هنا',
   'Ta famille<small>': 'عائلتك<small>', 'Privé · 4 personnes': 'خاص · أربعة أشخاص', 'Bienvenue ': 'أهلًا ', 'de ton fils': 'من ابنك', 'de ta fille': 'من ابنتك', 'Merci !': 'شكرًا!', 'Je regarde': 'سأشاهد', 'Regarder la vidéo': 'شاهد المقطع', 'aria-label="Retour"': 'aria-label="رجوع"', 'aria-label="Fermer"': 'aria-label="إغلاق"',
@@ -232,10 +232,10 @@ DEMO.voteFin = ['.sem-vote .cr', () => { S().ensFin = true; S().faits.fond = 3; 
 DEMO.calme = ['.notif', () => { const s = S(); s.l = { joue: true, ...api.leconFilm('fond', 2), t: 150 }; s.son = 'film'; s.pile.push({ n: 'lecteur' }); s.notif = { qui: 'mere', t: 'Tu viens manger ?', a: 'va:conv:mere' }; }];
 });
 (window.NEUFS_LOTS = window.NEUFS_LOTS || []).push(
-  { k: 'premier', nom: 'Le tout premier écran', i: 'Sun', im: 'dunes', d: 'Touche une langue : tout change. Puis Continuer.' },
+  { v: 14, k: 'unepar', nom: 'Ils t’ont envoyé', i: 'Films', im: 'pierres', d: '« De Père », « De Mère » : touche, et voici sa vidéo.' },
+  { k: 'premier', nom: 'Le premier écran', i: 'Sun', im: 'dunes', d: 'Touche une langue : tout change. Puis Continuer.' },
   { k: 'compte', nom: 'Ton compte en 2 secondes', i: 'Cadenas', im: 'eau', d: 'Un nom, un mot de passe, et ta progression te suit.' },
   { k: 'proches', nom: 'Amis et cousins', i: 'Gens', im: 'village', d: 'À part de la famille. Touche un groupe ou Ajouter.' },
   { k: 'inviter', nom: 'Inviter avec une vidéo', i: 'Send', im: 'mer', d: 'Choisis la vidéo qui part, puis touche le lien.' },
-  { k: 'unepar', nom: 'Une vidéo par personne', i: 'Films', im: 'pierres', d: 'Touche un visage : sa vidéo.' },
   { k: 'voteFin', nom: 'Voter à la fin', i: 'Heart', im: 'monts', d: 'La vidéo finie, on voit qui l’a vue. Touche un cœur.' },
   { k: 'calme', nom: 'Sous-titres jamais cachés', i: 'Text', im: 'lampe', d: 'Le message de la famille reste tout en haut.' });
