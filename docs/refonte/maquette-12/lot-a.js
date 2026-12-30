@@ -155,6 +155,6 @@
 (window.NEUFS_LOTS = window.NEUFS_LOTS || []).push(
   { v: 14, k: 'testphrase', nom: 'Le test, une vraie phrase', i: 'Text', im: 'dunes-nuit', d: 'Touche les mots inconnus. La dernière phrase est facile.' },
   { v: 14, k: 'lunefin', nom: 'Ta lune se remplit', i: 'Crescent', im: 'route', d: 'À chaque étape finie. Au bout, la lune pleine ouvre la suite.' },
-  { v: 14, k: 'jeusoir', nom: 'Le petit jeu du soir', i: 'Bulle', im: 'the', d: 'Touche « Au hasard », puis « À vous ! ».' },
+  { v: 14, k: 'jeusoir', nom: 'Le petit jeu du soir', i: 'Bulle', im: 'the', d: 'Touche «\u00a0Au hasard\u00a0», puis «\u00a0À vous\u00a0!\u00a0».' },
   { k: 'debloque', nom: 'Finir ouvre la suite', i: 'Lock', im: 'eau', d: 'Les ablutions finies, la prière s’ouvre. Touche « Découvrir ».' },
   { k: 'lune', nom: 'La lune du sentier', i: 'Crescent', im: 'route', d: 'Elle se remplit à chaque étape. Un appui montre le bout.' });

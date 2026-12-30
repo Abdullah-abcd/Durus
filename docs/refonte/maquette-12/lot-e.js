@@ -28,7 +28,7 @@
 
   /* ---------- 2. savoir d'avance : le temps de lire est pris dans ses silences ---------- */
   /* une vraie version ralentit la vidéo dans le silence seulement (rien à entendre), sans jamais appuyer sur pause */
-  const SOUFFLE = .55, QUEUE = .25, LECTURE = 1.4, TOT_AVANT = 1.3, RELIRE = 1.8;
+  const SOUFFLE = .55, QUEUE = .25, LECTURE = 1.4, RELIRE = 1.8;
   const inconnus = p => PAGES[p].m.filter(m => !su(m)).length;
   function ligne(mode) {
     let t = 0; const l = [];
@@ -41,8 +41,11 @@
   function pos(t, mode) {
     const L = temps(mode), T = (t % L.tot + L.tot) % L.tot; let i = L.l.length - 1; while (i && L.l[i].t > T) i--;
     const s = L.l[i], n = L.l[(i + 1) % L.l.length]; let k = -1; if (T >= s.v) while (k < s.D.length - 1 && s.D[k + 1] <= T) k++;
-    const aide = n.aide && !n.bis && T >= s.f - TOT_AVANT ? { p: n.p, x: 'Il va dire' } : s.aide && T < s.v + 1.1 ? { p: s.p, x: s.bis ? 'Il a dit' : 'Il va dire' } : null;
-    return { i, s, p: s.p, k, T, aide, parle: T >= s.v && T < s.f, x: k < 0 ? 0 : (T - s.D[k]) / duree(PAGES[s.p].m[k]) };
+    /* dès qu'il se tait, l'écran passe à la phrase suivante, encore grise : une traduction n'est jamais sous un autre arabe que le sien */
+    const avant = n.aide && !n.bis && T > s.f + .05 && T >= s.t, v = avant ? n : s; if (avant) k = -1;
+    const aide = avant || s.aide && (s.bis || T < s.v + 1.1) ? { p: v.p, x: s.bis && !avant ? 'Il redit' : avant || T < s.v ? 'Il va dire' : 'Il dit' } : null;
+    const double = mode === 'redit' && (s.bis || n.bis && n.p === s.p);
+    return { i, vi: avant ? (i + 1) % L.l.length : i, s, p: v.p, k, T, aide, avant, double, parle: T >= s.v && T < s.f, x: k < 0 ? 0 : (T - s.D[k]) / duree(PAGES[s.p].m[k]) };
   }
   const modeIci = () => ici() === 'avance' ? S().av.m : S().aide || '';
   const temps0 = () => { const s = S(); return ici() === 'avance' ? s.av.t : s.l ? s.l.t + (s.decal || 0) : 0; };
@@ -54,12 +57,15 @@
   const dessous = o => {
     const s = S(), l = s.l, x = s.mt, av = ici() === 'avance';
     if (x && performance.now() < x.fin) { const m = mot(x.p, x.k); return `<div class="motd" data-mt="1"><b class="ar" lang="ar">${m.ar}</b><span>${m.fr}</span><button data-a="corr:${x.p}:${x.k}" aria-label="Ce n’est pas le bon mot">${ic('Pen')}</button></div>`; }
-    if (o.aide) return `<p class="stf davance"><small>${ic(o.aide.x === 'Il a dit' ? 'Repeat' : 'Next')}${o.aide.x}</small>${tradDe(o.aide.p)}</p>`;
+    /* « Il redit » : les deux temps se voient dès la première écoute */
+    const temps2 = av && o.double ? `<span class="deuxt"><b class="${o.s.bis ? '' : 'on'}">1 · Écoute</b><b class="${o.s.bis ? 'on' : ''}">2 · Il redit</b></span>` : '';
+    if (o.aide) return `<p class="stf davance">${temps2 || `<small>${ic('Next')}${o.aide.x}</small>`}${tradDe(o.aide.p)}</p>`;
+    if (temps2) return `<p class="stf davance">${temps2}</p>`;
     if (av) return modeIci() === 'phrase' && !inconnus(o.p) ? `<p class="stf tutsais">${ic('Check')}Tu connais tous ces mots</p>` : '';
     return l && s.trad === cleCours(l) ? `<button class="stf" data-a="trad" aria-label="Cacher le français">${tradDe(o.p)}</button>` : `<button class="tradb" data-a="trad">Français</button>`;
   };
   const motsDe = o => { const n = nouveaux(), g = modeIci() === 'mots'; return PAGES[o.p].m.map((_, k) => { const m = mot(o.p, k), flou = S().flou === o.p + ':' + k; return `<button data-a="motp:${o.p}:${k}" class="${n.some(x => x.ar === m.ar) || g && !su(m) ? 'foc' : ''} ${flou ? 'flou' : ''} ${k <= o.k ? 'lu1' : ''} ${k === o.k ? 'ici1' : ''}">${m.ar}${g && !su(m) ? `<small>${esc(m.c)}</small>` : ''}</button>`; }).join(' '); };
-  const clePage = o => modeIci() + o.i + '/' + o.p;
+  const clePage = o => modeIci() + o.vi + '/' + o.p;
   BLOC.st = () => { const o = ou(); requestAnimationFrame(taille); return `<small class="exlab">Exemple</small><div class="stc ${modeIci() === 'mots' ? 'glose' : ''}"><p class="ar stl" lang="ar" data-p="${clePage(o)}">${motsDe(o)}</p></div><div class="strad">${dessous(o)}</div>`; };
   /* une page tient toujours en deux lignes : sinon l'écriture baisse un peu */
   function taille() { const c = q('#sta .stc'), l = q('#sta .stl'); if (!c?.clientHeight) return; l.style.fontSize = ''; let f = parseFloat(getComputedStyle(l).fontSize); for (let i = 0; i < 9 && l.offsetHeight > c.clientHeight + 3; i++) l.style.setProperty('font-size', (f *= .94) + 'px', 'important'); }
@@ -99,18 +105,19 @@
   /* changer de façon garde la même phrase dans la leçon */
   const ou0 = () => { const s = S(); return pos(s.l.t + (s.decal || 0), s.aide).p; }, recale = p => { const s = S(); if (s.l) s.decal = debut(s.aide, p) - s.l.t % temps(s.aide).tot; };
   A.avjoue = () => { const a = S().av; a.joue = !a.joue; if (!a.joue) { tais(); a.dit = -1; a.t = Math.max(0, pos(a.t, a.m).s.t + .01); } api.dessine(); };
-  A.avson = () => { const a = S().av; a.son = !a.son; tais(); a.dit = -1; if (a.son && !voixAr()) { a.son = false; api.dessine(); return api.dire('Pas de voix arabe dans ce téléphone'); } api.dessine(); };
+  /* haut-parleur barré : le toucher essaie de mettre la voix, et le dit s'il n'y en a pas */
+  A.avson = () => { const a = S().av, coupe = !(a.son && voixAr()); tais(); a.dit = -1; a.son = coupe && !!voixAr(); api.dessine(); if (coupe && !a.son) api.dire('Pas de voix arabe dans ce téléphone'); };
   const retourAvant = A.retour;
   A.retour = (...x) => { const s = S(); if (ici() !== 'avance') return retourAvant(...x); tais(); s.mt = null; s.feuille = null; s.pile.pop(); if (!s.pile.length) s.pile = [{ n: 'jour' }]; if (s.av?.reprend && ici() === 'lecteur') api.joueFilm(); api.dessine(false); };
   E.avance = () => { const s = S(); if (!s.av) { s.aide ||= 'phrase'; pret(s.aide); } const a = s.av, son = a.son && voixAr(); NOMV.avance = 'D’avance, ' + FACONS[a.m][0];
     return { scene: 'mer', type: 'plein', cl: 'viv avancee', seul: 1, corps: `<div class="vivant"><header class="tete">${bt('retour', 'Down', 'Retour')}<h1>D’avance</h1>${bt('avson', son ? 'Sound' : 'Muet', son ? 'Couper la voix' : 'Mettre la voix')}</header>
       <div class="vmil"><button class="nuv" data-a="avjoue" aria-label="${a.joue ? 'Pause' : 'Lecture'}">${BLOC.voix(true)}${a.joue ? '' : `<em>${ic('PlayFilled')}</em>`}</button><div class="st" id="sta">${BLOC.st()}</div></div>
-      <div class="facons"><div role="group" aria-label="Quelle façon">${Object.entries(FACONS).map(([k, f]) => `<button data-a="facon:${k}" class="${k === a.m ? 'on' : ''}" aria-pressed="${k === a.m}">${k === 'phrase' ? '<em>Conseillé</em>' : ''}${ic(f[1])}<b>${f[0]}</b><small>30 → ${trente(k)} min</small></button>`).join('')}</div><p>${FACONS[a.m][2]}</p><button class="discret" data-a="facon:">Sans aide, juste écouter</button></div></div>` }; };
+      <div class="facons"><div role="group" aria-label="Quelle façon">${Object.entries(FACONS).map(([k, f]) => `<button data-a="facon:${k}" class="${k === a.m ? 'on' : ''}" aria-pressed="${k === a.m}">${k === 'phrase' ? '<em>Conseillé</em>' : ''}${ic(f[1])}<b>${f[0]}</b><small>${trente(k) > 30 ? `+ ${trente(k) - 30} min` : 'Même durée'}</small>${k === 'phrase' ? '<i>tout le sens</i>' : ''}</button>`).join('')}</div><p>${FACONS[a.m][2]}</p><button class="discret" data-a="facon:">Sans aide, juste écouter</button></div></div>` }; };
   TICK.push((dt, n) => {
     const s = S(), a = s.av; if (n !== 'avance' || !a) return;
     if (a.joue && !s.feuille) {
       const o = pos(a.t, a.m), cle = o.i;
-      if (a.son && a.dit !== cle && a.t % temps(a.m).tot >= o.s.v - .05 && o.k < 1 && voixAr()) {
+      if (a.son && !o.avant && a.dit !== cle && a.t % temps(a.m).tot >= o.s.v - .05 && o.k < 1 && voixAr()) {
         a.dit = cle; a.parle = true; a.de = performance.now(); const att = o.s.f - o.s.v;
         if (!dit(PAGES[o.p].m.map((_, k) => mot(o.p, k).ar).join(' '), ok => { if (S() !== s || s.av !== a || a.dit !== cle) return; a.parle = false; if (ok) { a.ech = Math.min(2.5, Math.max(.4, (performance.now() - a.de) / 1000 / att)); a.t += Math.max(0, o.s.f - pos(a.t, a.m).T); } else a.son = false; })) a.parle = false;
       }

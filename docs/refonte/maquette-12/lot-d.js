@@ -182,7 +182,7 @@
       ['Assis', 'S’asseoir entre les deux prosternations', 'الجلسة بين السجدتين', 'assis'],
       ['Tashahhud', 'Le dernier tashahhud, et s’asseoir pour lui', 'التشهد الأخير والجلوس له', 'assis'],
       ['Salut', 'Les deux salutations', 'التسليمتان', 'assis'],
-    ].map(([court, fr, ar, pose]) => ({ court, fr, ar, pose })) },
+    ].map(([court, fr, ar, pose]) => ({ court, fr, ar, pose, parle: court === 'Takbir' || court === 'Fatiha' })) },
   };
   ['visage', 'bras', 'tete', 'pieds'].forEach((p, i) => GUIDES.ablutions.m[i].pose = p);
   const SRC_P = { nom: 'Muhammad ibn Abd al-Wahhab, Shurut al-Salat (les 14 piliers)', url: 'https://app.turath.io/book/11266?print_page=1%2C6' };
@@ -206,9 +206,11 @@
   E.d_guide = () => ({ scene: 'village', type: 'plein', seul: 1, cl: 'd', corps: `${haut('Apprendre à prier')}<div class="d-milieu">${Object.entries(GUIDES).map(([k, g], n) => { const f = g.m.filter((_, i) => su(k, i)).length; return `<button class="d-porte" data-a="d_guide:${k}" ${img(n ? 'tapis' : 'eau')}>${ic(n ? 'Mosquee' : 'd_eau')}<b>${n ? 'La prière' : 'Les ablutions'}</b><span class="d-points" role="img" aria-label="${f} sus sur ${g.m.length}">${g.m.map((_, i) => `<i class="${su(k, i) ? 'on' : ''}"></i>`).join('')}</span></button>`; }).join('')}</div>`, pied: comprends() });
   /* tout l'ordre sur un écran : on touche sa partie */
   const nomP = (g, i) => GUIDES[g].m[i]?.court || (i < 0 ? 'Le début' : i >= GUIDES[g].m.length ? 'La fin' : 'Partie ' + (i + 1));
-  E.d_ordre = v => { const G = GUIDES[v.g]; return { scene: v.g === 'priere' ? 'tapis' : 'eau', type: 'plein', seul: 1, cl: 'd', corps: `${haut(G.nom)}<div class="d-milieu haut"><ol class="d-ordre">${G.m.map((m, i) => `<li><button data-a="d_guide:${v.g}:${i}" class="${su(v.g, i) ? 'ok' : ''}"><i>${su(v.g, i) ? ic('Check') : i + 1}</i>${dessin(m.pose, 'mini')}<b>${nomP(v.g, i)}</b>${ic('Right')}</button></li>`).join('')}</ol>${v.g === 'priere' ? `<div class="d-aussi"><small>${lie('Piliers aussi, dans toute la prière :')}</small><span class="ar" lang="ar">الطمأنينة في جميع الأركان، والترتيب، والصلاة على النبي ﷺ</span>${source('priere')}</div>` : ''}</div>`, pied: `<button class="plein" data-a="d_guide:${v.g}:0">${ic('PlayFilled')}Tout suivre</button>` }; };
+  E.d_ordre = v => { const G = GUIDES[v.g]; return { scene: v.g === 'priere' ? 'tapis' : 'eau', type: 'plein', seul: 1, cl: 'd', corps: `${haut(G.nom)}<div class="d-milieu haut"><ol class="d-ordre">${G.m.map((m, i) => `<li><button data-a="d_guide:${v.g}:${i}" class="${su(v.g, i) ? 'ok' : ''}"><i>${su(v.g, i) ? ic('Check') : i + 1}</i>${dessin(m.pose, 'mini')}<b>${nomP(v.g, i)}</b>${bulleP(m)}${ic('Right')}</button></li>`).join('')}</ol>${v.g === 'priere' ? `<div class="d-aussi"><small>${lie('Piliers aussi, dans toute la prière :')}</small><span class="ar" lang="ar">الطمأنينة في جميع الأركان، والترتيب، والصلاة على النبي ﷺ</span>${source('priere')}</div>` : ''}</div>`, pied: `<button class="plein" data-a="d_guide:${v.g}:0">${ic('PlayFilled')}Tout suivre</button>` }; };
   A.d_guide = (g, i) => { if (!g) return va('d_guide'); D().g.ec = null; if (i === undefined) return va('d_ordre', { g }); if (api.vue().n === 'd_pas') Object.assign(api.vue(), { g, i: +i || 0 }), S().feuille = null, api.dessine(false); else va('d_pas', { g, i: +i || 0 }); };
-  const cadre = m => `<div class="d-cadre">${dessin(m.pose)}<small>Dessin à valider</small></div>`;
+  /* même posture, mais là on parle : une petite bulle */
+  const bulleP = m => m.parle ? `<i class="d-parle" role="img" aria-label="On dit une parole">${ic('Chat')}</i>` : '';
+  const cadre = m => `<div class="d-cadre">${bulleP(m)}${dessin(m.pose)}<small>Dessin à valider</small></div>`;
   E.d_pas = v => {
     const G = GUIDES[v.g], N = G.m.length, m = G.m[v.i], retrouve = bt('d_retrouve', 'Grid', 'Retrouver une partie', 'verre');
     if (v.i >= N) return { scene: 'village', type: 'plein', seul: 1, cl: 'd', corps: `${haut(v.g === 'priere' ? 'Après la prière' : 'Et toujours', retrouve)}<div class="d-milieu">${v.g === 'priere'

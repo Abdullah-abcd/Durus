@@ -13,6 +13,8 @@
 .tradb{min-height:40px;padding:0 16px;border-radius:20px;color:#ffffffa6;font-size:14.5px;font-weight:600;transition:opacity .5s}
 .davance{position:relative}#tel .strad .davance{color:#ffdf9f;font-weight:600}.davance small{position:absolute;left:0;right:0;bottom:calc(100% + 1px);display:none}
 .avancee #sta .davance small{display:flex;justify-content:center;align-items:center;gap:5px;position:static;font-size:12.5px;font-weight:650;color:#ffffffa6;line-height:1.3}.davance small .ic{width:14px;height:14px}
+.deuxt{display:flex;justify-content:center;gap:6px;margin-bottom:2px;line-height:1.3}.deuxt b{font-size:12.5px;font-weight:700;border-radius:10px;padding:1px 9px;background:#ffffff1f;color:#ffffffa6;white-space:nowrap}.deuxt b.on{background:var(--or);color:var(--suror)}
+.facons>div i{font-style:normal;font-size:11.5px;font-weight:700;line-height:1.1}
 #tel .strad .tutsais{display:flex;align-items:center;justify-content:center;gap:6px;color:#ffffff8c;font-size:14.5px}.tutsais .ic{width:16px;height:16px;color:var(--vert)}
 #tel .strad .motd button{background:#ffffff24;color:var(--txt)}#tel .strad .motd button .ic{width:18px;height:18px}
 /* le sens posé sous le mot */
@@ -65,3 +67,5 @@
 @container (max-height:600px){#tel .c-ecoute .vsav.rondv{width:124px;height:124px;margin:-14px 0 -10px}.c-ecoute{gap:5px}.c-ecoute .stb{margin-top:2px}}
 @container (max-height:480px){#tel .c-ecoute .vsav.rondv{width:78px;height:78px;margin:-8px 0}#tel .c-ecoute>small{display:none}}
 @container (max-height:480px){#tel .avancee .vivant .vsav.rondv{width:64px;height:64px;margin:-20px auto -10px}#tel .avancee .facons>div button{min-height:46px}}
+/* petit aperçu : « Sans aide, juste écouter » reste entier */
+@container (max-height:480px){#tel .avancee .facons{gap:1px;padding-bottom:2px}#tel .avancee .facons>div button{gap:0;padding:7px 2px 3px}#tel .avancee .facons>div small{line-height:1.2}#tel .avancee .facons p{margin:1px 0 0;min-height:32px;line-height:1.25}#tel .avancee .facons .discret{min-height:34px}}
