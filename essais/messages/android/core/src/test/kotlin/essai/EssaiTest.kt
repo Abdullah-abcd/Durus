@@ -41,7 +41,7 @@ class CoffreTest {
 /** Contre le serveur local : SERVEUR=http://127.0.0.1:8797 */
 class BoutEnBoutTest {
     private val serveur = System.getenv("SERVEUR") ?: ""
-    private val invitation = "essai-local"
+    private val invitation = System.getenv("INVITATION") ?: "essai-local"
     private fun tel(s: ByteArray) = Famille(serveur, Racine(s), Carnet())
 
     private fun menteur(mentir: (JSONArray) -> Unit, essai: (String) -> Unit) {

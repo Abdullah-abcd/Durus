@@ -25,6 +25,8 @@ android {
         manifestPlaceholders["hote"] = URI(serveur).host
     }
     buildFeatures { buildConfig = true }
+    // Essai seulement : la version « release » est signée avec la clé locale, hors du dépôt. Jamais pour la famille telle quelle.
+    buildTypes { release { signingConfig = signingConfigs.getByName("debug") } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     lint { checkReleaseBuilds = false; abortOnError = false }
     packaging { resources.excludes += setOf("META-INF/*.kotlin_module", "META-INF/versions/**") }
