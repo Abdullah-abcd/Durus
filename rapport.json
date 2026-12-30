@@ -1,0 +1,280 @@
+{
+ "reussi": true,
+ "scenes": [
+  {
+   "scene": "temoin-langue",
+   "francais": {
+    "voulue": "fr",
+    "bons": 0,
+    "exemples": [],
+    "faux": {
+     "en": [
+      "A book explained from start to end by a scholar. Choose the book, then the scholar.",
+      "Book explanations by level",
+      "Choose your scholars",
+      "Complete courses in order, from the first lesson to the last, like a training.",
+      "For you",
+      "Full courses by level",
+      "Home",
+      "My list"
+     ]
+    },
+    "ok": false
+   },
+   "anglais": {
+    "voulue": "en",
+    "bons": 17,
+    "exemples": [
+     "A book explained from start to end by a scholar. Choose the book, then the scholar.",
+     "Book explanations by level",
+     "Choose your scholars",
+     "Complete courses in order, from the first lesson to the last, like a training.",
+     "For you"
+    ],
+    "faux": {},
+    "ok": true
+   },
+   "reussi": true
+  },
+  {
+   "scene": "francais",
+   "ouvert": true,
+   "secondes_ouverture": 7.5,
+   "gestes": [
+    "Passer",
+    "Pour toi",
+    "Accueil",
+    "Voir plus",
+    "16 Cours Explication des problèmes préislamiques - Cheikh Sa",
+    "À regarder plus tard",
+    "Retirer de « À regarder plus tard » 7. 07 sur 16 / Explicati",
+    "Explication des problèmes préislamiques - Cheikh Saleh al-Fa",
+    "1:11:51 7. 07 sur 16 / Explication des questions préislamiqu",
+    "1:15:02 6. 06 sur 16 / Explication des questions préislamiqu",
+    "(780,1622)",
+    "06 sur 16 / Explication des questions préislamiques / Le dix",
+    "J’aime",
+    "Écouter"
+   ],
+   "petits_boutons": [
+    "الشيخ",
+    "À regarder plus tard 7. 07 sur 16 / Explication des question",
+    "À regarder plus tard",
+    "Retirer de « À regarder plus tard » 7. 07 sur 16 / Explicati",
+    "Retirer de « À regarder plus tard »"
+   ],
+   "sans_nom": 2,
+   "langue": {
+    "voulue": "fr",
+    "bons": 40,
+    "exemples": [
+     "Accueil",
+     "Ajouter aux favoris",
+     "Arabie saoudite",
+     "Astuce : reste appuyé sur une vidéo pour la télécharger ou la garder pour plus tard.",
+     "Chercher un savant"
+    ],
+    "faux": {},
+    "ok": true
+   },
+   "paysage": true,
+   "plantage": "",
+   "touches": 14,
+   "reussi": true,
+   "strictmode": 41
+  },
+  {
+   "scene": "arabe-sombre",
+   "ouvert": true,
+   "secondes_ouverture": 6.5,
+   "gestes": [
+    "تخطّي",
+    "لك",
+    "الرئيسية",
+    "متوسط",
+    "عرض المزيد",
+    "المشيقح",
+    "الشيخ أ.د. خالد بن علي المشيقح",
+    "لاحقًا شرح بداية العابد وكفاية الزاهد || الدرس السادس عشر",
+    "الشيخ أ.د. خالد بن علي المشيقح الحلقات ٧ / ٣٠ · شوهد ٠ من ٣٠",
+    "8. كتاب البيوع || مختصر خوقير في الفقة الحنبلي",
+    "٢:٠٣:٠٥ 8. كتاب البيوع || مختصر خوقير في الفقة الحنبلي الشيخ",
+    "مشاركة",
+    "استماع فقط",
+    "المشاهدة لاحقًا"
+   ],
+   "petits_boutons": [
+    "الشيخ"
+   ],
+   "sans_nom": 4,
+   "langue": {
+    "voulue": "ar",
+    "bons": 46,
+    "exemples": [
+     "أزيلت",
+     "إخفاء",
+     "إعادة المحاولة",
+     "إعجاب",
+     "ابحث عن عالم"
+    ],
+    "faux": {},
+    "ok": true
+   },
+   "paysage": true,
+   "plantage": "",
+   "touches": 14,
+   "reussi": true,
+   "strictmode": 37
+  },
+  {
+   "scene": "grand-texte",
+   "ouvert": true,
+   "secondes_ouverture": 6.8,
+   "gestes": [
+    "Skip",
+    "For you",
+    "Home",
+    "See more",
+    "14 Course Explaining the message of the conditions, pillars,",
+    "(373,2117)",
+    "5. Explanation of the treatise on the conditions, pillars an",
+    "Explaining the message of the conditions, pillars, and dutie",
+    "23:55 4. Explanation of the treatise on the conditions, pill",
+    "(807,1766)",
+    "Explanation of the treatise on the conditions, pillars and d",
+    "Like",
+    "Listen only",
+    "(1060,1618)"
+   ],
+   "petits_boutons": [
+    "الشيخ",
+    "See more"
+   ],
+   "sans_nom": 7,
+   "langue": {
+    "voulue": "en",
+    "bons": 38,
+    "exemples": [
+     "A book explained from start to end by a scholar. Choose the book, then the scholar.",
+     "Add to favorites",
+     "Back",
+     "Book explanations by level",
+     "Choose your scholars"
+    ],
+    "faux": {},
+    "ok": true
+   },
+   "paysage": true,
+   "plantage": "",
+   "touches": 14,
+   "reussi": true,
+   "strictmode": 38
+  },
+  {
+   "scene": "sans-internet",
+   "ouvert": true,
+   "secondes_ouverture": 7.6,
+   "gestes": [
+    "Passer",
+    "Pour toi",
+    "Accueil",
+    "Shorts",
+    "Coran",
+    "Réessayer",
+    "Ma liste",
+    "(850,596)",
+    "Savants préférés",
+    "الشنقيطي",
+    "الجابري Al-Jâbirî",
+    "الجابري",
+    "المدخلي Rabî' Al-Madkhalî",
+    "الأنصاري"
+   ],
+   "petits_boutons": [],
+   "sans_nom": 2,
+   "langue": {
+    "voulue": "fr",
+    "bons": 24,
+    "exemples": [
+     "Accueil",
+     "Appuie sur une sourate pour l’écouter.",
+     "Arabie saoudite",
+     "Astuce : reste appuyé sur une vidéo pour la télécharger ou la garder pour plus tard.",
+     "Aucun cours téléchargé. Utilise le bouton de téléchargement sur une vidéo, une playlist ou une chaîne."
+    ],
+    "faux": {},
+    "ok": true
+   },
+   "paysage": true,
+   "plantage": "",
+   "touches": 14,
+   "reussi": true,
+   "strictmode": 42
+  },
+  {
+   "scene": "petit-ecran",
+   "ouvert": true,
+   "secondes_ouverture": 7.0,
+   "gestes": [
+    "Passer",
+    "Pour toi",
+    "(640,260)",
+    "(360,906)",
+    "(352,1229)",
+    "J’aime",
+    "Écouter",
+    "(703,993)",
+    "فضيلة الشيخ صالح بن محمد اللحيدان -SheikhAloheydan 15608 vid",
+    "Interview [28 sur 41] Quel est l'avis religieux sur la petit",
+    "العثيمين Cheikh Mouhammad Ibn Sâlih Al-'Outhaymîn",
+    "سماحة الشيخ العلامة محمد بن صالح العثيمين",
+    "Réessayer",
+    "Playlists"
+   ],
+   "petits_boutons": [
+    " Débutant",
+    "سماحة الشيخ العلامة محمد بن صالح العثيمين"
+   ],
+   "sans_nom": 7,
+   "langue": {
+    "voulue": "fr",
+    "bons": 32,
+    "exemples": [
+     "Accueil",
+     "Arabie saoudite",
+     "Astuce : reste appuyé sur une vidéo pour la télécharger ou la garder pour plus tard.",
+     "Biographie bientôt disponible.",
+     "Chargement impossible. Vérifie ta connexion."
+    ],
+    "faux": {},
+    "ok": true
+   },
+   "paysage": true,
+   "plantage": "",
+   "touches": 14,
+   "reussi": true,
+   "strictmode": 40
+  },
+  {
+   "scene": "coran-hors-ligne",
+   "ouvert": true,
+   "onglet": true,
+   "message": true,
+   "apres_reessayer": true,
+   "chargement_auto": true,
+   "enregistre": true,
+   "sourate": true,
+   "message_sans_reseau": true,
+   "sans_signalement": true,
+   "plantage": "",
+   "reussi": true
+  },
+  {
+   "scene": "lecteur",
+   "ouvert": true,
+   "youtube": false,
+   "plantage": "",
+   "reussi": true
+  }
+ ]
+}
