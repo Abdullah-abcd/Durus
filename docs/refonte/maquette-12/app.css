@@ -583,3 +583,25 @@ button{transition:transform .18s cubic-bezier(.2,.8,.3,1)}#tel button:active{tra
 @media (max-width:345px){.icoc{margin-inline:-6px}.icoc button{width:36px;flex:none}}
 /* icône noire : un fin contour pour la voir sur fond sombre */
 .moi[style*="101216"],.f-embls[style*="101216"] button:not(.on),.icoc button[style*="101216"]:not(.on) i{box-shadow:0 0 0 1.5px #ffffff80}
+
+/* plein écran : la maquette prend toute la hauteur ; les boutons à côté, sans la pousser */
+.engrand #page{max-width:none;position:relative}
+.engrand #cadre{margin:0;border-radius:0}
+.engrand #haut{position:fixed;z-index:60;right:4px;top:0;bottom:0;pointer-events:none;flex-direction:column;align-items:flex-end;justify-content:center;gap:8px;padding:0;margin:0}
+.engrand #haut>*{pointer-events:auto}
+.engrand #haut>.hic{width:40px;height:40px;background:#1b2b3ccc;border-radius:50%}
+.engrand #haut #bande{flex:none;width:0;height:0}
+.engrand.dicte #haut #bande{position:fixed;left:8px;right:56px;width:auto;top:8px;height:44px}
+.engrand.pl-rien #haut>:not(.pl-cache){display:none}
+.engrand #haut .pl-cache{width:32px;height:32px;opacity:.6}
+.engrand.pl-rien #haut .pl-cache{transform:rotate(180deg)}
+.engrand #liste{padding-right:56px}
+@media (min-aspect-ratio:3/4){
+  .engrand #page{flex-direction:row;justify-content:center}
+  .engrand #cadre{flex:none;height:100dvh;width:min(480px,50dvh,calc(100vw - 80px));border-radius:22px}
+  .engrand #haut{position:static;order:2;align-self:center;align-items:center;margin-left:14px;width:52px}
+  .engrand #haut>.hic{width:48px;height:48px}
+  .engrand #haut .pl-cache{display:none}
+  .engrand.dicte #haut #bande{left:calc(50% + min(240px,25dvh) + 80px);right:12px;top:50%}
+  .engrand #liste{padding-right:10px}
+}

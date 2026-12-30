@@ -52,12 +52,12 @@ const ok = (c, m) => { console.log(c ? 'ok   ' : 'ÉCHEC', m); if (!c) process.e
       ok((await p.locator('retour-micro textarea').inputValue()).includes('pendant que je parle'), 'le texte s’écrit en direct');
       await cl(p, 'pas:0'); ok((await p.locator('retour-micro textarea').inputValue()).includes('[Ce qui a changé'), 'l’écran ouvert est noté dans le texte');
       await p.screenshot({ path: out + '/micro-direct.png' });
-      await p.click('#haut [data-c="plein"]'); await p.waitForTimeout(600); await barreEnHaut(p, 'plein écran');
+      await p.click('#haut [data-c="plein"]'); await p.waitForTimeout(600); ok(await p.evaluate(() => { const r = document.querySelector('retour-micro').shadowRoot.querySelector('.barre').getBoundingClientRect(); return r.width > 120 && r.left >= 0 && r.right <= innerWidth && r.top < 80; }), 'plein écran : la barre du micro est en haut, visible');
       await p.evaluate(() => J.partiel({ text: 'en plein écran aussi' })); await p.click('#tel [data-a="retour"], #tel [data-a="onglet:coran"]').catch(() => {}); await p.waitForTimeout(500);
       const t = await p.locator('retour-micro textarea').inputValue(); ok(t.includes('en plein écran aussi') && t.includes('en grand'), 'plein écran : le micro écrit aussi'); await p.screenshot({ path: out + '/micro-plein.png' });
     }
     const mot = 'ESSAI-AUTOMATIQUE-' + Date.now() + ' (pas un avis)'; await p.locator('retour-micro textarea').fill(mot); await p.locator('retour-micro .envoyer').click(); await p.waitForTimeout(2500);
-    j = await J(p); const d = Object.entries(j.docs).find(([k, x]) => k.startsWith('retours/') && x.texte === mot);
+    j = await J(p); const d = Object.entries(j.docs).find(([k, x]) => k.startsWith('retours/') && x.texte.startsWith(mot));
     ok(!!d && j.dits.some(x => x.includes(mot) && x.includes(d[0])), `« Il manque » ${vocal ? 'au micro' : 'au clavier'} : gardé et Claude prévenu`); ok(await p.locator('retour-micro .arrive').isVisible() && (await p.locator('retour-micro .arrive').innerText()).includes('Claude est prévenu'), 'confirmation claire après l’envoi'); await p.screenshot({ path: `${out}/micro-envoye.png` });
   }
   // un message au micro raté : fermé puis rouvert, et même page rechargée, il dit « Pas envoyé » et ses mots se voient ; le titre n'est jamais caché

@@ -152,7 +152,7 @@ const depart = () => quest() ? { demo: quest().demo } : E.pas === NOUV && nid >=
 const monter = d => MiniApp.monter($('#tel'), config(), { ...depart(), ...d });
 const vus = () => NEUFS.filter(x => E.vus.includes(x.k)).length, vuTout = () => vus() >= NEUFS.length, CHOIX = N > 1 ? N + ' choix' : 'choix';
 function haut() {
-  $('#haut').innerHTML = plein ? `<button class="hic" data-c="plein" aria-label="Revenir au choix">${ic('Back')}</button><div id="bande"></div>${micro()}${grand()}`
+  $('#haut').innerHTML = plein ? `<button class="hic" data-c="menu" aria-label="Menu des essais">${ic('Grid')}</button><button class="hic pl-n" data-c="voisin:-1" aria-label="Essai d’avant">${ic('Back')}</button><button class="hic pl-n" data-c="voisin:1" aria-label="Essai suivant">${ic('Right')}</button>${micro()}${grand()}<button class="hic pl-cache" data-c="cacher" aria-label="Cacher ou montrer les boutons">${ic('Down')}</button><div id="bande"></div>`
     : `<button class="hic" data-c="avant" aria-label="Avant" ${E.pas || nid >= 0 ? '' : 'disabled'}>${ic('Back')}</button><nav class="noeuds" aria-label="Étapes"><button data-c="pas:0" class="ide ${E.pas === NOUV ? 'ici' : ''} ${vuTout() ? 'ok' : ''}" aria-label="Ce qui a changé">${ic(vuTout() ? 'Check' : 'Star')}</button>${Q.map((e, i) => `<button data-c="pas:${i + 1}" class="${i + 1 === E.pas ? 'ici' : ''} ${E.choix[e.k] ? 'ok' : ''}" aria-label="${e.nom}${E.choix[e.k] ? ', choisi ' + e.v[E.choix[e.k]][0] : ''}" ${i + 1 === E.pas ? 'aria-current="step"' : ''}>${E.choix[e.k] ? ic('Check') : i + 1}</button>`).join('')}<button data-c="pas:${MOI}" class="fin ${E.pas === MOI ? 'ici' : ''}" aria-label="Mon appli">${ic('Short')}</button></nav><div id="bande"></div>${micro()}${grand()}`;
   placer();
 }
@@ -160,7 +160,7 @@ const grand = () => `<button class="hic grand" data-c="plein" aria-label="${plei
 const micro = () => `<button class="hic mic ${ouvert() ? 'on ' : ''}${ombre()?.querySelector('.rond')?.classList.contains('garde') ? 'garde' : ''}" data-c="parler" aria-label="Parler à Claude">${ic('Mic')}</button>`;
 function question() {
   const l = E.pas === NOUV && nid < 0;
-  document.body.classList.toggle('enliste', l && !plein);
+  document.body.classList.toggle('enliste', l);
   $('#question').innerHTML = `<h1>${E.pas === NOUV ? l ? 'Ce qui a changé' : NEUFS[nid].nom : quest()?.q || 'Mon appli'}</h1>${l ? '' : `<button data-c="plein">${ic('SmallWindow')}En grand</button>`}`;
   $('#liste').innerHTML = l ? NEUFS.map((x, i) => `${!i ? '<h2>Nouveau</h2>' : !x.n && NEUFS[i - 1].n ? '<h2>Avant</h2>' : ''}<button data-c="neuf:${i}" class="${E.vus.includes(x.k) ? 'vu1' : ''} ${x.n ? 'neuf1' : ''}" style="background-image:${MiniApp.img(x.im)}"><i>${ic(E.vus.includes(x.k) ? 'Check' : x.i)}</i>${x.nom}${x.n ? `<em>Nouveau ${x.n}</em>` : ''}</button>`).join('') : '';
 }
@@ -238,9 +238,12 @@ const suivant = () => { const s = Q.findIndex((x, i) => i + 1 > E.pas && !E.choi
 const C = {
   avant() { if (E.pas === NOUV && nid > 0) return C.neuf(nid - 1); pas(Math.max(0, E.pas - 1)); }, pas(n) { pas(+n); },
   var(l) { vu = l; tout(); }, liste() { nid = -1; tout(); },
-  neuf(n) { nid = +n; const k = NEUFS[nid].k; if (!E.vus.includes(k)) E.vus.push(k); garder(); tout(); },
+  neuf(n) { if (plein) E.pas = NOUV; nid = +n; const k = NEUFS[nid].k; if (!E.vus.includes(k)) E.vus.push(k); garder(); tout(); },
+  menu() { E.pas = NOUV; nid = -1; tiroir = null; sur = ''; garder(); tout(); },
+  voisin(d) { const i = E.pas === NOUV && nid >= 0 ? nid + +d : +d > 0 ? 0 : NEUFS.length - 1; C.neuf((i + NEUFS.length) % NEUFS.length); if (E.pas !== NOUV) { E.pas = NOUV; tout(); } },
+  cacher() { document.body.classList.toggle('pl-rien'); placer(); },
   plein() {
-    plein = !plein; if (plein) { tiroir = null; sur = ''; bas(); } document.body.classList.toggle('engrand', plein); haut();
+    plein = !plein; document.body.classList.remove('pl-rien'); if (plein) { tiroir = null; sur = ''; bas(); } document.body.classList.toggle('engrand', plein); haut();
     // comme dans la vraie appli : la mise à jour est proposée à chaque ouverture, tant qu'elle n'est pas faite
     question(); if (plein && E.pas === MOI && !MiniApp.aJour()) monter({ maj: true }); placer(); noter();
   },
@@ -253,6 +256,7 @@ const C = {
   confirmer(t) { sur = t; bas(); bloquer(); }, retourt() { sur = ''; bas(); },
   manque() { tiroir = false; sur = ''; indice = Date.now() + 9000; bas(); setTimeout(bas, 9100); ouvrirMic(); },
 };
+addEventListener('resize', () => plein && placer());
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-c]'); if (!b) return; const [f, a] = b.dataset.c.split(':'); C[f](a); });
 pas(E.pas);
 /* ---------- le nom de l'écran affiché, pour la page qui montre la maquette (QG). Rien quand elle est ouverte seule. ---------- */
