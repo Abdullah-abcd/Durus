@@ -26,8 +26,8 @@
   /* le texte, seulement s'il vient du fichier Tanzil (coran.js). Sinon des places vides, et on le dit */
   const texte = s => {
     const T = window.CORAN?.s?.[s - 1];
-    if (T) return `<div class="g-texte ar" lang="ar">${T.map((v, k) => `<span class="g-v" data-v="${k}">${v.replace(/&/g, '&amp;').replace(/</g, '&lt;')} <i>${chiffres(k + 1)}</i> </span>`).join('')}</div>
-      <p class="g-mention">Texte : <b>Tanzil.net</b>, recopié sans changement.</p>`;
+    if (T) return `${s !== 1 && s !== 9 ? `<p class="g-basmala ar" lang="ar">${window.CORAN.s[0][0]}</p>` : ''}<div class="g-texte ar" lang="ar">${T.map((v, k) => `<span class="g-v" data-v="${k}">${v.replace(/&/g, '&amp;').replace(/</g, '&lt;')} <i>${chiffres(k + 1)}</i> </span>`).join('')}</div>
+      <p class="g-mention">Texte : <b>Complexe du Roi Fahd</b> (Hafs). Maquette.</p>`;
     const n = Math.min(AYAS[s - 1], 60);
     return `<div class="g-vide"><b>Le texte n’est pas encore là</b><small>${lie('Il viendra du fichier de Tanzil.net, jamais tapé à la main.')}</small></div>
       <div class="g-places" aria-label="Places des versets, vides">${Array.from({ length: n }, (_, k) => `<span class="g-v" data-v="${k}"><em>${k + 1}</em><i style="width:${58 + (k * 37) % 36}%"></i>${k % 3 ? `<i style="width:${30 + (k * 23) % 50}%"></i>` : ''}</span>`).join('')}${AYAS[s - 1] > n ? `<small>et ${AYAS[s - 1] - n} autres versets</small>` : ''}</div>`;

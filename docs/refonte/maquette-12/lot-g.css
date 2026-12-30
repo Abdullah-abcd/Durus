@@ -76,3 +76,7 @@
 /* petit téléphone : la question reste entière au-dessus des réponses */
 @container (max-height:480px){#tel .g-parler .d-niv{display:none}#tel .g-parler .g-bulle{padding:6px 10px}#tel .g-parler .g-bulle p.ar{font-size:21px;line-height:1.55;margin:0}#tel .g-parler .g-bulle small{font-size:13px;line-height:1.4}#tel .g-parler .g-bulle .d-fr{font-size:13px;line-height:1.3;margin:2px 0 0}#tel .g-parler .d-dis{padding:4px 6px;gap:3px}#tel .g-parler .d-dis .d-souffle{gap:4px}#tel .g-parler .d-dis button{min-height:38px;padding:0 8px;font-size:18px;line-height:1.4}#tel .g-parler .d-dis .g-aide,#tel .g-parler .d-dis .g-autre{font-size:13px}#tel .g-parler .d-rond{width:58px;height:58px}}
 @container (max-height:480px){#tel .g-page .g-barre{padding:3px 0 4px}#tel .g-page .g-barre>div{padding:2px}#tel .g-page .g-barre>div button{height:44px}#tel .g-page .g-barre .g-play{width:46px!important;height:46px!important}}
+
+@font-face{font-family:Hafs;src:url(f/hafs.ttf) format('truetype');font-display:swap}
+.g-page .g-texte,.g-page .g-basmala{font-family:Hafs,serif}
+.g-basmala{text-align:center;font-size:1.5rem;margin:.2em 0 .4em}
