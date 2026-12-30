@@ -522,3 +522,8 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - Redesign on another branch may change `docs/DESIGN.md` rules. Is 48 dp the minimum button size for this project?
 - `allowBackup="true"` (history may go to the Google backup): wanted? Warn users that free text in a report becomes public?
 - Is there a backup copy of the signing password outside GitHub?
+
+## Essai messages chiffrés (T-009, 30 déc., branche claude/project-thread-2os25w)
+Application à part dans `essais/messages/` (rien dans l'appli de la famille). Carte QG `durus--D-messages-prives` : « Oui, essaie ».
+Essayé : tests du coffre et du serveur, puis 2 téléphones virtuels (`essai-messages.yml`, lecture seule, captures jointes) avec une
+fausse clé d'accès. Pas essayé : vraie clé d'accès Google (PRF), caméra, mise en ligne. Détails et limites : `essais/messages/README.md`.
