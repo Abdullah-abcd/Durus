@@ -1,3 +1,6 @@
+# Maquette 16, la nature (`fonds`)
+`fonds.js` et `fonds.css` (à publier) : 12 paysages calculés en direct et leurs sons ; le mode d'emploi est en tête de `fonds.js`. 13 images de `img/` sont maintenant tirées de ces scènes : `IMAGES=1 node essai-fonds.js` les refait ; ne plus lancer `dessins.js` sur elles (dattes, the, livres, dunes, dunes-nuit, pierres, monts, pic, route, lac, mer, eau, lac-rose). Essai : `node essai-fonds.js [captures]`.
+
 # Maquette 15, la leçon (`lot-e`)
 `lot-e` tient la voix, les sous-titres (`PAGES` : deux lignes et leur traduction), « D'avance » (`ligne`, `pos` : la même horloge dans l'essai et dans la leçon), l'écran nu, les paysages dessinés, le visuel et la correction d'un mot. Simulé : son et minutage. Dans « D'avance », la voix est celle du téléphone, si elle est arabe et sans Internet.
 

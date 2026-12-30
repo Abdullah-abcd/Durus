@@ -57,3 +57,7 @@
 .c-entrees button{height:112px}.c-entrees small{font-size:13px;color:#e3e8ee;font-weight:500}.c-entrees b{font-size:18px}
 @media (orientation:landscape) and (max-height:520px){.pausee .c-tasse{display:none}.c-deux button{width:96px;height:96px}}
 @media (max-width:340px){.tete.convt.c-duo{gap:6px;padding-inline:8px}.convt.c-duo h1 small{font-size:11.5px}}
+
+/* Pause : reculer de 15 s à la place du cœur ; le cœur suit le titre */
+.c-cmd button{position:relative}.c-cmd button>.ic{width:30px;height:30px}.c-cmd .c-gros>.ic{width:38px;height:38px}.c-cmd em{position:absolute;inset:0;display:grid;place-items:center;padding-top:2px;font-size:10px;font-weight:800;font-style:normal}
+.c-titre{display:flex;align-items:center;justify-content:center;gap:4px;max-width:100%}.c-titre small{padding-left:36px}.c-titre button{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;margin-right:-10px}.c-titre .ic{width:23px;height:23px}.c-titre .on{color:#ff8f86}.c-titre .on .ic{fill:currentColor}

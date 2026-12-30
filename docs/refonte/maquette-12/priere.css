@@ -1,0 +1,45 @@
+/* alertes de prière */
+.p-haut{display:block;width:100%;text-align:left;color:inherit}
+.priere .p-cinq{gap:2px;margin:0 -8px -7px}.p-cinq button{flex:1 1 auto;min-width:0;min-height:44px;font-size:12.5px;font-weight:600;color:inherit;border-radius:12px}.priere .p-cinq button.ici{color:var(--vert);font-weight:800}.priere.bientot .p-cinq button,.priere.bientot .p-cinq button.ici{color:#3d2a08}
+.p-liste{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.p-liste li{border-radius:20px}.p-liste li>div:first-child{display:flex;align-items:center}
+.p-liste li.ici{background:#f0b95a24}.p-liste li.ouv{background:#ffffff12;box-shadow:inset 0 0 0 1.5px #f0b95a88}
+.p-nom{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:56px;padding:6px 4px 6px 16px;text-align:left}
+.p-nom b{display:block;font-size:19px;line-height:1.2}.p-nom small{display:block;font-size:13px;color:var(--txt2)}.p-h{text-align:right;flex:none}.p-h b{font-variant-numeric:tabular-nums}.p-h em{font-style:normal;font-size:13px;font-weight:700;color:var(--ortxt);white-space:nowrap}
+.p-cloche{flex:none;width:52px;height:52px;display:grid;place-items:center;border-radius:50%;color:var(--txt2);opacity:.55}.p-cloche.on{color:var(--or);opacity:1}.app .p-cloche .ic{width:25px;height:25px}
+.p-regle{padding:2px 16px 12px;text-align:center}
+.p-dit b{display:block;font-size:27px;line-height:1.15;color:var(--ortxt)}.p-dit small{display:block;font-size:13.5px;color:var(--txt)}
+.p-piste{position:relative;height:48px;margin:6px 0 0}.p-piste::before{content:"";position:absolute;inset:19px 0;border-radius:5px;background:#ffffff26}
+/* le trait doré part de l'heure, au milieu */
+.p-piste i{position:absolute;top:19px;height:10px;border-radius:5px;background:var(--or);left:calc(14px + (100% - 28px)*min(.5,var(--p)));right:calc(14px + (100% - 28px)*(1 - max(.5,var(--p))))}
+.p-piste u{position:absolute;left:50%;top:11px;width:4px;height:26px;margin-left:-2px;border-radius:2px;background:#fff}
+.p-piste input{position:absolute;inset:0;width:100%;height:100%;margin:0;background:none;appearance:none;-webkit-appearance:none;touch-action:pan-y;cursor:pointer}
+.p-piste input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:#fff;border:5px solid var(--or);box-shadow:0 2px 12px #000a}.p-piste input::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:5px solid var(--or);box-shadow:0 2px 12px #000a}.p-piste input::-moz-range-track{background:none}
+.p-rep{display:grid;grid-template-columns:1fr 1fr 1fr;font-size:13px;font-weight:650;color:var(--txt2);margin-top:-4px}.p-rep span:first-child{text-align:left}.p-rep span:last-child{text-align:right}
+.p-regle.av .p-rep span:first-child,.p-regle.ap .p-rep span:last-child,.p-regle:not(.av):not(.ap) .p-rep span:nth-child(2){color:var(--ortxt);font-weight:800}
+.p-sons{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 4px}.p-sons button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:66px;border-radius:18px;background:#ffffff14;min-width:0}.p-sons .ic{width:26px;height:26px}.p-sons b{font-size:13.5px}.p-sons .on{background:var(--or);color:var(--suror)}
+.p-note{display:block;font-size:13px;color:var(--txt2);margin-top:6px}
+.p-tous{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;font-weight:650;font-size:14px;color:var(--txt2)}.p-tous .ic{width:18px;height:18px}
+
+/* le guide : tout l'ordre en images */
+.app .d-ordre{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.app .d-ordre li{padding:0}.app .d-ordre li::after{content:none!important}
+.app .d-ordre button{position:relative;min-width:0;flex-direction:column;gap:2px;padding:6px 6px 8px;min-height:120px;border-radius:22px;text-align:center;background:linear-gradient(#22405ed9,#0d1a2ae6)}
+.app .d-ordre button>i{position:absolute;left:8px;top:8px;width:30px;height:30px;font-size:15px;z-index:1}.app .d-ordre button>.ic{display:none}.app .d-ordre button>b{font-size:16px;flex:none}
+.app .d-ordre .ps-des{width:104px;height:102px;background:none;box-shadow:none;filter:none;border-radius:0;padding:0}
+.app .d-ordre:has(li:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.app .d-ordre:has(li:nth-child(5)) button{min-height:104px;padding:8px 2px 7px}.app .d-ordre:has(li:nth-child(5)) button>i{left:5px;top:5px;width:25px;height:25px;font-size:13px}.app .d-ordre:has(li:nth-child(5)) button>b{font-size:14px}.app .d-ordre:has(li:nth-child(5)) .ps-des{width:min(84px,90%);height:80px;margin-left:8px}
+.ps-film:not(:has(.ps-bande)){padding-right:92px}
+/* un geste : le dessin et ses trois images, à côté */
+.app .d-cadre{position:relative;padding:0;overflow:hidden;background:radial-gradient(ellipse 62% 62% at 50% 46%,#4b7590,#1d3a54 62%,#0f2135);align-items:stretch;flex:none;min-height:214px}
+.ps-film{display:flex;align-items:center;justify-content:center;gap:8px;padding:32px 8px 8px 10px;flex:1}
+.ps-scene{flex:0 1 230px;min-width:0;padding:0}.ps-grand{width:100%;height:auto}
+.ps-bande{flex:none;align-self:flex-start;margin-bottom:46px;align-items:center;width:92px;display:flex;flex-direction:column;gap:6px}.ps-bande button{position:relative;width:66px;height:52px;border-radius:14px;background:#06111d80;display:grid;place-items:center;opacity:.7}.ps-bande button.on{opacity:1;box-shadow:inset 0 0 0 2px var(--or)}.ps-petit{width:47px;height:46px}.ps-bande b{position:absolute;left:5px;top:2px;font-size:11px;color:#f6d79a}
+.d-avoir{position:absolute;left:12px;right:12px;top:9px;font-style:normal;font-size:12.5px;font-weight:650;color:#f8e3b6;text-align:center}
+.d-bascule{position:absolute;right:8px;bottom:8px;display:flex;align-items:center;gap:7px;min-height:44px;padding:0 15px 0 12px;border-radius:22px;background:#08131fd9;font-weight:700;font-size:14px;color:#fff}.d-bascule .ic{width:19px;height:19px;color:var(--or)}
+.app .d-vidc{align-items:center;justify-content:center;gap:4px;background:#050b13;box-shadow:inset 0 0 0 2px #f0b95a66;padding:14px 16px 58px}.d-vidc b{font-size:17px}.app .d-vidc small{font-size:13.5px;color:var(--ortxt)}
+.d-vjoue{width:66px;height:66px;border-radius:50%;background:var(--or);color:var(--suror);display:grid;place-items:center;margin-bottom:6px}.app .d-vjoue .ic{width:30px;height:30px}
+.d-vbar{position:absolute;left:16px;right:122px;bottom:27px;height:6px;border-radius:3px;background:#ffffff33;overflow:hidden}.d-vbar i{display:block;height:100%;background:var(--or)}
+.d-ditb{display:flex;gap:8px;margin-top:6px}.d-ditb button{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border-radius:22px;background:#ffffff1c;font-weight:650;font-size:14px}.d-ditb .ic{width:18px;height:18px}
+.app.d-pasv .pied{display:grid;grid-template-columns:54px 1fr 54px;gap:8px}.d-pasv .pied .deux{display:contents}.d-pasv .pied .deux .pale{grid-area:1/1}.d-pasv .pied .d-cmd{grid-area:1/2;min-width:0}.d-pasv .pied .deux .plein{grid-area:1/3}.d-pasv .pied :is(.plein,.pale){padding:0;min-width:0}.app.d-pasv .pied .d-cmd button{flex-direction:row;gap:8px;min-height:52px}.d-pasv .d-cmd .ic{width:22px;height:22px}
+.app .d-vignettes .ps-des{width:76px;height:74px}.app .d-vignettes .ic{opacity:1}
+@container (max-height:660px){.app .d-cadre{min-height:0}.app.d-pasv .d-carte{flex-direction:column}.app.d-pasv .d-cadre{width:auto;border-radius:22px}.ps-film{padding:26px 6px 6px}.ps-scene{flex-basis:170px}.d-avoir{top:6px;font-size:11.5px}.ps-bande{margin-bottom:46px;width:88px;gap:4px}.ps-bande button{height:40px;width:54px}.ps-petit{width:36px;height:35px}}
+@container (max-height:540px){.app.d-pasv .d-milieu.haut{gap:4px;padding:0 10px 4px}.app.d-pasv .d-cadre .ps-des{max-height:92px}.d-pasv .d-fait .ar{font-size:18px;line-height:1.45}.app.d-pasv .d-fait{padding:2px 6px;flex:1;min-width:0}.app.d-pasv .d-srcb{gap:0}.app.d-pasv .d-src{font-size:11px;line-height:1.25}.app.d-pasv .d-srcb .d-ex{font-size:10.5px;border:0;padding:0}.app.d-pasv .pied{padding:4px 10px 6px}.app.d-pasv .pied :is(button,.d-cmd button){min-height:44px}.app .ps-film:not(:has(.ps-bande)){padding-right:2px}.app .d-cadre .d-bascule{right:4px}.app.d-pasv .d-carte{flex-direction:row}.app.d-pasv .d-cadre{width:124px}.ps-film{padding:4px 2px 40px}.ps-bande,.d-avoir{display:none}.d-bascule{left:4px;right:4px;bottom:3px;min-height:36px;justify-content:center;font-size:12.5px}.app .d-vidc{padding:6px 4px 42px}.d-vidc b{display:none}.app .d-vidc small{font-size:11px}.d-vbar{display:none}.d-vjoue{width:44px;height:44px}}

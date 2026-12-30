@@ -1,0 +1,61 @@
+*{box-sizing:border-box;margin:0;min-width:0}
+[hidden]{display:none!important}
+:root{color-scheme:dark}
+body{background:#0b1420;color:#f5f1e8;font:16px/1.45 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #f0b95a;outline-offset:3px}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{padding:26px 16px 4px;text-align:center}
+h1{font-size:30px;line-height:1.1;font-weight:750;letter-spacing:-.01em}
+header p{color:#b3bfcc;margin-top:6px}
+main{max-width:560px;margin:auto;padding:0 14px max(40px,env(safe-area-inset-bottom))}
+section{padding:26px 0 18px}
+h2{font-size:23px;line-height:1.2;font-weight:720;margin:0 2px 12px}
+.paire{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.tel{display:block;width:100%;position:relative;aspect-ratio:390/845;border-radius:22px;overflow:hidden;background:#17222f center/cover;container-type:inline-size;box-shadow:0 12px 34px -10px #000c;text-align:left}
+.trio .tel{border-radius:16px}
+.tel canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .7s}
+.tel canvas.la{opacity:1}
+.infos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:16px 0 14px;list-style:none;padding:0;text-align:center}
+.infos li{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:14px;line-height:1.25;color:#d5dde5}
+.infos small{font-size:13px;color:#b3bfcc}
+.pts{display:flex;gap:5px;height:22px;align-items:center}.pts i{width:10px;height:10px;border-radius:50%;background:#ffffff2b}.pts i.o{background:#f0b95a}
+.actes{display:grid;grid-template-columns:1fr 1.45fr;gap:10px}
+.actes button{min-height:52px;border-radius:26px;background:#223040;font-weight:650;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;line-height:1.15}
+.actes .aime{background:#f0b95a;color:#1d1303}
+.aime svg{fill:none}.aime[aria-pressed=true] svg{fill:currentColor}
+.actes .aime[aria-pressed=true]{background:#4fcb8f;color:#04210f}
+#dit{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#f5f1e8;color:#0b1420;border-radius:22px;padding:11px 18px;font-weight:650;opacity:0;pointer-events:none;transition:.3s;z-index:20;white-space:nowrap}
+#dit.vu{opacity:1;transform:translate(-50%,0)}
+
+/* l'appli par-dessus : tout suit la largeur du téléphone dessiné */
+.ui{position:absolute;inset:0;color:#fff;display:flex;flex-direction:column;font-size:4.1cqw;line-height:1.25;pointer-events:none;text-shadow:0 0 1.2cqw #0009,0 .3cqw 5cqw #000b}
+.ui svg{width:6cqw;height:6cqw;filter:drop-shadow(0 0 1.5cqw #0008)}
+.ecoute{background:linear-gradient(#0a142099,#0a142000 24%,#0a142000 54%,#0a1420b8 88%)}
+.ecoute .t{padding:13cqw 6cqw 0;text-align:center}.ecoute .t b{display:block;font-size:6cqw;font-weight:700}.ecoute .t span{opacity:.92}
+.ecoute .rond{margin:auto;width:33cqw;height:33cqw;border-radius:50%;display:grid;place-items:center;border:.4cqw solid #ffffffb0;background:#0a142052;box-shadow:0 0 9cqw #ffffff2e,inset 0 0 7cqw #ffffff1f}
+.ecoute .rond svg{width:14cqw;height:14cqw;stroke-width:1.5}
+.ecoute .rond::after{content:"";position:absolute;width:33cqw;height:33cqw;border-radius:50%;border:.3cqw solid #ffffff70;animation:voix 3.7s ease-out infinite}
+@keyframes voix{from{transform:none;opacity:.8}to{transform:scale(1.35);opacity:0}}
+.st{padding:0 7cqw;text-wrap:balance;text-align:center;font-size:7.4cqw;font-weight:650;line-height:1.22;text-shadow:0 0 5cqw #ffffff73,0 0 1.2cqw #000a,0 .4cqw 5cqw #000}
+.lect{padding:8cqw 7cqw 13cqw;display:flex;flex-direction:column;gap:6cqw}
+.lect i{height:1cqw;border-radius:1cqw;background:linear-gradient(90deg,#fff 38%,#ffffff4d 0)}
+.lect div{display:flex;justify-content:center;gap:13cqw;align-items:center}.lect div svg:nth-child(2){width:11cqw;height:11cqw}
+.menu{background:linear-gradient(#0a14208c,#0a14200d 26%,#0a14200d 62%,#0a14208c);padding:14cqw 5cqw 0}
+.menu h3{font-size:9cqw;line-height:1.1;font-weight:750}
+.menu .gr{margin-top:42cqw;border-radius:7cqw;background:#0a1420a8;border:.25cqw solid #ffffff30;padding:5cqw;display:flex;align-items:center;gap:4cqw}
+.gr b,.lg b{display:block;font-weight:700}.gr b{font-size:5.4cqw}.gr small,.lg small{font-size:3.8cqw;color:#dbe3ea}
+.gr em{margin-left:auto;flex:none;width:14cqw;height:14cqw;border-radius:50%;background:#f0b95a;color:#1d1303;display:grid;place-items:center}.gr em svg,.nav .o svg{filter:none}
+.lg{display:flex;align-items:center;gap:4cqw;margin-top:3cqw;border-radius:6cqw;background:#0a142094;padding:4cqw 5cqw}
+.nav{margin:auto -5cqw 0;padding:4cqw 6cqw 8cqw;display:flex;justify-content:space-between;background:#0a1420b8}.nav span{display:flex;flex-direction:column;align-items:center;font-size:3.3cqw;gap:1cqw}.nav .o{color:#f3c878}
+/* en grand */
+#plein{position:fixed;inset:0;z-index:10;background:#0b1420;display:grid;place-items:center}
+#plein .tel{width:auto;height:100%;max-width:100%;border-radius:0;aspect-ratio:auto;width:min(100vw,56vh);cursor:pointer}
+#plein .cmd{position:absolute;z-index:3;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;padding:0 14px}
+#plein .cmd button,#plein .x{min-height:50px;min-width:50px;border-radius:25px;background:#0a1420d9;border:1px solid #ffffff38;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;font-weight:650}
+#plein .cmd .aime{background:#f0b95a;color:#1d1303}#plein .cmd .aime[aria-pressed=true]{background:#4fcb8f;color:#04210f}
+#plein .x{position:absolute;z-index:3;right:12px;top:max(12px,env(safe-area-inset-top));padding:0}
+#plein .lect{padding-bottom:27cqw}#plein .nav{padding-bottom:26cqw}
+#plein .nu .ui{opacity:0}.ui{transition:opacity .3s}
+@media(prefers-reduced-motion:reduce){.ecoute .rond::after{animation:none;opacity:0}.tel canvas,#dit,.ui{transition:none}}

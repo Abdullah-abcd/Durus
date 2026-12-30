@@ -56,7 +56,7 @@
 @container (max-height:600px){#tel .avancee .vivant .vsav.rondv{width:108px;height:108px;margin:-22px auto -14px}#tel .avecst .c-ecoute .vsav.rondv{width:104px;height:104px;margin:-10px 0 -8px}.avecst .c-ecoute{gap:2px}.avecst .c-ecoute h2{font-size:17px}.avecst .c-ecoute>small{display:none}.avecst .stb{margin-top:0;min-height:38px}.avecst .c-cmd .c-gros{width:66px;height:66px}.avecst .c-cmd{padding-bottom:2px}}
 @container (max-height:480px){#tel .avancee .vivant .vsav.rondv{width:74px;height:74px;margin:-20px auto -10px}#tel .avecst .c-ecoute .vsav.rondv{display:none}}
 .avecst .c-nomp{margin-right:auto}
-@container (max-height:600px){#tel .app .vivant:has(.pasyt) .vsav.rondv{margin-top:0}.app:has(.visu) .vivant .temps{display:none}.app:has(.visu) .vivant .cmd{padding-bottom:4px}.app:has(.visu) .vivant .cmd .disque{width:50px;height:50px}#tel .avancee .vivant .stc.glose+.strad:not(:has(.motd)){height:0;min-height:0}}
+@container (max-height:600px){#tel .app .vivant:has(.pasyt) .vsav.rondv{margin-top:0}.app:has(.visu) .vivant .temps{display:none}.app:has(.visu) .vivant .cmd{padding-bottom:4px}.app:has(.visu) .vivant .cmd .disque{width:50px;height:50px}}
 @container (max-height:480px){.app:has(.visu) .vivant .pistel{display:none}#tel .app .vivant:has(.pasyt) .vsav.rondv{width:70px;height:70px}.facons .discret{min-height:36px}.facons p{font-size:12.5px;line-height:1.25;margin:0}.facons{gap:0}}
 @container (max-height:600px){#tel .vivant:not(:has(.tete>span:empty)) .vsav.rondv{display:grid}}
 @container (max-height:480px){.vivant .vtitre h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tel .app .vivant:has(.pasyt) .vsav.rondv{width:58px;height:58px}.origine i{height:62px}#tel .vivant .vsav.rondv{width:74px;height:74px}#tel .c-ecoute .vsav.rondv{width:92px;height:92px;margin:-6px 0}.c-ecoute{gap:4px!important}.c-ecoute .stb{margin-top:0;min-height:40px}.c-ecoute h2{font-size:18px}}
@@ -69,3 +69,55 @@
 @container (max-height:480px){#tel .avancee .vivant .vsav.rondv{width:64px;height:64px;margin:-20px auto -10px}#tel .avancee .facons>div button{min-height:46px}}
 /* petit aperçu : « Sans aide, juste écouter » reste entier */
 @container (max-height:480px){#tel .avancee .facons{gap:1px;padding-bottom:2px}#tel .avancee .facons>div button{gap:0;padding:7px 2px 3px}#tel .avancee .facons>div small{line-height:1.2}#tel .avancee .facons p{margin:1px 0 0;min-height:32px;line-height:1.25}#tel .avancee .facons .discret{min-height:34px}}
+
+/* ---------- maquette 16 ---------- */
+/* rien ne bouge : une ligne pour les petits boutons, deux pour l'arabe, deux pour le français */
+.vivant .st{position:relative}
+.sthaut{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;margin-bottom:2px}#tel .sthaut .exlab{margin:0;padding:0 8px}
+.sthaut button{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 9px;color:#ffffffb8;font-size:14px;font-weight:600;transition:opacity .5s}.sthaut .tradb.on{color:var(--vert)}.sthaut .ic{width:16px;height:16px}
+.trm i{display:grid;place-items:center;width:17px;height:17px;border-radius:50%;box-shadow:inset 0 0 0 1.3px currentColor;font:700 11px/1 Figtree,sans-serif}
+.nu .sthaut button{opacity:0;pointer-events:none}.avancee .sthaut,.stp .sthaut{min-height:0}.avancee .sthaut{margin-bottom:4px}
+/* le français s'allume avec l'arabe, sans jamais être réécrit */
+#tel .strad .stf{color:#dfe7ee;font-size:calc(16.5px*var(--z,1));transition:opacity .7s}#tel .strad .stf.davance{font-size:calc(19px*var(--z,1));font-weight:650;color:#ffe2a6}
+.strad i{font-style:normal;transition:color .45s,text-shadow .45s}#tel .strad .davance i.v{color:#a8efcb}.strad i.dit1{color:#fff}#tel .strad i.la1{color:#fff;text-shadow:0 0 14px #ffe3a8cc,0 1px 10px #000}
+.strad{position:relative}#tel .vivant .strad{height:calc(52px*var(--z,1));min-height:0}
+#tel .strad .seulm{position:absolute;inset:6px 0 auto;display:flex;align-items:center;justify-content:center;gap:7px;margin:0;font-size:14.5px;font-weight:600;color:#ffffffa6;opacity:0;transition:opacity .7s}.seulm .ic{width:17px;height:17px}
+#tel .arseul .strad .stf{opacity:0}#tel .arseul .strad .seulm{opacity:1}.glose .stl small{transition:opacity .7s}.arseul .glose .stl small{opacity:0}
+/* écrit par la machine : un petit trait gris */
+.stl button{position:relative}.machine{position:relative}.stl .machine::after,.legt .machine::after{content:"";position:absolute;left:50%;bottom:3px;width:min(20px,60%);height:2px;margin-left:calc(min(20px,60%)/-2);border-radius:1px;background:#ffffff4d}.glose .stl .machine::after{bottom:auto;top:40px;height:1.5px}
+/* la carte d'un mot : au-dessus, le français reste */
+.motz{position:absolute;left:0;right:0;top:0;height:0;display:flex;justify-content:center;align-items:flex-end;z-index:4}.motz>*{margin-bottom:-46px}
+#tel #sta .motc{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;max-width:100%;min-height:50px;padding:0 4px 0 14px;border-radius:25px;margin-top:0;background:#0d1a27;box-shadow:0 0 0 1px #ffffff1f,0 0 34px #f0b95a40,0 10px 30px #0009;text-shadow:none}
+#tel .motc .ar{font-size:24px;line-height:1.7;color:#fff;white-space:nowrap}#tel .motc span{font-size:15px;line-height:1.2;font-weight:600;color:var(--txt);min-width:0;padding:0 4px}
+#tel .motc button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;flex:none;border-radius:22px;background:none;font-weight:650;font-size:14px}.motc em{font-style:normal;white-space:nowrap}
+#tel .motc .plis{padding:0 12px 0 9px;color:#fff}#tel .motc .plis.on{color:var(--vert)}.motc .plis .ic{width:18px;height:18px;stroke-width:2.6}
+#tel .motc .crayon{width:40px;color:#ffffff80}.motc .crayon .ic{width:16px;height:16px}#tel .motc .crayon.dur{width:auto;padding:0 12px 0 8px;color:#ffcf7a}
+.motc.arrive{animation:marrive .38s cubic-bezier(.2,.9,.3,1)}.motc.arrive .plis.on .ic{animation:mcoche .55s .12s cubic-bezier(.2,.9,.3,1.5) both}.motc.sen-va{opacity:0;transition:opacity .35s}@keyframes marrive{from{opacity:0;transform:translateY(10px) scale(.96)}}@keyframes mcoche{from{transform:scale(0)}}
+.stl .choisi{text-shadow:0 0 18px #7fe0b0!important}
+/* texte plus grand */
+.taillet{display:flex;align-items:center;gap:4px;margin:8px 4px 0 10px}.taillet span{flex:1;font-size:14.5px;font-weight:600;color:var(--txt2);text-align:left}.taillet button{width:50px;min-height:44px;border-radius:16px;font-weight:700;font-size:15px}.taillet button:nth-of-type(2){font-size:19px}.taillet button:nth-of-type(3){font-size:24px}.taillet .on{background:var(--c);color:#0b1420}
+.maliste{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;margin-top:6px;padding:0 12px;border-radius:16px;font-weight:650;font-size:15.5px;background:#ffffff12}.maliste .ic{width:20px;height:20px;color:var(--vert)}.maliste b{margin-left:auto;color:var(--vert)}
+.mlist{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto}.mlist div{display:flex;align-items:center;gap:12px;min-height:58px;padding:0 6px 0 16px;border-radius:20px;background:var(--pale)}.mlist .ar{font-size:27px;line-height:1.7;color:var(--vert)}.mlist span{flex:1;text-align:left;font-weight:600}.mlist button{width:44px;height:44px;display:grid;place-items:center;color:var(--txt2)}.mlist button .ic{width:18px;height:18px}
+.partt{display:flex;gap:3px;height:8px}.partt i{border-radius:4px;background:var(--or)}.partt i.m{background:#ffffff59}.legt{display:flex;flex-direction:column;gap:12px}.legt p{display:flex;align-items:center;gap:16px;margin:0;text-align:left}.legt .ar{flex:none;width:74px;text-align:center;font-size:29px;line-height:1.7;color:#fff}.legt strong,.legt small{display:block}.legt small{font-size:14px;line-height:1.35;color:var(--txt2)}#tel .petitt{font-size:13.5px;color:var(--txt2);text-wrap:balance}
+/* d'avance : des cases */
+.facons>div button{min-height:98px}#tel .facons>div .on{background:#0d1a27d9!important;color:#fff;box-shadow:inset 0 0 0 2px var(--or),0 0 26px #f0b95a4d}.facons>div .on .ic{color:var(--ortxt)}
+.facons>div u{position:absolute;top:7px;right:8px;width:22px;height:22px;border-radius:8px;box-shadow:inset 0 0 0 1.8px #ffffff66;display:grid;place-items:center;text-decoration:none}.facons>div .on u{background:var(--or);box-shadow:none}#tel .facons>div .on u .ic{display:block;width:15px;height:15px;color:var(--suror);stroke-width:3}.facons .plein{width:100%;max-width:340px}
+#tel .facons p{min-height:41px}
+/* grand texte : le savant laisse la place */
+#tel .app[data-tx="1"] .vivant .vsav.rondv{width:150px;height:150px;margin:-20px 0 -14px}#tel .app[data-tx="2"] .vivant .vsav.rondv{width:116px;height:116px;margin:-14px 0 -12px}
+.app[data-tx="2"] .vivant .vtitre small{display:none}.app[data-tx="2"] .vivant .vtitre h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.taillet button{display:grid;place-items:center;flex:none}
+#tel .vivant .strad.vide{height:6px;padding:0}
+@media (max-width:345px){#tel .strad .stf.davance{font-size:calc(16.5px*var(--z,1))}}
+.facons{position:relative;padding-top:8px}
+@media (max-height:700px){#tel .app[data-tx="2"] .vivant .vsav.rondv{width:92px;height:92px;margin:-16px 0 -14px}#tel .app[data-tx="1"] .vivant .vsav.rondv{width:116px;height:116px}.app[data-tx="2"] .vivant .vmil{gap:0;padding-block:0}}
+@container (min-aspect-ratio:5/4){.sthaut{min-height:30px;margin:0}.sthaut button{min-height:36px}.motz>*{margin-bottom:-40px}}
+@media (max-height:700px){#tel .facons>div button{min-height:82px;padding-top:12px}#tel .facons p{min-height:36px}#tel .avancee .sthaut{margin:0}#tel .avancee .facons{padding-top:4px}}
+@container (min-aspect-ratio:5/4){.avecst .c-titre,.avecst .stp .sthaut{display:none}#tel .avancee .facons .plein{min-height:42px}}
+@container (min-aspect-ratio:5/4) and (max-height:340px){#tel .avancee .facons{padding:0 14px 2px;gap:4px}#tel .avancee .facons>div button{min-height:44px}#tel .avancee .facons .plein{min-height:40px}}
+@container (max-height:530px){#tel .avancee .vivant .exlab{display:none}#tel .avancee .facons>div .ic{display:none}#tel .avancee .facons>div u .ic{display:block}#tel .avancee .facons>div button{min-height:58px;padding-top:8px}#tel .avancee .facons .plein{min-height:46px}}
+@container (max-height:530px){#tel .facons>div u{top:-9px;right:6px;background:#0d1a27}#tel .facons>div .on u{background:var(--or)}#tel .avancee .facons{padding-top:12px}}
+#tel .avancee .vivant .strad{height:52px}
+/* n'importe quel paysage : une ombre très douce derrière les mots */
+.vivant .st::before{content:"";position:absolute;z-index:-1;inset:18px -16px -14px;background:radial-gradient(closest-side,#040a14cc,#040a1480 60%,transparent);pointer-events:none}.vivant .st{isolation:isolate}
+.petits3{flex-wrap:wrap;column-gap:2px;row-gap:0}

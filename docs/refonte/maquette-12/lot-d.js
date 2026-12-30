@@ -173,44 +173,35 @@
     ablutions: { nom: 'Les ablutions', m: [0, 1, 2, 3].map(i => ({ court: ['Visage', 'Bras', 'Tête', 'Pieds'][i], fr: W.fr[i], ar: W.ar[i] })) },
     priere: { nom: 'La prière', m: [
       ['Debout', 'Se tenir debout quand on le peut', 'القيام مع القدرة', 'debout'],
-      ['Takbir', 'Le takbir d’entrée en prière', 'تكبيرة الإحرام', 'debout'],
-      ['Fatiha', 'Réciter la Fatiha', 'قراءة الفاتحة', 'debout'],
+      ['Takbir', 'Le takbir d’entrée en prière', 'تكبيرة الإحرام', 'takbir'],
+      ['Fatiha', 'Réciter la Fatiha', 'قراءة الفاتحة', 'fatiha'],
       ['Incliné', 'L’inclinaison', 'الركوع', 'incline'],
-      ['Relevé', 'Se relever de l’inclinaison', 'الرفع منه', 'debout'],
+      ['Relevé', 'Se relever de l’inclinaison', 'الرفع منه', 'releve'],
       ['Prosterné', 'La prosternation sur les sept membres', 'السجود على الأعضاء السبعة', 'prosterne'],
-      ['Redressé', 'Se redresser de la prosternation', 'الاعتدال منه', 'assis'],
-      ['Assis', 'S’asseoir entre les deux prosternations', 'الجلسة بين السجدتين', 'assis'],
-      ['Tashahhud', 'Le dernier tashahhud, et s’asseoir pour lui', 'التشهد الأخير والجلوس له', 'assis'],
-      ['Salut', 'Les deux salutations', 'التسليمتان', 'assis'],
-    ].map(([court, fr, ar, pose]) => ({ court, fr, ar, pose, parle: court === 'Takbir' || court === 'Fatiha' })) },
+      ['Redressé', 'Se redresser de la prosternation', 'الاعتدال منه', 'redresse'],
+      ['Assis', 'S’asseoir entre les deux prosternations', 'الجلسة بين السجدتين', 'entre'],
+      ['Tashahhud', 'Le dernier tashahhud, et s’asseoir pour lui', 'التشهد الأخير والجلوس له', 'tashahhud'],
+      ['Salut', 'Les deux salutations', 'التسليمتان', 'salut'],
+    ].map(([court, fr, ar, pose]) => ({ court, fr, ar, pose })) },
   };
   ['visage', 'bras', 'tete', 'pieds'].forEach((p, i) => GUIDES.ablutions.m[i].pose = p);
   const SRC_P = { nom: 'Muhammad ibn Abd al-Wahhab, Shurut al-Salat (les 14 piliers)', url: 'https://app.turath.io/book/11266?print_page=1%2C6' };
   const source = g => g === 'priere' ? `<a class="d-src" href="${SRC_P.url}" target="_blank" rel="noopener">Source : ${SRC_P.nom}</a><em class="d-ex">Traduction à vérifier</em>` : `<small>Source : ${esc(W.s)}</small>`;
-  /* dessins : jamais de tête, de visage ni de cou. Le haut du corps s'arrête net aux épaules. La prière ne montre que la posture */
-  const corps = d => `<g class="d-corps">${d}</g>`, eau = l => `<g class="d-goutte">${l.map(([x, y]) => `<path d="M${x} ${y}c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>`).join('')}</g>`;
-  const sol = '<path class="d-sol" d="M10 110h100"/>';
-  const main = '<path d="M44 108V66L32 52c-4-6 3-11 8-7l8 9V26c0-7 9-7 9 0v24h2V18c0-7 9-7 9 0v32h2V23c0-7 9-7 9 0v30h2V34c0-7 9-7 9 0v44c0 14-8 20-12 24v6z"/>';
-  const DESSINS = {
-    debout: ['Personne debout, sans tête', sol + corps('<path d="M38 32h44q5 0 5.500 5l6.500 63H26l6.500-63q.500-5 5.500-5z"/><rect x="36" y="101" width="18" height="8" rx="3"/><rect x="66" y="101" width="18" height="8" rx="3"/>')],
-    incline: ['Personne inclinée, sans tête', sol + corps('<path d="M24 54q2-13 18-13l52 3q4 0 4 5v14q0 5-4 5l-38-1-2 42H32l-2-30q-8-12-6-25z"/><path d="M32 101h32q3 8-2 8H32z"/>')],
-    prosterne: ['Personne prosternée, sans tête', sol + corps('<path d="M26 92q2-30 22-34 24 0 50 30l-10 16q-20-16-34-16l-4 20H26z"/><path d="M14 100h44v9H14z"/><path d="M84 92l12-6 8 17h10v6H96z"/>')],
-    assis: ['Personne assise, sans tête', sol + corps('<path d="M32 40q0-4 4-4h26q4 0 5 4l6 48H32z"/><path d="M28 88h54q18 2 18 14v7H28q-4 0-4-6v-9q0-6 4-6z"/><path d="M12 101h14v8H12z"/>')],
-    visage: ['Deux mains pleines d’eau', '<path class="d-eaub" d="M24 66q36 14 72 0-4 24-36 24T24 66z"/>' + corps('<path d="M14 56q10-2 14 12 6 20 31 22v12q-20 2-32-12L10 64q-2-8 4-8zM106 56q-10-2-14 12-6 20-31 22v12q20 2 32-12l17-26q2-8-4-8z"/>') + eau([[44, 24], [60, 36], [76, 24]])],
-    bras: ['Une main et un avant-bras sous l’eau', corps('<g transform="rotate(90 60 70) translate(14 4) scale(.82)">' + main + '</g>') + eau([[28, 14], [56, 8], [84, 14]])],
-    tete: ['Une main mouillée qui passe', corps('<g transform="translate(14 8) scale(.86)">' + main + '</g>') + '<path class="d-geste" d="M14 30q22-24 56-22M62 2l9 6-8 8"/>' + eau([[106, 56], [104, 82]])],
-    pieds: ['Un pied sous l’eau', sol + corps('<path d="M38 40h24v36q0 10 14 13l22 6q10 3 10 9v5H44q-8 0-8-9 0-9 4-16z"/>') + eau([[76, 36], [92, 52], [100, 28]])],
-  };
-  const dessin = (p, cl = '') => `<svg class="d-sil ${cl}" viewBox="0 0 120 120" role="img" aria-label="${DESSINS[p][0]}">${DESSINS[p][1]}</svg>`;
+  /* les dessins sont dans gestes.js : bonnet, barbe, qamis blanc, jamais de tête */
+  const dessin = (p, cl = '') => GESTES.dessin(p, 'd-sil ' + cl);
   const su = (g, i) => D().g.sus.has(g + ':' + i);
   E.d_guide = () => ({ scene: 'village', type: 'plein', seul: 1, cl: 'd', corps: `${haut('Apprendre à prier')}<div class="d-milieu">${Object.entries(GUIDES).map(([k, g], n) => { const f = g.m.filter((_, i) => su(k, i)).length; return `<button class="d-porte" data-a="d_guide:${k}" ${img(n ? 'tapis' : 'eau')}>${ic(n ? 'Mosquee' : 'd_eau')}<b>${n ? 'La prière' : 'Les ablutions'}</b><span class="d-points" role="img" aria-label="${f} sus sur ${g.m.length}">${g.m.map((_, i) => `<i class="${su(k, i) ? 'on' : ''}"></i>`).join('')}</span></button>`; }).join('')}</div>`, pied: comprends() });
   /* tout l'ordre sur un écran : on touche sa partie */
   const nomP = (g, i) => GUIDES[g].m[i]?.court || (i < 0 ? 'Le début' : i >= GUIDES[g].m.length ? 'La fin' : 'Partie ' + (i + 1));
-  E.d_ordre = v => { const G = GUIDES[v.g]; return { scene: v.g === 'priere' ? 'tapis' : 'eau', type: 'plein', seul: 1, cl: 'd', corps: `${haut(G.nom)}<div class="d-milieu haut"><ol class="d-ordre">${G.m.map((m, i) => `<li><button data-a="d_guide:${v.g}:${i}" class="${su(v.g, i) ? 'ok' : ''}"><i>${su(v.g, i) ? ic('Check') : i + 1}</i>${dessin(m.pose, 'mini')}<b>${nomP(v.g, i)}</b>${bulleP(m)}${ic('Right')}</button></li>`).join('')}</ol>${v.g === 'priere' ? `<div class="d-aussi"><small>${lie('Piliers aussi, dans toute la prière :')}</small><span class="ar" lang="ar">الطمأنينة في جميع الأركان، والترتيب، والصلاة على النبي ﷺ</span>${source('priere')}</div>` : ''}</div>`, pied: `<button class="plein" data-a="d_guide:${v.g}:0">${ic('PlayFilled')}Tout suivre</button>` }; };
-  A.d_guide = (g, i) => { if (!g) return va('d_guide'); D().g.ec = null; if (i === undefined) return va('d_ordre', { g }); if (api.vue().n === 'd_pas') Object.assign(api.vue(), { g, i: +i || 0 }), S().feuille = null, api.dessine(false); else va('d_pas', { g, i: +i || 0 }); };
-  /* même posture, mais là on parle : une petite bulle */
-  const bulleP = m => m.parle ? `<i class="d-parle" role="img" aria-label="On dit une parole">${ic('Chat')}</i>` : '';
-  const cadre = m => `<div class="d-cadre">${bulleP(m)}${dessin(m.pose)}<small>Dessin à valider</small></div>`;
+  E.d_ordre = v => { const G = GUIDES[v.g]; return { scene: v.g === 'priere' ? 'tapis' : 'eau', type: 'plein', seul: 1, cl: 'd', corps: `${haut(G.nom)}<div class="d-milieu haut"><ol class="d-ordre">${G.m.map((m, i) => `<li><button data-a="d_guide:${v.g}:${i}" class="${su(v.g, i) ? 'ok' : ''}"><i>${su(v.g, i) ? ic('Check') : i + 1}</i>${dessin(m.pose, 'mini')}<b>${nomP(v.g, i)}</b>${ic('Right')}</button></li>`).join('')}</ol>${v.g === 'priere' ? `<div class="d-aussi"><small>${lie('Piliers aussi, dans toute la prière :')}</small><span class="ar" lang="ar">الطمأنينة في جميع الأركان، والترتيب، والصلاة على النبي ﷺ</span>${source('priere')}</div>` : ''}</div>`, pied: `<button class="plein" data-a="d_guide:${v.g}:0">${ic('PlayFilled')}Tout suivre</button>` }; };
+  A.d_guide = (g, i) => { if (!g) return va('d_guide'); D().g.ec = null; D().g.film = null; if (i === undefined) return va('d_ordre', { g }); if (api.vue().n === 'd_pas') Object.assign(api.vue(), { g, i: +i || 0 }), S().feuille = null, api.dessine(false); else va('d_pas', { g, i: +i || 0 }); };
+  /* le dessin qui bouge, ou la vidéo, à la même place : on ne quitte pas la page */
+  const VID = 12;
+  const cadre = m => { const f = D().g.film; return f ? `<div class="d-cadre d-vidc"><button class="d-vjoue" data-a="d_vjoue" aria-label="${f.joue ? 'Pause' : 'Lire la vidéo ici'}">${ic(f.joue ? 'PauseFilled' : 'PlayFilled')}</button><b>${'Vidéo d’un savant'}</b><small>${lie('À choisir, avec sa source')}</small><span class="d-vbar"><i id="d-vav" style="width:${f.t / VID * 100}%"></i></span><button class="d-bascule" data-a="d_film">${ic('Path')}Dessin</button></div>`
+    : `<div class="d-cadre">${GESTES.film(m.pose)}<em class="d-avoir">${lie(GESTES.voir(m.pose))}</em><button class="d-bascule" data-a="d_film">${ic('PlayFilled')}Vidéo</button></div>`; };
+  A.d_film = () => { const g = D().g; g.film = g.film ? null : { t: 0, joue: false }; api.dessine(); };
+  A.d_vjoue = () => { const f = D().g.film; if (!f) return; if (f.t >= VID) f.t = 0; f.joue = !f.joue; if (f.joue) { api.pauseFilm(); S().c.joue = false; } api.dessine(); };
+  TICK.push((dt, n) => { if (n !== 'd_pas') return; GESTES.vit(api.boite); const f = D().g.film; if (!f?.joue || S().feuille) return; f.t += dt; if (f.t >= VID) { f.t = VID; f.joue = false; return api.dessine(); } const e = api.q$('#d-vav'); if (e) e.style.width = f.t / VID * 100 + '%'; });
   E.d_pas = v => {
     const G = GUIDES[v.g], N = G.m.length, m = G.m[v.i], retrouve = bt('d_retrouve', 'Grid', 'Retrouver une partie', 'verre');
     if (v.i >= N) return { scene: 'village', type: 'plein', seul: 1, cl: 'd', corps: `${haut(v.g === 'priere' ? 'Après la prière' : 'Et toujours', retrouve)}<div class="d-milieu">${v.g === 'priere'
@@ -220,14 +211,14 @@
     const voisin = (j, t) => `<button data-a="d_va:${j}" ${j < 0 || j >= N ? 'disabled' : ''}><small>${t}</small><b>${nomP(v.g, j)}</b></button>`;
     return { scene: v.g === 'priere' ? 'tapis' : 'eau', type: 'plein', seul: 1, cl: 'd d-pasv', corps: `${haut(`${v.g === 'priere' ? 'Prière' : 'Ablutions'} ${v.i + 1}/${N}`, retrouve)}${barres(v.i, N)}<div class="d-milieu haut"><div class="d-voisins">${voisin(v.i - 1, 'Avant')}<span>${nomP(v.g, v.i)}</span>${voisin(v.i + 1, 'Après')}</div><div class="d-carte">${cadre(m)}
         <div class="d-fait seul"><span><span class="ar" lang="ar">${m.ar}</span><b>${lie(m.fr)}</b></span></div></div><div class="d-srcb">${source(v.g)}</div>
-        ${v.i + 1 < N ? `<div class="d-passe">${ic('Down')}<span>Pour passer à la suite : à venir</span></div>` : ''}<div class="d-dit"><b>${ic('Chat')}Ce qu’on dit</b>${gris([60, 40])}<small>${VIENDRA}</small></div>
+        <div class="d-dit"><b>${ic('Chat')}Ce qu’on dit</b>${gris([60, 40])}<small>${VIENDRA}</small><span class="d-ditb"><button data-a="${son('Écoute ce qu’on dit. Maquette, sans son')}">${ic('Sound')}Écouter</button><button data-a="${son('À toi, répète. Maquette, sans micro')}">${ic('Mic')}Répéter</button></span></div>
         <div class="d-liens"><button class="d-petit" data-a="d_preuve:${v.g === 'priere' ? 'p' + v.i : 3}">${ic('Scale')}Preuve</button><button class="d-petit" data-a="d_plus">${ic('Ajout')}Plus</button></div></div>`,
-      pied: `<div class="d-cmd"><button data-a="${son('Écoute ce qu’on dit. Maquette, sans son')}">${ic('Sound')}<b>Écouter</b></button><button data-a="${son('À toi, répète. Maquette, sans micro')}">${ic('Mic')}<b>Répéter</b></button><button data-a="d_sais" class="${su(v.g, v.i) ? 'on' : ''}" aria-pressed="${su(v.g, v.i)}">${ic('Check')}<b>Je sais</b></button></div><div class="deux"><button class="pale" data-a="d_va:${v.i - 1}" aria-label="Celui d’avant" ${v.i ? '' : 'disabled'}>${ic('Back')}</button><button class="plein" data-a="d_va:${v.i + 1}" aria-label="Celui d’après">${ic('Right')}</button></div>` };
+      pied: `<div class="d-cmd"><button data-a="d_sais" class="${su(v.g, v.i) ? 'on' : ''}" aria-pressed="${su(v.g, v.i)}">${ic('Check')}<b>Je sais</b></button></div><div class="deux"><button class="pale" data-a="d_va:${v.i - 1}" aria-label="Celui d’avant" ${v.i ? '' : 'disabled'}>${ic('Back')}</button><button class="plein" data-a="d_va:${v.i + 1}" aria-label="Celui d’après">${ic('Right')}</button></div>` };
   };
-  A.d_va = i => { api.vue().i = Math.max(0, +i); api.dessine(false); };
+  A.d_va = i => { D().g.film = null; api.vue().i = Math.max(0, +i); api.dessine(false); };
   A.d_sais = () => { const v = api.vue(), k = v.g + ':' + v.i, s = D().g.sus; s.has(k) ? s.delete(k) : s.add(k); api.dessine(); };
   A.d_retrouve = () => { S().feuille = 'd_retrouve'; api.dessine(); };
-  F.d_retrouve = () => { const v = api.vue(), G = GUIDES[v.g]; return `<h2>Où en étais-tu ?</h2><div class="d-vignettes">${G.m.map((m, i) => `<button data-a="d_guide:${v.g}:${i}" class="${i === v.i ? 'on' : ''}" aria-label="Partie ${i + 1}, ${m.court}">${dessin(m.pose, 'moy')}<strong>${i + 1}</strong><b>${m.court}</b></button>`).join('')}</div><small class="d-or">Dessins à valider</small>`; };
+  F.d_retrouve = () => { const v = api.vue(), G = GUIDES[v.g]; return `<h2>Où en étais-tu ?</h2><div class="d-vignettes">${G.m.map((m, i) => `<button data-a="d_guide:${v.g}:${i}" class="${i === v.i ? 'on' : ''}" aria-label="Partie ${i + 1}, ${m.court}">${dessin(m.pose, 'moy')}<strong>${i + 1}</strong><b>${m.court}</b></button>`).join('')}</div><small class="d-or">Dessins sans tête. Place des mains à vérifier.</small>`; };
   A.d_plus = () => { S().feuille = 'd_plus'; api.dessine(); };
   F.d_plus = () => `<h2>Pour faire mieux</h2>${aVenir([84, 62, 72], 'La Sunna de ce mouvement, avec sa source, à venir')}`;
 

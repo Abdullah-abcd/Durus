@@ -31,7 +31,7 @@ const NEUFS = [
   { k: 'aide', nom: 'Coup de main', i: 'Main', im: 'lampe', d: 'Envoie le passage exact. On te répond dessus.' },
 ];
 /* les lots (lot-*.js) ajoutent leurs nouveautés en tête ; celles d'avant passent sous « Avant » */
-if (window.NEUFS_LOTS?.length) { NEUFS.forEach(x => delete x.n); const l = window.NEUFS_LOTS; NEUFS.unshift(...l.filter(x => x.v === 15).map(x => ({ ...x, n: 1 })), ...l.filter(x => x.v !== 15)); }
+if (window.NEUFS_LOTS?.length) { NEUFS.forEach(x => delete x.n); const l = window.NEUFS_LOTS; NEUFS.unshift(...l.filter(x => x.v === 16).map(x => ({ ...x, n: 1 })), ...l.filter(x => x.v !== 16)); }
 let num = 0; for (const x of NEUFS) if (x.n) x.n = ++num;
 const Q = [
   { k: 'liste', nom: 'Longues listes', q: 'Une longue liste ?', i: 'Layers', c: 'A', demo: 'liste', v: { A: ['Ligne par ligne', 'plume'], B: ['Tout d’un coup', 'livres'] } },
@@ -259,7 +259,9 @@ pas(E.pas);
 (async () => {
   const embed = await window.claude?.use?.('embed').catch(() => null);
   if (!embed?.emit) return;
-  document.body.classList.add('embarque'); // la page qui montre la maquette a son propre micro
+  // ouverte seule, embed existe aussi : notre micro ne se cache que si une page nous a vraiment passé quelque chose
+  const recu = await Promise.resolve(embed.input?.()).catch(() => null);
+  if (recu && Object.keys(recu).length) document.body.classList.add('embarque'); // la page qui montre la maquette a son propre micro
   let dernier = '', t = 0;
   const dire = () => { const ecran = lieu(); if (ecran === dernier) return; dernier = ecran; try { embed.emit({ ecran }); } catch (e) { /* page seule */ } };
   const bientot = () => { clearTimeout(t); t = setTimeout(dire, 150); };

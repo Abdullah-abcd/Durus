@@ -1,8 +1,6 @@
 /* lot f (maquette 15) : semaine, heures de prière, message de prière, réglages rangés, icônes, Coran, histoires, famille. Tout est simulé. */
 (window.NEUFS_LOTS = window.NEUFS_LOTS || []).push(
   { v: 15, k: 'f-jour', nom: 'Ta lumière du jour', i: 'Sun', im: 'dunes', d: 'Finis ta journée : la lumière d’aujourd’hui s’allume.' },
-  { v: 15, k: 'f-heures', nom: 'Toutes les prières', i: 'Mosquee', im: 'village', d: 'Touche la carte de la prière.' },
-  { v: 15, k: 'f-notif', nom: 'Le message de prière', i: 'Bell', im: 'lac', d: 'Avant, pile ou après, avec un son doux.' },
   { v: 15, k: 'f-moment', nom: 'Au bon moment', i: 'Star', im: 'lac-rose', d: 'Ce que tu apprends revient quand tu le vis.' },
   { v: 15, k: 'f-parler', nom: 'On te souffle en arabe', i: 'Mic', im: 'the', d: 'Commence : tu n’as qu’à répéter.' },
   { v: 15, k: 'f-coran', nom: 'Ta sourate d’un coup d’œil', i: 'OpenBook', im: 'dunes-nuit', d: 'Les petites de la fin d’abord, et tes récitateurs.' },
@@ -31,7 +29,7 @@
     const s = sen(S().mon), p = s.pas[Math.min(S().faits[s.id] || 0, s.pas.length - 1)], qui = p[1].replace(/^Cheikh /, '');
     if (c.includes('class="petitj"')) {
       c = c.replace(/(<small>Étape [^<]*)<\/small>/, `$1 · ${esc(qui)}</small>`);
-      if (fawzan(p[1])) c = c.replace(/(<button class="geant)(" data-a="reprendre"[\s\S]*?)(<span>)/, `$1 f-avec$2<i class="f-sav" ${img('fawzan')}></i>$3`);
+      if (fawzan(p[1])) c = c.replace(/(<button class="geant)(" data-a="(?:reprendre|film:joue)"[\s\S]*?)(<span>)/, `$1 f-avec$2<i class="f-sav" ${img('fawzan')}></i>$3`);
     }
     c = c.replace('data-a="d_guide" aria-label="', 'data-a="feuille:f_heures" aria-label="').replace('Ouvrir le guide de la prière', 'Voir toutes les heures');
     /* ce qu'on voulait appliquer : écrit, et on peut l'entendre */
@@ -40,28 +38,7 @@
     r.corps = c; return r; };
   F.f_semaine = () => `<h2>Tes lumières</h2><div class="f-leg"><span><i class="on"></i>Journée réussie</span><span><i class="auj"></i>Aujourd’hui</span><span><i></i>Pas encore</span></div><p>${lie('Ta leçon et tes cartes allument la lumière du jour.')}</p>`;
 
-  /* ---------- B1. les autres heures, à un toucher ---------- */
-  const NT = () => S().nt ||= { q: 'avant', m: 10, son: 0, moment: true };
-  const quand = () => NT().q === 'pile' ? 'À l’heure' : `${NT().m} min ${NT().q}`;
-  F.f_heures = () => { const k = prochaine().k; return `<h2>Les prières <em class="c-ex">Exemple</em></h2><ul class="f-heures">${PRIERES.map((x, i) => `<li class="${i === k ? 'ici' : ''}"><b>${x[0]}</b><span>${hm(x[1])}</span></li>`).join('')}</ul>
-    <p class="f-source">${ic('Mosquee')}<span>L’heure vient du calendrier de la mosquée, sinon du pays, sinon calculée.</span></p>
-    <button class="ligne" data-a="feuille:f_notif">${ic('Bell')}<span><b>Me prévenir</b><small>${S().opt.priere ? quand() : 'Coupé'}</small></span>${ic('Right')}</button><button class="pale" data-a="d_guide">${ic('Path')}Apprendre à prier</button>`; };
-
-  /* ---------- B2. le message de prière ---------- */
-  const SONS = [['Goutte', 'Goutte'], ['Vague', 'Brise'], ['Leaf', 'Bois']];
-  F.f_notif = () => { const n = NT(), on = S().opt.priere, t = n.q === 'pile' ? 'Dhuhr, c’est l’heure' : n.q === 'avant' ? `Dhuhr dans ${n.m} min` : `Dhuhr, depuis ${n.m} min`;
-    return `<h2>Message de prière</h2>
-    <div class="f-notif ${on ? '' : 'off'}"><i>${ic('Mosquee')}</i><span><small>Durus · maintenant</small><b>${t}</b>${n.moment ? '<small>Écoute le mot <span class="ar" lang="ar">باب</span> · Exemple</small>' : ''}</span></div>
-    <button class="ligne inter" data-a="opt:priere" role="switch" aria-checked="${on}">${ic('Bell')}<span><b>Me prévenir</b><small>Marche sans Internet, appli fermée</small></span><u class="${on ? 'on' : ''}"></u></button>
-    ${on ? `<div class="f-seg" role="group" aria-label="Quand">${[['avant', 'Avant'], ['pile', 'À l’heure'], ['après', 'Après']].map(x => `<button data-a="f_nq:${x[0]}" class="${n.q === x[0] ? 'on' : ''}" aria-pressed="${n.q === x[0]}">${x[1]}</button>`).join('')}</div>
-    ${n.q === 'pile' ? '' : `<div class="f-seg" role="group" aria-label="Combien de minutes">${[5, 10, 20, 30].map(m => `<button data-a="f_nm:${m}" class="${n.m === m ? 'on' : ''}" aria-pressed="${n.m === m}">${m} min</button>`).join('')}</div>`}
-    <div class="f-seg f-sons" role="group" aria-label="Son doux">${SONS.map((x, i) => `<button data-a="f_ns:${i}" class="${n.son === i ? 'on' : ''}" aria-pressed="${n.son === i}">${ic(x[0])}${x[1]}</button>`).join('')}</div>
-    <button class="ligne inter" data-a="f_nmoment" role="switch" aria-checked="${n.moment}">${ic('Star')}<span><b>Au bon moment</b><small>Avec ce que tu apprends</small></span><u class="${n.moment ? 'on' : ''}"></u></button>
-    <button class="discret" data-a="f_moment">Voir des exemples</button>` : ''}`; };
-  A.f_nq = q => { NT().q = q; redit(); };
-  A.f_nm = m => { NT().m = +m; redit(); };
-  A.f_ns = i => { NT().son = +i; redit(); api.dire(`Son « ${SONS[+i][1]} ». Maquette, sans son`); };
-  A.f_nmoment = () => { NT().moment = !NT().moment; redit(); };
+  /* les heures et les alertes de prière : priere.js */
 
   /* ---------- B10. au bon moment : un seul message, au moment où on vit la chose. Aucun écran de plus dans l'appli ---------- */
   const MOMENTS = [['Mosquee', '12:45', 'Avant Dhuhr', 'Le mot appris hier : écoute-le dans ta prière.'], ['d_bol', '13:10', 'À table', 'Ton invocation d’avant le repas.'], ['Gens', '20:30', 'Ce soir', 'Tu voulais le dire à ta famille.'], ['Clock', '22:15', 'Avant de dormir', 'Ton verset du jour, une seule fois.']];
@@ -76,7 +53,7 @@
     const tete1 = t.content.querySelector('.qui1'), lignes = [...t.content.children].filter(e => e !== tete1 && e.dataset.a !== 'opt:priere');
     const de = e => CATS.find(c => c[3].includes(e.dataset.a))?.[0] || 'aide';
     if (a) { const c = CATS.find(x => x[0] === a); return `<div class="f-th">${bt('feuille:profil', 'Back', 'Retour aux familles')}<h2>${c[2]}</h2></div>${lignes.filter(e => de(e) === a).map(e => e.outerHTML).join('')}`; }
-    return `${tete1.outerHTML}<div class="f-cats">${CATS.map(c => `<button data-a="feuille:profil/${c[0]}">${ic(c[1])}<b>${lie(c[2])}</b></button>`).join('')}</div><button class="ligne" data-a="feuille:f_notif">${ic('Bell')}<span><b>Message de prière</b><small>${S().opt.priere ? quand() : 'Coupé'}</small></span>${ic('Right')}</button>`;
+    return `${tete1.outerHTML}<div class="f-cats">${CATS.map(c => `<button data-a="feuille:profil/${c[0]}">${ic(c[1])}<b>${lie(c[2])}</b></button>`).join('')}</div><button class="ligne" data-a="feuille:f_notif">${ic('Bell')}<span><b>Les prières</b><small>${S().opt.priere ? 'Allumé' : 'Coupé'}</small></span>${ic('Right')}</button>`;
   };
 
   /* ---------- B3. des icônes qui sont de petits tableaux (aucun être vivant) ---------- */
@@ -151,13 +128,11 @@
   A.f_attend = () => { S().c.joue = false; S().son = 'film'; S().l = { joue: true, t: 0, t0: 'Une histoire courte', qui: 'Savant à venir', d: 240, im: 'lampe' }; redit(); api.dire('Ça joue en bas, tu peux écrire'); };
 
   Object.assign(NOMV, { f_moment: 'Au bon moment', f_hist: 'Histoires' });
-  Object.assign(NOMF, { f_semaine: 'Tes lumières', f_heures: 'Les prières', f_notif: 'Message de prière', f_recits: 'Tes récitateurs' });
+  Object.assign(NOMF, { f_semaine: 'Tes lumières', f_recits: 'Tes récitateurs' });
 
   /* ---------- démonstrations ---------- */
   const pose = (...x) => { S().pile = x; }, jour = () => pose({ n: 'jour' });
   DEMO['f-jour'] = ['.f-lum', jour];
-  DEMO['f-heures'] = ['.f-heures li.ici', () => { jour(); S().feuille = 'f_heures'; }];
-  DEMO['f-notif'] = ['.f-seg button.on', () => { jour(); S().feuille = 'f_notif'; }];
   DEMO['f-moment'] = ['', () => pose({ n: 'jour' }, { n: 'f_moment' })];
   DEMO['f-parler'] = ['.d-souffle button', () => { pose({ n: 'jour' }, { n: 'd_parler' }); A.d_commence(); }];
   DEMO['f-coran'] = ['.f-sourates button.ici', () => pose({ n: 'coran' })];
