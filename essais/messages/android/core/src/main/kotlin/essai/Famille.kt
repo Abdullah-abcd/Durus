@@ -122,7 +122,7 @@ class Famille(private val serveur: String, private val racine: Racine, private v
                 val ligne = a.getJSONObject(i)
                 apres = ligne.getLong("seq")
                 runCatching { lire(ligne.getString("env")) }
-                    .onSuccess { if (messages.put(it.id, it) == null) neufs++ }
+                    .onSuccess { if (messages.putIfAbsent(it.id, it) == null) neufs++ }  // un identifiant réutilisé ne remplace rien
                     .onFailure { illisibles++ }
             }
         }

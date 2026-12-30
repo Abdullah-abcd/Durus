@@ -33,7 +33,13 @@ def chercher(t, motif, delai=40):
     """Attend un texte (expression régulière, sans casse), en faisant défiler s'il faut."""
     fin, tour = time.time() + delai, 0
     while time.time() < fin:
-        for texte, x, y in noeuds(t):
+        vus = noeuds(t)
+        if any("isn't responding" in n[0] and "Messages essai" not in n[0] for n in vus):  # le système, pas l'appli
+            for texte, x, y in vus:
+                if texte == "Wait":
+                    adb(t, "shell", "input", "tap", str(x), str(y))
+            vus = noeuds(t)
+        for texte, x, y in vus:
             if re.search(motif, texte, re.I):
                 return texte, x, y
         tour += 1
