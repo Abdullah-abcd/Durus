@@ -1,11 +1,11 @@
 /* lot g (maquette 16, « Coran, menus, micro ») : lire le Coran, les 114 d'un écran, récitateurs, parler comme avec un ami,
    « Aujourd'hui » reconnu comme menu, après la prière, icônes à fond de couleur. Tout est simulé. */
 (window.NEUFS_LOTS = window.NEUFS_LOTS || []).push(
-  { v: 16, k: 'g-lire', nom: 'Lire le Coran', i: 'OpenBook', im: 'dunes-nuit', d: 'Des pages comme le Mushaf. Tu reprends à ta ligne. Touche un verset.' },
+  { v: 17, k: 'g-lire', nom: 'Lire le Coran', i: 'OpenBook', im: 'dunes-nuit', d: 'Des pages comme le Mushaf. Tu reprends à ta ligne. Touche un verset.' },
   { v: 16, k: 'g-sourates', nom: 'Les 114 sourates', i: 'Grid', im: 'pic', d: 'Numéro, nom, nom arabe. Juz ʿAmma en premier.' },
   { v: 16, k: 'g-recit', nom: 'Tes récitateurs', i: 'Sound', im: 'mer', d: 'Trois favoris. Le « ? » dit ce qu’on sait.' },
-  { v: 16, k: 'g-parler', nom: 'Parler comme à un ami', i: 'Mic', im: 'lac-rose', d: 'Il lance le sujet. Tu réponds avec ses mots.' },
-  { v: 16, k: 'g-icone', nom: 'Une couleur vraiment à toi', i: 'Palmier', im: 'route', d: 'Le fond change, pas juste le bord.' },
+  { v: 17, k: 'g-parler', nom: 'Parler comme à un ami', i: 'Mic', im: 'lac-rose', d: 'Il lance le sujet. Tu réponds avec ses mots.' },
+  { v: 17, k: 'g-icone', nom: 'Une couleur vraiment à toi', i: 'Palmier', im: 'route', d: 'Le fond change, pas juste le bord.' },
   { v: 16, k: 'g-apres', nom: 'Après la prière', i: 'Mosquee', im: 'village', d: 'Un seul rappel, dans Aujourd’hui.' },
 );
 (window.LOTS = window.LOTS || []).push(api => {
@@ -162,7 +162,7 @@
     const d = D(), p = d.p;
     if (!p) { const V = videos(), k = Math.min(S().gv || 0, V.length - 1);
       return { scene: V[k].im, type: 'plein', seul: 1, cl: 'd g-parler', corps: `${haut2('Parler arabe', '<em class="d-essai">Essai</em>')}<div class="d-milieu">
-        <div class="g-ami">${moi('frere')}<p>${lie('Salam ! Tu veux qu’on parle de quelle vidéo ?')}</p></div>
+        <div class="g-ami"><p>${lie('Salam ! Tu veux qu’on parle de quelle vidéo ?')}</p></div>
         <div class="g-videos" role="group" aria-label="Tes 3 dernières vidéos">${V.map((x, i) => `<button data-a="g_video:${i}" class="${i === k ? 'on' : ''}" aria-pressed="${i === k}"><i ${img(x.im)}>${ic(i === k ? 'Check' : 'PlayFilled')}</i><b>${nb(x.t0)}</b></button>`).join('')}</div></div>`,
         pied: `<button class="d-rond" data-a="d_commence" aria-label="Commencer à parler">${ic('Mic')}</button><b class="d-sous">C’est lui qui commence</b>` }; }
     if (p.fini) return { scene: p.v.im, type: 'plein', seul: 1, cl: 'd g-parler', corps: `${haut2('Bravo')}<div class="d-milieu"><span class="d-gros ok">${api.anneau(1, 'clos1')}${ic('Check')}</span><h2>Tu as répondu 5 fois</h2><p>${lie('Demain, il posera des questions un peu plus longues.')}</p></div>`,
@@ -170,7 +170,7 @@
     const T = tours(), t = T[p.i], n = palier(p.i), r = t.r[Math.min(p.r, t.r.length - 1)], cachee = n === 2 && !p.aide && p.etat !== 'bien';
     return { scene: p.v.im, type: 'plein', seul: 1, cl: 'd g-parler', corps: `${haut2('Parler arabe', '<em class="d-essai">Essai</em>')}<div class="d-milieu">
         <div class="d-niv" role="img" aria-label="Niveau : ${NIV[n]}">${NIV.map((x, i) => `<span class="${i === n ? 'ici' : i < n ? 'ok' : ''}">${x}</span>`).join('')}</div>
-        <div class="g-ami">${moi('frere')}<div class="g-bulle">${t.bravo ? `<small class="ar" lang="ar">${t.bravo[elle() ? 1 : 0]} !</small>` : ''}<p class="ar" lang="ar">${colore(t.q[0])}</p><p class="d-fr">${lie(t.q[1])}</p></div></div></div>`,
+        <div class="g-ami"><div class="g-bulle">${t.bravo ? `<small class="ar" lang="ar">${t.bravo[elle() ? 1 : 0]} !</small>` : ''}<p class="ar" lang="ar">${colore(t.q[0])}</p><p class="d-fr">${lie(t.q[1])}</p></div></div></div>`,
       pied: `<div class="d-dis ${p.etat}"><small>${p.etat === 'bien' ? 'Bien dit' : cachee ? 'Réponds avec les mots en couleur' : 'Tu peux répondre'}</small>
           ${cachee ? `<div class="d-souffle" dir="rtl">${mots(r[0]).filter(x => x[1]).map(([w]) => `<button class="ar p" lang="ar" data-a="dire:Ce mot, lu lentement. Maquette, sans son">${w}</button>`).join('')}<button class="g-aide" data-a="g_aide">Aide</button></div>`
       : `<div class="d-souffle" dir="rtl">${mots(r[0]).map(([w, c]) => `<button class="ar ${c ? 'p' : ''}" lang="ar" data-a="dire:Ce mot, lu lentement. Maquette, sans son">${w}</button>`).join('')}</div><small>${lie(r[1])}</small>`}
@@ -209,7 +209,7 @@
   if (notifAvant) F.f_notif = a => { const t = tpl(notifAvant(a)); t.content.querySelectorAll('[data-a="f_nmoment"],[data-a="f_moment"]').forEach(e => e.remove()); return t.innerHTML; };
 
   /* ================= L'ICÔNE : la couleur est le fond ================= */
-  const COUL = [['Rouge', '#c62f3b'], ['Orange', '#e8701a'], ['Or', '#d9a400'], ['Vert', '#2f9e44'], ['Turquoise', '#0b9e9a'], ['Ciel', '#2a9df4'], ['Bleu', '#2443c4'], ['Violet', '#7c3fd1'], ['Rose', '#e0479e'], ['Brun', '#8a5230'], ['Noir', '#101216'], ['Blanc', '#dfe3ea']];
+  const COUL = [['Rouge', '#9e4a4c'], ['Orange', '#ad6e45'], ['Or', '#a3884e'], ['Vert', '#4f7a58'], ['Turquoise', '#3b7775'], ['Ciel', '#547f9c'], ['Bleu', '#465a86'], ['Violet', '#685682'], ['Rose', '#98627a'], ['Brun', '#755846'], ['Noir', '#1b1f26'], ['Blanc', '#d6d3cb']];
   const iconeAvant = F.icone;
   F.icone = () => {
     const t = tpl(iconeAvant()), col = GENS.moi[2], g = t.content.querySelector('.f-embls'), c = t.content.querySelector('.icoc');

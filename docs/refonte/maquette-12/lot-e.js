@@ -312,14 +312,14 @@
   DEMO.bravoc = ['', () => { TOUS.forEach(m => S().connus.add(m.ar)); lance(1, 0); }];
 });
 (window.NEUFS_LOTS = window.NEUFS_LOTS || []).push(
-  { v: 16, k: 'davance', nom: 'Trois cases à cocher', i: 'Next', im: 'mer', d: 'Coche ce qui t’aide, une ou plusieurs. C’est gardé jusqu’à ce que tu décoches.' },
+  { v: 17, k: 'davance', nom: 'Trois cases à cocher', i: 'Next', im: 'mer', d: 'Coche ce qui t’aide, une ou plusieurs. C’est gardé jusqu’à ce que tu décoches.' },
   { v: 16, k: 'lecaides', nom: 'Le résumé et tes mots', i: 'Text', im: 'lac', d: 'Le résumé pendant qu’il respire, tes mots dessous. Les deux s’allument ensemble.' },
   { v: 16, k: 'redit', nom: 'Il redit, en arabe seul', i: 'Repeat', im: 'monts', d: 'D’abord avec le français. Puis il s’efface : tu ne lis que l’arabe.' },
-  { v: 16, k: 'liquide', nom: 'La voix, en ondes', i: 'Wave', im: 'mer', d: 'Autour du savant, sa voix monte et descend.' },
-  { v: 16, k: 'maliste', nom: 'Un mot dans ta liste', i: 'Words', im: 'lac', d: 'Touche un mot : il est à toi. Le français reste là.' },
-  { v: 16, k: 'stpause', nom: 'Pause, avec − 15', i: 'Tasse', im: 'eau', d: 'Reculer de 15 secondes est revenu. Le cœur est près du titre.' },
+  { v: 17, k: 'liquide', nom: 'La voix, en ondes', i: 'Wave', im: 'mer', d: 'Autour du savant, sa voix monte et descend.' },
+  { v: 17, k: 'maliste', nom: 'Un mot dans ta liste', i: 'Words', im: 'lac', d: 'Touche un mot : il est à toi. Le français reste là.' },
+  { v: 17, k: 'stpause', nom: 'Pause, avec − 15', i: 'Tasse', im: 'eau', d: 'Reculer de 15 secondes est revenu. Le cœur est près du titre.' },
   { v: 16, k: 'grandtexte', nom: 'Texte plus grand', i: 'Text', im: 'monts', d: 'Trois tailles, dans « … ». Marche aussi à l’horizontal.' },
-  { v: 16, k: 'transc', nom: 'Qui a écrit ce texte ?', i: 'Verified', im: 'plume', d: 'Dans « Le reste », quand tu veux le savoir.' },
+  { v: 17, k: 'transc', nom: 'Qui a écrit ce texte ?', i: 'Verified', im: 'plume', d: 'Dans « Le reste », quand tu veux le savoir.' },
   { v: 15, k: 'deuxlignes', nom: 'Deux lignes, rien ne bouge', i: 'Text', im: 'dunes', d: 'Les mots gris s’allument. « Français » le montre, et il reste.' },
   { v: 15, k: 'nue', nom: 'L’écran tout propre', i: 'Eye', im: 'lac', d: 'Tout part seul. Un toucher le ramène, deux à droite avancent.' },
   { v: 15, k: 'tourne', nom: 'Grand écran', i: 'Large', im: 'mer', d: 'Proposé cinq secondes quand ton téléphone tourne.' },

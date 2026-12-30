@@ -69,3 +69,4 @@
 #tel .app.d-pasv .d-cadre .ps-grand{max-height:42cqh;width:auto;max-width:100%}
 @container (max-height:540px){#tel .app.d-pasv .d-cadre .ps-grand{max-height:25cqh;min-height:96px}#tel .app.d-pasv .d-cadre:not(.d-vidc) .ps-film{padding-bottom:18px}#tel .app.d-pasv .d-avoir{font-size:9.5px;bottom:2px}}
 @container (max-height:480px){#tel .app.d-pasv .d-cadre .ps-grand{max-height:78px;min-height:0;height:78px}#tel .app.d-pasv .d-cadre:not(.d-vidc) .ps-film{padding:2px 4px 14px}#tel .app.d-pasv .ps-bande button{height:26px;width:40px}#tel .app.d-pasv .ps-bande{width:40px;gap:1px}#tel .app.d-pasv .d-cadre .ps-petit{width:24px;height:24px}}
+#tel .priere .p-haut b{font-size:19px}

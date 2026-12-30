@@ -57,7 +57,7 @@
 
 /* « Aujourd'hui » est un menu : un fond sous le mot */
 .g-menu{display:inline-flex;align-items:center;gap:4px;padding:1px 9px 1px 7px;border-radius:11px;background:var(--or);color:#241403;font-weight:800;white-space:nowrap}.g-menu .ic{width:14px;height:14px}
-.app .onglets .a span{background:var(--or);color:#241403;border-radius:9px;padding:0 6px;font-weight:800}
+.app .onglets .a span{color:var(--or);font-weight:800;text-shadow:none}
 .g-apres{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 14px;border-radius:20px;background:#0a1420cc;text-align:left}.g-apres>span{flex:1;min-width:0}.g-apres small,.g-apres b{display:block}.g-apres small{color:var(--ortxt);font-size:12.5px}.g-apres>.ic{width:24px;height:24px}
 
 /* regarder = jaune, partager = bleu, comprendre = vert */
