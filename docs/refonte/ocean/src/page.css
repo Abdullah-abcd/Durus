@@ -1,0 +1,18 @@
+#fondp{position:absolute;inset:0;overflow:hidden;background:#06101a}#fondp>*{position:absolute;inset:0;width:100%;height:100%}
+#image{background:center/cover;filter:blur(6px);transform:scale(1.04)}
+#toile{opacity:0;transition:opacity .9s}#toile.vu{opacity:1}#voile{opacity:0}#voile.part{animation:v-part 1s ease-out both}@keyframes v-part{from{opacity:1}to{opacity:0}}
+#page{position:relative;height:100vh;height:100dvh;max-width:480px;margin:auto;overflow:hidden}
+#page #tel{position:absolute;inset:0 0 calc(74px + env(safe-area-inset-bottom)) 0;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#tel .app{background:none;overflow:visible}#tel .app>.brume{bottom:calc(-74px - env(safe-area-inset-bottom));transition:opacity .6s;background:linear-gradient(#060d174d,transparent 14% 38%,#060d1726 52%,#060d1759 66%,#060d1799 78%,#060d17d9)!important}
+/* l'ombre des mots suit les lettres : plus de tache derrière eux */
+#tel .vivant .st::before{display:none}#tel .st{text-shadow:0 0 16px #040a14b3,0 1px 4px #040a14a6}#tel .stl button:not(.ici1){text-shadow:0 0 16px #040a14b3,0 1px 4px #040a14a6}#tel .stl button.ici1{text-shadow:0 0 16px #ffe3a8b3,0 1px 5px #040a14b3}
+.nuv #tel .brume{opacity:.18}.nuv #tel .vsav,.nuv #tel .st{opacity:0}.vsav,.st{transition:opacity .45s}.nuv #rang{opacity:0;pointer-events:none}
+#rang{position:absolute;left:0;right:0;bottom:env(safe-area-inset-bottom);height:74px;display:flex;gap:4px;align-items:center;overflow-x:auto;scrollbar-width:none;padding:0 14px;transition:opacity .45s;-webkit-mask:linear-gradient(90deg,transparent,#000 18px calc(100% - 18px),transparent);mask:linear-gradient(90deg,transparent,#000 18px calc(100% - 18px),transparent)}
+#rang::-webkit-scrollbar{display:none}#rang button{flex:none;width:52px;height:60px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer}
+#rang i{width:42px;height:50px;border-radius:14px;background:center 46%/cover;opacity:.72;transition:opacity .3s,transform .3s,box-shadow .3s}#rang .on i{opacity:1;transform:scale(1.08);box-shadow:0 0 0 2px #06101a,0 0 0 4px #f0b95a}
+#rang button:focus-visible{outline:none}#rang button:focus-visible i{box-shadow:0 0 0 2px #06101a,0 0 0 4px #fff}
+#nom{position:absolute;z-index:6;left:50%;top:48px;transform:translate(-50%,-6px);opacity:0;transition:opacity .4s,transform .4s;pointer-events:none;white-space:nowrap;font-weight:650;font-size:16px;color:#fff;text-shadow:0 1px 12px #000b}#nom.la{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){#toile,#nom,#rang i,.vsav,.st{transition:none}#voile.part{animation:none}}
+@media (orientation:landscape) and (max-height:520px){#page{max-width:none}}
+/* sans carte graphique : image fixe, un peu plus sombre derrière les mots */
+#toile:not(.vu)~#voile{opacity:1;background:linear-gradient(transparent 34%,#060d1780 50%,#060d1799)}

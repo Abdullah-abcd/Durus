@@ -121,3 +121,17 @@
 /* n'importe quel paysage : une ombre très douce derrière les mots */
 .vivant .st::before{content:"";position:absolute;z-index:-1;inset:18px -16px -14px;background:radial-gradient(closest-side,#040a14cc,#040a1480 60%,transparent);pointer-events:none}.vivant .st{isolation:isolate}
 .petits3{flex-wrap:wrap;column-gap:2px;row-gap:0}
+/* petit téléphone : rien ne se coupe, rien ne se colle */
+#tel .vivant .stc.glose{height:auto;min-height:calc(var(--l)*2)}
+.app.pausee .pasyt{margin-bottom:6px}
+@container (max-height:640px){#tel .avecst .c-cmd{padding-bottom:0}#tel .avecst .c-cmd .c-gros{width:64px;height:64px}#tel .avecst .c-ecoute{gap:2px}#tel .avecst .c-prog{margin:0}}
+@container (max-height:480px){
+  #tel .vivant .cmd{padding:0}#tel .vivant .cmd .disque{width:48px;height:48px}#tel .vivant .temps{margin-top:-6px;margin-bottom:-2px}
+  #tel .app:is([data-tx="1"],[data-tx="2"]) .vivant .vtitre,#tel .app:is([data-tx="1"],[data-tx="2"]) .vivant .vsav.rondv,#tel .app:has(.stc.glose) .vivant .vsav.rondv{display:none!important}
+  #tel .app.avecst .c-ecoute{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;align-items:center;column-gap:4px}
+  #tel .app.avecst .c-ecoute .vsav{display:none!important}#tel .app.avecst .c-ecoute h2{grid-column:1;margin:0;padding-left:8px;font-size:15px;text-align:left}
+  #tel .app.avecst .c-titre{grid-column:2;width:auto}#tel .app.avecst .c-titre small{display:none}#tel .app.avecst .vivant.stp{grid-column:1/-1}
+  #tel .avecst .sthaut{margin:0;min-height:36px}#tel .avecst .sthaut button{min-height:36px}#tel .avecst .strad{height:40px;min-height:40px}
+  #tel .avecst .c-cmd .c-gros{width:56px;height:56px}#tel .avecst .c-cmd button{height:48px}#tel .avecst .c-cmd .c-gros{height:56px}}
+.glose .stl button{margin-bottom:4px}
+@container (max-height:480px){#tel .avecst .strad:empty{display:none}#tel .vivant .temps{margin-top:-8px;margin-bottom:-4px}#tel .vivant .cmd{padding-top:0}.glose .stl button{margin-bottom:1px}#tel .vivant .stc.glose+.strad{padding-top:6px}#tel .app:has(.stc.glose) .vivant .vtitre{display:none!important}}

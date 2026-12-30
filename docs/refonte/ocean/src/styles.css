@@ -1,0 +1,12 @@
+/* deux rangées : le paysage (et J'aime), puis le style */
+#choix{position:absolute;left:0;right:0;bottom:env(safe-area-inset-bottom);height:128px;transition:opacity .45s}.nuv #choix{opacity:0;pointer-events:none}
+#ligne{display:flex;align-items:center;height:44px;padding:0 14px 0 0;gap:8px}
+#lieux{flex:1;min-width:0;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 6px 0 10px;position:relative}#lieux::-webkit-scrollbar{display:none}
+#lieux button{flex:none;height:44px;padding:0 8px;border:0;background:none;color:#fffc;font:550 13.5px/1 inherit;font-family:inherit;white-space:nowrap;cursor:pointer;text-shadow:0 1px 6px #040a14b3}#lieux .on{color:#fff;font-weight:700;text-decoration:underline;text-decoration-color:#f0b95a;text-decoration-thickness:2px;text-underline-offset:7px}
+#aime{flex:none;height:34px;padding:0 12px 0 9px;border:0;border-radius:17px;display:flex;align-items:center;gap:5px;background:#ffffff24;color:#fff;font:650 13.5px/1 inherit;font-family:inherit;cursor:pointer;position:relative}#aime::after{content:"";position:absolute;inset:-5px}#aime svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}#aime.on{background:#f0b95a;color:#1c1206}#aime.on svg{fill:currentColor}
+#choix #rang{position:relative;bottom:0;height:84px;padding:0 10px;gap:0;justify-content:safe space-between}
+#choix #rang button{position:relative;width:60px;height:82px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#fffc;font-family:inherit}#choix #rang i{width:46px;height:50px;opacity:.88}#choix #rang b{font-size:12px;font-weight:600;line-height:1;text-shadow:0 1px 6px #040a14b3}#choix #rang .on{color:#fff}
+#choix #rang em{position:absolute;top:2px;right:2px;width:19px;height:19px;border-radius:50%;background:#f0b95a;display:none;place-items:center}#choix #rang .aime em{display:grid}#choix #rang em svg{width:12px;height:12px;fill:#1c1206}
+#aime:focus-visible,#lieux button:focus-visible{outline:2px solid #fff;outline-offset:1px;border-radius:17px}
+#lieux button{padding:0 7px}
+@media (orientation:landscape) and (max-height:520px){#page #tel{bottom:74px}#tel .app>.brume{bottom:-74px}#choix{height:74px;display:flex;align-items:center;gap:8px}#choix #rang{order:-1;flex:none;height:74px}#choix #rang button{width:54px;height:72px;gap:4px}#choix #rang i{width:40px;height:42px}#ligne{flex:1;min-width:0}}

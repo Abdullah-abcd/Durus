@@ -39,24 +39,22 @@
       <button class="g-play" data-a="g_joue" aria-label="${va ? 'Pause' : 'Écouter'}">${ic(va ? 'PauseFilled' : 'PlayFilled')}</button>
       <button data-a="g_suivre" class="${o.suivre ? 'on' : ''}" aria-pressed="${o.suivre}" aria-label="Suivre la récitation">${ic('Next')}<em>Suivre</em></button></div></div>`;
   };
-  let entendu = 0, haut = 0, cache = false;
+  let entendu = 0;
   E.g_lire = v => {
     const s = v.s, o = O(), x = SOURATES[s - 1];
     return { scene: 'dunes-nuit', type: 'rien', seul: 1, cl: `g-page t${o.taille} ${o.surligne ? 'g-sur' : ''}`,
       barre: `<header class="g-tete">${bt('retour', 'Back', 'Retour', 'ret')}<div><b>${s} · ${nom(s)}</b><span class="ar" lang="ar">${x[0]}</span></div>${bt('feuille:g_page', 'Text', 'Réglages de lecture')}</header>`,
       corps: `${texte(s)}<nav class="g-suite">${s > 1 ? `<button data-a="g_page:-1">${ic('Back')}${nom(s - 1)}</button>` : '<span></span>'}${s < 114 ? `<button data-a="g_page:1">${nom(s + 1)}${ic('Right')}</button>` : ''}</nav>${barre(s)}`,
       apres: z => {
-        const b = z.querySelector('.g-barre'); b.classList.toggle('loin', cache); haut = z.scrollTop;
-        /* la barre s'efface quand on lit vers le bas, revient au moindre retour ou au toucher */
-        z.addEventListener('scroll', () => { const y = z.scrollTop; if (Math.abs(y - haut) < 12) return; cache = y > haut && y > 60 && y + z.clientHeight < z.scrollHeight - 40; haut = y; b.classList.toggle('loin', cache); }, { passive: true });
-        z.addEventListener('click', e => { if (!e.target.closest('button')) { cache = false; b.classList.remove('loin'); } });
+        /* la barre a sa place sous le texte : elle ne cache jamais un verset */
+        z.after(z.querySelector('.g-barre'));
         marque(z, s);
       } };
   };
   const marque = (z, s) => {
     const k = ici(s), e = z.querySelector(`.g-v[data-v="${k}"]`), avant = z.querySelector('.g-v.lu');
     if (e === avant) return; avant?.classList.remove('lu'); if (!e) return; e.classList.add('lu');
-    if (O().suivre && joue()) { const r = e.getBoundingClientRect(), q = z.getBoundingClientRect(); if (r.top < q.top + 20 || r.bottom > q.bottom - 110) z.scrollTo({ top: z.scrollTop + r.top - q.top - z.clientHeight * .3, behavior: 'smooth' }); }
+    if (O().suivre && joue()) { const r = e.getBoundingClientRect(), q = z.getBoundingClientRect(); if (r.top < q.top + 20 || r.bottom > q.bottom - 20) z.scrollTo({ top: z.scrollTop + r.top - q.top - z.clientHeight * .3, behavior: 'smooth' }); }
   };
   TICK.push((dt, n) => {
     const c = S().c, v = api.vue();
@@ -66,8 +64,8 @@
     entendu = c.n;
     const z = api.q$('.zone'); if (z && joue()) marque(z, v.s);
   });
-  A.g_lire = n => { S().feuille = null; cache = false; api.aller({ n: 'g_lire', s: +n }); };
-  A.g_page = d => { const v = api.vue(); v.s = Math.min(114, Math.max(1, v.s + +d)); cache = false; redit(); };
+  A.g_lire = n => { S().feuille = null; api.aller({ n: 'g_lire', s: +n }); };
+  A.g_page = d => { const v = api.vue(); v.s = Math.min(114, Math.max(1, v.s + +d)); redit(); };
   A.g_va = () => { api.vue().s = S().c.n; redit(); };
   A.g_joue = () => { const s = api.vue().s, c = S().c; if (S().son === 'coran' && c.n === s) { c.joue = !c.joue; if (c.joue) api.pauseFilm(); } else lance(s); entendu = s; redit(); };
   A.g_recule = () => { const c = S().c; c.t = Math.max(0, c.t - 15); c.fin = null; redit(); api.dire('15 s en arrière'); };

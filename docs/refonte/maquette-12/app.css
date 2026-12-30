@@ -581,3 +581,5 @@ button{transition:transform .18s cubic-bezier(.2,.8,.3,1)}#tel button:active{tra
 .pasj i{flex:none}.gros .hsem{gap:5px;padding-inline:8px}.gros .hsem .semaine i,.gros .hsem .semaine .dem i{width:26px;height:26px}.gros .hsem .semaine .ici i{width:31px;height:31px}.gros .hsem .semaine .r-Mosquee .ic{width:17px;height:17px}
 @media (max-width:345px){.gros .hsem .semaine i,.gros .hsem .semaine .dem i{width:22px;height:22px}.gros .hsem .semaine .ici i{width:26px;height:26px}.gros .hsem .semaine .ic{width:13px;height:13px}}
 @media (max-width:345px){.icoc{margin-inline:-6px}.icoc button{width:36px;flex:none}}
+/* icône noire : un fin contour pour la voir sur fond sombre */
+.moi[style*="101216"],.f-embls[style*="101216"] button:not(.on),.icoc button[style*="101216"]:not(.on) i{box-shadow:0 0 0 1.5px #ffffff80}

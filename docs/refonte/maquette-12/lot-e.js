@@ -76,10 +76,13 @@
   /* « Texte plus grand » : ses lignes grandissent ensemble, trois lignes au plus quand le téléphone est debout */
   const TX = [1, 1.2, 1.42];
   function taille() {
-    const c = q('#sta .stc'), l = q('#sta .stl'), f = q('#sta .strad'); if (ici() === 'ecoute' || !c?.clientHeight) return; const n = ici() === 'avance' ? 0 : S().tx || 0, z = TX[n], large = c.closest('.app').offsetWidth > c.closest('.app').offsetHeight * 1.25, glose = c.classList.contains('glose');
+    const c = q('#sta .stc'), l = q('#sta .stl'), f = q('#sta .strad');
+    /* Pause avec sous-titres : le savant prend seulement la place qui reste */
+    if (ici() === 'ecoute') { const a = c?.closest('.app'), z = a?.querySelector('.zone'), r = a?.querySelector('.vsav.rondv'); if (!z || !r) return; r.style.width = r.style.height = r.style.display = ''; for (let i = 0; i < 3; i++) { const o = z.scrollHeight - z.clientHeight; if (o <= 1) break; const t = r.offsetHeight - o; if (t < 44) { r.style.display = 'none'; break; } r.style.width = r.style.height = t + 'px'; } return; }
+    if (!c?.clientHeight) return; const n = ici() === 'avance' ? 0 : S().tx || 0, z = TX[n], large = c.closest('.app').offsetWidth > c.closest('.app').offsetHeight * 1.25, glose = c.classList.contains('glose');
     c.closest('.app').dataset.tx = n; f.classList.toggle('vide', n > 1 && !S().trad && !modeIci() && ici() !== 'avance'); for (const e of [c, l, f]) e.style.cssText = '';
     const app = c.closest('.app'), zone = app.querySelector('.zone'), rond = app.querySelector('.vsav.rondv'), bas = app.querySelector('.facons');
-    const pose = y => { f.style.cssText = c.style.cssText = l.style.cssText = ''; if (y === 1) return; const h = parseFloat(getComputedStyle(c).getPropertyValue('--l')), u = parseFloat(getComputedStyle(l).fontSize); c.style.setProperty('--l', h * y + 'px'); if (n && !large && !glose) c.style.height = `calc(var(--l)*3)`; l.style.setProperty('font-size', u * y + 'px', 'important'); f.style.setProperty('--z', 1 + (y - 1) * .75); };
+    const pose = y => { f.style.cssText = c.style.cssText = l.style.cssText = ''; if (y === 1) return; const h = parseFloat(getComputedStyle(c).getPropertyValue('--l')), u = parseFloat(getComputedStyle(l).fontSize); c.style.setProperty('--l', h * y + 'px'); if (n && !large && !glose && app.clientHeight >= 480) c.style.height = `calc(var(--l)*3)`; l.style.setProperty('font-size', u * y + 'px', 'important'); f.style.setProperty('--z', 1 + (y - 1) * .75); };
     /* jamais au point de pousser les boutons hors de l'écran : le savant se fait petit d'abord, puis le texte cède un peu */
     const trop = () => Math.max(zone ? zone.scrollHeight - zone.clientHeight : 0, bas ? Math.ceil(f.getBoundingClientRect().bottom - bas.getBoundingClientRect().top) : 0);
     let y = z; pose(y); if (rond) { rond.style.width = rond.style.height = rond.style.display = ''; const mini = bas ? 48 : 60; for (let i = 0, o; i < 16 && (o = trop()) > 1 && rond.offsetHeight > mini; i++) rond.style.width = rond.style.height = Math.max(mini, rond.offsetHeight - Math.max(4, o)) + 'px'; }

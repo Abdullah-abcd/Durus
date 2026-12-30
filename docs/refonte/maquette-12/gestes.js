@@ -28,7 +28,7 @@ window.GESTES = (() => {
       galon: [[141, 71], [143, 84], [135, 103], [120, 124], [100, 141]],
       plis: [[[104, 75], [84, 98], [74, 130]], [[116, 80], [98, 106], [86, 135]], [[128, 86], [116, 110], [99, 134]]],
       piedA: [88, 176, 0], piedB: [97, 175, 0], main: [118, 120, 0, 0] },
-    incline: { t: [160, 91, 90],
+    incline: { t: [153, 89, 48],
       robe: [[62, 92], [66, 132], [74, 171, C], [92, 174], [112, 171, C], [108, 136], [104, 104]],
       manteau: [[144, 83, C], [128, 78], [106, 78], [84, 79], [66, 85], [58, 100, C], [62, 124], [72, 133, C], [96, 131], [118, 127], [136, 118], [146, 106], [146, 95, C]],
       galon: [[146, 95], [146, 107], [134, 119], [112, 128], [72, 133]],
@@ -66,7 +66,7 @@ window.GESTES = (() => {
       <g transform="translate(${n1(x)} ${n1(y)}) rotate(${n1(r)})"><path d="M-6 1.500C-6.500 8-3 14 3 18c3 2 7 1 8-2 1-4 1.500-8 .5-11.500-2 1.500-5 1.500-7.500.5C1 4-1 1-2-1.500-4-2-5.700-1-6 1.500z" fill="url(#ps-barbe)"/><path class="ps-poil" d="M-3 2C-3 8-1 13 4 16.500M0 6c1 4 3 7 6 9.500M4 7c1 3 2 5 4 7"/><path d="M-11.500-4.500C-12.500-12-9-17 0-17.200S12.200-12.500 11.800-5.500C4-3.300-4-3-11.500-4.500z" fill="url(#ps-bonnet)"/><path class="ps-brode" d="M-11.500-7.300C-4-5.800 4-6 11.800-8.200"/></g></g>`;
   };
   const tapis = '<ellipse cx="100" cy="184" rx="86" ry="9" fill="#02070d" opacity=".45"/><path d="M22 178h156l12 11H10z" fill="url(#ps-tapis)"/><path d="M27 180.500h146M17 186.500h166" stroke="#e7bd6c" stroke-width="1.200" opacity=".75"/><path d="M10 189h180v2.500H10z" fill="#5d1f2b"/>';
-  const bulle = (x, y, k, v) => `<g class="ps-bulle" transform="translate(${x} ${y}) scale(${n1(.6 + .4 * v)})" opacity="${n1(v)}"><path d="M-3 4c-4 5-8 7-12 8 4-4 4-8 4-11z" fill="#f6d79a"/><rect x="-14" y="-24" width="48" height="30" rx="13" fill="#f6d79a"/>${k === 'long' ? '<path d="M-5-16h30M-5-9.500h30M-5-3h18" stroke="#4a3210" stroke-width="3" stroke-linecap="round"/>' : k ? `<text x="10" y="-2" text-anchor="middle" font-size="20" font-weight="800" fill="#4a3210">${k}</text>` : '<path d="M0-9h20" stroke="#4a3210" stroke-width="4" stroke-linecap="round"/>'}</g>`;
+  const bulle = (x, y, k, v) => `<g class="ps-bulle" transform="translate(${x} ${y}) scale(${n1(.6 + .4 * v)})" opacity="${n1(v)}"><path d="M-3 4c-4 5-8 7-12 8 4-4 4-8 4-11z" fill="#f6d79a"/><rect x="-14" y="-24" width="48" height="30" rx="13" fill="#f6d79a"/>${k === 'long' ? '<path d="M-5-16h30M-5-9.500h30M-5-3h18" stroke="#4a3210" stroke-width="3" stroke-linecap="round"/>' : k ? `<text x="10" y="-2" text-anchor="middle" font-size="20" font-weight="800" fill="#4a3210">${k}</text>` : '<circle cx="0" cy="-9" r="3.500" fill="#4a3210"/><path d="M7-15q6 6 0 12M14-19q9 10 0 20" fill="none" stroke="#4a3210" stroke-width="3.500" stroke-linecap="round"/>'}</g>`;
   const fleche = d => `<path class="ps-fleche" d="${d}"/>`;
 
   /* ---------- les mains : des doigts ronds et propres ---------- */

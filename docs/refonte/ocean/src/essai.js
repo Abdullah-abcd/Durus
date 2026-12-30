@@ -1,0 +1,20 @@
+const { chromium } = require('playwright');const U='file://'+__dirname+'/../index.html';
+(async()=>{const b=await chromium.launch({executablePath:process.env.CHROME||undefined,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const ok=(v,t)=>console.log((v?'ok ':'ECHEC ')+t);const req=[];
+const neuf=async(o,h='')=>{const c=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,...o});const p=await c.newPage();p.on('pageerror',e=>ok(0,'erreur '+e.message));p.on('request',r=>{if(!/^(file|data):/.test(r.url()))req.push(r.url())});await p.goto(U+h);await p.waitForTimeout(2500);return p};
+let p=await neuf({});const et=()=>p.evaluate(()=>Essai.etat());
+ok((await et()).ici==='ocean','océan d’abord');
+const sw=async d=>{const c=await p.context().newCDPSession(p);const x0=d>0?300:90;await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x0,y:300}]});for(let i=1;i<6;i++)await c.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x0-d*i*25,y:300}]});await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await p.waitForTimeout(300)};
+await sw(1);ok((await et()).veut==='rose','glisser');await p.waitForTimeout(600);await p.screenshot({path:'/tmp/ocean/cap/e-glisse.png'});ok(!await p.evaluate(()=>document.querySelector('.app').classList.contains('nu')),'glisser ne cache pas l’écran');await sw(-1);ok((await et()).veut==='ocean','glisser retour');
+await p.tap('#rang [data-k=desert]');await p.waitForTimeout(2500);ok((await et()).ici==='desert','vignette');
+await p.tap('[data-a=trad]');await p.waitForTimeout(400);ok(await p.locator('.stf').isVisible(),'français');await p.screenshot({path:'/tmp/ocean/cap/e-fr.png'});
+await p.tap('.disque');const t=await p.textContent('#tps');await p.waitForTimeout(1500);ok(t===await p.textContent('#tps'),'pause');await p.tap('[data-a="film:15"]');ok(t!==await p.textContent('#tps'),'+15');await p.tap('.disque');
+await p.touchscreen.tap(30,330);await p.waitForTimeout(1500);await p.screenshot({path:'/tmp/ocean/cap/e-nu.png'});ok(await p.evaluate(()=>document.body.classList.contains('nuv')),'nu');await p.touchscreen.tap(200,330);await p.waitForTimeout(300);ok(!await p.evaluate(()=>document.body.classList.contains('nuv')),'revient');
+for(const k of await p.evaluate(()=>Paysages.LISTE)){await p.evaluate(k=>Essai.va(k),k);await p.waitForFunction(k=>Essai.etat().ici===k,k,{timeout:20000})}ok((await et()).rates.length===0,'13 dessins compilés');
+p=await neuf({viewport:{width:360,height:640}},'#nuages');await p.tap('[data-a=trad]');await p.waitForTimeout(1500);await p.screenshot({path:'/tmp/ocean/cap/e-petit.png'});
+p=await neuf({viewport:{width:320,height:568}},'#phare');await p.screenshot({path:'/tmp/ocean/cap/e-320.png'});
+p=await neuf({viewport:{width:1200,height:800},isMobile:false},'#lac');await p.screenshot({path:'/tmp/ocean/cap/e-large.png'});
+p=await neuf({viewport:{width:844,height:390}},'#rose');await p.screenshot({path:'/tmp/ocean/cap/e-couche.png'});
+p=await neuf({reducedMotion:'reduce'},'#rose');const px=()=>p.evaluate(()=>document.querySelector('#toile').toDataURL().length+document.querySelector('#toile').toDataURL().slice(5000,9000));const a=await px();await p.waitForTimeout(1200);ok(a===await px(),'image fixe si animations réduites');await p.tap('#rang [data-k=ocean]');await p.waitForTimeout(1500);ok((await et()).ici==='ocean','et on change quand même');
+{const c=await b.newContext({viewport:{width:390,height:844}});p=await c.newPage();await p.addInitScript(()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...x){return /webgl/.test(t)?null:g.call(this,t,...x)}});await p.goto(U+'#lac');await p.waitForTimeout(800);await p.screenshot({path:'/tmp/ocean/cap/e-sans.png'})}
+ok(req.length===0,'aucune requête réseau '+req);await b.close()})();
