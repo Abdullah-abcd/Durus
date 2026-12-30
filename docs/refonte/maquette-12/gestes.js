@@ -13,58 +13,47 @@ window.GESTES = (() => {
     return d + (ferme ? 'z' : '');
   };
 
-  /* ---------- le personnage, de profil. Mêmes points dans chaque posture : le passage de l'une à l'autre se calcule ---------- */
-  const C = 1;
+  /* ---------- le personnage, de profil : des membres articulés. h hanche, n cou, k genou, a cheville, s épaule, e coude, w poignet, f bout des doigts.
+     Mêmes points dans chaque posture : le passage de l'une à l'autre se calcule. ---------- */
+  const P = (t, h, n, k, a, s, e, w, f, pied) => ({ t, h, n, k, a, s, e, w, f, pied });
   const POSES = {
-    debout: { t: [101, 33, 0],
-      robe: [[84, 104], [80, 137], [78, 171, C], [97, 174], [119, 171, C], [116, 138], [112, 104]],
-      manteau: [[95, 48, C], [84, 54], [77, 68], [75, 95], [73, 126], [71, 152, C], [88, 156], [107, 153, C], [113, 125], [118, 95], [118, 70], [114, 55], [108, 49, C]],
-      galon: [[108, 49], [115, 62], [118, 85], [115, 115], [107, 153]],
-      plis: [[[85, 66], [82, 100], [81, 148]], [[97, 78], [96, 110], [94, 150]], [[107, 80], [107, 110], [101, 150]]],
-      piedA: [92, 176, 0], piedB: [101, 175, 0], main: [118, 120, 0, 0] },
-    mi: { t: [143, 55, 42],
-      robe: [[72, 98], [71, 134], [75, 171, C], [94, 174], [115, 171, C], [115, 136], [112, 104]],
-      manteau: [[133, 64, C], [119, 61], [103, 67], [84, 83], [69, 103], [64, 132, C], [80, 140], [100, 141, C], [113, 130], [127, 113], [138, 95], [142, 81], [141, 71, C]],
-      galon: [[141, 71], [143, 84], [135, 103], [120, 124], [100, 141]],
-      plis: [[[104, 75], [84, 98], [74, 130]], [[116, 80], [98, 106], [86, 135]], [[128, 86], [116, 110], [99, 134]]],
-      piedA: [88, 176, 0], piedB: [97, 175, 0], main: [118, 120, 0, 0] },
-    incline: { t: [153, 89, 48],
-      robe: [[62, 92], [66, 132], [74, 171, C], [92, 174], [112, 171, C], [108, 136], [104, 104]],
-      manteau: [[144, 83, C], [128, 78], [106, 78], [84, 79], [66, 85], [58, 100, C], [62, 124], [72, 133, C], [96, 131], [118, 127], [136, 118], [146, 106], [146, 95, C]],
-      galon: [[146, 95], [146, 107], [134, 119], [112, 128], [72, 133]],
-      plis: [[[80, 87], [74, 104], [76, 126]], [[102, 86], [97, 104], [98, 125]], [[124, 86], [119, 102], [119, 121]]],
-      piedA: [86, 176, 0], piedB: [95, 175, 0], main: [118, 120, 0, 0] },
-    prosterne: { t: [156, 163, 118],
-      robe: [[62, 122], [46, 146], [30, 170, C], [58, 177], [97, 176, C], [101, 152], [94, 128]],
-      manteau: [[143, 152, C], [131, 136], [112, 122], [90, 112], [68, 113], [54, 130, C], [66, 143], [86, 147, C], [102, 154], [114, 164], [126, 168], [137, 167], [142, 161, C]],
-      galon: [[142, 161], [136, 168], [122, 167], [106, 156], [86, 147]],
-      plis: [[[74, 120], [67, 129], [72, 140]], [[96, 121], [90, 132], [95, 145]], [[118, 132], [111, 143], [115, 158]]],
-      piedA: [28, 166, 1], piedB: [34, 166, 1], main: [139, 177, 1, 1] },
-    leve: { t: [128, 99, 42],
-      robe: [[66, 132], [52, 152], [42, 172, C], [74, 178], [115, 176, C], [119, 160], [104, 146]],
-      manteau: [[119, 109, C], [105, 106], [90, 111], [74, 124], [62, 141], [55, 160, C], [72, 166], [96, 164, C], [111, 158], [122, 148], [128, 137], [129, 125], [127, 116, C]],
-      galon: [[127, 116], [130, 128], [125, 146], [113, 157], [96, 164]],
-      plis: [[[92, 119], [76, 136], [70, 158]], [[104, 122], [92, 140], [86, 159]], [[116, 127], [108, 144], [100, 157]]],
-      piedA: [40, 171, .6], piedB: [45, 171, .6], main: [126, 172, 1, .3] },
-    assis: { t: [92, 81, 0],
-      robe: [[62, 146], [50, 160], [47, 174, C], [88, 179], [132, 176, C], [136, 164], [112, 152]],
-      manteau: [[86, 96, C], [75, 102], [67, 117], [63, 136], [57, 153], [51, 169, C], [72, 174], [96, 168, C], [105, 154], [110, 138], [110, 119], [106, 104], [99, 97, C]],
-      galon: [[99, 97], [107, 111], [110, 131], [106, 151], [96, 168]],
-      plis: [[[76, 114], [71, 138], [65, 164]], [[87, 122], [84, 144], [79, 168]], [[98, 124], [98, 143], [90, 163]]],
-      piedA: [58, 176, 0], piedB: [60, 176, 0], main: [100, 160, 0, 0] },
+    debout:    P([103,33,0],  [100,108],[101,57], [101,143],[99,171], [99,67],  [101,93], [103,115],[104,128], [100,176,0]),
+    takbir:    P([101,33,0],  [100,108],[100,57], [101,143],[99,171], [101,68], [123,78], [115,53], [112,35],  [100,176,0]),
+    fatiha:    P([103,34,4],  [100,108],[101,57], [101,143],[99,171], [99,67],  [94,94],  [115,89], [128,86],  [100,176,0]),
+    mi:        P([152,56,40], [88,105], [137,75], [96,141], [91,171], [132,81], [121,104],[109,124],[101,134], [92,176,0]),
+    incline:   P([150,99,72], [76,101], [134,99], [88,139], [83,171], [128,101],[108,118],[92,134], [87,148],  [84,176,0]),
+    prosterne: P([152,164,104],[72,128],[134,158],[88,168], [48,170], [126,155],[117,143],[138,172],[153,175], [42,171,1]),
+    leve:      P([130,91,30], [74,134], [120,108],[100,168],[54,172], [116,117],[122,143],[134,167],[147,172], [48,173,.8]),
+    assis:     P([84,85,0],   [80,154], [82,106], [126,167],[68,173], [82,116], [87,141], [108,156],[123,161], [62,175,.3]),
   };
   const entre = (a, b, t) => { const m = (x, y) => typeof x === 'number' ? mix(x, y, t) : Array.isArray(x) ? x.map((v, i) => m(v, y[i])) : Object.fromEntries(Object.keys(x).map(k => [k, m(x[k], y[k])])); return m(a, b); };
-  const PEAU = 'url(#ps-peau)';
-  const pied = ([x, y, plie], cl) => `<path class="${cl}" transform="translate(${n1(x)} ${n1(y)}) rotate(${n1(plie * 58)})" d="M-9 1c-1-5 1-8 4-9l7 0c3 2 8 5 14 6 3 1 4 3 2 4-8 1-19 1-27-1z" fill="${PEAU}"/>`;
+  const PEAU = 'url(#ps-peau)', BORD = '#7f93ae';
+  /* un membre : deux ronds et leurs tangentes */
+  const cap = (p, r1, q, r2) => { const d = Math.max(Math.hypot(q[0] - p[0], q[1] - p[1]), Math.abs(r1 - r2) + .1), a = Math.atan2(q[1] - p[1], q[0] - p[0]), b = Math.acos((r1 - r2) / d), at = (c, r, x) => `${n1(c[0] + r * Math.cos(x))} ${n1(c[1] + r * Math.sin(x))}`;
+    return `M${at(p, r1, a + b)}L${at(q, r2, a + b)}A${r2} ${r2} 0 ${2 * b > Math.PI ? 1 : 0} 0 ${at(q, r2, a - b)}L${at(p, r1, a - b)}A${r1} ${r1} 0 ${2 * b < Math.PI ? 1 : 0} 0 ${at(p, r1, a + b)}z`; };
+  /* une seule silhouette : tous les contours d'abord, les pleins par-dessus */
+  const forme = (l, plein, bord = BORD) => `<g fill="${bord}" stroke="${bord}" stroke-width="3" stroke-linejoin="round">${l.map(d => `<path d="${d}"/>`).join('')}</g><g fill="${plein}">${l.map(d => `<path d="${d}"/>`).join('')}</g>`;
+  const milieu = (a, b, t = .5) => [mix(a[0], b[0], t), mix(a[1], b[1], t)];
+  const pied = ([x, y, plie], cl) => `<path class="${cl}" transform="translate(${n1(x)} ${n1(y)}) rotate(${n1(plie * 62)})" d="M-8 1c-1-5 1-8 4-9l7 0c3 2 8 5 13 6 3 1 4 3 2 4-8 1-18 1-25-1z" fill="${PEAU}"/>`;
+  const jambes = p => [cap(p.h, 17, p.n, 13), cap(p.h, 17, p.k, 11.5), cap(p.k, 11.5, p.a, 8), cap(p.h, 16, milieu(p.k, p.a, .45), 12)];
+  const brasP = (p, loin) => { const main = milieu(p.w, p.f, .55), pouce = [main[0] + 3, main[1] - 5];
+    return forme([cap(p.s, 8.5, p.e, 6.5), cap(p.e, 6.5, p.w, 5)], loin ? '#aebccf' : '#f6f8fb') + forme([cap(p.w, 4.2, p.f, 2.6), cap(p.w, 3, pouce, 1.8)], loin ? '#a9744f' : PEAU, loin ? '#7a5238' : '#9a6a48'); };
+  const teteP = ([x, y, r]) => `<g transform="translate(${n1(x)} ${n1(y)}) rotate(${n1(r)})"><path d="M-6 1.500C-6.500 8-3 14 3 18c3 2 7 1 8-2 1-4 1.500-8 .5-11.500-2 1.500-5 1.500-7.500.5C1 4-1 1-2-1.500-4-2-5.700-1-6 1.500z" fill="url(#ps-barbe)"/><path d="M-9-6C-9 4-5 7 0 7c7 0 11-4 11-12z" fill="${PEAU}" opacity=".9"/><path d="M-6 1.500C-6.500 8-3 14 3 18c3 2 7 1 8-2 1-4 1.500-8 .5-11.500-3 2-8 2-11-1C-1 1-3-1-6 1.500z" fill="url(#ps-barbe)"/><path d="M-11.500-4.500C-12.500-12-9-17 0-17.200S12.200-12.500 11.800-5.500C4-3.300-4-3-11.500-4.500z" fill="url(#ps-bonnet)"/><path class="ps-brode" d="M-11.500-7.300C-4-5.800 4-6 11.800-8.200"/></g>`;
   const perso = p => {
-    const [x, y, r] = p.t, [mx, my, , op] = p.main;
-    return `<g>${pied(p.piedB, 'ps-loin')}${pied(p.piedA, '')}
-      <path d="${trace(p.robe, 1)}" fill="url(#ps-robe)"/>
-      ${op > .02 ? `<g opacity="${n1(op)}"><path d="M${n1(mx - 27)} ${n1(my - 18)}q8 14 20 16l6-9q-9-4-10-13z" fill="url(#ps-robe)"/><path d="M${n1(mx - 10)} ${n1(my - 6)}c5-3 9-1 13 1 5 1 9 2 11 4 1 2-1 2-3 2h-20c-4-1-4-5-1-7z" fill="${PEAU}"/></g>` : ''}
-      <path d="${trace(p.manteau, 1)}" fill="url(#ps-manteau)"/>
-      <g class="ps-plis">${p.plis.map(l => `<path d="${trace(l)}"/>`).join('')}</g><path class="ps-galon" d="${trace(p.galon)}"/>
-      <g transform="translate(${n1(x)} ${n1(y)}) rotate(${n1(r)})"><path d="M-6 1.500C-6.500 8-3 14 3 18c3 2 7 1 8-2 1-4 1.500-8 .5-11.500-2 1.500-5 1.500-7.500.5C1 4-1 1-2-1.500-4-2-5.700-1-6 1.500z" fill="url(#ps-barbe)"/><path class="ps-poil" d="M-3 2C-3 8-1 13 4 16.500M0 6c1 4 3 7 6 9.500M4 7c1 3 2 5 4 7"/><path d="M-11.500-4.500C-12.500-12-9-17 0-17.200S12.200-12.500 11.800-5.500C4-3.300-4-3-11.500-4.500z" fill="url(#ps-bonnet)"/><path class="ps-brode" d="M-11.500-7.300C-4-5.800 4-6 11.800-8.200"/></g></g>`;
+    const loin = v => [v[0] - 6, v[1] - 2], L = { ...p, h: loin(p.h), n: loin(p.n), k: loin(p.k), a: loin(p.a), s: loin(p.s), e: loin(p.e), w: loin(p.w), f: loin(p.f) };
+    return `<g>${brasP(L, 1)}${pied(loin(p.pied).concat(p.pied[2]), 'ps-loin')}${forme([cap(L.h, 17, L.k, 11.5), cap(L.k, 11.5, L.a, 8)], '#aebccf')}${pied(p.pied, '')}${forme(jambes(p), 'url(#ps-manteau)')}${teteP(p.t)}${brasP(p)}</g>`;
   };
+  /* la loupe : la main en grand, là où sa place compte */
+  const trait = (d, w, c = PEAU) => `<path d="${d}" fill="none" stroke="#8a5c3d" stroke-width="${w + 1.6}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${c === PEAU ? '#dba279' : c}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const LOUPE = {
+    takbir: ['Paume en avant', () => `<path d="M-11 24L-8 6h17l3 18z" fill="${PEAU}"/>${trait('M-8 4C-14 0-16-5-17-9', 6)}<rect x="-10" y="-6" width="20" height="18" rx="8" fill="#dba279"/>${[-7, -2, 3, 8].map((x, i) => trait(`M${x}-3V${[-19, -23, -22, -17][i]}`, 4.6)).join('')}`],
+    fatiha: ['Droite sur gauche', () => `<path d="M-32 6h50v15h-50z" fill="#f4f7fb"/><path d="M14 8c10-2 18 1 20 5s-4 8-20 7z" fill="#dba279"/><path d="M32-20L6-6l8 12 22-14z" fill="#f4f7fb"/><rect x="-10" y="-4" width="24" height="15" rx="7" fill="#dba279" transform="rotate(-14)"/>${[0, 4.6, 9.2].map(y => trait(`M-6 ${y - 1}L-20 ${y + 6}`, 3.8)).join('')}`],
+    incline: ['Doigts écartés', () => `<path d="M-19 32V6C-19-8-10-16 1-16s19 9 19 23v25z" fill="#eef2f7" stroke="#8fa2ba"/><path d="M-10-32L8-33 7-14-9-13z" fill="#f4f7fb" stroke="#8fa2ba"/><ellipse cx="-1" cy="-9" rx="10" ry="9" fill="#dba279"/>${['M-7-5C-13 1-16 8-17 15', 'M-3-2C-5 6-6 13-6 21', 'M2-2C4 6 5 13 6 21', 'M6-5C12 1 15 8 17 15'].map(d => trait(d, 4.4)).join('')}`],
+    tashahhud: ['L’index levé', () => `<path d="M-32 8h64v20h-64z" fill="#eef2f7"/><path d="M-33-12l14-4 6 18-18 6z" fill="#f4f7fb" stroke="#8fa2ba"/><rect x="-18" y="-7" width="23" height="17" rx="8" fill="#dba279"/>${trait('M1-3C10-6 17-9 25-13', 4.6)}${[2, 6.6].map(y => trait(`M2 ${y}c6 0 7 4 2 5`, 4.2)).join('')}${trait('M-7 8c4 4 8 3 11 0', 4)}`],
+    assis: ['Main à plat', () => `<path d="M-32 6h54c6 0 10 5 10 11v13h-64z" fill="#eef2f7" stroke="#8fa2ba"/><path d="M-33-10l14-4 6 17-18 5z" fill="#f4f7fb" stroke="#8fa2ba"/><rect x="-18" y="-5" width="24" height="13" rx="6" fill="#dba279"/>${[-2.5, 1.6, 5.7].map(y => trait(`M3 ${y}C11 ${y} 17 ${y + 2} 23 ${y + 5}`, 3.8)).join('')}`],
+    prosterne: ['Doigts serrés', () => `<path d="M-33 20h66" stroke="#e7bd6c" stroke-width="3"/><path d="M-30 2l18 1v15l-18 2z" fill="#f4f7fb"/><rect x="-14" y="2" width="22" height="16" rx="7" fill="#dba279"/>${[5, 9.4, 13.8].map((y, i) => trait(`M5 ${y}H${22 - i}`, 3.8)).join('')}${trait('M-6 4C-2-4 3-6 8-6', 4.4)}`],
+  };
+  const loupe = (k, v) => { const [mot, art] = LOUPE[k]; return v < .02 ? '' : `<g opacity="${n1(v)}" transform="translate(46 40)"><circle r="33" fill="#0d2135" stroke="#f0b95a" stroke-width="2"/><clipPath id="ps-rond-${k}"><circle r="33"/></clipPath><g clip-path="url(#ps-rond-${k})">${art()}</g><text y="46" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f8e3b6">${mot}</text></g>`; };
   const tapis = '<ellipse cx="100" cy="184" rx="86" ry="9" fill="#02070d" opacity=".45"/><path d="M22 178h156l12 11H10z" fill="url(#ps-tapis)"/><path d="M27 180.500h146M17 186.500h166" stroke="#e7bd6c" stroke-width="1.200" opacity=".75"/><path d="M10 189h180v2.500H10z" fill="#5d1f2b"/>';
   const bulle = (x, y, k, v) => `<g class="ps-bulle" transform="translate(${x} ${y}) scale(${n1(.6 + .4 * v)})" opacity="${n1(v)}"><path d="M-3 4c-4 5-8 7-12 8 4-4 4-8 4-11z" fill="#f6d79a"/><rect x="-14" y="-24" width="48" height="30" rx="13" fill="#f6d79a"/>${k === 'long' ? '<path d="M-5-16h30M-5-9.500h30M-5-3h18" stroke="#4a3210" stroke-width="3" stroke-linecap="round"/>' : k ? `<text x="10" y="-2" text-anchor="middle" font-size="20" font-weight="800" fill="#4a3210">${k}</text>` : '<circle cx="0" cy="-9" r="3.500" fill="#4a3210"/><path d="M7-15q6 6 0 12M14-19q9 10 0 20" fill="none" stroke="#4a3210" stroke-width="3.500" stroke-linecap="round"/>'}</g>`;
   const fleche = d => `<path class="ps-fleche" d="${d}"/>`;
@@ -82,20 +71,21 @@ window.GESTES = (() => {
   const lisse = t => t * t * (3 - 2 * t), clamp = v => Math.max(0, Math.min(1, v));
   const EAU = {
     /* le visage : les deux mains pleines d'eau montent devant, puis descendent ; l'eau coule de la barbe */
-    visage: t => { const m = lisse(clamp(t / .34)) * (1 - lisse(clamp((t - .88) / .12))), f = t > .4 && t < .88 ? Math.sin((t - .4) / .48 * Math.PI * 4) * 5 : 0, y = mix(176, 110, m) + f;
-      return `${buste()}${m > .8 ? `<g class="ps-filet" opacity="${n1((m - .8) * 5)}"><path d="M68 58c-3 16 0 32 8 44M132 58c3 16 0 32-8 44M88 104c0 8 1 12 0 20M112 104c0 8-1 12 0 20"/></g>` : ''}${bras(74, y, 7, 1)}${bras(126, y, 7, -1)}${m < 1 ? `<path d="M79 ${n1(y - 44)}q21 10 42 0-3 16-21 17-18-1-21-17z" fill="url(#ps-eau)" opacity="${n1(1 - m)}"/>` : ''}${m > .8 ? pluie([[64, 84, 1], [86, 122, .8], [100, 108, 1.100], [114, 124, .8], [136, 82, 1]], t * 2, 56) : pluie([[92, y - 20, .8], [109, y - 16, .7]], t * 2, 34)}`; },
+    /* le visage : les deux mains pleines d'eau montent jusqu'au front, puis descendent sur tout le visage jusqu'au menton */
+    visage: t => { const monte = lisse(clamp(t / .3)), desc = lisse(clamp((t - .4) / .48)), y = mix(mix(180, 92, monte), 164, desc);
+      return `${buste()}${desc > .05 ? `<g class="ps-filet" opacity="${n1(desc)}"><path d="M68 58c-3 16 0 32 8 44M132 58c3 16 0 32-8 44M88 104c0 8 1 12 0 20M112 104c0 8-1 12 0 20"/></g>` : ''}${bras(74, y, 7, 1)}${bras(126, y, 7, -1)}<path class="ps-fleche" d="M22 28v80m-8-10l8 11 8-11"/><text x="22" y="20" text-anchor="middle" font-size="11" font-weight="800" fill="#f8e3b6">front</text><text x="22" y="126" text-anchor="middle" font-size="11" font-weight="800" fill="#f8e3b6">menton</text>${pluie([[64, 110, 1], [100, 120, 1.100], [136, 110, 1]], t * 2, 46)}`; },
     /* le bras : l'autre main frotte, jusqu'au coude */
-    bras: t => { const x = 100 + Math.cos(t * Math.PI * 4) * 28;
+    bras: t => { const x = 112 - Math.cos(t * Math.PI * 4) * 58;
       return `${doigt('M66 88C56 79 50 70 45 62', 12)}${doigt('M50 92C36 88 24 87 12 88', 11.500)}${doigt('M50 101C34 99 20 99 7 101', 11.500)}${doigt('M52 110C38 110 24 112 12 115', 11)}${doigt('M56 117C46 120 35 124 26 129', 10)}<path d="M46 88c8-9 26-9 42-7 24 0 50-4 84-9v50c-34-3-62-2-86-1-14 6-32 8-41 1-6-9-6-24 1-34z" fill="${PEAU}"/>
         <path class="ps-filet" d="M20 84C46 80 60 84 88 79 110 78 130 76 146 73M30 134C50 128 66 128 88 124c24-1 40-1 58-1"/>
-        <path d="M152 58c22-8 40-8 58-6v92c-20 0-40-4-56-14-8-22-9-48-2-72z" fill="url(#ps-manteau)"/><path d="M151 57c9 22 10 50 3 74 7 5 11 6 15 7 9-26 9-58 0-86-7 1-13 2-18 5z" fill="#fff"/><path d="M180 58c8 26 8 54 0 80M196 56c5 26 5 58 0 84" class="ps-plis1"/>
+        <g transform="translate(24 0)"><path d="M152 58c22-8 40-8 58-6v92c-20 0-40-4-56-14-8-22-9-48-2-72z" fill="url(#ps-manteau)"/><path d="M151 57c9 22 10 50 3 74 7 5 11 6 15 7 9-26 9-58 0-86-7 1-13 2-18 5z" fill="#fff"/><path d="M180 58c8 26 8 54 0 80M196 56c5 26 5 58 0 84" class="ps-plis1"/></g>
+        <circle cx="166" cy="118" r="17" fill="none" stroke="#f0b95a" stroke-width="3" stroke-dasharray="5 4"/><text x="166" y="160" text-anchor="middle" font-size="12" font-weight="800" fill="#f8e3b6">coude</text><path class="ps-fleche" d="M30 160h104m-9-7l10 7-10 7M39 153l-10 7 10 7"/>
         <g transform="translate(${n1(x)} 78)"><path d="M-28-84L32-84 22-22h-40z" fill="url(#ps-manteau)"/><path d="M-20-30c14 5 30 5 44 0l-2 10c-12 4-28 4-40 0z" fill="#fff"/><path d="M-14-24h33l3 24h-39z" fill="${PEAU}"/>${doigt('M-18 6C-28 12-31 20-32 28', 11)}<path d="M-18-4c8-7 34-7 42 0 2 8 2 14 0 20h-42c-3-6-3-13 0-20z" fill="${PEAU}"/>${doigt('M-13 12C-15 24-15 32-13 40', 11)}${doigt('M-2 14C-3 27-3 36-2 44', 11)}${doigt('M9 14C9 27 9 35 9 43', 11)}${doigt('M20 12C21 23 21 30 20 37', 10)}</g>
         ${pluie([[34, 128, 1], [62, 122, 1.200], [92, 122, 1], [122, 122, 1.200], [146, 124, .9]], t * 2, 52)}`; },
-    /* la tête : la source dit « toute la tête, y compris les oreilles ». Les mains passent partout ; la tête n'est pas dessinée */
-    tete: t => { const u = (1 - Math.cos(t * Math.PI * 4)) / 2, r = mix(-78, -14, u), a = r * Math.PI / 180, wx = mix(48, 45, u), wy = mix(27, 80, u);
-      const dx = -Math.sin(a), dy = Math.cos(a), ex = wx + dx * 42, ey = wy + dy * 42, X = v => n1(100 + v);
-      const cote = s => `<g transform="${s < 0 ? 'translate(200 0) scale(-1 1)' : ''}"><g transform="translate(${X(wx)} ${n1(wy)}) rotate(${n1(r)}) scale(.86)">${mainDos}</g><path d="M${X(50)} 140L${X(ex)} ${n1(ey)}L${X(wx + dx * 24)} ${n1(wy + dy * 24)}" fill="none" stroke="#8fa2ba" stroke-width="33.500" stroke-linejoin="round" stroke-linecap="butt"/><path d="M${X(50)} 141L${X(ex)} ${n1(ey)}L${X(wx + dx * 24)} ${n1(wy + dy * 24)}" fill="none" stroke="url(#ps-ombre)" stroke-width="31" stroke-linejoin="round" stroke-linecap="butt"/><path d="M${X(wx + dx * 29)} ${n1(wy + dy * 29)}L${X(wx + dx * 23)} ${n1(wy + dy * 23)}" stroke="#fff" stroke-width="34"/><circle cx="150" cy="142" r="16" fill="url(#ps-ombre)"/></g>`;
-      return `${buste(0)}<path class="ps-trajet" d="M92 6C70 8 58 22 57 44M108 6c22 2 34 16 35 38"/>${cote(-1)}${cote(1)}${pluie([[58, 72, .8], [142, 72, .8], [82, 104, .8], [118, 104, .8]], t * 2, 40)}`; },
+    /* la tête, vue de dessus, sans visage : du devant jusqu'à la nuque, puis retour ; les oreilles avec */
+    tete: t => { const u = (1 - Math.cos(t * Math.PI * 4)) / 2, y = mix(166, 62, u), retour = (t * 2) % 1 > .5;
+      const main = (sx) => `<g transform="translate(${100 + sx * 24} ${n1(y)}) scale(${-sx * .82} .82) rotate(14)">${mainDos}<path d="${manche}" fill="url(#ps-manteau)" stroke="#8fa2ba"/></g>`;
+      return `<ellipse cx="46" cy="100" rx="9" ry="15" fill="${PEAU}"/><ellipse cx="154" cy="100" rx="9" ry="15" fill="${PEAU}"/><ellipse cx="100" cy="96" rx="52" ry="64" fill="url(#ps-barbe)"/><ellipse cx="100" cy="96" rx="36" ry="48" fill="none" stroke="#8a654a" stroke-width="2" stroke-dasharray="2 8" stroke-linecap="round"/>${main(-1)}${main(1)}<path class="ps-fleche" d="${retour ? 'M176 48v104m-8-10l8 11 8-11' : 'M176 152V48m-8 10l8-11 8 11'}"/><text x="100" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#f8e3b6">nuque</text><text x="100" y="192" text-anchor="middle" font-size="12" font-weight="800" fill="#f8e3b6">devant</text><text x="176" y="30" text-anchor="middle" font-size="11" font-weight="800" fill="#f8e3b6">${retour ? '2. retour' : '1. aller'}</text>`; },
     /* le pied : une main tient, l'autre frotte, jusqu'à la cheville */
     pieds: t => { const x = Math.cos(t * Math.PI * 4) * 20;
       return `<path d="M96 0h66l6 62c-24 8-52 8-78 0z" fill="url(#ps-manteau)"/><path d="M112 4c0 24-2 40-6 58M134 4c1 24 2 42 1 62M152 4c3 24 6 42 8 58" class="ps-plis1"/>
@@ -103,31 +93,33 @@ window.GESTES = (() => {
         <path class="ps-filet" d="M20 131c30-4 56-14 74-34 5-6 8-10 10-14M158 90c4 14 9 28 9 40 0 14-6 24-14 28"/>
         <g transform="translate(${n1(82 + x)} ${n1(104 - x * .42)}) rotate(-24)"><path d="M-26-120h60L22-26h-38z" fill="url(#ps-manteau)" stroke="#8fa2ba" stroke-width="1.200"/><path d="M-19-34c14 5 30 5 43 0l-2 10c-12 4-28 4-40 0z" fill="#fff"/><path d="M-13-26h32l4 24h-38z" fill="${PEAU}"/>${doigt('M-17 0C-27 6-31 14-32 21', 11)}<path d="M-18-8c8-7 34-7 42 0 2 8 2 14 0 20h-42c-3-6-3-13 0-20z" fill="${PEAU}"/>${doigt('M-13 8C-15 19-15 26-13 33', 11)}${doigt('M-2 10C-3 22-3 30-2 37', 11)}${doigt('M9 10C9 22 9 29 9 36', 11)}${doigt('M20 8C21 18 21 24 20 30', 10)}</g>
         <path d="M89 54c26 8 54 8 80 0l1 11c-28 9-56 9-82 0z" fill="#fff"/>
+        <circle cx="140" cy="132" r="13" fill="none" stroke="#f0b95a" stroke-width="3" stroke-dasharray="5 4"/><text x="174" y="128" text-anchor="middle" font-size="11" font-weight="800" fill="#f8e3b6">cheville</text><text x="160" y="178" text-anchor="middle" font-size="11" font-weight="800" fill="#f8e3b6">talon</text>
+        <g transform="translate(36 42)"><circle r="33" fill="#0d2135" stroke="#f0b95a" stroke-width="2"/><path d="M-4-25c10-1 15 7 13 17-2 8 0 13 0 21 0 8-6 13-12 12-8-1-10-9-8-18 1-7-3-12-3-19 0-8 4-13 10-13z" fill="#dba279"/>${[[-9, -28, 4], [-1, -30, 3.4], [5, -28, 3], [10, -24, 2.6]].map(([a, b, r]) => `<circle cx="${a}" cy="${b + 2}" r="${r}" fill="#dba279"/>`).join('')}<g transform="translate(0 ${n1(Math.sin(t * Math.PI * 4) * 14)})">${doigt('M32 2L6 4', 6)}${doigt('M32 10L8 12', 6)}</g><text y="45" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f8e3b6">dessous aussi</text></g>
         ${pluie([[40, 154, 1], [66, 158, 1.100], [94, 158, 1], [124, 158, 1.200], [150, 152, .9]], t * 2, 32)}`; },
   };
 
   /* ---------- les étapes : les postures traversées, puis la parole. fondu = on ne sait pas, d'après la source, comment on y va ---------- */
   const ETAPES = {
     debout: { v: ['debout'], dit: 'Un homme debout' },
-    takbir: { v: ['debout'], parle: '', dit: 'Debout, il dit le takbir' },
-    fatiha: { v: ['debout'], parle: 'long', dit: 'Debout, il récite' },
-    incline: { v: ['debout', 'mi', 'incline'], dit: 'Il s’incline', f: 'M150 38c16 8 24 20 25 36m-8-8l8 9 6-10' },
-    releve: { v: ['incline', 'mi', 'debout'], dit: 'Il se relève', ombre: 'incline', f: 'M172 72c-3-20-16-34-36-40m10-7l-11 6 7 10' },
-    prosterne: { v: ['debout', 'prosterne'], fondu: 1, dit: 'Il est prosterné' },
-    redresse: { v: ['prosterne', 'leve', 'assis'], dit: 'Il se redresse', ombre: 'prosterne', f: 'M172 142c0-24-14-46-42-58m12-6l-13 5 6 12' },
-    entre: { v: ['prosterne', 'leve', 'assis', 'leve', 'prosterne'], but: 'assis', dit: 'Il est assis entre deux prosternations', deux: 1 },
-    tashahhud: { v: ['assis'], parle: 'long', dit: 'Assis, il récite' },
-    salut: { v: ['assis'], parle: '2', dit: 'Assis, il salue deux fois' },
-    visage: { e: 1, dit: 'Il lave son visage avec ses deux mains pleines d’eau', im: [.12, .42, .7] },
+    takbir: { v: ['debout', 'takbir'], parle: '', main: 'takbir', dit: 'Debout, il lève les mains et dit le takbir' },
+    fatiha: { v: ['takbir', 'fatiha'], parle: 'long', main: 'fatiha', dit: 'Debout, main droite sur la gauche, il récite' },
+    incline: { v: ['takbir', 'mi', 'incline'], main: 'incline', dit: 'Il s’incline, les mains sur les genoux' },
+    releve: { v: ['incline', 'mi', 'takbir'], main: 'takbir', ombre: 'incline', dit: 'Il se relève en levant les mains', f: 'M168 74c-2-22-16-36-38-42m10-7l-11 6 7 10' },
+    prosterne: { v: ['debout', 'prosterne'], fondu: 1, main: 'prosterne', dit: 'Il est prosterné' },
+    redresse: { v: ['prosterne', 'leve', 'assis'], main: 'assis', ombre: 'prosterne', dit: 'Il se redresse', f: 'M172 142c0-24-14-46-42-58m12-6l-13 5 6 12' },
+    entre: { v: ['prosterne', 'leve', 'assis', 'leve', 'prosterne'], but: 'assis', main: 'assis', dit: 'Il est assis entre deux prosternations', deux: 1 },
+    tashahhud: { v: ['assis'], parle: 'long', main: 'tashahhud', dit: 'Assis, il récite, l’index levé' },
+    salut: { v: ['assis'], parle: '2', main: 'assis', dit: 'Assis, il salue deux fois' },
+    visage: { e: 1, dit: 'Il lave son visage, du front au menton', im: [.32, .62, .86] },
     bras: { e: 1, dit: 'Une main lave l’autre bras jusqu’au coude', im: [0, .12, .25] },
     tete: { e: 1, dit: 'Ses mains mouillées passent sur toute la tête', im: [0, .13, .25] },
     pieds: { e: 1, dit: 'Une main lave le pied jusqu’à la cheville', im: [.25, .12, 0] },
   };
-  const pBulle = p => p === 'assis' ? [132, 74] : [142, 30];
+  const pBulle = p => p === 'assis' ? [132, 74] : [148, 30];
   const pas = 1.5, pause = 1.3;
   const duree = k => { const s = ETAPES[k]; return s.e ? 4.4 : s.v.length > 1 ? pause + (s.v.length - 1) * (s.fondu ? 1 : pas / 2) + 2.6 : 4; };
   /* l'image à l'instant s (en secondes) ; fin = l'image arrêtée, qui dit tout */
-  const image = (k, s, fin) => {
+  const image = (k, s, fin, petit) => {
     const e = ETAPES[k]; if (e.e) return EAU[k](fin ? e.im[1] : s / duree(k) % 1);
     const n = e.v.length, but = e.but || e.v[n - 1]; let corps;
     if (fin) corps = perso(POSES[but]);
@@ -138,10 +130,10 @@ window.GESTES = (() => {
     const mots = e.parle === undefined ? '' : e.parle === '2' ? (fin ? bulle(bx, by, '1', 1) + bulle(bx + 14, by + 38, '2', 1) : bulle(bx, by, '1', lisse(clamp((s - .4) * 3))) + bulle(bx + 14, by + 38, '2', lisse(clamp((s - 1.800) * 3)))) : bulle(bx, by, e.parle, fin ? 1 : lisse(clamp((s - .4) * 3)));
     const ombre = fin && e.ombre ? `<g opacity=".2">${perso(POSES[e.ombre])}</g>` : '', fl = e.f && fin ? fleche(e.f) : '';
     const deux = fin && e.deux ? `<g opacity=".2">${perso(POSES.prosterne)}</g>` : '';
-    return tapis + ombre + deux + corps + fl + mots;
+    return tapis + ombre + deux + corps + fl + mots + (e.main && !petit ? loupe(e.main, fin || n === 1 ? 1 : lisse(clamp((s - pause - (n - 1) * (e.fondu ? 1 : pas / 2)) * 2.5))) : '');
   };
   /* ce qui n'a pas encore sa source dans le dépôt, écrit sur le dessin */
-  const VOIR = k => ETAPES[k].e ? 'Geste à vérifier' : k === 'prosterne' ? 'Place des mains à vérifier' : 'Mains et pieds : à vérifier';
+  const VOIR = k => ({ takbir: 'Mains aux épaules ou aux oreilles : les deux sont rapportés', releve: 'Mains levées : Ibn ʿUmar (Bukhari, Muslim)', fatiha: 'Sahl ibn Saʿd (Bukhari 740). La hauteur : à vérifier', incline: 'Abu Humayd (Bukhari), Waʾil : doigts écartés', prosterne: 'Waʾil : doigts serrés. La descente : à vérifier', tashahhud: 'Ibn ʿUmar (Muslim 580)', entre: 'Ibn ʿUmar (Muslim 580)', salut: 'Ibn ʿUmar (Muslim 580)', redresse: 'Ibn ʿUmar (Muslim 580)', tete: 'ʿAbdullah ibn Zayd (Bukhari, Tirmidhi)' })[k] || (ETAPES[k].e ? 'Dessin à vérifier' : 'Pieds : à vérifier');
   const DEFS = `<svg id="ps-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
     <linearGradient id="ps-manteau" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#eef1f5"/><stop offset="1" stop-color="#b4c2d4"/></linearGradient>
     <linearGradient id="ps-robe" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9eef4"/><stop offset="1" stop-color="#9dafc5"/></linearGradient>
@@ -157,7 +149,7 @@ window.GESTES = (() => {
   /* les images d'un mouvement : trois au plus, dans l'ordre */
   const vues = k => { const e = ETAPES[k], d = duree(k); return e.e ? e.im.map(x => x * d) : e.v.length === 1 ? [] : e.fondu ? [0, d - .1] : k === 'entre' ? [0, pause + pas + .5, d - .1] : [0, pause + pas / 2, d - .1]; };
   const film = k => { poseDefs(); const v = vues(k);
-    return `<div class="ps-film" data-g="${k}"><button class="ps-scene" data-gpause aria-label="Arrêter ou relancer le mouvement">${svg(k, image(k, 0), 'ps-grand')}</button>${v.length ? `<div class="ps-bande">${v.map((s, i) => `<button data-gv="${s}" aria-label="Image ${i + 1} sur ${v.length}">${svg(k, image(k, s), 'ps-petit')}<b>${i + 1}</b></button>`).join('')}</div>` : ''}</div>`; };
+    return `<div class="ps-film" data-g="${k}"><button class="ps-scene" data-gpause aria-label="Arrêter ou relancer le mouvement">${svg(k, image(k, 0), 'ps-grand')}</button>${v.length ? `<div class="ps-bande">${v.map((s, i) => `<button data-gv="${s}" aria-label="Image ${i + 1} sur ${v.length}">${svg(k, image(k, s, false, true), 'ps-petit')}<b>${i + 1}</b></button>`).join('')}</div>` : ''}</div>`; };
   const calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   /* branche les films visibles ; chacun s'arrête seul quand il quitte la page */
   const vit = boite => { boite?.querySelectorAll('.ps-film:not([data-vit])').forEach(z => {

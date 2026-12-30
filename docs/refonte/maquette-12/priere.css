@@ -58,3 +58,14 @@
   #tel .app.d-pasv .d-fait .ar{font-size:17px;line-height:1.35}#tel .app.d-pasv .d-fait b{font-size:12.5px;line-height:1.2}
   #tel .app.d-pasv .d-srcb{gap:0}#tel .app.d-pasv .d-src{padding:0;font-size:10.5px;line-height:1.25;text-align:center}
 }
+/* v17 : le dessin d'abord, en grand */
+#tel .app.d-pasv .d-carte{flex:none;flex-direction:column;gap:4px}#tel .app.d-pasv .d-cadre{width:auto}
+#tel .app.d-pasv .d-cadre:not(.d-vidc) .ps-film{padding:4px 4px 26px;gap:4px;justify-content:center}
+#tel .app.d-pasv .ps-scene{flex:1 1 auto;max-width:300px}#tel .app.d-pasv .d-cadre .ps-grand{width:100%;height:auto;max-height:none;display:block;margin:auto}
+#tel .app.d-pasv .ps-bande{display:flex;margin:0;align-self:center;width:52px;gap:4px}#tel .app.d-pasv .ps-bande button{width:52px;height:44px}#tel .app.d-pasv .d-cadre .ps-petit{width:40px;height:40px}
+#tel .app.d-pasv .d-avoir{display:block;left:52px;right:8px;top:auto;bottom:6px;width:auto;font-size:11px;line-height:1.25;text-align:center}
+#tel .app.d-pasv .d-cadre .d-bascule{left:6px;right:auto;bottom:4px;width:40px;height:40px;min-height:40px;padding:0;gap:0;justify-content:center;font-size:0}
+/* la source reste à l'écran : le dessin prend la place qui reste, pas plus */
+#tel .app.d-pasv .d-cadre .ps-grand{max-height:42cqh;width:auto;max-width:100%}
+@container (max-height:540px){#tel .app.d-pasv .d-cadre .ps-grand{max-height:25cqh;min-height:96px}#tel .app.d-pasv .d-cadre:not(.d-vidc) .ps-film{padding-bottom:18px}#tel .app.d-pasv .d-avoir{font-size:9.5px;bottom:2px}}
+@container (max-height:480px){#tel .app.d-pasv .d-cadre .ps-grand{max-height:78px;min-height:0;height:78px}#tel .app.d-pasv .d-cadre:not(.d-vidc) .ps-film{padding:2px 4px 14px}#tel .app.d-pasv .ps-bande button{height:26px;width:40px}#tel .app.d-pasv .ps-bande{width:40px;gap:1px}#tel .app.d-pasv .d-cadre .ps-petit{width:24px;height:24px}}
