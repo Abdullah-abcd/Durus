@@ -49,6 +49,9 @@ def chercher(t, motif, delai=90):
         time.sleep(1)
     photo(t, "echec")
     print(adb(t, "logcat", "-d", "-b", "crash")[-4000:])
+    journal = adb(t, "logcat", "-d").splitlines()
+    print("\n".join([l for l in journal if re.search(r"durus|ANR in|Skipped \d+ frames", l)][-60:]))
+    print(adb(t, "shell", "pidof", PKG), adb(t, "shell", "cat", "/proc/loadavg"))
     raise SystemExit(f"ÉCHEC sur {t} : « {motif} » introuvable. Écran : {[n[0] for n in noeuds(t) if n[0]]}")
 
 def toucher(t, motif):
@@ -112,7 +115,7 @@ chercher(A, "Bonjour Ali", 60); toucher(A, "^Bilal$"); chercher(A, "^salam Bilal
 chercher(A, "rendu par Bilal"); photo(A, "7-revenu"); ok("secours par un proche : messages rendus")
 
 plantages = "".join(adb(t, "logcat", "-d", "-b", "crash") for t in (A, B))
-if PKG in plantages:
+if PKG in plantages or any(f"ANR in {PKG}" in adb(t, "logcat", "-d") for t in (A, B)):
     print(plantages[-4000:])
     raise SystemExit("ÉCHEC : l'appli a planté")
 ok("aucun plantage")

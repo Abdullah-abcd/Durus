@@ -88,7 +88,8 @@ class Tiroir(context: Context) {
         p.edit().putString("$nom/iv", b64(c.iv)).putString(nom, b64(c.doFinal(secret))).apply()
     }
 
-    fun lire(nom: String = "secret"): ByteArray? = runCatching {
+    // Rien de rangé : ne pas réveiller le coffre matériel pour rien à la première ouverture.
+    fun lire(nom: String = "secret"): ByteArray? = if (!p.contains(nom)) null else runCatching {
         val c = Cipher.getInstance("AES/GCM/NoPadding")
         c.init(Cipher.DECRYPT_MODE, cle(), GCMParameterSpec(128, unb64(p.getString("$nom/iv", null)!!)))
         c.doFinal(unb64(p.getString(nom, null)!!))
