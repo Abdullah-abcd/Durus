@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Pas de sauvegarde Android : sur un téléphone neuf, seule la clé d'accès doit tout ramener. -->
+    <application android:allowBackup="false" android:label="Messages essai" android:icon="@android:drawable/sym_action_chat"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar" android:usesCleartextTraffic="${clair}">
+        <meta-data android:name="asset_statements"
+            android:value="[{\&quot;include\&quot;: \&quot;https://${hote}/.well-known/assetlinks.json\&quot;}]" />
+        <activity android:name=".Ecran" android:exported="true" android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

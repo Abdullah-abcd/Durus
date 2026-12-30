@@ -1,0 +1,329 @@
+package fr.durus.essai.messages
+
+import android.app.AlertDialog
+import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.text.InputType
+import android.view.Gravity
+import android.view.View
+import android.view.WindowInsets
+import android.widget.*
+import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
+import androidx.lifecycle.lifecycleScope
+import com.google.zxing.BarcodeFormat
+import com.journeyapps.barcodescanner.BarcodeEncoder
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
+import essai.*
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.UUID
+import java.util.concurrent.Executors
+
+private const val VERT = 0xFF1B7F5A.toInt()
+
+class Ecran : ComponentActivity() {
+    private val travail = Executors.newSingleThreadExecutor()
+    private val ui = Handler(Looper.getMainLooper())
+    private lateinit var tiroir: Tiroir
+    private var famille: Famille? = null
+    private var page = "accueil"
+    private var avec: String? = null
+    private var demande: Famille.Demande? = null
+    private var aSecourir: String? = null
+    private var liste: LinearLayout? = null
+    private var defilement: ScrollView? = null
+    private var dessines = -1
+    private val brouillons = HashMap<String, String>()
+    private val envois = HashMap<String, Pair<String, String>>() // conversation -> (texte, identifiant) pour réessayer sans doublon
+
+    private val carnet by lazy {
+        val p = getSharedPreferences("cles-connues", Context.MODE_PRIVATE)
+        object : Memoire {
+            override fun lire(cle: String) = p.getString(cle, null)
+            override fun ecrire(cle: String, valeur: String) = p.edit().putString(cle, valeur).apply()
+        }
+    }
+
+    private val scanner = registerForActivityResult(ScanContract()) { r -> r.contents?.let(::secourir) }
+
+    private val battement = object : Runnable {
+        override fun run() {
+            val f = famille
+            val d = demande
+            if (d != null && f != null) {
+                faire({ if (f.secoursAccepte(d)) { f.entrer(); true } else false }, silencieux = true) {
+                    if (it) { demande = null; discussions() }
+                }
+            } else if (f != null && page != "accueil") {
+                faire({ f.actualiser() }, silencieux = true) { if (page == "conversation") dessinerMessages() }
+            }
+            ui.postDelayed(this, 3000)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        tiroir = Tiroir(this)
+        onBackPressedDispatcher.addCallback(this) { if (page == "accueil" || page == "discussions") finish() else discussions() }
+        val secret = tiroir.lire()
+        if (secret == null) accueil() else {
+            montrer(texte("Ouverture…"))
+            val f = Famille(BuildConfig.SERVEUR, Racine(secret), carnet)
+            faire({ f.entrer() }, echec = { reessayer(it) }) { famille = f; discussions() }
+        }
+    }
+
+    override fun onStart() { super.onStart(); ui.post(battement) }
+    override fun onStop() { ui.removeCallbacks(battement); super.onStop() }
+
+    // ---- Outils ----
+
+    private fun <T> faire(tache: () -> T, silencieux: Boolean = false, echec: (String) -> Unit = ::dire, fin: (T) -> Unit) {
+        travail.execute {
+            val r = runCatching(tache)
+            ui.post {
+                if (isDestroyed) return@post
+                r.onSuccess(fin).onFailure { e ->
+                    if (!silencieux) echec(if (e is java.io.IOException) "Pas de réseau, ou serveur injoignable." else e.message ?: "Erreur")
+                }
+            }
+        }
+    }
+
+    private fun dire(m: String) { AlertDialog.Builder(this).setMessage(m).setPositiveButton("OK", null).show() }
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+    private fun fond(couleur: Int) = GradientDrawable().apply { setColor(couleur); cornerRadius = dp(14).toFloat() }
+
+    private fun texte(t: String, taille: Float = 17f, couleur: Int = 0xFF17221D.toInt()) = TextView(this).apply {
+        text = t; textSize = taille; setTextColor(couleur); setPadding(0, dp(6), 0, dp(6))
+    }
+
+    private fun bouton(t: String, principal: Boolean = true, action: () -> Unit) = Button(this).apply {
+        text = t; textSize = 17f; isAllCaps = false; minHeight = dp(52)
+        background = fond(if (principal) VERT else 0xFFE5F0EB.toInt())
+        setTextColor(if (principal) Color.WHITE else VERT)
+        stateListAnimator = null
+        setOnClickListener { action() }
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) }
+    }
+
+    private fun champ(indice: String) = EditText(this).apply { hint = indice; textSize = 18f; setSingleLine() }
+
+    private fun colonne(vararg vues: View) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(12), dp(18), dp(12)); vues.forEach { addView(it) }
+    }
+
+    private fun montrer(vue: View, defilable: Boolean = true) {
+        val v = if (defilable) ScrollView(this).apply { addView(vue) } else vue
+        v.setBackgroundColor(0xFFFAFBF9.toInt())
+        v.setOnApplyWindowInsetsListener { w, i ->
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                val m = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
+                w.setPadding(m.left, m.top, m.right, m.bottom)
+            }
+            i
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false)
+        window.insetsController?.let {
+            if (android.os.Build.VERSION.SDK_INT >= 30) it.setSystemBarsAppearance(24, 24)
+        }
+        setContentView(v)
+    }
+
+    // ---- Entrer ----
+
+    private fun accueil() {
+        page = "accueil"; demande = null
+        val nom = champ("Ton prénom").apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS }
+        val code = champ("Code de la famille")
+        val rempli = { if (nom.text.isBlank() || code.text.isBlank()) { dire("Écris ton prénom et le code de la famille."); false } else true }
+        montrer(colonne(
+            texte("Messages", 30f, VERT), texte("Essai. Écris seulement de faux messages."), nom, code,
+            bouton("Créer mon compte") {
+                if (rempli()) cle({ it.creer(nom.text.toString().trim()) }) { f -> f.rejoindre(code.text.toString().trim(), nom.text.toString().trim()) }
+            },
+            bouton("J'ai déjà un compte", false) { cle({ it.retrouver() }) { f -> f.entrer() } },
+            bouton("J'ai perdu mon accès : un proche m'aide", false) {
+                if (rempli()) lifecycleScope.launch {
+                    try {
+                        val secret = CleAcces(this@Ecran).creer(nom.text.toString().trim())
+                        val f = Famille(BuildConfig.SERVEUR, Racine(secret), carnet)
+                        faire({ f.demanderSecours(code.text.toString().trim(), nom.text.toString().trim()) }) {
+                            tiroir.ranger(secret); famille = f; demande = it; attente(it)
+                        }
+                    } catch (e: Exception) { dire(e.message ?: "Erreur") }
+                }
+            },
+        ))
+    }
+
+    private fun cle(obtenir: suspend (CleAcces) -> ByteArray, entrer: (Famille) -> Unit) {
+        lifecycleScope.launch {
+            try {
+                val secret = obtenir(CleAcces(this@Ecran))
+                val f = Famille(BuildConfig.SERVEUR, Racine(secret), carnet)
+                faire({ entrer(f) }) { tiroir.ranger(secret); famille = f; discussions() }
+            } catch (e: Exception) { dire(e.message ?: "Erreur") }
+        }
+    }
+
+    private fun reessayer(m: String) = montrer(colonne(
+        texte(m), bouton("Réessayer") { recreate() }, bouton("Retour à l'accueil", false) { tiroir.vider(); accueil() },
+    ))
+
+    private fun attente(d: Famille.Demande) {
+        page = "accueil"
+        val qr = ImageView(this).apply {
+            setImageBitmap(BarcodeEncoder().encodeBitmap(d.code, BarcodeFormat.QR_CODE, 800, 800))
+            adjustViewBounds = true; contentDescription = d.code
+        }
+        montrer(colonne(
+            texte("Montre ce code à un proche", 24f, VERT),
+            texte("Il doit te voir, en vrai ou en vidéo. Sur son téléphone : « Aider un proche à revenir ». Le code marche une heure."),
+            qr, texte(d.code, 13f).apply { setTextIsSelectable(true) },
+            bouton("Annuler", false) { tiroir.vider(); accueil() },
+        ))
+    }
+
+    // ---- Discussions ----
+
+    private fun discussions() {
+        val f = famille ?: return accueil()
+        page = "discussions"; avec = null
+        val vues = mutableListOf<View>(texte("Bonjour ${f.nom}", 26f, VERT), bouton("Toute la famille") { conversation(null) })
+        for (m in f.autres()) {
+            vues += bouton(m.nom, false) { conversation(m.compte) }
+            m.garant?.let { g -> vues += texte("Nouveau compte de ${m.nom}, confirmé par ${if (g == f.compte) "toi" else f.membre(f.actuel(g))?.nom}.", 13f, 0xFF8A5A00.toInt()) }
+        }
+        val appris = f.progres.optInt("cartes")
+        vues += texte("Mes progrès (essai) : $appris cartes apprises", 16f)
+        vues += bouton("J'ai appris une carte (+1)", false) {
+            faire({ f.garderProgres(JSONObject().put("cartes", appris + 1)) }) { discussions() }
+        }
+        vues += bouton("Actualiser la liste", false) { faire({ f.actualiser() }) { discussions() } }
+        vues += bouton("Aider un proche à revenir", false) { choisirProche() }
+        vues += bouton("Changer de téléphone (simulation : effacer ici)", false) {
+            AlertDialog.Builder(this).setMessage("L'application oublie tout sur ce téléphone, comme un téléphone neuf. Ton compte reste.")
+                .setPositiveButton("Effacer ici") { _, _ ->
+                    tiroir.vider(); getSharedPreferences("cles-connues", 0).edit().clear().apply(); famille = null; brouillons.clear(); accueil()
+                }.setNegativeButton("Non", null).show()
+        }
+        montrer(colonne(*vues.toTypedArray()))
+    }
+
+    private fun choisirProche() {
+        val f = famille ?: return
+        faire({ f.actualiser() }) {
+            val proches = f.autres()
+            if (proches.isEmpty()) return@faire dire("Personne d'autre pour l'instant.")
+            AlertDialog.Builder(this).setTitle("Qui veut revenir ?")
+                .setItems(proches.map { it.nom }.toTypedArray()) { _, i -> confirmer(proches[i]) }.show()
+        }
+    }
+
+    private fun confirmer(m: Membre) {
+        val colle = champ("ou colle le code ici")
+        AlertDialog.Builder(this).setTitle("Aider ${m.nom}")
+            .setMessage("Seulement si tu vois ${m.nom} devant toi ou en vidéo. Un code reçu par message ne compte pas. " +
+                "Ton téléphone lui rendra vos messages et ceux de la famille.")
+            .setView(colle)
+            .setPositiveButton("Scanner le code") { _, _ ->
+                aSecourir = m.compte
+                if (colle.text.isNotBlank()) secourir(colle.text.toString())
+                else scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false).setPrompt("Code de ${m.nom}"))
+            }
+            .setNegativeButton("Annuler", null).show()
+    }
+
+    private fun secourir(code: String) {
+        val f = famille ?: return
+        val ancien = aSecourir ?: return
+        faire({ f.secourir(code, ancien) }) { dire("C'est fait : $it messages rendus."); discussions() }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); outState.putString("aSecourir", aSecourir) }
+    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
+        super.onRestoreInstanceState(savedInstanceState); aSecourir = savedInstanceState.getString("aSecourir")
+    }
+
+    // ---- Conversation ----
+
+    private fun conversation(avecQui: String?) {
+        val f = famille ?: return
+        page = "conversation"; avec = avecQui; dessines = -1
+        val cle = avecQui ?: "famille"
+        val titre = if (avecQui == null) "Toute la famille" else f.membre(avecQui)?.nom ?: ""
+        val l = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, dp(12), dp(8)) }
+        val s = ScrollView(this).apply { addView(l); layoutParams = LinearLayout.LayoutParams(-1, 0, 1f) }
+        liste = l; defilement = s
+        val saisie = EditText(this).apply {
+            hint = "Message"; textSize = 17f; maxLines = 4; layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            setText(brouillons[cle] ?: "")
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun afterTextChanged(e: android.text.Editable) { brouillons[cle] = e.toString() }
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            })
+        }
+        val envoyer = bouton("Envoyer") {}
+        envoyer.layoutParams = LinearLayout.LayoutParams(-2, -2)
+        envoyer.setOnClickListener {
+            val t = saisie.text.toString().trim()
+            if (t.isEmpty()) return@setOnClickListener
+            val precedent = envois[cle]
+            val id = if (precedent?.first == t) precedent.second else UUID.randomUUID().toString()
+            envois[cle] = t to id
+            envoyer.isEnabled = false
+            faire({ f.envoyer(avecQui, t, id); f.actualiser() }, echec = { envoyer.isEnabled = true; dire("$it\nTon message est resté écrit.") }) {
+                envoyer.isEnabled = true; envois.remove(cle)
+                if (saisie.text.toString().trim() == t) saisie.setText("")
+                if (page == "conversation" && avec == avecQui) dessinerMessages()
+            }
+        }
+        val bas = LinearLayout(this).apply { gravity = Gravity.BOTTOM; setPadding(dp(12), dp(4), dp(12), dp(8)); addView(saisie); addView(envoyer) }
+        val haut = colonne(texte("‹  $titre", 22f, VERT).apply { setOnClickListener { discussions() } })
+        if (avecQui != null) f.membre(avecQui)?.let { m ->
+            haut.addView(texte("Code de sécurité : ${Cles.empreinte(m.pub)}", 12f, 0xFF5B6B63.toInt()))
+        }
+        montrer(LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(haut); addView(s); addView(bas) }, defilable = false)
+        dessinerMessages()
+    }
+
+    private fun dessinerMessages() {
+        val f = famille ?: return
+        val l = liste ?: return
+        val s = defilement ?: return
+        val messages = f.liste(avec)
+        if (messages.size == dessines) return
+        val enBas = dessines < 0 || s.scrollY + s.height >= l.height - dp(80)
+        dessines = messages.size
+        l.removeAllViews()
+        val heure = SimpleDateFormat("d MMM HH:mm", Locale.FRANCE)
+        for (m in messages) {
+            val moi = m.de == f.compte
+            val bulle = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(8), dp(12), dp(8))
+                background = fond(if (moi) 0xFFD7F0E3.toInt() else Color.WHITE)
+                layoutParams = LinearLayout.LayoutParams(-2, -2).apply { gravity = if (moi) Gravity.END else Gravity.START; topMargin = dp(6) }
+            }
+            val largeur = resources.displayMetrics.widthPixels * 3 / 4
+            fun ligne(t: String, taille: Float, c: Int = 0xFF17221D.toInt()) =
+                bulle.addView(texte(t, taille, c).apply { setPadding(0, 0, 0, 0); maxWidth = largeur })
+            if (!moi && avec == null) ligne(f.membre(m.de)?.nom ?: "?", 13f, VERT)
+            ligne(m.texte, 17f)
+            val transmis = m.transmisPar?.let { " · rendu par ${f.membre(f.actuel(it))?.nom}" } ?: ""
+            ligne(heure.format(Date(m.quand)) + transmis, 11f, 0xFF5B6B63.toInt())
+            l.addView(bulle)
+        }
+        if (enBas) s.post { s.fullScroll(View.FOCUS_DOWN) }
+    }
+}

@@ -1,0 +1,142 @@
+// Serveur d'essai : il ne garde que des messages, clés privées et progrès déjà chiffrés par le téléphone.
+// Secrets attendus : INVITATION (code de famille). Variable : ANDROID_CERT (empreinte publique de l'appli, pour la clé d'accès).
+import { DurableObject } from "cloudflare:workers";
+
+const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
+const sha = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))]
+  .map((b) => b.toString(16).padStart(2, "0")).join("");
+const texte = (v, max) => typeof v === "string" && v.length > 0 && v.length <= max;
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (url.pathname === "/.well-known/assetlinks.json") {
+      return json(env.ANDROID_CERT ? [{
+        relation: ["delegate_permission/common.get_login_creds", "delegate_permission/common.handle_all_urls"],
+        target: { namespace: "android_app", package_name: "fr.durus.essai.messages", sha256_cert_fingerprints: [env.ANDROID_CERT] },
+      }] : []);
+    }
+    return env.FAMILLE.get(env.FAMILLE.idFromName("famille")).fetch(req);
+  },
+};
+
+export class Famille extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS membres(compte TEXT PRIMARY KEY, jeton TEXT, nom TEXT, pub TEXT, coffre TEXT,
+        progres TEXT, remplace_par TEXT, garant TEXT);
+      CREATE TABLE IF NOT EXISTS messages(seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT, compte TEXT, env TEXT,
+        UNIQUE(id, compte));
+      CREATE TABLE IF NOT EXISTS secours(id TEXT PRIMARY KEY, compte TEXT, demande TEXT, etat TEXT, cree INTEGER);
+    `);
+  }
+
+  un(q, ...a) { return this.sql.exec(q, ...a).toArray()[0]; }
+
+  async membre(req) {
+    const [compte, jeton] = (req.headers.get("authorization") || "").replace("Bearer ", "").split(".");
+    if (!compte || !jeton) return null;
+    const m = this.un("SELECT * FROM membres WHERE compte=?", compte);
+    return m && m.jeton === (await sha(jeton)) && !m.remplace_par ? m : null;
+  }
+
+  async fiche(b) {
+    if (![b.compte, b.jeton].every((v) => texte(v, 100)) || !texte(b.nom, 40) || !texte(b.pub, 4000) || !texte(b.coffre, 8000)) return null;
+    if (this.un("SELECT 1 FROM membres WHERE compte=?", b.compte)) return null;
+    return [b.compte, await sha(b.jeton), b.nom.trim(), b.pub, b.coffre];
+  }
+
+  async fetch(req) {
+    const url = new URL(req.url), p = url.pathname, m = req.method;
+    if (Number(req.headers.get("content-length") || 0) > 1_500_000) return json({ erreur: "trop gros" }, 413);
+    let b = {};
+    if (m === "POST" || m === "PUT") {
+      try { b = await req.json(); } catch { return json({ erreur: "json" }, 400); }
+    }
+    const invite = () => this.env.INVITATION && b.invitation === this.env.INVITATION;
+
+    if (p === "/rejoindre" && m === "POST") {
+      if (!invite()) return json({ erreur: "invitation" }, 403);
+      const f = await this.fiche(b);
+      if (!f) return json({ erreur: "demande refusée" }, 409);
+      if (this.un("SELECT 1 FROM membres WHERE nom=? AND remplace_par IS NULL", f[2])) return json({ erreur: "nom déjà pris" }, 409);
+      this.sql.exec("INSERT INTO membres(compte,jeton,nom,pub,coffre) VALUES(?,?,?,?,?)", ...f);
+      return json({ ok: true });
+    }
+
+    // Nouveau téléphone sans son ancienne clé d'accès : il dépose une demande, un proche l'approuve après l'avoir vu.
+    if (p === "/secours" && m === "POST") {
+      if (!invite()) return json({ erreur: "invitation" }, 403);
+      const f = await this.fiche(b);
+      if (!f) return json({ erreur: "demande refusée" }, 409);
+      this.sql.exec("DELETE FROM secours WHERE cree < ?", Date.now() - 3600_000);
+      if (this.un("SELECT COUNT(*) n FROM secours").n >= 20) return json({ erreur: "trop de demandes" }, 429);
+      const id = crypto.randomUUID();
+      this.sql.exec("INSERT INTO secours VALUES(?,?,?,?,?)", id, b.compte, JSON.stringify(f), "attente", Date.now());
+      return json({ id });
+    }
+
+    const moi = await this.membre(req);
+    if (!moi) {
+      // La demande en attente peut seulement savoir si elle est acceptée.
+      const s = p.startsWith("/secours/") && m === "GET" && this.un("SELECT etat FROM secours WHERE id=?", p.slice(9));
+      return s ? json({ etat: s.etat }) : json({ erreur: "inconnu" }, 401);
+    }
+
+    if (p === "/moi" && m === "GET") return json({ nom: moi.nom, coffre: moi.coffre, progres: moi.progres });
+    if (p === "/progres" && m === "PUT") {
+      if (!texte(b.progres, 200_000)) return json({ erreur: "progrès" }, 400);
+      this.sql.exec("UPDATE membres SET progres=? WHERE compte=?", b.progres, moi.compte);
+      return json({ ok: true });
+    }
+    if (p === "/membres" && m === "GET") {
+      return json(this.sql.exec("SELECT compte,nom,pub,remplace_par,garant FROM membres").toArray());
+    }
+    if (p === "/messages" && m === "POST") {
+      const ok = texte(b.id, 60) && texte(b.env, 60_000) && Array.isArray(b.pour) && b.pour.length > 0 && b.pour.length <= 50 &&
+        b.pour.every((c) => this.un("SELECT 1 FROM membres WHERE compte=?", c));
+      if (!ok) return json({ erreur: "message" }, 400);
+      for (const c of new Set([moi.compte, ...b.pour])) {
+        this.sql.exec("INSERT OR IGNORE INTO messages(id,compte,env) VALUES(?,?,?)", b.id, c, b.env);
+      }
+      return json({ ok: true });
+    }
+    if (p === "/messages" && m === "GET") {
+      const apres = Number(url.searchParams.get("apres")) || 0;
+      return json(this.sql.exec("SELECT seq,env FROM messages WHERE compte=? AND seq>? ORDER BY seq LIMIT 200", moi.compte, apres).toArray());
+    }
+    if (p.startsWith("/secours/") && m === "GET") {
+      const s = this.un("SELECT demande,etat FROM secours WHERE id=? AND etat='attente'", p.slice(9));
+      if (!s) return json({ erreur: "demande introuvable" }, 404);
+      const [compte, , nom, pub] = JSON.parse(s.demande);
+      return json({ compte, nom, pub });
+    }
+    // Le proche envoie d'abord les messages rechiffrés (par paquets), puis approuve.
+    let r = p.match(/^\/secours\/([\w-]+)\/(messages|approuver)$/);
+    if (r && m === "POST") {
+      const s = this.un("SELECT * FROM secours WHERE id=? AND etat='attente' AND cree > ?", r[1], Date.now() - 3600_000);
+      if (!s) return json({ erreur: "demande introuvable" }, 404);
+      const ancien = this.un("SELECT * FROM membres WHERE compte=? AND remplace_par IS NULL", b.ancien);
+      if (!ancien || ancien.compte === moi.compte) return json({ erreur: "membre" }, 400);
+      const f = JSON.parse(s.demande);
+      if (r[2] === "messages") {
+        for (const x of Array.isArray(b.messages) ? b.messages.slice(0, 100) : []) {
+          // Seulement des conversations que le proche partage déjà avec l'ancien compte.
+          const partage = texte(x.id, 60) && texte(x.env, 60_000) &&
+            this.un("SELECT 1 FROM messages a JOIN messages c ON a.id=c.id WHERE a.id=? AND a.compte=? AND c.compte=?", x.id, moi.compte, ancien.compte);
+          if (partage) this.sql.exec("INSERT OR IGNORE INTO messages(id,compte,env) VALUES(?,?,?)", x.id, f[0], x.env);
+        }
+        return json({ ok: true });
+      }
+      this.ctx.storage.transactionSync(() => {
+        this.sql.exec("INSERT INTO membres(compte,jeton,nom,pub,coffre,garant) VALUES(?,?,?,?,?,?)", f[0], f[1], ancien.nom, f[3], f[4], moi.compte);
+        this.sql.exec("UPDATE membres SET remplace_par=? WHERE compte=?", f[0], ancien.compte);
+        this.sql.exec("UPDATE secours SET etat='acceptee' WHERE id=?", s.id);
+      });
+      return json({ ok: true });
+    }
+    return json({ erreur: "?" }, 404);
+  }
+}

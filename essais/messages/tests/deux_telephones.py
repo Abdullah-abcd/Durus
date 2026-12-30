@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Deux téléphones virtuels se servent de l'appli (fausse clé d'accès). Usage : deux_telephones.py APK DOSSIER
+Le serveur local doit tourner sur le port 8797 avec INVITATION=essai-local."""
+import os, re, subprocess, sys, time
+import xml.etree.ElementTree as ET
+
+APK, OUT = sys.argv[1], sys.argv[2]
+PKG = "fr.durus.essai.messages"
+A, B = "emulator-5554", "emulator-5556"
+os.makedirs(OUT, exist_ok=True)
+
+def adb(t, *a, raw=False):
+    r = subprocess.run(["adb", "-s", t, *a], capture_output=True, timeout=120)
+    return r.stdout if raw else (r.stdout + r.stderr).decode("utf8", "replace")
+
+def noeuds(t):
+    adb(t, "shell", "uiautomator", "dump", "/sdcard/u.xml")
+    s = adb(t, "exec-out", "cat", "/sdcard/u.xml")
+    try:
+        racine = ET.fromstring(s[s.find("<?xml"):s.rfind(">") + 1])
+    except ET.ParseError:
+        return []
+    out = []
+    for n in racine.iter("node"):
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+        out.append((n.get("text", ""), (x1 + x2) // 2, (y1 + y2) // 2))
+    return out
+
+def photo(t, nom):
+    open(f"{OUT}/{nom}.png", "wb").write(adb(t, "exec-out", "screencap", "-p", raw=True))
+
+def chercher(t, motif, delai=40):
+    """Attend un texte (expression régulière, sans casse), en faisant défiler s'il faut."""
+    fin, tour = time.time() + delai, 0
+    while time.time() < fin:
+        for texte, x, y in noeuds(t):
+            if re.search(motif, texte, re.I):
+                return texte, x, y
+        tour += 1
+        if tour % 3 == 0:
+            adb(t, "shell", "input", "swipe", "500", "1600", "500", "900" if tour % 12 < 9 else "2200", "300")
+        time.sleep(1)
+    photo(t, "echec")
+    raise SystemExit(f"ÉCHEC sur {t} : « {motif} » introuvable. Écran : {[n[0] for n in noeuds(t) if n[0]]}")
+
+def toucher(t, motif):
+    _, x, y = chercher(t, motif)
+    adb(t, "shell", "input", "tap", str(x), str(y))
+    time.sleep(1.5)
+
+def ecrire(t, motif, valeur):
+    toucher(t, motif)
+    adb(t, "shell", "input", "text", "'" + valeur.replace(" ", "%s") + "'")
+    time.sleep(0.5)
+    if "mInputShown=true" in adb(t, "shell", "dumpsys", "input_method"):
+        adb(t, "shell", "input", "keyevent", "4")
+        time.sleep(1)
+
+def lancer(t, compte, neuf=True):
+    if neuf:
+        adb(t, "shell", "pm", "clear", PKG)
+    else:
+        adb(t, "shell", "am", "force-stop", PKG)
+    adb(t, "shell", "am", "start", "-n", f"{PKG}/.Ecran", "--es", "compte_essai", compte)
+    time.sleep(3)
+
+def ok(quoi):
+    print("ok :", quoi, flush=True)
+
+for t in (A, B):
+    print(adb(t, "install", "-r", APK))
+    adb(t, "logcat", "-b", "crash", "-c")
+
+def creer(t, prenom, compte):
+    lancer(t, compte)
+    ecrire(t, "^Ton prénom$", prenom)
+    ecrire(t, "^Code de la famille$", "essai-local")
+    toucher(t, "^Créer mon compte$")
+    chercher(t, f"Bonjour {prenom}")
+
+creer(A, "Ali", "ali"); creer(B, "Bilal", "bilal"); ok("deux comptes créés")
+toucher(A, "^Actualiser la liste$"); toucher(A, "^Bilal$")
+ecrire(A, "^Message$", "salam Bilal"); toucher(A, "^Envoyer$"); chercher(A, "^salam Bilal$")
+toucher(B, "^Ali$"); chercher(B, "^salam Bilal$"); photo(B, "1-bilal-recoit")
+ecrire(B, "^Message$", "wa alaykum"); toucher(B, "^Envoyer$")
+chercher(A, "^wa alaykum$"); photo(A, "2-ali-conversation"); ok("message privé dans les deux sens")
+toucher(A, "‹"); toucher(A, "carte \\(\\+1\\)"); chercher(A, "1 cartes apprises"); photo(A, "3-ali-accueil")
+
+# Changement de téléphone : données effacées, même clé d'accès.
+lancer(A, "ali"); toucher(A, "J'ai déjà un compte"); chercher(A, "Bonjour Ali"); chercher(A, "1 cartes apprises")
+lancer(A, "ali", neuf=False); toucher(A, "^Bilal$"); chercher(A, "^salam Bilal$"); chercher(A, "^wa alaykum$")
+photo(A, "4-nouveau-telephone"); ok("téléphone neuf : compte, messages et progrès retrouvés")
+
+# Clé d'accès perdue : Bilal se porte garant avec le code (la caméra n'est pas essayée ici).
+lancer(A, "ali-autre-google")
+ecrire(A, "^Ton prénom$", "Ali"); ecrire(A, "^Code de la famille$", "essai-local")
+toucher(A, "J'ai perdu mon accès"); chercher(A, "Montre ce code"); photo(A, "5-code-de-secours")
+code = chercher(A, "^DURUS:")[0]
+toucher(B, "‹"); toucher(B, "Aider un proche à revenir"); toucher(B, "^Ali$")
+chercher(B, "en vidéo"); photo(B, "6-bilal-confirme")
+ecrire(B, "ou colle le code ici", code); toucher(B, "Scanner le code")
+chercher(B, "C'est fait : 2 messages rendus"); toucher(B, "^OK$")
+chercher(A, "Bonjour Ali", 60); toucher(A, "^Bilal$"); chercher(A, "^salam Bilal$"); chercher(A, "^wa alaykum$")
+chercher(A, "rendu par Bilal"); photo(A, "7-revenu"); ok("secours par un proche : messages rendus")
+
+plantages = "".join(adb(t, "logcat", "-d", "-b", "crash") for t in (A, B))
+if PKG in plantages:
+    print(plantages[-4000:])
+    raise SystemExit("ÉCHEC : l'appli a planté")
+ok("aucun plantage")
