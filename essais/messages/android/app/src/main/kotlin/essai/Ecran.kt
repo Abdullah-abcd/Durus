@@ -133,10 +133,9 @@ class Ecran : ComponentActivity() {
             i
         }
         if (android.os.Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false)
-        window.insetsController?.let {
-            if (android.os.Build.VERSION.SDK_INT >= 30) it.setSystemBarsAppearance(24, 24)
-        }
         setContentView(v)
+        // Après setContentView : avant, la fenêtre n'a pas encore de contrôleur et l'appli plante.
+        if (android.os.Build.VERSION.SDK_INT >= 30) window.insetsController?.setSystemBarsAppearance(24, 24)
     }
 
     // ---- Entrer ----

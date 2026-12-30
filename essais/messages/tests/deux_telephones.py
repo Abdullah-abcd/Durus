@@ -47,6 +47,7 @@ def chercher(t, motif, delai=40):
             adb(t, "shell", "input", "swipe", "500", "1600", "500", "900" if tour % 12 < 9 else "2200", "300")
         time.sleep(1)
     photo(t, "echec")
+    print(adb(t, "logcat", "-d", "-b", "crash")[-4000:])
     raise SystemExit(f"ÉCHEC sur {t} : « {motif} » introuvable. Écran : {[n[0] for n in noeuds(t) if n[0]]}")
 
 def toucher(t, motif):
