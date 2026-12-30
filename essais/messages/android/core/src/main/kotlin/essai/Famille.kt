@@ -24,7 +24,7 @@ class Famille(private val serveur: String, private val racine: Racine, private v
     var nom = ""; private set
     var progres = JSONObject(); private set
     var membres: List<Membre> = emptyList(); private set
-    val messages = LinkedHashMap<String, Message>()
+    val messages = java.util.concurrent.ConcurrentHashMap<String, Message>()  // lu par l'écran pendant qu'il se remplit
     var illisibles = 0; private set
     private var apres = 0L
     val compte get() = racine.compte

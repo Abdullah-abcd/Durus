@@ -14,6 +14,7 @@ def adb(t, *a, raw=False):
     return r.stdout if raw else (r.stdout + r.stderr).decode("utf8", "replace")
 
 def noeuds(t):
+    adb(t, "shell", "rm", "-f", "/sdcard/u.xml")
     adb(t, "shell", "uiautomator", "dump", "/sdcard/u.xml")
     s = adb(t, "exec-out", "cat", "/sdcard/u.xml")
     try:
@@ -29,7 +30,7 @@ def noeuds(t):
 def photo(t, nom):
     open(f"{OUT}/{nom}.png", "wb").write(adb(t, "exec-out", "screencap", "-p", raw=True))
 
-def chercher(t, motif, delai=40):
+def chercher(t, motif, delai=90):
     """Attend un texte (expression régulière, sans casse), en faisant défiler s'il faut."""
     fin, tour = time.time() + delai, 0
     while time.time() < fin:

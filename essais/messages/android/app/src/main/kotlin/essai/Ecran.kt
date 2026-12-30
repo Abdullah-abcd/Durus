@@ -125,6 +125,7 @@ class Ecran : ComponentActivity() {
     private fun montrer(vue: View, defilable: Boolean = true) {
         val v = if (defilable) ScrollView(this).apply { addView(vue) } else vue
         v.setBackgroundColor(0xFFFAFBF9.toInt())
+        window.statusBarColor = 0xFFFAFBF9.toInt(); window.navigationBarColor = 0xFFFAFBF9.toInt()
         v.setOnApplyWindowInsetsListener { w, i ->
             if (android.os.Build.VERSION.SDK_INT >= 30) {
                 val m = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
