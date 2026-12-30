@@ -79,7 +79,7 @@ const neuf = () => ({
   pile: [{ n: 'jour' }], faits: { fond: 2 }, avance: { 'fond:2': .35 }, mon: 'fond', sus: new Set(), leconJour: false, file: null, dos: false, lig: null, seules: {},
   l: null, son: null, mots: null, c: { n: 18, t: 0, joue: false, boucle: false, qui: 0, fin: null, coeur: false, ph: 0, pt: 0, tour: 1, verset: 1, suite: 1 }, vus: new Set([1, 67, 78, 87, 112, 113, 114]),
   z: null, favs: [{ n: 2, t: .86, nom: 'La fin d’Al-Baqara', im: 'lac' }], opt: { gros: false, voix: false, lumiere: true, savant: true, priere: true }, jour: null, recits: {}, aides: [], pass: null, pour: new Set(),
-  court: { i: 0, t: 0, joue: true, x: null }, large: false, sansTrad: false, sujet: null, q: '', feuille: null, voix: null, reprise: null, notif: null, tard: [], pratique: null, maj: null, aMaj: false, test: null, avant: null, anime: false, emporte: 0,
+  court: { i: 0, t: 0, joue: true, x: null }, large: false, sujet: null, q: '', feuille: null, voix: null, reprise: null, notif: null, tard: [], pratique: null, maj: null, aMaj: false, test: null, avant: null, anime: false, emporte: 0,
   nonLu: { famille: 2, frere: 1 }, recu: { vu: [9, 10, 11], aime: [10] }, chatVu: false, choisie: null, ecrit: null, glis: 0, petit: null, lot: 0, soir: { n: 0, vu: false, qui: new Set(), fait: false }, phrases: [], connus: new Set(), waM: 'durus', arr: { pas: 0, nom: '', role: null, dit: [] },
   vote: [['frere', 'wudu', 1, ['frere']], ['mere', 'priere', 1, ['mere', 'pere']], ['pere', 'arabe', 1, ['frere']]],
   marques: [['fond', 150, 'coeur', 'pere'], ['fond', 330, 'baraka', 'mere'], ['fond', 540, 'voix', 'frere']].map(([s, t, type, k]) => ({ cle: sen(s).pas[2][0], t, type, k, cote: 'lui', d: '0:09' })).concat([[150, 'coeur', 'pere'], [420, 'baraka', 'mere']].map(([t, type, k]) => ({ cle: com('priere-1').t, t, type, k, cote: 'lui' }))),
@@ -108,10 +108,10 @@ const retour = bt('retour', 'Back', 'Retour', 'ret');
 const anneau = (f, cls = '') => `<svg class="ann ${cls}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle class="av1" cx="50" cy="50" r="46" pathLength="100" style="stroke-dashoffset:${100 - f * 100}"/></svg>`;
 const moi = (k, cls = '') => `<span class="moi ${cls}" style="--c:${GENS[k][2]}">${ic(GENS[k][1])}</span>`;
 /* « Toi » : toujours en haut à gauche, sur les 5 onglets */
-const toi = `<button class="moib" data-a="feuille:profil" aria-label="Toi, à ma façon">${moi('moi')}</button>`;
+const toi = () => `<button class="moib" data-a="feuille:profil" aria-label="Toi, à ma façon">${moi('moi')}</button>`;
 const court1 = r => esc(r.split(' ').slice(-1)[0].replace(/^A[a-z]+-/, ''));
 const mic3 = '<span class="ondes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>';
-const tete = (t, g = toi, d = '') => `<header class="tete">${g}<h1>${t}</h1><span class="droite">${d}</span></header>`;
+const tete = (t, g = toi(), d = '') => `<header class="tete">${g}<h1>${t}</h1><span class="droite">${d}</span></header>`;
 const carteCompil = (id, cls = '', titre) => { const c = com(id); return `<button class="compil ${cls}" data-a="compil:${id}" ${img(IMG[c.sujet])}><span class="etq">${ic('Films')}${min(duree(c))}</span><span class="rp">${ic('PlayFilled')}</span><span class="ct"><b>${nb(titre || c.t)}</b><small>${nbSav(c) > 1 ? nbSav(c) + ' savants' : simple(c.ex[0][0]).replace('Cheikh ', '')}</small></span></button>`; };
 /* la semaine se lit sans lire : couverts barrés = jeûne (lundi, jeudi), mosquée = vendredi ; annoncés la veille */
 const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'], REPERE = { 0: 'Jeune', 3: 'Jeune', 4: 'Mosquee' };
@@ -138,7 +138,7 @@ E.jour = () => {
   const milieu = jf ? `<div class="hmil fin1"><h1>Journée complète</h1><p>La science se vit.</p><div class="libre"><button data-a="reprendre"><i ${img(p[3])}>${ic('PlayFilled')}</i>Encore</button><button data-a="sourate:${S.c.n}"><i ${img('dunes-nuit')}>${ic('OpenBook')}</i>Coran</button><button data-a="zikr:${m}"><i ${img(m === 'matin' ? 'dunes' : 'lac')}>${ic(m === 'matin' ? 'Sun' : 'Crescent')}</i>Invocations</button></div></div>`
     : ca ? `<div class="hmil"><h1>${n > 1 ? 'Tes ' + n + ' cartes' : S.petit ? 'Une seule carte' : 'Ta dernière carte'}</h1><button class="geant" data-a="cartes" aria-label="Commencer les cartes">${anneau(S.sus.size / CARTES.length)}<span>${ic('Words')}</span></button><b>Commencer</b></div>`
     : `<div class="hmil"><small>Étape ${i + 1} sur ${s.pas.length}</small><h1>${esc(p[0])}</h1><button class="geant" data-a="reprendre" aria-label="${av ? 'Reprendre' : 'Commencer'} la leçon">${anneau(av)}<span>${va ? mic3 : ic('PlayFilled')}</span></button><b>${av ? 'Reprendre' : 'Commencer'} · ${min(p[2])}</b><button class="petitj" data-a="troismin">${ic('Clock')}Que 3 minutes ?</button></div>`;
-  return { scene: jf ? 'village' : ca ? 'lac-rose' : p[3], type: 'hero', cl: 'accueil', corps: `<div class="hero"><header class="tete hsem">${toi}${semaine()}</header>${milieu}${jf ? '' : pasJour()}</div><div class="corps">
+  return { scene: jf ? 'village' : ca ? 'lac-rose' : p[3], type: 'hero', cl: 'accueil', corps: `<div class="hero"><header class="tete hsem">${toi()}${semaine()}</header>${milieu}${jf ? '' : pasJour()}</div><div class="corps">
     ${cartePriere()}
     <button class="parlerb" data-a="d_parler"><i>${ic('Mic')}</i><span><b>Parler arabe</b><small>10 min, sur ta dernière vidéo</small></span>${mic3}</button>
     ${S.pratique && !S.pratique.fait ? `<div class="prat">${ic('Leaf')}<span><b>Tu voulais l’appliquer</b><small>${mic3} ${S.pratique.d}</small></span><button data-a="pratiquefaite">${ic('Check')}Fait</button></div>` : ''}
@@ -162,7 +162,7 @@ E.sentier = () => {
     const la = s.id === 'fond' && o.k === 'pas' ? Object.keys(OU).filter(k => OU[k] === o.j) : [];
     return `<button class="noeud ${e} n-${o.k} ${g ? 'g' : 'd'}" style="${st}" data-a="${a}" ${e === 'ici' && o.k !== 'test0' ? 'id="ici"' : ''}><span class="r">${rond}</span><span class="l">${e === 'ici' && o.k === 'pas' ? '<small class="tu">Tu es ici</small>' : ''}<b>${lie(t)}</b><small>${d}</small>${la.length ? `<span class="la">${la.map(k => moi(k, 'mini1')).join('')}</span>` : ''}${o.k === 'pas' && S.recits[s.id + ':' + o.j] ? `<span class="dit2">${ic('Mic')}Ta voix ${S.recits[s.id + ':' + o.j]}</span>` : ''}</span></button>`;
   }).join('');
-  return { scene: pays(s), type: 'plein', cl: 'grimpe', corps: `<div class="mhaut">${toi}<button class="pilule" data-a="feuille:sentiers"><b>${s.nom}${s.livre ? `<small>Chapitre ${s.chap}</small>` : ''}</b>${ic('Down')}</button><span>${f} sur ${s.pas.length}</span></div>
+  return { scene: pays(s), type: 'plein', cl: 'grimpe', corps: `<div class="mhaut">${toi()}<button class="pilule" data-a="feuille:sentiers"><b>${s.nom}${s.livre ? `<small>Chapitre ${s.chap}</small>` : ''}</b>${ic('Down')}</button><span>${f} sur ${s.pas.length}</span></div>
     <div class="montee" style="height:${H}px"><div class="sommet"><span>${ic(complet(s) ? 'Check' : 'Lock')}</span><b>${s.livre ? 'Fin du chapitre ' + s.chap : complet(s) ? 'Sentier fini' : 'Au bout'}</b><small>${complet(s) ? 'La suite est ouverte' : s.livre ? 'Une tranche d’or de plus' : 'Tu maîtrises ' + s.nom.replace(/^L/, 'l')}</small>${tranches(s)}</div><svg width="${W}" height="${H}" aria-hidden="true">${seg}</svg>${nd}</div>`,
     pied: complet(s) && chapSuivant(s) ? `<button class="plein" data-a="mon:${chapSuivant(s).id}">${ic('Right')}Chapitre ${s.chap + 1}</button>` : complet(s) ? `<button class="plein" data-a="feuille:sentiers">${ic('Path')}Choisir la suite</button>` : `<button class="plein" data-a="grimper">${ic('PlayFilled')}${S.avance[s.id + ':' + i] ? 'Reprendre' : 'Commencer'} · ${min(s.pas[i][2])}</button>`, vers: '#ici' };
 };
@@ -215,7 +215,7 @@ const zLignes = () => { const z = S.z; return LIGNES[z.i].map((l, k) => gris(l, 
 /* --- explorer : chercher, tomber sur un short, puis ça continue --- */
 E.explorer = () => {
   const suj = S.sujet !== null;
-  return { scene: 'mer', type: 'rien', corps: `${tete(suj ? SUJETS[S.sujet][0] : 'Explorer', suj ? retour : toi)}${suj ? '' : `<div class="chl"><label class="champ">${ic('Search')}<input id="q" type="search" placeholder="Ta question" autocomplete="off" value="${esc(S.q)}"></label><button class="micg" data-a="dicter" aria-label="Chercher avec la voix">${ic('Mic')}</button></div>`}<div id="res">${resultats()}</div>` };
+  return { scene: 'mer', type: 'rien', corps: `${tete(suj ? SUJETS[S.sujet][0] : 'Explorer', suj ? retour : toi())}${suj ? '' : `<div class="chl"><label class="champ">${ic('Search')}<input id="q" type="search" placeholder="Ta question" autocomplete="off" value="${esc(S.q)}"></label><button class="micg" data-a="dicter" aria-label="Chercher avec la voix">${ic('Mic')}</button></div>`}<div id="res">${resultats()}</div>` };
 };
 const rang = (a, im, t, s, n) => `<button class="rang" data-a="${a}"><span class="vig ${n ? 'num1' : ''}" ${im ? img(im) : ''}>${n || ic('PlayFilled')}</span><span class="txt"><b>${esc(t)}</b><small>${esc(s)}</small></span></button>`;
 const vitrine = () => `<section><h2>Sujets</h2><div class="tuiles">${SUJETS.map((x, k) => `<button ${img(x[1])} data-a="sujet:${k}"><b>${x[0]}</b></button>`).join('')}</div></section>
@@ -427,8 +427,10 @@ const inter = (k, i, t, d) => `<button class="ligne inter" data-a="opt:${k}" rol
 /* tout ce qui n'est pas « lecture » ou « 15 s » est là, à un toucher */
 const caseP = (a, i, t, on = 0) => `<button data-a="${a}" class="${on ? 'on' : ''}"><i>${ic(i)}</i><b>${t}</b></button>`;
 const F = {
-  plus: () => { const l = S.l, src = l.s || l.vs, tard = S.tard.some(x => x.t0 === l.t0); return `${mesMots()}<div class="cases">${caseP('feuille:partager', 'Send', 'Envoyer')}${S.mots ? '' : caseP('parler:moment', 'Mic', 'Ma voix')}${src ? caseP('demander', 'Main', 'Explique-moi') : ''}${caseP('garder', tard ? 'KeepFilled' : 'Keep', 'Plus tard', tard)}${caseP('trad', 'Arabic', 'Traduction', !S.sansTrad)}${caseP('large', 'Large', 'En large', S.large)}${caseP('dodo', 'Crescent', S.dodo ? S.dodo + ' min' : 'Dormir', S.dodo)}${l.s ? caseP('casque', 'Casque', 'Sans regarder', l.ch !== undefined) : ''}${caseP('feuille:signaler', 'Drapeau', 'Signaler')}</div>
-    ${l.seg ? `<button class="pale" data-a="resterlong">${ic('PlayFilled')}Rester sur cette leçon</button>` : ''}<div class="simus"><button class="simu" data-a="film:fin">Maquette : la fin</button><button class="simu" data-a="c_panne">Voir : vidéo bloquée</button></div>`; },
+  /* rangé en trois familles, toujours au même endroit : on va droit à la bonne */
+  plus: () => { const l = S.l, src = l.s || l.vs, tard = S.tard.some(x => x.t0 === l.t0), rg = (c, i, t, x) => `<section class="rang3 ${c}"><h3>${ic(i)}${t}</h3><div class="cases">${x}</div></section>`;
+    return `${mesMots()}${rg('v', 'Text', 'Comprendre', `${caseP('avance', 'Next', 'D’avance', S.aide)}${caseP('trad', 'Arabic', 'Français', S.trad)}${src ? caseP('demander', 'Main', 'Explique-moi') : ''}`)}${rg('r', 'Eye', 'Regarder', `${caseP('large', 'Large', 'Grand écran', S.large)}${l.s ? caseP('casque', 'Casque', 'Sans image', l.ch !== undefined) : ''}${caseP('dodo', 'Crescent', S.dodo ? S.dodo + ' min' : 'Dormir', S.dodo)}`)}${rg('p', 'Send', 'Partager', `${caseP('feuille:partager', 'Send', 'Envoyer')}${S.mots ? '' : caseP('parler:moment', 'Mic', 'Ma voix')}${caseP('garder', tard ? 'KeepFilled' : 'Keep', 'Garder', tard)}`)}
+    ${l.seg ? `<button class="pale" data-a="resterlong">${ic('PlayFilled')}Rester sur cette leçon</button>` : ''}<div class="petits3"><button data-a="visuel:base">${ic('Image')}Image d’origine</button><button data-a="feuille:signaler">${ic('Drapeau')}Signaler</button></div><div class="simus"><button class="simu" data-a="film:fin">Maquette : la fin</button><button class="simu" data-a="c_panne">Voir : vidéo bloquée</button></div>`; },
   partager: () => `<h2>Envoyer</h2>${[['moment', 'Extrait', 'Un petit passage', '3 minutes, à qui tu veux'], ['envoyer', 'Gens', 'Toute la vidéo', 'À la famille'], ['recommander', 'Heart', 'Recommander', 'Sans ton nom, si tu veux']].map(x => `<button class="ligne" data-a="${x[0]}">${ic(x[1])}<span><b>${x[2]}</b><small>${x[3]}</small></span></button>`).join('')}`,
   icone: () => { const [, i, c] = GENS.moi; return `<div class="icoh">${moi('moi', 'tgd')}<h2>Ton icône</h2></div><div class="icog" role="group" aria-label="Icône">${MESICO.map((x, k) => `<button data-a="monico:${k}" class="${x === i ? 'on' : ''}" aria-pressed="${x === i}" aria-label="${NOMICO[k]}" style="--c:${c}">${ic(x)}</button>`).join('')}</div><div class="icoc" role="group" aria-label="Couleur">${MESCOUL.map((x, k) => `<button data-a="macoul:${k}" class="${x === c ? 'on' : ''}" aria-pressed="${x === c}" aria-label="Couleur ${k + 1}" style="--c:${x}"><i></i></button>`).join('')}</div><button class="plein" data-a="feuille:">${ic('Check')}C’est moi</button>`; },
   recit: () => `<h2>Qui récite ?</h2><div class="rg">${RECITATEURS.map((r, k) => `<button data-a="recit:${k}" class="${k === S.c.qui ? 'on' : ''}"><i ${img(DISQUES[k])}>${k === S.c.qui ? ic('Check') : ''}</i><b>${esc(r)}</b></button>`).join('')}</div>`,
@@ -482,7 +484,7 @@ function scene(n) {
 }
 /* le petit lecteur : le même partout, il garde ta place */
 function miniLecteur(n) {
-  if (!S.son || ['lecteurcoran', 'lecteur', 'shorts', 'cartes', 'oreille', 'fini', 'test', 'zikr', 'chez', 'chezm', 'clip', 'arrivee', 'soir', 'fini3', 'ecoute', 'pausefin'].includes(n)) return '';
+  if (!S.son || ['lecteurcoran', 'lecteur', 'shorts', 'cartes', 'oreille', 'fini', 'test', 'zikr', 'chez', 'chezm', 'clip', 'arrivee', 'soir', 'fini3', 'ecoute', 'avance', 'pausefin'].includes(n)) return '';
   const co = S.son === 'coran', c = S.c, l = S.l, m = !co && S.mots, j = co ? c.joue : l.joue;
   return `<div class="mini"><button class="t" data-a="${co ? 'va:lecteurcoran' : l.menu ? 'va:ecoute' : 'va:lecteur'}" aria-label="Rouvrir"><i ${img(co ? 'dunes-nuit' : l.im)}>${j ? mic3 : ''}</i><span><b ${m ? 'class="ar" lang="ar"' : ''}>${co ? esc(SOURATES[c.n - 1][1]) : m ? mots[m.i].ar : esc(l.t0)}</b><small>${co ? 'Coran' : m ? mots[m.i].fr : l.compil ? 'Compilation' : `<span id="mtps"></span>`}</small></span></button><button data-a="mini:recule" aria-label="Reculer de 15 secondes">${ic('Moins')}<em>15</em></button><button data-a="mini:joue" aria-label="${j ? 'Pause' : 'Écouter'}">${ic(j ? 'PauseFilled' : 'PlayFilled')}</button><button data-a="mini:stop" aria-label="Arrêter">${ic('Close')}</button><u><i id="mav"></i></u></div>`;
 }
@@ -495,7 +497,7 @@ function dessine(garde = true) {
   const af = meme && ['q', 'msg'].includes(document.activeElement?.id) && document.activeElement.id, change = cle !== derniere; derniere = cle;
   const sensE = S.pile.length > prof ? 'tr-av' : S.pile.length < prof ? 'tr-ar' : 'tr-fo', nf = (S.feuille || '').split('/')[0], vf = vueEl.querySelector('.voileb'), yf = vf && nf === ancF ? vf.firstElementChild.scrollTop : 0, memeF = nf && nf === ancF; prof = S.pile.length; ancF = nf;
   const app = boite.querySelector('.app');
-  const large = S.large && v.n === 'lecteur', dejaPret = meme && app.classList.contains('pret');
+  const large = S.large && v.n === 'lecteur' && boite.clientHeight > boite.clientWidth, dejaPret = meme && app.classList.contains('pret');
   app.className = `app nuit ty-${r.type} ${r.cl || ''} ${S.opt.gros ? 'gros' : ''} ${large ? 'large' : ''} ${dejaPret ? 'pret prevu' : ''}`; if (large) { app.style.setProperty('--lw', boite.clientHeight + 'px'); app.style.setProperty('--lh', boite.clientWidth + 'px'); }
   app.querySelectorAll('.voileb.part').forEach(e => e.remove());
   app.scrollTo(0, 0); vueEl.scrollTo(0, 0);
@@ -626,7 +628,6 @@ const A = {
   /* un passage demandé : on arrive un peu avant, pour le contexte */
   passage(s, i, a, b, qui) { S.notif = null; const p = sen(s).pas[+i], dem = qui !== 'moi' && !S.aides.some(x => x.s === s && x.i === +i && x.a === +a); ouvreFilm({ vs: [s, +i], t0: p[0], qui: p[1], d: p[2], im: p[3], t: Math.max(0, a - 20), ...(qui === 'moi' ? {} : { expl: { qui, a: +a, b: +b, demande: dem } }) }); dire('20 s avant, pour comprendre'); },
   large() { S.large = !S.large; S.feuille = null; dessine(); if (S.large) dire('Tourne ton téléphone'); },
-  trad() { S.sansTrad = !S.sansTrad; dessine(); },
   monico(k) { GENS.moi = [GENS.moi[0], MESICO[k], GENS.moi[2]]; dessine(); },
   macoul(k) { GENS.moi = [GENS.moi[0], GENS.moi[1], MESCOUL[k]]; dessine(); },
   demander() { const l = S.l; S.attend = l.joue; pauseFilm(); S.pass = [Math.max(0, Math.floor(l.t) - 45), Math.max(15, Math.floor(l.t))]; S.feuille = 'passage'; dessine(); },
@@ -730,6 +731,8 @@ const A = {
   /* les deux côtés : « Toi » (tu retrouves ta vidéo), « Chez … » (son téléphone) */
   cote(c) {
     const o = S.duo; S.feuille = null;
+    // arrivé sans être passé par « Toi » (invitation) : il n'y a pas de vidéo à retrouver
+    if (!o || c === 'moi' && !o.retour) return A.onglet('famille');
     if (c === 'moi') { Object.assign(S, { pile: [...o.retour.pile], l: o.retour.l, son: o.retour.son }); o.cote = 'moi'; const rep = o.mode === 'reac' && S.l && S.marques.filter(m => m.cote === 'lui' && m.cle === S.l.t0).pop();
       if (S.l) joueFilm(); if (rep) { S.l.t = Math.max(0, rep.t - 1.5); S.choisie = null; } return dessine(false); }
     if (S.attend && S.l) joueFilm(); S.attend = false;
@@ -760,7 +763,7 @@ const A = {
   pratiquefaite() { S.pratique.fait = true; dessine(); dire('La science se vit.'); },
   feuille(x, a) { if (S.voix !== null) finVoix(); if (!x && S.attend && S.l) joueFilm(); S.attend = false; S.feuille = x ? a !== undefined ? x + '/' + a : x : null; dessine(); },
   opt(k) { S.opt[k] = !S.opt[k]; dessine(); dire(k === 'savant' ? S.opt.savant ? 'On voit le savant' : 'Le paysage seul' : k === 'gros' ? S.opt.gros ? 'Plus gros partout' : 'Taille normale' : k === 'priere' ? S.opt.priere ? 'Un message 15 min avant' : 'Aucun message' : k === 'voix' ? S.opt.voix ? 'Durus lit chaque écran. Maquette, sans son' : 'Durus ne lit plus' : S.opt.lumiere ? 'Ta famille voit ta lumière' : 'Ta famille ne voit rien'); },
-  emporter() { S.emporte = 1; const st = S, e = q$('[data-a="emporter"]'); e.classList.add('charge'); setTimeout(() => { if (S !== st) return; S.emporte = 100; if (S.feuille === 'profil') dessine(); dire('Prêt sans Internet'); }, 1600); },
+  emporter() { S.emporte = 1; const st = S, e = q$('[data-a="emporter"]'); e.classList.add('charge'); setTimeout(() => { if (S !== st) return; S.emporte = 100; if (S.feuille?.startsWith('profil')) dessine(); dire('Prêt sans Internet'); }, 1600); },
   maj(x) { S.feuille = null; if (x === 'propose') S.maj = 'propose'; else if (x === 'go') { S.maj = 'cours'; S.majt = 0; } else { if (x === 'fin') majFaite = true; S.aMaj = x === 'tard'; S.maj = null; if (x === 'fin') { S.pile = [{ n: 'jour' }]; } } dessine(x !== 'fin'); if (x === 'tard') dire('Elle te sera proposée à la prochaine ouverture'); },
 };
 function piste(quoi, ev, b, i, tire) {
@@ -861,7 +864,7 @@ const DEMO = {
   liste: ['.proch', () => { S.file = [3, 4]; S.dos = true; S.lig = { n: 3, rate: new Set() }; S.pile.push({ n: 'cartes' }); }],
 };
 /* les lots (lot-*.js, chargés avant ce fichier) : chacun ajoute ses écrans (E), ses feuilles (F), ses gestes (A), ses démonstrations (DEMO) et son horloge (TICK) */
-(window.LOTS || []).forEach(f => f({ E, F, A, DEMO, TICK, NOMF, NOMV, get S() { return S; }, get boite() { return boite; }, q$, vue, aller, dessine, dire, quitter, ouvreFilm, leconFilm, compilFilm, joueFilm, pauseFilm, ic, esc, nb, lie, url, img, min, mmss, tete, bt, retour, moi, anneau, gris, pastille, sen, com, ici, BLOC, fawzan, reste, GENS, A_QUI, ICONES, PLUS, SENTIERS, COMPILATIONS, CARTES, VIENDRA, carteCompil, devant, recue }));
+(window.LOTS || []).forEach(f => f({ E, F, A, DEMO, TICK, NOMF, NOMV, get S() { return S; }, get boite() { return boite; }, q$, vue, aller, dessine, dire, quitter, ouvreFilm, leconFilm, compilFilm, joueFilm, pauseFilm, PRIERES, prochaine, hm, ic, esc, nb, lie, url, img, min, mmss, tete, bt, retour, moi, anneau, gris, pastille, sen, com, ici, BLOC, fawzan, reste, GENS, A_QUI, ICONES, PLUS, SENTIERS, COMPILATIONS, CARTES, VIENDRA, carteCompil, devant, recue }));
 /* les entrées du lot d ne font rien de grave s'il manque */
 for (const k of ['d_parler', 'd_hifz', 'd_invoc', 'd_guide', 'd_preuves']) A[k] ||= () => dire('Bientôt');
 return {

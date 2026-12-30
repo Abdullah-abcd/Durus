@@ -4,8 +4,6 @@
   { v: 14, k: 'priere', nom: 'Bientôt la prière', i: 'Bell', im: 'village', d: 'Le temps qui reste, en grand. Un message arrive 15 min avant.' },
   { v: 14, k: 'shorts', nom: 'Shorts', i: 'Shorts', im: 'eau', d: 'Glisse vers le haut. Un seul nom, une seule icône, partout.' },
   { v: 14, k: 'pause', nom: 'Pause', i: 'Tasse', im: 'lac', d: '10 ou 30 min, à écouter en faisant autre chose. Aucun mot nouveau.' },
-  { v: 14, k: 'large', nom: 'En large, si tu veux', i: 'Large', im: 'mer', d: 'Debout par défaut. Touche l’icône en haut pour revenir.' },
-  { v: 14, k: 'plus', nom: 'Le reste, à un toucher', i: 'Points', im: 'pierres', d: 'Envoyer, dormir, expliquer, traduction : tout est resté là.' },
   { v: 14, k: 'icone', nom: 'Ton icône, ta couleur', i: 'Palmier', im: 'route', d: 'Choisis un dessin, puis une couleur.' },
   { k: 'c-passage', nom: 'Une question, le passage', i: 'Search', im: 'mer', d: 'Pose ta question : la recherche montre le passage.' },
   { k: 'c-panne', nom: 'Vidéo qui bloque', i: 'Drapeau', im: 'pic', d: 'Détectée et signalée toute seule.' },
@@ -56,7 +54,7 @@
   E.shorts = () => {
     const st = L(), s = S(), c = s.court; c.x = item(c.i); st.n = Math.max(st.n, c.i + 4);
     return { scene: c.x.im, type: 'rien', seul: 1, cl: 'fluxe', corps: Array.from({ length: st.n }, (_, i) => carte(i)).join(''),
-      barre: `<header class="tete c-ht">${bt('retour', 'Back', 'Retour', 'ret')}<h1>${ic('Shorts')}Shorts</h1>${bt('feuille:c_filtre', 'Filter', 'Choisir un genre', st.cat === 'tout' ? '' : 'on')}</header>`,
+      barre: `<header class="tete c-ht">${bt('retour', 'Back', 'Retour', 'ret')}<h1></h1>${bt('feuille:c_filtre', 'Filter', 'Choisir un genre', st.cat === 'tout' ? '' : 'on')}</header>`,
       apres: z => { z.scrollTop = c.i * z.clientHeight; suis(z); let q = 0; z.addEventListener('scroll', () => { q ||= requestAnimationFrame(() => { q = 0; if (z.isConnected) suis(z); }); }, { passive: true }); } };
   };
   const pause = () => { if (S().l) S().l.joue = false; S().c.joue = false; };

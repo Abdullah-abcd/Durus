@@ -1,8 +1,11 @@
+# Maquette 15, la leçon (`lot-e`)
+`lot-e` tient la voix, les sous-titres (`PAGES` : deux lignes et leur traduction), « D'avance » (`ligne`, `pos` : la même horloge dans l'essai et dans la leçon), l'écran nu, les paysages dessinés, le visuel et la correction d'un mot. Simulé : son et minutage. Dans « D'avance », la voix est celle du téléphone, si elle est arabe et sans Internet.
+
 # Maquette 14 (« apaisé », T-052)
 Son avis : `../SES-MOTS-10-maquette.md`. Le découpage : `LOTS2.md`. Le nouveau « Parler, Coran, invocations, prière, preuves » est dans `lot-d` ; tout le reste a été allégé dans `app`, `lot-a`, `lot-b`, `lot-c`.
 - **Leçon** : trois boutons (−15, lecture, +15), cœur et merci petits, le reste sous « … » (`F.plus`). Sous-titre : deux lignes au plus, qui suivent la voix. Mots nouveaux : 3 au plus par vidéo, les plus fréquents, jamais un rare. `.bravop` (la phrase) et `.bravoc` (le cours) partent seuls.
 - **Accueil** : semaine, gros bouton, « Que 3 minutes ? », prière (heures d'exemple), parler arabe. **Shorts** partout, **Pause** 10 ou 30 min (a remplacé « Je mange » et « Juste écouter »). Portrait, `large` en option. Icône et couleur (`F.icone`).
-- **Test** : une phrase, finit par une facile. Fin d'étape : l'animation attend la classe `pret`. **Question du soir** : mini-jeu ; le tirage au hasard est « À décider ».
+- **Test** : une phrase, finit par une facile. Fin d'étape : l'animation attend la classe `pret`. **Question du soir** : mini-jeu ; « Au hasard » choisit qui commence (ni mise ni gain).
 - Exemples à remplacer : phrases des sous-titres, fréquence des mots, heures de prière. Le vrai minutage mot à mot demande une vraie transcription.
 - Attention : ne jamais nommer une classe `ar` (elle met l'écran à l'envers) ; `essai.js` le vérifie.
 - Essais : `VITE=1 node essai.js [captures]`, `node essai-ecran.js`, `node essai-micro.js`.

@@ -25,7 +25,7 @@ const ok = (c, m) => { console.log(c ? 'ok   ' : 'ÉCHEC', m); if (!c) process.e
   const bas = p => p.innerText('#bas'), J = p => p.evaluate(() => window.J);
   const fiches = j => Object.entries(j.docs).filter(([k]) => k.startsWith('choix/') && !k.includes('encours'));
 
-  let p = await page('bien'); const [k0, nN] = await p.evaluate(() => [window.NEUFS_LOTS?.[0]?.k || 'trois', document.querySelectorAll('#liste [data-c^="neuf:"]').length]); await choisir(p); ok((await J(p)).dits.length === 0, 'choisir ne réveille pas Claude');
+  let p = await page('bien'); const [k0, nN] = await p.evaluate(() => [(window.NEUFS_LOTS?.find(x => x.v === 15) || window.NEUFS_LOTS?.[0])?.k || 'trois', document.querySelectorAll('#liste [data-c^="neuf:"]').length]); await choisir(p); ok((await J(p)).dits.length === 0, 'choisir ne réveille pas Claude');
   ok(Object.keys((await J(p)).docs).some(k => k.startsWith('choix/encours-')), 'mais chaque choix est déjà dans la base');
   await valider(p); let j = await J(p), [[id, v]] = fiches(j);
   ok(fiches(j).length === 1 && v.type === 'validation' && JSON.stringify(v.choix) === '{"liste":"A"}' && v.vus.join() === k0 && v.maquette === 'durus-look-v3', 'validation gardée dans la base');
