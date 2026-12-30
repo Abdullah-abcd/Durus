@@ -68,10 +68,12 @@ def ecrire(t, motif, valeur):
         time.sleep(1)
 
 def lancer(t, compte, neuf=True):
+    # Fermer puis attendre : sinon Android tue l'appli relancée en finissant de retirer l'ancienne (vu le 30/12).
+    adb(t, "shell", "am", "force-stop", PKG)
+    time.sleep(5)
     if neuf:
         adb(t, "shell", "pm", "clear", PKG)
-    else:
-        adb(t, "shell", "am", "force-stop", PKG)
+        time.sleep(5)
     adb(t, "shell", "am", "start", "-n", f"{PKG}/.Ecran", "--es", "compte_essai", compte)
     time.sleep(3)
 
