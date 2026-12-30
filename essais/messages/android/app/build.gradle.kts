@@ -17,11 +17,12 @@ android {
         applicationId = "fr.durus.essai.messages"
         minSdk = 28
         targetSdk = 35
-        versionCode = 1
-        versionName = "essai-1"
+        versionCode = 2
+        versionName = "essai-2"
         buildConfigField("String", "SERVEUR", "\"$serveur\"")
         buildConfigField("boolean", "CLE_ESSAI", "$cleEssai")
         manifestPlaceholders["clair"] = serveur.startsWith("http://").toString()
+        manifestPlaceholders["schema"] = URI(serveur).scheme
         manifestPlaceholders["hote"] = URI(serveur).host
     }
     buildFeatures { buildConfig = true }
@@ -36,6 +37,7 @@ kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarg
 
 dependencies {
     implementation(project(":core"))
+    implementation("androidx.core:core-ktx:1.15.0")
     implementation("com.google.crypto.tink:tink-android:1.24.0")
     implementation("androidx.activity:activity-ktx:1.9.3")
     implementation("androidx.credentials:credentials:1.5.0")

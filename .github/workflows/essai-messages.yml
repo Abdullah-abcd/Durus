@@ -30,7 +30,7 @@ jobs:
       - name: Tests du coffre et du serveur, puis compilation (fausse cle, pour l'essai seulement)
         working-directory: essais/messages
         run: |
-          (cd server && npx wrangler dev --port 8797 --var INVITATION:essai-local > /tmp/serveur0.log 2>&1 & echo $! > /tmp/wr.pid)
+          (cd server && npx wrangler dev --port 8797 > /tmp/serveur0.log 2>&1 & echo $! > /tmp/wr.pid)
           sleep 15
           (cd android && SERVEUR=http://127.0.0.1:8797 gradle --console=plain :core:test :app:assembleDebug -PcleEssai=true)
           kill $(cat /tmp/wr.pid); pkill -f workerd || true

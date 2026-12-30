@@ -53,7 +53,18 @@ class Ecran : ComponentActivity() {
         }
     }
 
-    private val scanner = registerForActivityResult(ScanContract()) { r -> r.contents?.let(::secourir) }
+    private val scanner = registerForActivityResult(ScanContract()) { r ->
+        val lu = r.contents ?: return@registerForActivityResult
+        if (lu.startsWith("DURUS:")) secourir(lu)
+        else invitationDe(android.net.Uri.parse(lu))?.let { if (famille == null) accueil(it) else dire("Tu es déjà dans la famille.") }
+            ?: dire("Ce code n'est pas un code de cette application.")
+    }
+    private var vus = ""
+
+    /** Le jeton d'un lien d'invitation de notre serveur, sinon rien. */
+    private fun invitationDe(u: android.net.Uri?): String? = u
+        ?.takeIf { it.host == java.net.URI(BuildConfig.SERVEUR).host && it.pathSegments.size == 2 && it.pathSegments[0] == "i" }
+        ?.pathSegments?.get(1)
 
     private val battement = object : Runnable {
         override fun run() {
@@ -64,7 +75,9 @@ class Ecran : ComponentActivity() {
                     if (it) { demande = null; tiroir.demande = null; discussions() }
                 }
             } else if (f != null && page != "accueil") {
-                faire({ f.actualiser() }, silencieux = true) { if (page == "conversation") dessinerMessages() }
+                faire({ f.actualiser() }, silencieux = true) {
+                    if (page == "conversation") dessinerMessages() else if (page == "discussions" && signature(f) != vus) discussions()
+                }
             }
             ui.postDelayed(this, 3000)
         }
@@ -79,12 +92,20 @@ class Ecran : ComponentActivity() {
         if (secret != null && code != null) {
             famille = Famille(BuildConfig.SERVEUR, Racine(secret), carnet)
             demande = Famille.Demande(code).also(::attente)
-        } else if (secret == null) accueil() else {
+        } else if (secret == null) accueil(invitationDe(intent.data)) else {
             montrer(texte("Ouverture…"))
             val f = Famille(BuildConfig.SERVEUR, Racine(secret), carnet)
             faire({ f.entrer() }, echec = { reessayer(it) }) { famille = f; discussions() }
         }
     }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        val jeton = invitationDe(intent.data) ?: return
+        if (tiroir.lire() == null) accueil(jeton) else dire("Tu es déjà dans la famille.")
+    }
+
+    private fun signature(f: Famille) = f.membres.joinToString { it.compte + it.remplacePar }
 
     override fun onStart() { super.onStart(); ui.post(battement) }
     override fun onStop() { ui.removeCallbacks(battement); super.onStop() }
@@ -97,7 +118,8 @@ class Ecran : ComponentActivity() {
             ui.post {
                 if (isDestroyed) return@post
                 r.onSuccess(fin).onFailure { e ->
-                    if (!silencieux) echec(if (e is java.io.IOException) "Pas de réseau, ou serveur injoignable." else e.message ?: "Erreur")
+                    if (!silencieux) echec(if (e is java.io.IOException) "Pas de réseau, ou serveur injoignable." else if (e is Refus && e.code == 401) "Ce compte n'existe pas ici. Demande une invitation à un proche."
+                    else e.message ?: "Erreur")
                 }
             }
         }
@@ -145,32 +167,97 @@ class Ecran : ComponentActivity() {
 
     // ---- Entrer ----
 
-    private fun accueil() {
-        page = "accueil"; demande = null
-        val nom = champ("Ton prénom").apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS }
-        val code = champ("Code reçu (ne l'invente pas)")
-        val rempli = { if (nom.text.isBlank() || code.text.isBlank()) { dire("Écris ton prénom et le code de la famille."); false } else true }
-        montrer(colonne(
-            texte("Messages", 30f, VERT), texte("Essai. Écris seulement de faux messages."), nom, texte("Code de famille : il est déjà choisi, recopie celui qu'on t'a donné.", 15f), code,
-            bouton("Créer mon compte") {
-                // Si la création a été coupée, on reprend la même clé d'accès au lieu d'en créer une autre.
-                if (rempli()) cle({ c -> tiroir.lire("neuf") ?: c.creer(nom.text.toString().trim()).also { tiroir.ranger(it, "neuf") } }) { f ->
-                    f.rejoindre(code.text.toString().trim(), nom.text.toString().trim())
-                }
-            },
-            bouton("J'ai déjà un compte", false) { cle({ it.retrouver() }) { f -> f.entrer() } },
-            bouton("J'ai perdu mon accès : un proche m'aide", false) {
-                if (rempli()) lifecycleScope.launch {
+    private fun champPrenom() = champ("Ton prénom").apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS }
+
+    private fun rejoindre(nom: EditText, jeton: String) {
+        val prenom = nom.text.toString().trim()
+        if (prenom.isEmpty()) return dire("Écris ton prénom.")
+        // Si la création a été coupée, on reprend la même clé d'accès au lieu d'en créer une autre.
+        cle({ c -> tiroir.lire("neuf") ?: c.creer(prenom).also { tiroir.ranger(it, "neuf") } }) { f -> f.rejoindre(jeton, prenom) }
+    }
+
+    private fun accueil(invitation: String? = null) {
+        page = "accueil"; demande = null; famille = null
+        val vues = mutableListOf<View>(texte("Messages", 30f, VERT), texte("Essai. Écris seulement de faux messages."))
+        if (invitation != null) {
+            val nom = champPrenom()
+            vues += listOf(texte("Tu es invité dans la famille.", 22f), nom, bouton("Rejoindre") { rejoindre(nom, invitation) },
+                bouton("Retour", false) { accueil() })
+            return montrer(colonne(*vues.toTypedArray()))
+        }
+        vues += bouton("Me connecter") { cle({ it.retrouver() }) { f -> f.entrer() } }
+        vues += bouton("Scanner une invitation", false) { scanner.launch(lecteur("Code d'invitation")) }
+        vues += bouton("J'ai perdu mon accès : un proche m'aide", false) { perdu() }
+        val page0 = colonne(*vues.toTypedArray())
+        montrer(page0)
+        // Sur un serveur tout neuf seulement : la première personne crée la famille, sans invitation.
+        val f = Famille(BuildConfig.SERVEUR, Racine(ByteArray(32)), carnet)
+        faire({ f.familleVide() }, silencieux = true) { vide ->
+            if (vide && page == "accueil") {
+                val nom = champPrenom()
+                page0.addView(nom); page0.addView(bouton("Créer la famille") { rejoindre(nom, "") })
+            }
+        }
+    }
+
+    private fun perdu() {
+        val nom = champPrenom()
+        AlertDialog.Builder(this).setTitle("Revenir avec l'aide d'un proche").setView(nom)
+            .setPositiveButton("Continuer") { _, _ ->
+                val prenom = nom.text.toString().trim()
+                if (prenom.isEmpty()) return@setPositiveButton dire("Écris ton prénom, le même qu'avant.")
+                lifecycleScope.launch {
                     try {
-                        val secret = CleAcces(this@Ecran).creer(nom.text.toString().trim())
+                        val secret = CleAcces(this@Ecran).creer(prenom)
                         val f = Famille(BuildConfig.SERVEUR, Racine(secret), carnet)
-                        faire({ f.demanderSecours(code.text.toString().trim(), nom.text.toString().trim()) }) {
+                        faire({ f.demanderSecours(prenom) }) {
                             tiroir.ranger(secret); tiroir.demande = it.code; famille = f; demande = it; attente(it)
                         }
                     } catch (e: Exception) { dire(e.message ?: "Erreur") }
                 }
-            },
-        ))
+            }.setNegativeButton("Annuler", null).show()
+    }
+
+    private fun lecteur(titre: String) = ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setOrientationLocked(false)
+        .setBeepEnabled(false).setPrompt(titre)
+
+    // ---- Inviter ----
+
+    private fun inviter() {
+        val f = famille ?: return
+        faire({ f.inviter() }) { jeton ->
+            page = "invitation"
+            val lien = "${BuildConfig.SERVEUR}/i/$jeton"
+            val qr = ImageView(this).apply {
+                setImageBitmap(BarcodeEncoder().encodeBitmap(lien, BarcodeFormat.QR_CODE, 700, 700))
+                adjustViewBounds = true; contentDescription = "Code d'invitation"
+            }
+            montrer(colonne(
+                texte("Inviter une personne", 24f, VERT),
+                texte("À côté de toi : elle ouvre l'application et scanne ce code. Loin : envoie-lui le lien. Il sert une seule fois, pendant 7 jours."),
+                qr,
+                bouton("Envoyer le lien d'invitation") {
+                    partager(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(android.content.Intent.EXTRA_TEXT, "Rejoins la famille : $lien"))
+                },
+                bouton("Envoyer l'application", false) { envoyerAppli() },
+                texte(lien, 12f).apply { setTextIsSelectable(true) },
+                bouton("Retour", false) { discussions() },
+            ))
+        }
+    }
+
+    private fun partager(i: android.content.Intent) = startActivity(android.content.Intent.createChooser(i, "Envoyer avec"))
+
+    private fun envoyerAppli() {
+        faire({
+            val copie = java.io.File(cacheDir, "appli/Messages-essai.apk").apply { parentFile!!.mkdirs() }
+            java.io.File(applicationInfo.sourceDir).copyTo(copie, overwrite = true)
+        }) { copie ->
+            val adresse = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.partage", copie)
+            partager(android.content.Intent(android.content.Intent.ACTION_SEND).setType("application/vnd.android.package-archive")
+                .putExtra(android.content.Intent.EXTRA_STREAM, adresse).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        }
     }
 
     private fun cle(obtenir: suspend (CleAcces) -> ByteArray, entrer: (Famille) -> Unit) {
@@ -224,14 +311,9 @@ class Ecran : ComponentActivity() {
         vues += bouton("J'ai appris une carte (+1)", false) {
             faire({ f.garderProgres(JSONObject().put("cartes", appris + 1)) }) { discussions() }
         }
-        vues += bouton("Actualiser la liste", false) { faire({ f.actualiser() }) { discussions() } }
+        vues += bouton("Inviter quelqu'un", false) { inviter() }
         vues += bouton("Aider un proche à revenir", false) { choisirProche() }
-        vues += bouton("Changer de téléphone (simulation : effacer ici)", false) {
-            AlertDialog.Builder(this).setMessage("L'application oublie tout sur ce téléphone, comme un téléphone neuf. Ton compte reste.")
-                .setPositiveButton("Effacer ici") { _, _ ->
-                    tiroir.vider(); getSharedPreferences("cles-connues", 0).edit().clear().apply(); famille = null; brouillons.clear(); accueil()
-                }.setNegativeButton("Non", null).show()
-        }
+        vus = signature(f)
         montrer(colonne(*vues.toTypedArray()))
     }
 
@@ -261,7 +343,7 @@ class Ecran : ComponentActivity() {
             .setPositiveButton("Scanner le code") { _, _ ->
                 aSecourir = m.compte
                 if (colle.text.isNotBlank()) secourir(colle.text.toString())
-                else scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setOrientationLocked(false).setBeepEnabled(false).setPrompt("Code de ${m.nom}"))
+                else scanner.launch(lecteur("Code de ${m.nom}"))
             }
             .setNegativeButton("Annuler", null).show()
     }

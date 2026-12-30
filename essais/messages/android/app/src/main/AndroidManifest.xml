@@ -6,11 +6,23 @@
         android:theme="@android:style/Theme.Material.Light.NoActionBar" android:usesCleartextTraffic="${clair}">
         <meta-data android:name="asset_statements"
             android:value="[{\&quot;include\&quot;: \&quot;https://${hote}/.well-known/assetlinks.json\&quot;}]" />
-        <activity android:name=".Ecran" android:exported="true" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode" android:windowSoftInputMode="adjustResize">
+        <activity android:name=".Ecran" android:exported="true" android:launchMode="singleTask" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode" android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Toucher un lien d'invitation ouvre directement l'application. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${schema}" android:host="${hote}" android:pathPrefix="/i/" />
+            </intent-filter>
         </activity>
+        <!-- Pour envoyer l'application elle-même à la personne qu'on invite. -->
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="fr.durus.essai.messages.partage"
+            android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/partage" />
+        </provider>
     </application>
 </manifest>

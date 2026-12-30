@@ -1,2 +1,2 @@
 { "name": "durus-messages-essai", "private": true, "devDependencies": { "wrangler": "4.177.0" },
-  "scripts": { "dev": "wrangler dev --port 8797 --var INVITATION:essai-local" } }
+  "scripts": { "dev": "wrangler dev --port 8797" } }

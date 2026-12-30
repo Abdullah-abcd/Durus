@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Deux téléphones virtuels se servent de l'appli (fausse clé d'accès). Usage : deux_telephones.py APK DOSSIER
-Le serveur local doit tourner sur le port 8797 avec INVITATION=essai-local."""
+Un serveur local tout neuf doit tourner sur le port 8797."""
 import os, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
 
@@ -84,20 +84,16 @@ for t in (A, B):
     print(adb(t, "install", "-r", APK))
     adb(t, "logcat", "-b", "crash", "-c")
 
-def creer(t, prenom, compte):
-    lancer(t, compte)
-    ecrire(t, "^Ton prénom$", prenom)
-    ecrire(t, "^Code reçu", "1234")
-    toucher(t, "^Créer mon compte$")
-    chercher(t, "pas le bon code de famille"); toucher(t, "^OK$")  # mauvais code : message clair
-    lancer(t, compte, neuf=False)
-    ecrire(t, "^Ton prénom$", prenom)
-    ecrire(t, "^Code reçu", "essai-local")
-    toucher(t, "^Créer mon compte$")
-    chercher(t, f"Bonjour {prenom}")
-
-creer(A, "Ali", "ali"); creer(B, "Bilal", "bilal"); ok("deux comptes créés")
-toucher(A, "^Actualiser la liste$"); toucher(A, "^Bilal$")
+# La première personne crée la famille ; la seconde arrive par un lien d'invitation. Aucun code à taper.
+lancer(A, "ali")
+ecrire(A, "^Ton prénom$", "Ali"); toucher(A, "^Créer la famille$"); chercher(A, "Bonjour Ali")
+toucher(A, "Inviter quelqu'un"); lien = chercher(A, "^http.*/i/")[0]; photo(A, "0-invitation")
+toucher(A, "^Retour$")
+adb(B, "shell", "pm", "clear", PKG); time.sleep(5)
+adb(B, "shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", lien, "-n", f"{PKG}/.Ecran", "--es", "compte_essai", "bilal")
+chercher(B, "Tu es invité"); photo(B, "0b-invite")
+ecrire(B, "^Ton prénom$", "Bilal"); toucher(B, "^Rejoindre$"); chercher(B, "Bonjour Bilal"); ok("invitation par lien, sans code")
+toucher(A, "^Bilal$")
 ecrire(A, "^Message$", "salam Bilal"); toucher(A, "^Envoyer$"); chercher(A, "^salam Bilal$")
 toucher(B, "^Ali$"); chercher(B, "^salam Bilal$"); photo(B, "1-bilal-recoit")
 ecrire(B, "^Message$", "wa alaykum"); toucher(B, "^Envoyer$")
@@ -105,21 +101,20 @@ chercher(A, "^wa alaykum$"); photo(A, "2-ali-conversation"); ok("message privé 
 toucher(A, "‹"); toucher(A, "carte \\(\\+1\\)"); chercher(A, "1 cartes apprises"); photo(A, "3-ali-accueil")
 
 # Changement de téléphone : données effacées, même clé d'accès.
-lancer(A, "ali"); toucher(A, "J'ai déjà un compte"); chercher(A, "Bonjour Ali"); chercher(A, "1 cartes apprises")
+lancer(A, "ali"); toucher(A, "^Me connecter$"); chercher(A, "Bonjour Ali"); chercher(A, "1 cartes apprises")
 lancer(A, "ali", neuf=False); toucher(A, "^Bilal$"); chercher(A, "^salam Bilal$"); chercher(A, "^wa alaykum$")
 photo(A, "4-nouveau-telephone"); ok("téléphone neuf : compte, messages et progrès retrouvés")
 
 # Clé d'accès perdue : Bilal se porte garant avec le code (la caméra n'est pas essayée ici).
 lancer(A, "ali-autre-google")
-ecrire(A, "^Ton prénom$", "Ali"); ecrire(A, "^Code reçu", "essai-local")
-toucher(A, "J'ai perdu mon accès"); chercher(A, "Montre ce code"); photo(A, "5-code-de-secours")
+toucher(A, "J'ai perdu mon accès"); ecrire(A, "^Ton prénom$", "Ali"); toucher(A, "^Continuer$"); chercher(A, "Montre ce code"); photo(A, "5-code-de-secours")
 code = chercher(A, "^DURUS:")[0]
 toucher(B, "‹"); toucher(B, "Aider un proche à revenir"); toucher(B, "^Ali$")
 chercher(B, "en vidéo"); photo(B, "6-bilal-confirme")
 ecrire(B, "ou colle le code ici", code); toucher(B, "Scanner le code")
 chercher(B, "C'est fait : 2 messages rendus"); toucher(B, "^OK$")
-chercher(A, "Bonjour Ali", 60); toucher(A, "^Bilal$"); chercher(A, "^salam Bilal$"); chercher(A, "^wa alaykum$")
-chercher(A, "rendu par Bilal"); photo(A, "7-revenu"); ok("secours par un proche : messages rendus")
+chercher(A, "Bonjour Ali", 60); chercher(A, "1 cartes apprises"); toucher(A, "^Bilal$"); chercher(A, "^salam Bilal$"); chercher(A, "^wa alaykum$")
+chercher(A, "rendu par Bilal"); photo(A, "7-revenu"); ok("secours par un proche : messages et progrès rendus")
 
 plantages = "".join(adb(t, "logcat", "-d", "-b", "crash") for t in (A, B))
 if PKG in plantages or any(f"ANR in {PKG}" in adb(t, "logcat", "-d") for t in (A, B)):

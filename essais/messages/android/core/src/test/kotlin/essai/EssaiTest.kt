@@ -41,7 +41,6 @@ class CoffreTest {
 /** Contre le serveur local : SERVEUR=http://127.0.0.1:8797 */
 class BoutEnBoutTest {
     private val serveur = System.getenv("SERVEUR") ?: ""
-    private val invitation = System.getenv("INVITATION") ?: "essai-local"
     private fun tel(s: ByteArray) = Famille(serveur, Racine(s), Carnet())
 
     private fun menteur(mentir: (JSONArray) -> Unit, essai: (String) -> Unit) {
@@ -61,10 +60,13 @@ class BoutEnBoutTest {
         assumeTrue(serveur.isNotEmpty())
         val suffixe = System.currentTimeMillis() % 100000
         val sAli = secret(); val sBilal = secret(); val sCarim = secret()
-        val ali = tel(sAli); ali.rejoindre(invitation, "Ali$suffixe")
-        val bilal = tel(sBilal); bilal.rejoindre(invitation, "Bilal$suffixe")
-        val carim = tel(sCarim); carim.rejoindre(invitation, "Carim$suffixe")
-        assertEquals(409, assertFailsWith<Refus> { tel(secret()).rejoindre(invitation, "Ali$suffixe") }.code)
+        val ali = tel(sAli); assertTrue(ali.familleVide(), "le serveur d'essai doit être neuf"); ali.rejoindre("", "Ali$suffixe")
+        assertFalse(ali.familleVide())
+        val pourBilal = ali.inviter()
+        val bilal = tel(sBilal); bilal.rejoindre(pourBilal, "Bilal$suffixe")
+        assertEquals(403, assertFailsWith<Refus> { tel(secret()).rejoindre(pourBilal, "Deux") }.code, "une invitation sert une fois")
+        val carim = tel(sCarim); carim.rejoindre(bilal.inviter(), "Carim$suffixe")
+        assertEquals(409, assertFailsWith<Refus> { tel(secret()).rejoindre(ali.inviter(), "Ali$suffixe") }.code)
         assertEquals(403, assertFailsWith<Refus> { tel(secret()).rejoindre("faux", "X") }.code)
 
         ali.envoyer(bilal.compte, "salam en privé")
@@ -74,7 +76,7 @@ class BoutEnBoutTest {
         repeat(230) { bilal.envoyer(ali.compte, "n$it") }  // plus d'une page
         repeat(60) { ali.envoyer(null, "ب".repeat(LONGUEUR_MAX)) }  // de gros paquets à rendre
         assertFails { ali.envoyer(null, "x".repeat(LONGUEUR_MAX + 1)) }
-        ali.rejoindre(invitation, "Ali$suffixe")  // renvoi après coupure : sans effet
+        ali.rejoindre("", "Ali$suffixe")  // renvoi après coupure : sans effet
         ali.garderProgres(JSONObject().put("cartes", 42))
 
         // Changement de téléphone : appli vide, même clé d'accès.
@@ -90,7 +92,7 @@ class BoutEnBoutTest {
 
         // Clé d'accès perdue : Ali demande, Bilal le voit et scanne.
         val s2 = secret(); val apres = tel(s2)
-        val demande = apres.demanderSecours(invitation, "Ali$suffixe")
+        val demande = apres.demanderSecours("Ali$suffixe")
         assertFalse(apres.secoursAccepte(demande))
         assertFails { bilal.secourir(demande.code.dropLast(4) + "0000", ali.compte) }
         assertFails { bilal.secourir(demande.code, carim.compte) }  // mauvaise personne touchée
@@ -99,6 +101,7 @@ class BoutEnBoutTest {
         assertTrue(apres.secoursAccepte(demande))
         apres.entrer()
         assertEquals("Ali$suffixe", apres.nom)
+        assertEquals(42, apres.progres.getInt("cartes"), "les progrès reviennent aussi avec l'aide d'un proche")
         assertEquals(232, apres.liste(bilal.compte).size, "le privé avec Bilal revient ($rendus rendus)")
         assertEquals("salam en privé", apres.liste(bilal.compte).first().texte)
         assertEquals(apres.compte, apres.liste(bilal.compte).first().de)
@@ -120,7 +123,7 @@ class BoutEnBoutTest {
         apres.actualiser()
         assertEquals(listOf("secret pour Carim", "tu es revenu"), apres.liste(carim.compte).map { it.texte })
         // Un serveur menteur qui « remplace » Bilal par un autre compte n'est pas cru.
-        val pirate = tel(secret()); pirate.rejoindre(invitation, "Pirate$suffixe")
+        val pirate = tel(secret()); pirate.rejoindre(carim.inviter(), "Pirate$suffixe")
         menteur({ a ->
             for (i in 0 until a.length()) a.getJSONObject(i).let {
                 if (it.getString("compte") == bilal.compte) it.put("remplace_par", pirate.compte)
@@ -135,5 +138,6 @@ class BoutEnBoutTest {
         val encore = tel(s2); encore.entrer()
         assertEquals(232, encore.liste(bilal.compte).size)
         assertEquals(0, encore.illisibles)
+        assertEquals(42, encore.progres.getInt("cartes"))
     }
 }

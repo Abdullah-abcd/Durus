@@ -12,6 +12,6 @@ for i in $(seq 90); do [ "$(adb -s emulator-5556 shell getprop sys.boot_complete
 for t in emulator-5554 emulator-5556; do adb -s $t shell settings put global hide_error_dialogs 1; done
 sleep 30
 rm -rf server/.wrangler/state  # les comptes des tests précédents ne restent pas
-(cd server && npx wrangler dev --port 8797 --var INVITATION:essai-local > /tmp/serveur.log 2>&1 &)
+(cd server && npx wrangler dev --port 8797 > /tmp/serveur.log 2>&1 &)
 sleep 10
 python3 tests/deux_telephones.py android/app/build/outputs/apk/debug/app-debug.apk /tmp/essai
