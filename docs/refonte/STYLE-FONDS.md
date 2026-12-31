@@ -77,3 +77,10 @@ tout orange « planète Mars », effet 3D.
 - Très nuageux : nappes floues fabriquées par bruit, jamais des traits.
 - Au-dessus des nuages : aucune météo ni feuilles ; la saison teinte les nuages.
 - Chaque saison doit être belle à regarder, jamais triste.
+
+## Appris au tour 24
+- Ciel nuageux : des nuages nets et gros, comme ceux d'au-dessus des nuages (lumière en haut, ombre dans la couleur du ciel, vitesses différentes). Jamais de bruit flou : « on dirait de la brume ».
+- Brume : des bouffées irrégulières, jamais une bande droite (faux horizon).
+- Montagne : une grande masse, de larges faces, aucune petite rayure sombre (« cicatrices »).
+- Vallée : des pentes de forêt les unes derrière les autres et de l'eau devant ; ni plaine vide, ni rivière qui s'arrête, ni arbres minuscules isolés.
+- Feuilles et pétales : seulement là où il y a des arbres.

@@ -98,7 +98,8 @@
   const miroir = (hzf, o) => { let vu = null; return { vivant: t => { const hz = Math.round(H * hzf), pas = Math.max(1, Math.round(u * 1.6)), fond = H - hz;
     /* le ciel est copié une seule fois par image, puis découpé : bien plus léger sur un téléphone */
     if (!vu || vu[0].width !== W || vu[0].height !== hz) vu = toileN(W, hz); vu[1].drawImage(toile, 0, 0, W, hz, 0, 0, W, hz);
-    if (o.efface) { const [ex, ey, er, col] = o.efface, x = W * ex, y = H * ey, R2 = W * er * 2.2, d = vu[1].createRadialGradient(x, y, 0, x, y, R2); d.addColorStop(0, col); d.addColorStop(.5, col); d.addColorStop(1, rgba(col, 0)); vu[1].fillStyle = d; vu[1].fillRect(x - R2, y - R2, R2 * 2, R2 * 2); }
+    if (o.efface) { const [ex, ey, er] = o.efface, x = W * ex, y = H * ey, R2 = W * er * 2.6, sx = x + R2 < W - 2 ? x + R2 : Math.max(0, x - R2), [e, c2] = toileN(Math.ceil(R2 * 2), Math.ceil(R2 * 2)); /* le ciel voisin, ligne par ligne : aucune tache d'une autre teinte */
+      c2.drawImage(vu[0], sx, y - R2, 1, R2 * 2, 0, 0, R2 * 2, R2 * 2); const d = c2.createRadialGradient(R2, R2, 0, R2, R2, R2); d.addColorStop(0, '#000'); d.addColorStop(.55, '#000'); d.addColorStop(1, 'rgba(0,0,0,0)'); c2.globalCompositeOperation = 'destination-in'; c2.fillStyle = d; c2.fillRect(0, 0, R2 * 2, R2 * 2); vu[1].drawImage(e, x - R2, y - R2); }
     for (let y = hz; y < H; y += pas) { const d = (y - hz) / fond, q = 1 / (.12 + d), src = Math.max(0, hz - (y - hz) * o.etire - pas), dx = (Math.sin(q * o.f1 * .55 + t * o.v) * .75 + Math.sin(q * o.f2 * .55 - t * o.v * 1.7 + 2) * .25) * o.amp * u * d * 1.3;
       g.drawImage(vu[0], 0, src, W, pas, dx - o.amp * 2 * u, y, W + o.amp * 4 * u, pas);
     }
