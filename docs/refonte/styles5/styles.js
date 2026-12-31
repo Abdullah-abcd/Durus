@@ -53,54 +53,60 @@
   const eau = (c, hz, stops, sx, lueur) => { c.fillStyle = lin(c, 0, hz, 0, H, stops); c.fillRect(0, hz, W, H - hz); halo(c, sx, hz, W * .55, lueur, .5); const r = de(19); for (let i = 0; i < 120; i++) { const a = r(), b = r() ** 1.6, q = r(), y = hz + 3 * u + b * (H - hz), demi = (4 + 34 * b * q) * u; c.fillStyle = rgba(lueur, (.6 - .45 * b) * (1 - Math.abs(a - .5) * 1.3)); c.beginPath(); c.ellipse(sx + (a - .5) * W * (.14 + .75 * b), y, demi, (.7 + 1.3 * b) * u, 0, 0, TAU); c.fill(); } };
   const soleil = (c, x, y, r, a = .85) => { halo(c, x, y, r * 3.4, '#fff0c8', a); c.fillStyle = '#fff3d0'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
 
-  /* 1. rubans, sur des dunes au couchant */
-  const RUBANS = scene('Rubans', 'Longs fuseaux éclairés par-dessous', 3,
-    c => { ciel(c, [[0, '#3f3a66'], [.28, '#8a6390'], [.52, '#d97c85'], [.68, '#f6a283'], [1, '#f6a283']]); halo(c, W * .5, H * .66, W * .9, '#ffd0a0', .55); },
-    [[.5, c => { for (const [x, y, l, h] of [[.22, .46, .95, 17], [.8, .5, .8, 12], [.72, .36, .72, 14], [.18, .565, .6, 8], [.62, .6, .5, 6], [.3, .28, .42, 7]]) modele(c, fuseau(c, W * x, H * y, W * l, h * u), H * y - h * u, H * y + 4 * u, ['#ffd0ac', '#ffab90'], ['#a86a98', '#c9798f'], 3, -5); }, .02, 22],
-     [2, c => { dune(c, W * .8, H * .64, W * .55, W * .6, H * .76, ['#e08b8b', '#c77486'], ['#865c88', '#9a6789'], '#ea9385'); }],
-     [1, c => dune(c, W * .3, H * .69, W * .7, W * .85, H * .9, ['#ff9a76', '#d96a72'], ['#5f4c83', '#7c5684'], '#cf6f7c')],
-     [.7, c => dune(c, W * .86, H * .8, W * .95, W * .5, H * 1.08, ['#e5735f', '#8c3f5e'], ['#3a2f5f', '#3d2b55'], '#59335a')]]);
-  /* 2. un grand dôme, sur la mer */
-  const DOME = scene('Grand dôme', 'Un seul beau nuage, sur la mer', 9,
+  /* un nuage doux : des dômes, la même face claire et face à l'ombre que les dunes, et un bas qui se fond dans le ciel (aucun trait droit) */
+  const doux = (c, x, y, l, h, liste, clair, ombre, dx, dy, flou, fondu = .5) => {
+    const [n, a] = toileN(), forme = () => { a.beginPath(); for (const [m, w, t] of liste) { const cx = x + m * l, rw = w * l / 2, th = t * h; a.moveTo(cx - rw, y); a.bezierCurveTo(cx - rw, y - th * .75, cx - rw * .56, y - th, cx, y - th); a.bezierCurveTo(cx + rw * .56, y - th, cx + rw, y - th * .75, cx + rw, y); a.bezierCurveTo(cx + rw * .6, y + th * .16, cx - rw * .6, y + th * .16, cx - rw, y); } };
+    modele(a, forme, y - h, y, clair, ombre, dx, dy, flou);
+    a.globalCompositeOperation = 'destination-out'; a.fillStyle = lin(a, 0, y - h * fondu, 0, y + h * .06, [[0, 'rgba(0,0,0,0)'], [.55, 'rgba(0,0,0,.55)'], [1, '#000']]); a.fillRect(0, y - h * fondu, W, H);
+    c.drawImage(n, 0, 0);
+  };
+  const DOME_A = [[-.33, .34, .3], [-.14, .42, .66], [.08, .44, 1], [.29, .34, .58], [.41, .22, .28]], DOME_B = [[-.34, .3, .42], [-.12, .5, .82], [.16, .34, .6], [.34, .3, .36]], DOME_C = [[-.3, .36, .5], [-.04, .36, .7], [.14, .32, 1], [.33, .34, .46]];
+  const merSoir = (c, hz, sx) => eau(c, hz, [[0, '#e8a58c'], [.16, '#9d6f96'], [.5, '#4b4b80'], [1, '#1d2552']], sx, '#ffe2b0');
+  /* 1. le dôme aimé, le bas fondu */
+  const DOUX = scene('Dôme fondu', 'Le même dôme, sans bord net', 9,
     c => { const hz = H * .7; ciel(c, [[0, '#2d4a86'], [.34, '#5c74ae'], [.56, '#d795a4'], [.7, '#ffd4a2'], [1, '#ffd4a2']]); halo(c, W * .2, hz, W * .9, '#ffe0a8', .7); },
-    [[.6, c => soleil(c, W * .22, H * .625, W * .075)],
-     [.5, c => { const x = W * .66, y = H * .697, l = W * 1.02, h = H * .24; modele(c, dome(c, x, y, l, h, [[-.3, .34, .42], [-.08, .46, .8], [.14, .4, 1], [.33, .32, .56], [-.42, .18, .22], [.44, .16, .26]]), y - h, y, ['#fff0d8', '#f7ab98'], ['#e2a5ae', '#8d78a8'], 15, 13, 5);
-        modele(c, dome(c, W * .46, y + 3 * u, W * .66, H * .085, [[-.3, .36, .6], [-.02, .42, 1], [.27, .38, .7]]), y - H * .085, y, ['#ffd9bc', '#e992a0'], ['#b782a6', '#75689c'], 10, 9, 3); }, .012, 12],
-     [.6, c => eau(c, H * .7, [[0, '#e8a58c'], [.16, '#9d6f96'], [.5, '#4b4b80'], [1, '#1d2552']], W * .2, '#ffe2b0')],], .3);
-  /* 3. mer de nuages, des sommets qui en sortent */
-  const MERDN = scene('Mer de nuages', 'On est au-dessus, au matin', 21,
-    c => { ciel(c, [[0, '#24407a'], [.3, '#4f78b0'], [.5, '#a9bcd6'], [.6, '#ffdcc0'], [1, '#ffdcc0']]); halo(c, W * .68, H * .6, W * .85, '#fff0cc', .8); },
-    [[.3, c => soleil(c, W * .68, H * .565, W * .08)],
-     [.8, c => modele(c, banc(c, H * .635, H * .04, 4), H * .59, H * .72, ['#fff2e0', '#f3c6c2'], ['#e7bcc4', '#c7abc8'], -7, 8, 2), .016, 18],
-     [1, c => dune(c, W * .2, H * .585, W * .34, W * .46, H * .78, ['#e9a89a', '#a97894'], ['#59598e', '#6c6598'], '#d8b4c4')],
-     [.6, c => modele(c, banc(c, H * .735, H * .055, 12), H * .68, H * .84, ['#ffeede', '#d8aec6'], ['#c6a2c4', '#8f86b8'], -9, 11, 3), .022, 20],
-     [.6, c => dune(c, W * .86, H * .7, W * .42, W * .4, H * .93, ['#d9928e', '#73557f'], ['#3c3f74', '#453f70'], '#8d79a4')],
-     [.6, c => modele(c, banc(c, H * .87, H * .07, 33), H * .8, H, ['#e8c4d8', '#6f6ba6'], ['#8d83b8', '#45497e'], -11, 14, 4), .028, 22]], .26);
-  /* 4. volutes, une nuit de lune */
-  const VOLUTES = scene('Volutes', 'Le vent dessine, la nuit', 23,
-    c => { ciel(c, [[0, '#040a22'], [.34, '#0f2358'], [.56, '#2a4f8c'], [.7, '#6b8fc0'], [1, '#6b8fc0']]); halo(c, W * .7, H * .4, W * .8, '#bcd6ff', .5); points(c, 240, de(41), H * .55, .7, .55); },
-    [[.4, c => { halo(c, W * .7, H * .4, W * .24, '#eaf2ff', .65); c.fillStyle = '#fdf6e4'; c.beginPath(); c.arc(W * .7, H * .4, W * .085, 0, TAU); c.fill(); }],
-     [.5, c => { for (const [x, y, l, h, e] of [[-.1, .5, .95, .075, 16], [.34, .565, .86, .06, 12], [-.16, .625, .7, .045, 10], [.5, .325, .62, .035, 8]]) modele(c, volute(c, W * x, H * y, W * l, H * h, e * u), H * (y - h), H * y + e * u, ['#d5e6fb', '#7ba0d2'], ['#33558f', '#3f6399'], -3, 6, 2); }, .018, 18],
-     [1.6, c => dune(c, W * .18, H * .66, W * .5, W * .6, H * .8, ['#6f8fc0', '#5a78ac'], ['#34508a', '#40598e'], '#6d8cbc')],
-     [.8, c => dune(c, W * .74, H * .72, W * .8, W * .6, H * .93, ['#5e7fb6', '#2f4a80'], ['#1b2d5c', '#263a6a'], '#314a7e')],
-     [.7, c => dune(c, W * .1, H * .83, W * .5, W * 1.0, H * 1.1, ['#33518a', '#10204a'], ['#0a1432', '#0b1634'], '#13224a')]], .5);
-  /* 5. petits nuages en rangées, mer en plein jour */
-  const RANGEES = scene('En rangées', 'Petits, de plus en plus loin', 31,
-    c => { const hz = H * .69; ciel(c, [[0, '#1d63ad'], [.34, '#3f93c8'], [.56, '#8fcbd6'], [.69, '#eaf3d8'], [1, '#eaf3d8']]); halo(c, W * .86, H * .2, W * .8, '#fff6d0', .6); },
-    [[.3, c => { for (const [x, y, l, k] of [[.2, .4, .46, 1], [.8, .465, .42, 2], [.42, .535, .3, 3], [.04, .59, .22, 1], [.72, .6, .2, 2], [.34, .642, .14, 3], [.94, .648, .12, 1], [.56, .668, .09, 2], [.16, .672, .08, 3]]) { const L = W * l, h = L * .3, d = [[[-.24, .42, .6], [.04, .5, 1], [.3, .38, .5]], [[-.28, .36, .5], [-.04, .44, .76], [.22, .46, 1]], [[-.2, .5, 1], [.14, .42, .7], [.34, .28, .4]]][k - 1]; modele(c, dome(c, W * x, H * y, L, h, d), H * y - h, H * y, ['#ffffff', '#f4ecd8'], ['#bcd6e4', '#86b4d4'], L / u * .02, L / u * .045, L / u * .012); } }, .014, 16],
-     [.6, c => eau(c, H * .69, [[0, '#bfe0d6'], [.14, '#4ea6c0'], [.5, '#1f6d9c'], [1, '#0d3563']], W * .7, '#f4ffe8')],
-     [.8, c => { dune(c, W * .86, H * .8, W * .8, W * .45, H * 1.08, ['#f0cf9a', '#b98a6c'], ['#4a5f86', '#35456c'], '#6b6a80'); }]], .12);
-  /* 6. la grande tour, derrière les dunes, fin d'après-midi */
-  const TOUR = scene('La tour', 'Un géant qui monte, or et violet', 51,
-    c => { ciel(c, [[0, '#2a2c68'], [.3, '#4c5296'], [.56, '#c4789a'], [.72, '#ffc187'], [1, '#ffc187']]); halo(c, W * .06, H * .62, W, '#ffe1a0', .7); },
-    [[.6, c => { const y = H * .8; modele(c, dome(c, W * .66, y, W * .9, H * .4, [[.02, .34, 1], [-.14, .34, .72], [.18, .36, .66], [-.3, .34, .42], [.34, .34, .38], [.06, .5, .82]]), y - H * .4, y, ['#ffe6bd', '#ff9d7e'], ['#b0749f', '#6a5590'], 22, 12, 9);
-        modele(c, dome(c, W * .3, y, W * .72, H * .17, [[-.26, .36, .6], [.02, .4, 1], [.3, .34, .56]]), y - H * .17, y, ['#ffd2a8', '#f4857f'], ['#8f5f92', '#5d4a84'], 16, 9, 6); }, .01, 10],
-     [2, c => dune(c, W * .12, H * .655, W * .5, W * .66, H * .78, ['#e08b8b', '#c77486'], ['#865c88', '#9a6789'], '#ea9385')],
-     [1, c => dune(c, W * .76, H * .71, W * .8, W * .6, H * .92, ['#ffa070', '#d96a72'], ['#564580', '#72507f'], '#cf6f7c')],
-     [.7, c => dune(c, W * .18, H * .83, W * .5, W * .95, H * 1.1, ['#dd6c5f', '#7e3a5e'], ['#332a58', '#34264e'], '#4e2e54')]]);
+    [[.6, c => soleil(c, W * .2, H * .615, W * .072)],
+     [.8, c => { doux(c, W * .64, H * .695, W * 1.1, H * .27, DOME_A, ['#fff0d8', '#f7ab98'], ['#e2a5ae', '#8d78a8'], 16, 14, 7, .5); doux(c, W * .4, H * .705, W * .62, H * .09, DOME_B, ['#ffd9bc', '#e992a0'], ['#b782a6', '#75689c'], 9, 8, 4, .6); }, .012, 10],
+     [.6, c => merSoir(c, H * .7, W * .2)]], .3);
+  /* 2. deux dômes à deux distances, penchés */
+  const DUO = scene('Deux dômes', 'Un grand, un loin, sur les dunes', 13,
+    c => { ciel(c, [[0, '#3a3a6e'], [.3, '#7a5f96'], [.54, '#d9808a'], [.7, '#ffb58c'], [1, '#ffb58c']]); halo(c, W * .9, H * .66, W, '#ffd7a0', .65); },
+    [[1.6, c => doux(c, W * .16, H * .52, W * .52, H * .1, DOME_C, ['#ffd0bc', '#d88aa0'], ['#a878a4', '#7d6498'], -8, 8, 4, .55), .014, 14],
+     [.8, c => doux(c, W * .7, H * .69, W * .98, H * .3, [[-.3, .36, .34], [-.06, .46, .62], [.17, .42, 1], [.34, .28, .66]], ['#ffe2c0', '#ff9f8c'], ['#c4809f', '#73609a'], -19, 14, 8, .48), .008, 8],
+     [2, c => dune(c, W * .1, H * .66, W * .5, W * .7, H * .8, ['#e08b8b', '#c77486'], ['#865c88', '#9a6789'], '#ea9385')],
+     [1, c => dune(c, W * .72, H * .73, W * .8, W * .6, H * .94, ['#ff9a76', '#d96a72'], ['#564580', '#72507f'], '#cf6f7c')],
+     [.7, c => dune(c, W * .1, H * .84, W * .5, W * .95, H * 1.1, ['#dd6c5f', '#7e3a5e'], ['#332a58', '#34264e'], '#4e2e54')]], .34);
+  /* 3. plein de nuages les uns derrière les autres */
+  const AMAS = scene('Amas', 'Des dômes les uns derrière les autres', 27,
+    c => { ciel(c, [[0, '#1f3570'], [.3, '#46609c'], [.52, '#a88ab4'], [.68, '#ffcaa0'], [1, '#ffcaa0']]); halo(c, W * .5, H * .66, W * .9, '#ffe2b0', .7); },
+    [[2.4, c => { for (const [x, y, l, h, k] of [[.1, .63, .6, .2, DOME_B], [.52, .6, .55, .17, DOME_C], [.95, .62, .7, .23, DOME_A]]) doux(c, W * x, H * y, W * l, H * h, k, ['#f2c4c0', '#c795b4'], ['#a98ab4', '#8577a8'], 9, 11, 6, .5); }, .006, 8],
+     [1.4, c => { for (const [x, y, l, h, k] of [[.26, .68, .66, .17, DOME_C], [.8, .675, .62, .14, DOME_B]]) doux(c, W * x, H * y, W * l, H * h, k, ['#ffd8bc', '#f098a0'], ['#a678a8', '#70649c'], 11, 12, 6, .5); }, .01, 10],
+     [.8, c => { for (const [x, y, l, h, k] of [[-.02, .735, .7, .12, DOME_A], [.52, .755, .62, .1, DOME_B], [1.02, .735, .6, .13, DOME_C]]) doux(c, W * x, H * y, W * l, H * h, k, ['#ffe8c8', '#f4968e'], ['#8d62a0', '#584c88'], 10, 11, 5, .55); }, .015, 12],
+     [.8, c => dune(c, W * .7, H * .78, W * .9, W * .6, H * 1.02, ['#e07a70', '#8c4466'], ['#3f3266', '#3c2c58'], '#7a5080')],
+     [.7, c => dune(c, W * .08, H * .85, W * .5, W * .95, H * 1.12, ['#c5606a', '#6a3458'], ['#2c2450', '#2a2046'], '#40264c')]], .34);
+  /* 4. une vraie mer de nuages : des centaines, petits au loin, grands près de nous */
+  const flots = (c, rangs, y0, y1, graine) => { const r = de(graine); for (const k of rangs) { const t = k / 10, y = H * (y0 + (y1 - y0) * t ** 1.5), l = W * (.1 + .5 * t ** 1.4); for (let x = -l * r(); x < W + l * .4; x += l * (.34 + r() * .4)) { const L = l * (.55 + r() * .8), h = L * (.2 + r() * .22), liste = [[-.24 + r() * .08, .4 + r() * .1, .4 + r() * .4], [.02 + r() * .1, .44 + r() * .12, .7 + r() * .3], [.27 + r() * .08, .34 + r() * .1, .3 + r() * .4]]; doux(c, x, y + (r() - .5) * l * .08, L, h, liste, t < .45 ? ['#ffe9d8', '#eebfc4'] : ['#fff0e0', '#e9b4c2'], t < .45 ? ['#d4b0c6', '#c1a6c6'] : ['#a892c0', '#7b74ac'], -L / u * .035, L / u * .045, Math.max(1, L / u * .014), .75); } } };
+  const MERDN = scene('Mer de nuages', 'Des centaines, jusqu’à l’horizon', 21,
+    c => { ciel(c, [[0, '#24407a'], [.3, '#4f78b0'], [.5, '#a9bcd6'], [.6, '#ffdcc0'], [1, '#ffdcc0']]); halo(c, W * .68, H * .6, W * .85, '#fff0cc', .8); c.fillStyle = lin(c, 0, H * .6, 0, H, [[0, 'rgba(241,207,200,0)'], [.08, '#f1cfc8'], [.4, '#a996c0'], [1, '#4d5390']]); c.fillRect(0, H * .6, W, H * .4); },
+    [[.3, c => soleil(c, W * .68, H * .56, W * .08)],
+     [.5, c => flots(c, [0, 1, 2, 3, 4], .622, .98, 4)],
+     [.4, c => { dune(c, W * .2, H * .585, W * .34, W * .46, H * .74, ['#e9a89a', '#a97894'], ['#59598e', '#6c6598'], '#d8b4c4'); c.globalCompositeOperation = 'destination-out'; c.fillStyle = lin(c, 0, H * .63, 0, H * .72, [[0, 'rgba(0,0,0,0)'], [1, '#000']]); c.fillRect(0, H * .63, W, H); c.globalCompositeOperation = 'source-over'; }],
+     [.5, c => flots(c, [5, 6, 7], .622, .98, 12), .012, 10],
+     [.5, c => flots(c, [8, 9, 10, 11], .622, .98, 33), .02, 14]], .26);
+  /* 5. petits nuages doux au-dessus de l'océan */
+  const FLOTTE = scene('Petits flottants', 'Ronds dessous aussi, rien de coupé', 31,
+    c => { ciel(c, [[0, '#1d63ad'], [.34, '#3f93c8'], [.56, '#8fcbd6'], [.69, '#eaf3d8'], [1, '#eaf3d8']]); halo(c, W * .86, H * .2, W * .8, '#fff6d0', .6); },
+    [[.4, c => { const F = [DOME_A, DOME_B, DOME_C]; [[.22, .41, .52], [.82, .49, .46], [.36, .56, .32], [.02, .61, .24], [.72, .625, .22], [.4, .65, .15], [.94, .66, .13], [.6, .675, .09], [.14, .678, .08]].forEach(([x, y, l], k) => { const L = W * l; doux(c, W * x, H * y, L, L * (.3 + .06 * (k % 3)), F[(k * 2 + 1) % 3], ['#ffffff', '#f6ecd8'], ['#bcd8e6', '#8fbcd8'], L / u * .03, L / u * .045, Math.max(1, L / u * .016), .42); }); }, .012, 14],
+     [.6, c => eau(c, H * .69, [[0, '#bfe0d6'], [.14, '#4ea6c0'], [.5, '#1f6d9c'], [1, '#0d3563']], W * .7, '#f4ffe8')]], .12);
+  /* 6. un géant posé sur l'horizon, au milieu, qui s'étale */
+  const GEANT = scene('Le géant', 'Posé sur la mer, au milieu', 51,
+    c => { const hz = H * .72; ciel(c, [[0, '#141a4e'], [.3, '#3b3f86'], [.55, '#a56aa0'], [.72, '#ffb088'], [1, '#ffb088']]); halo(c, W * .5, hz, W, '#ffd9a0', .7); },
+    [[1, c => doux(c, W * .5, H * .715, W * 1.0, H * .34, [[-.38, .3, .22], [-.22, .36, .48], [-.03, .38, .82], [.1, .3, 1], [.25, .34, .6], [.39, .26, .28]], ['#ffd9b0', '#ff9480'], ['#8a5c98', '#564a86'], 0, 17, 10, .42), .006, 6],
+     [.8, c => { doux(c, W * .2, H * .722, W * .7, H * .1, DOME_B, ['#ffc0a0', '#f07c84'], ['#6e4c88', '#48427c'], 6, 11, 5, .55); doux(c, W * .84, H * .722, W * .62, H * .085, DOME_A, ['#ffc0a0', '#f07c84'], ['#6e4c88', '#48427c'], -6, 11, 5, .55); }, .012, 10],
+     [.6, c => eau(c, H * .72, [[0, '#f0a088'], [.14, '#8a5a90'], [.5, '#33346c'], [1, '#111638']], W * .5, '#ffd8a8')]], .3);
 
   /* ====================== la page ====================== */
-  const LISTE = [RUBANS, DOME, MERDN, VOLUTES, RANGEES, TOUR], cle = ['rubans', 'dome', 'merdenuages', 'volutes', 'rangees', 'tour'];
+  const LISTE = [DOUX, DUO, AMAS, MERDN, FLOTTE, GEANT], cle = ['domefondu', 'deuxdomes', 'amas', 'mer2', 'flottants', 'geant'];
   let i = 0, motif = null, t = 0, avant = 0, dernier = 0;
   const taille = () => { R = Math.min(1.6, devicePixelRatio || 1); W = toile.width = Math.round(innerWidth * R); H = toile.height = Math.round(innerHeight * R); u = Math.max(.6, Math.min(W, H * .62) / 390); motif = grain(); LISTE.forEach(s => (s.c = null)); };
   const nom = document.getElementById('nom'), aimeB = document.querySelector('[data-a="aime"]'), aimes = new Set();
