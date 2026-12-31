@@ -4,6 +4,11 @@
   'use strict';
   const ORDRE = window.ORDRE, main = document.querySelector('main');
   let meteo = false, audio = null, son = null, filtre = null;
+  const M = window.Moments; let moment = M.liste[1];
+  const puces = [];
+  function choisir(m) {
+    moment = m; for (const [b, id] of puces) b.setAttribute('aria-pressed', id === m.id);
+  }
   const boutons = [];
   const hasard = (a, b) => a + Math.random() * (b - a), pris = l => l[Math.random() * l.length | 0];
   const nomMeteo = s => s.meteo === 'sable' ? 'Vent de sable' : 'Pluie';
@@ -32,11 +37,15 @@
     }
   }
 
+  async function noter(nom, d) { try { const db = await window.claude?.use?.('db'); await db?.doc('diag/' + nom).set({ at: Date.now(), ...d }); } catch { /* sans base */ } }
+
   function monter(S, rang) {
     const id = S.id, el = document.createElement('section');
-    el.innerHTML = `<div class="flou" style="background-image:url(${id}-fond.webp)"></div><div class="plan"><img src="${id}-fond.webp" alt="${S.nom}" loading="lazy"><canvas class="fond"></canvas><canvas class="dessus"></canvas></div><div class="pied"><button aria-pressed="false">${nomMeteo(S)}</button><h2>${S.nom}<small>${S.detail} · ${rang + 1}/${ORDRE.length}</small></h2></div>`;
+    el.innerHTML = `<div class="flou" style="background-image:url(${id}-fond.webp)"></div><div class="plan"><img src="${id}-fond.webp" alt="${S.nom}" loading="lazy"><canvas class="fond"></canvas><canvas class="voile"></canvas><canvas class="dessus"></canvas></div><div class="pied"><nav>${M.liste.map(m => `<button data-m="${m.id}" aria-pressed="${m.id === moment.id}">${m.nom}</button>`).join('')}</nav><button class="meteo" aria-pressed="false">${nomMeteo(S)}</button><h2>${S.nom}<small>${S.detail} · ${rang + 1}/${ORDRE.length}</small></h2></div>`;
     main.appendChild(el);
-    const plan = el.querySelector('.plan'), cf = plan.querySelector('.fond'), cd = plan.querySelector('.dessus'), bouton = el.querySelector('button');
+    const plan = el.querySelector('.plan'), cf = plan.querySelector('.fond'), cd = plan.querySelector('.dessus'), bouton = el.querySelector('.meteo');
+    const voile = plan.querySelector('.voile');
+    for (const b of el.querySelectorAll('nav button')) { puces.push([b, b.dataset.m]); b.onclick = () => choisir(M.liste.find(m => m.id === b.dataset.m)); }
     boutons.push([bouton, S]); bouton.onclick = basculer;
 
     /* les images ne se chargent que quand la scène approche */
@@ -77,22 +86,39 @@
     const grains = S.meteo !== 'sable' ? [] : Array.from({ length: 900 }, () => { const [x, y] = pris(S.sols); return { x, y: y + hasard(-40, 20), v: hasard(160, 420), p: hasard(0, 6.3), r: hasard(1, 2.8) }; });
     const voiles = S.meteo !== 'sable' ? [] : Array.from({ length: 22 }, () => ({ x: Math.random(), y: hasard(sol0 - 60, 1600), v: hasard(60, 150), l: hasard(180, 420), p: hasard(0, 6.3) }));
 
+    let pour = null, teint = {};
+    function preparer() { /* refait les images du moment choisi, une seule fois par changement */
+      const t0 = performance.now(), m = moment, jour = m.id === 'jour', bas = S.balance ? 900 : S.ciel[S.ciel.length - 1][0];
+      if (pour) { voile.width = cf.width; voile.height = cf.height; voile.getContext('2d').drawImage(cf, 0, 0); voile.style.filter = cf.style.filter; voile.classList.remove('part'); voile.style.opacity = 1; void voile.offsetWidth; voile.classList.add('part'); voile.style.opacity = 0; }
+      teint = jour ? {} : { decor: M.teinter(img.decor, m, S.fenetres) };
+      if (!jour) {
+        if (img.pieces) teint.pieces = M.teinter(img.pieces, m);
+        if (img.eau) teint.eau = M.teinter(img.eau, m);
+        if (img.nuages) teint.nuages = M.teinterNuages(img.nuages, m);
+        if (img.ciel) teint.ciel = M.teinterCiel(img.ciel, m, bas);
+      }
+      pour = m; el.dataset.calcul = Math.round(performance.now() - t0);
+    }
     function dessinerFond(c, t, force) {
+      const I = k => teint[k] || img[k], nuit = pour.id !== 'jour';
       if (S.balance) { /* les nuages de l'image vont et viennent derrière les toits */
-        const dx = 55 * Math.sin(t * .17), k = img.ciel;
+        const dx = 55 * Math.sin(t * .17), k = I('ciel');
         c.drawImage(k, dx, 0, 941, 1672);
         c.save(); c.translate(dx > 0 ? dx : 1882 + dx, 0); c.scale(-1, 1); c.drawImage(k, 0, 0, 941, 1672); c.restore();
+        if (nuit) M.astres(c, pour, S, t, 900);
       } else { /* ciel uni et nuages un par un */
         const bas = S.ciel[S.ciel.length - 1][0], g = c.createLinearGradient(0, 0, 0, bas);
-        for (const [y, r, v, b] of S.ciel) g.addColorStop(y / bas, `rgb(${r},${v},${b})`);
+        if (nuit) for (const v of [0, .28, .55, .78, 1]) g.addColorStop(v, `rgb(${M.teinteCiel(pour, v)})`);
+        else for (const [y, r, v, b] of S.ciel) g.addColorStop(y / bas, `rgb(${r},${v},${b})`);
         c.fillStyle = g; c.fillRect(0, 0, 941, 1672);
+        if (nuit) M.astres(c, pour, S, t, bas);
         for (const [ax, ay, w, h, x, y, sens] of S.nuages) {
           const X = sens ? x + sens * 42 * (1 - Math.cos(t * .2 + y)) / 2 : ((x + t * (7 + h / 30) + w) % (941 + w)) - w;
-          c.drawImage(img.nuages, ax, ay, w, h, X, y, w, h);
+          c.drawImage(I('nuages'), ax, ay, w, h, X, y, w, h);
         }
       }
-      c.drawImage(img.decor, 0, 0, 941, 1672);
-      if (S.ombres) { /* l'ombre des nuages passe lentement sur les dalles */
+      c.drawImage(I('decor'), 0, 0, 941, 1672);
+      if (S.ombres && (!nuit || pour.id === 'aube')) { /* l'ombre des nuages passe lentement sur les dalles */
         c.save(); c.beginPath(); S.ombres.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.clip();
         for (const [p, y, l] of [[0, 1220, 640], [.55, 1500, 720]]) {
           c.save(); c.translate((t * 26 + p * 1900) % 1900 - 480, y); c.scale(1, .34);
@@ -105,9 +131,9 @@
         const haut = S.eau;
         for (let y = haut; y < 1672; y += 5) {
           const creux = Math.min(1, (y - haut) / 120), dx = (Math.sin(t * 1.7 + y * .085) + .5 * Math.sin(t * 2.6 - y * .031)) * 2.6 * creux * (1 + force);
-          c.drawImage(img.eau, 0, y - haut, 941, Math.min(5, 1672 - y), dx, y, 941, Math.min(5, 1672 - y));
+          c.drawImage(I('eau'), 0, y - haut, 941, Math.min(5, 1672 - y), dx, y, 941, Math.min(5, 1672 - y));
         }
-        c.strokeStyle = '#eafffb'; c.lineCap = 'round'; c.lineWidth = 3;
+        c.strokeStyle = !nuit ? '#eafffb' : `rgb(${pour.nuage[0]})`; c.lineCap = 'round'; c.lineWidth = 3;
         for (const o of reflets) {
           const a = Math.sin(t * 1.1 + o.p); if (a <= 0) continue;
           c.globalAlpha = .65 * a; c.beginPath(); c.moveTo(o.x - o.l * a / 2 + t % 6, o.y); c.lineTo(o.x + o.l * a / 2 + t % 6, o.y); c.stroke();
@@ -118,9 +144,10 @@
         const rafale = .72 + .28 * Math.sin(t * .55 - px * .007) + force * (S.meteo === 'sable' ? 1.1 : .3);
         const angle = amp * (Math.sin(t * vit + ph) + .35 * Math.sin(t * vit * 2.3 + ph * 1.7)) / 1.2 * rafale + (S.meteo === 'sable' ? amp * force : 0);
         c.save(); c.translate(px, py + bob * Math.sin(t * vit * 1.3 + ph)); c.rotate(angle);
-        c.drawImage(img.pieces, ax, ay, w, h, x - px, y - py, w, h);
+        c.drawImage(I('pieces'), ax, ay, w, h, x - px, y - py, w, h);
         c.restore();
       }
+      if (nuit) M.lueurs(c, pour, S, t);
     }
 
     function petale(c, q, t) {
@@ -144,7 +171,7 @@
         for (const d of [0, .35]) { const s = (apres - d) / 1.05; if (s <= 0 || s >= 1) continue; c.globalAlpha = (1 - s) * .8; c.beginPath(); c.ellipse(q.x1 + sens * 8, q.y1, (8 + 34 * s), (3 + 11 * s), 0, 0, 6.3); c.stroke(); }
       }
       if (!surEau && k > .75) { c.globalAlpha = .22 * alpha * (k - .75) / .25; c.fillStyle = '#6a5f8c'; c.beginPath(); c.ellipse(x + 3, q.y1 + 4, taille * .9, taille * .28, 0, 0, 6.3); c.fill(); }
-      c.save(); c.translate(x, y); c.rotate(rot); c.globalAlpha = alpha; c.fillStyle = q.ton;
+      c.save(); c.translate(x, y); c.rotate(rot); c.globalAlpha = alpha; c.fillStyle = moment.id === 'nuit' ? (q.ton === '#f58aa0' ? '#76588c' : '#8c6a9a') : moment.id === 'crepuscule' ? '#c07a9c' : q.ton;
       c.beginPath(); c.ellipse(0, 0, taille, taille * (plat + (.38 - plat) * doux), 0, 0, 6.3); c.fill(); c.restore();
       c.globalAlpha = 1;
     }
@@ -187,21 +214,22 @@
 
     function sable(c, t, force) {
       const f = .28 + .72 * force; /* une brise tout le temps, la tempête légère au bouton */
+      const teinte = (r, v, b) => (moment.lumiere ? [r, v, b].map((q, i) => q * moment.lumiere[i] | 0) : [r, v, b]).join(',');
       for (const v of voiles) { /* les nappes de poussière au ras du sol */
         const x = ((v.x * 1400 + t * v.v * (.6 + f)) % 1500) - 400, y = v.y + Math.sin(t * .7 + v.p) * 14;
         c.save(); c.translate(x, y); c.scale(1, .2);
-        const g = c.createRadialGradient(0, 0, 0, 0, 0, v.l); g.addColorStop(0, `rgba(255,226,190,${.8 * f})`); g.addColorStop(1, 'rgba(255,226,190,0)');
+        const g = c.createRadialGradient(0, 0, 0, 0, 0, v.l); g.addColorStop(0, `rgba(${teinte(255, 226, 190)},${(moment.lumiere ? .55 : .8) * f})`); g.addColorStop(1, `rgba(${teinte(255, 226, 190)},0)`);
         c.fillStyle = g; c.beginPath(); c.arc(0, 0, v.l, 0, 6.3); c.fill(); c.restore();
       }
       c.lineCap = 'round';
       for (let i = 0; i < grains.length; i++) {
         if (i > grains.length * f) break;
         const g = grains[i], k = prof(g.y), x = ((g.x + t * g.v * k * (1 + force)) % 1100) - 80, y = g.y + Math.sin(x * .018 + g.p) * 12 * k;
-        c.strokeStyle = i % 3 ? '#ffe3bd' : '#c9825c'; c.globalAlpha = .75; c.lineWidth = g.r * k * (1 + .5 * force);
+        c.strokeStyle = `rgb(${i % 3 ? teinte(255, 227, 189) : teinte(201, 130, 92)})`; c.globalAlpha = .75; c.lineWidth = g.r * k * (1 + .5 * force);
         c.beginPath(); c.moveTo(x, y); c.lineTo(x - (6 + 46 * force) * k, y - 1); c.stroke();
       }
       if (force > .02) { /* la poussière monte du sol, le ciel reste clair */
-        const g = c.createLinearGradient(0, sol0 - 500, 0, sol0 + 100); g.addColorStop(0, 'rgba(226,165,115,0)'); g.addColorStop(1, `rgba(226,165,115,${.3 * force})`);
+        const g = c.createLinearGradient(0, sol0 - 500, 0, sol0 + 100); g.addColorStop(0, `rgba(${teinte(226, 165, 115)},0)`); g.addColorStop(1, `rgba(${teinte(226, 165, 115)},${.3 * force})`);
         c.globalAlpha = 1; c.fillStyle = g; c.fillRect(0, sol0 - 500, 941, 1672); }
       c.globalAlpha = 1;
     }
@@ -211,6 +239,11 @@
       requestAnimationFrame(image);
       const t = ms / 1000, dt = Math.min(.05, t - avant); avant = t;
       if (!vu || !pret) return;
+      if (pour !== moment) {
+        const voulu = moment.id; let erreur = '';
+        try { preparer(); } catch (e) { erreur = String(e); teint = {}; pour = M.liste[1]; choisir(pour); }
+        if (voulu !== 'jour') noter('moment', { scene: id, moment: voulu, ms: +el.dataset.calcul || 0, erreur }); /* vérifie sur le vrai téléphone */
+      }
       force += ((meteo ? 1 : 0) - force) * Math.min(1, dt * 1.5);
       const r = plan.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2), W = Math.round(r.width * d), H = Math.round(r.height * d);
       if (cf.width !== W || cf.height !== H) { cf.width = cd.width = W; cf.height = cd.height = H; }

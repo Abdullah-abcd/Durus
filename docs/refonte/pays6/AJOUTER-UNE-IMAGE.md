@@ -8,3 +8,8 @@
 
 `vivant.js` est commun à toutes les scènes : ne rien écrire de propre à une image dedans.
 Les deux ruelles viennent de l'ancienne chaîne (`cut6.py` puis `ruelles.py`).
+
+## Les moments de la journée
+Rien à demander en plus à ChatGPT : `moments.js` fabrique aube, coucher, crépuscule et nuit à partir de l'image de jour, sur le téléphone.
+Par image, dans `reglages.js` : `astre` (place de la lune), `fenetres` (rectangles autour des fenêtres à allumer), `lueurs` (arches, portes).
+La page doit être servie par un serveur web pour l'essai (`python3 -m http.server`), pas ouverte en `file://`.
