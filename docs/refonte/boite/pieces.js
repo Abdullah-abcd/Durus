@@ -95,24 +95,27 @@
     const top = Math.min(...Q.map(q => q[1])); f(); c.fillStyle = degr(c, top, H * bas, cl[0], cl[1]); c.fill(); if (brume) { f(); c.fillStyle = lin(c, 0, H * bas - H * .07, 0, H * bas, [[0, rgba(brume, 0)], [1, rgba(brume, .75)]]); c.fill(); } };
   /* l'eau est un miroir : le ciel et ce qu'il porte (soleil, lune, nuages, montagnes) y reviennent à l'envers, brisés par les rides. Chaque ciel fait donc son propre reflet.
      hz : la ligne d'eau ; o : étirement, ampleur et finesse des rides, teinte de l'eau, éclats là où tombe la lumière */
-  const miroir = (hzf, o) => { let vu = null; return { vivant: t => { const hz = Math.round(H * hzf), pas = Math.max(2, Math.round(2 * u)), fond = H - hz;
+  const miroir = (hzf, o) => { let vu = null, petit = null; return { vivant: t => { const hz = Math.round(H * hzf), pas = Math.max(2, Math.round(2 * u)), fond = H - hz;
     /* le ciel est copié une seule fois par image, puis découpé : bien plus léger sur un téléphone */
     if (!vu || vu[0].width !== W || vu[0].height !== hz) vu = toileN(W, hz); vu[1].drawImage(toile, 0, 0, W, hz, 0, 0, W, hz);
     for (let y = hz; y < H; y += pas) { const d = (y - hz) / fond, q = 1 / (.12 + d), src = Math.max(0, hz - (y - hz) * o.etire - pas), dx = (Math.sin(q * o.f1 + t * o.v) * .65 + Math.sin(q * o.f2 - t * o.v * 1.7 + 2) * .35) * o.amp * u * (.15 + d * 1.6);
       g.drawImage(vu[0], 0, src, W, pas, dx - o.amp * 2 * u, y, W + o.amp * 4 * u, pas);
     }
     /* des rides : de courts traits de lumière, tous différents, jamais une ligne d'un bord à l'autre */
-    { const r = de(83); for (let i = 0; i < 150; i++) { const d = r() ** 1.4, x = r() * W, ph = r() * TAU, vif = Math.sin(t * o.v * (.6 + r()) + ph); if (vif < .2) continue; g.fillStyle = rgba(o.ride, (vif - .2) * o.force * (.25 + d * .5)); g.beginPath(); g.ellipse(x + Math.sin(t * o.v * .5 + ph) * 8 * u, hz + 4 * u + d * fond * .8, (3 + 16 * d * r()) * u, (.4 + d) * u, 0, 0, TAU); g.fill(); } }
+    if (o.rides !== false) { const r = de(83); for (let i = 0; i < 150; i++) { const d = r() ** 1.4, x = r() * W, ph = r() * TAU, vif = Math.sin(t * o.v * (.6 + r()) + ph); if (vif < .2) continue; g.fillStyle = rgba(o.ride, (vif - .2) * o.force * (.25 + d * .5)); g.beginPath(); g.ellipse(x + Math.sin(t * o.v * .5 + ph) * 8 * u, hz + 4 * u + d * fond * .8, (3 + 16 * d * r()) * u, (.4 + d) * u, 0, 0, TAU); g.fill(); } }
     /* le soleil dans l'eau : son disque se casse en lamelles, puis une traînée de paillettes qui s'élargit vers nous */
     if (o.chemin) { const [sx, rs] = o.chemin, X = W * sx, R0 = W * rs;
       for (let y = hz; y < H; y += pas) { const d = (y - hz) / fond, src = Math.max(0, hz - (y - hz) * o.etire - pas), j = (Math.sin(y * .19 / u + t * 2.3) + Math.sin(y * .071 / u - t * 1.6)) * R0 * .55 * Math.min(1, .25 + d * 3), x0 = Math.max(0, X - R0 * 2.4); g.drawImage(vu[0], x0, src, R0 * 4.8, pas, x0 + j, y, R0 * 4.8, pas); } }
     g.fillStyle = lin(g, 0, hz, 0, H, [[0, rgba(o.teinte[0], 0)], [.25, rgba(o.teinte[0], .2)], [.6, rgba(o.teinte[0], .5)], [1, rgba(o.teinte[1], .85)]]); g.fillRect(0, hz, W, fond);
-    g.fillStyle = rgba(o.ride, .22); g.fillRect(0, hz, W, u);
-    if (o.chemin) { const [sx, rs, teinte = '#ffe9b8', lueur = '#fff0cc'] = o.chemin, X = W * sx, R0 = W * rs, r = de(131); g.globalCompositeOperation = 'screen';
-      for (let i = 0; i < 420; i++) { const d = r() ** 1.7, a = (r() + r() + r() - 1.5) / 1.5, ph = r() * TAU, v = 1 + r() * 2.6, vif = .5 + .5 * Math.sin(t * v + ph); if (vif < .25) continue; const y = hz + 2 * u + d * fond * .92, x = X + a * R0 * (.8 + 5.5 * d) + Math.sin(t * .8 + ph) * 3 * u; g.fillStyle = rgba(teinte, (vif - .2) * (1 - d * .55) * (1 - Math.abs(a) * .6)); g.beginPath(); g.ellipse(x, y, (1.5 + 9 * d + 6 * r() * (1 - Math.abs(a))) * u, (.45 + 1.1 * d) * u, 0, 0, TAU); g.fill(); }
-      g.globalCompositeOperation = 'source-over';
+    if (o.rides !== false) { g.fillStyle = rgba(o.ride, .16); g.fillRect(0, hz, W, u); }
+    if (o.chemin) { const [sx, rs, teinte = '#ffe9b8', lueur = '#fff0cc', force = 1] = o.chemin, X = W * sx, R0 = W * rs, r = de(131), k = .3;
+      if (!petit || petit[0].width !== Math.ceil(W * k) || petit[0].height !== Math.ceil(fond * k)) petit = toileN(W * k, fond * k);
+      const [pc, q] = petit; q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, pc.width, pc.height); q.setTransform(k, 0, 0, k, 0, -hz * k);
+      for (let i = 0; i < 700; i++) { const d = r() ** 1.5, a = (r() + r() + r() - 1.5) / 1.5, ph = r() * TAU, v = .5 + r() * 1.4, vif = .55 + .45 * Math.sin(t * v + ph); const y = hz + 2 * u + d * fond * .94, x = X + a * R0 * (.7 + 4.5 * d) + Math.sin(t * .6 + ph) * 4 * u; q.fillStyle = rgba(teinte, .42 * force * vif * (1 - d * .6) * (1 - Math.abs(a) * .8)); q.beginPath(); q.ellipse(x, y, (5 + 20 * d + 12 * r()) * u, (1 + 1.5 * d) * u, 0, 0, TAU); q.fill(); }
+      g.globalCompositeOperation = 'screen'; g.drawImage(pc, 0, hz, pc.width / k, pc.height / k);
+      g.save(); g.beginPath(); g.rect(0, hz, W, fond); g.clip(); g.translate(X, hz); g.scale(R0 * 2.4 / (fond * .8), 1); halo(g, 0, 0, fond * .8, lueur, .3 * force); g.restore(); g.globalCompositeOperation = 'source-over';
       /* la ligne d'horizon, doucement lumineuse sous le soleil */
-      g.save(); g.translate(X, hz); g.scale(1, .045); halo(g, 0, 0, W * .6, lueur, .65); g.restore(); }
+      g.save(); g.translate(X, hz); g.scale(1, .045); halo(g, 0, 0, W * .6, lueur, .55 * force); g.restore(); }
     /* des éclats : de petits points de lumière qui naissent et s'éteignent */
     if (o.eclats) { const [sx, col, n] = o.eclats, r = de(61); for (let i = 0; i < n; i++) { const d = r() ** 1.5, a = r() + r() - 1, ph = r() * TAU, v = .6 + r() * 1.6, vif = Math.max(0, Math.sin(t * v + ph)) ** 6; if (vif < .03) continue; const x = W * sx + a * W * (.04 + .2 * d), y = hz + 3 * u + d * fond * .85, s = (.7 + 1.6 * d) * u * vif; halo(g, x, y, s * 6, col, .28 * vif, 'lighter'); g.fillStyle = rgba(col, .9 * vif); g.beginPath(); g.ellipse(x, y, s * 2.6, s * .55, 0, 0, TAU); g.ellipse(x, y, s * .55, s * 1.5, 0, 0, TAU); g.fill(); } } } }; };
   /* une dune dessinée à la main, avec du volume : arête vive qui brille, flanc à l'ombre qui reprend la lumière en bas, rides de sable près de nous.
@@ -123,6 +126,8 @@
     const face = n => { c.beginPath(); arete(); c.lineTo(a[2][0], H + 9); c.lineTo(n > 0 ? W + 99 : -99, H + 9); c.lineTo(n > 0 ? W + 99 : -99, sy - 9); c.lineTo(sx, sy - 9); c.closePath(); };
     forme(); c.fillStyle = lin(c, sx, sy, sx - cote * W * .35, B, [[0, clair[0]], [1, clair[1]]]); c.fill();
     c.save(); forme(); c.clip();
+    /* la face claire s'arrondit : plus chaude et plus sombre vers son pied */
+    c.fillStyle = lin(c, 0, sy + (B - sy) * .25, 0, B + H * .03, [[0, rgba(ombre[1], 0)], [1, rgba(ombre[1], .5)]]); c.fillRect(0, sy, W, H - sy);
     /* la lumière court le long de l'arête, côté soleil */
     c.filter = `blur(${7 * u}px)`; c.strokeStyle = 'rgba(255,214,160,.6)'; c.lineWidth = 16 * u; c.beginPath(); arete(); c.stroke(); c.filter = 'none';
     face(cote); c.fillStyle = lin(c, sx, sy, sx + cote * W * .18, B, [[0, ombre[0]], [1, ombre[1]]]); c.fill(); c.clip();
@@ -141,6 +146,8 @@
     { const [x, y, s] = Q.reduce((m, q) => q[1] < m[1] ? q : m), h = B - y, d = cote;
       const face = () => { c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x + d * h * .22, y + h * .26, x - d * h * .2, y + h * .4, x + d * h * .02, y + h * .62); c.bezierCurveTo(x + d * h * .2, y + h * .8, x - d * h * .12, y + h * .9, x - d * h * .2, B + 30); c.lineTo(d > 0 ? W * 2 : -W, B + 30); c.lineTo(d > 0 ? W * 2 : -W, y - 30); c.lineTo(x, y - 30); c.closePath(); };
       face(); c.fillStyle = lin(c, 0, y, 0, B, [[0, ombre[0]], [1, ombre[1]]]); c.fill();
+      /* un éperon : une seconde arête douce qui descend vers nous du côté clair */
+      c.save(); c.globalAlpha = .38; c.beginPath(); c.moveTo(x - d * h * .02, y + h * .16); c.bezierCurveTo(x - d * h * .06, y + h * .34, x - d * h * .34, y + h * .44, x - d * h * .3, y + h * .66); c.bezierCurveTo(x - d * h * .27, y + h * .82, x - d * h * .46, y + h * .92, x - d * h * .52, B + 30); c.lineTo(x - d * h * .22, B + 30); c.bezierCurveTo(x - d * h * .18, y + h * .84, x - d * h * .08, y + h * .7, x - d * h * .14, y + h * .55); c.bezierCurveTo(x - d * h * .2, y + h * .4, x + d * h * .02, y + h * .3, x - d * h * .02, y + h * .16); c.closePath(); c.fill(); c.restore();
       /* la neige : une calotte souple, plus froide du côté de l'ombre */
       if (neige && s > 1) { const n = h * .24, calotte = () => { c.beginPath(); c.moveTo(x - n * 2, y - 9); c.lineTo(x + n * 2, y - 9); c.lineTo(x + n * 1.5, y + n * 1.05); c.bezierCurveTo(x + n * .9, y + n * .62, x + n * .55, y + n * 1.45, x + n * .2, y + n * .98); c.bezierCurveTo(x - n * .1, y + n * .66, x - n * .34, y + n * 1.62, x - n * .66, y + n * 1.04); c.bezierCurveTo(x - n * .9, y + n * .72, x - n * 1.2, y + n * 1.2, x - n * 1.7, y + n * .92); c.closePath(); };
         calotte(); c.fillStyle = neige[0]; c.fill(); c.save(); face(); c.clip(); calotte(); c.fillStyle = neige[1]; c.fill(); c.restore(); } }
