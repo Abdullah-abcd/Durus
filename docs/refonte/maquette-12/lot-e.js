@@ -52,13 +52,14 @@
   const ou = () => pos(temps0(), modeIci());
   const debut = (mode, p) => temps(mode).l.find(s => s.p === p).t + .01;
 
+  const mot0 = (p, k) => mot(p, k);
   const mot = (p, k) => { const c = S().corr?.[p + ':' + k]; return c ? { ...PAGES[p].m[k], ar: c[0], fr: c[1], c: c[1] } : PAGES[p].m[k]; };
   /* vert en français seulement si le mot est vert en arabe */
   const vert = (p, k) => { const m = mot(p, k); return nouveaux().some(x => x.ar === m.ar) || a1(modeIci(), 'mots') && !su(m) || pris().has(m.ar); };
   /* le français d'une page : chaque morceau s'allume avec son mot arabe */
   const segs = (p, t) => t.split(/(\[[^\]]*\])/).map(x => { const m = x.match(/^\[(.*)\|(\d+)\]$/); return m ? `<i data-k="${m[2]}" class="${vert(p, +m[2]) ? 'v' : ''}">${esc(m[1])}</i>` : esc(x); }).join('');
   const dessous = o => {
-    const mode = modeIci(), p = PAGES[o.p], tout = S().trad || o.v.deux, res = !tout && a1(mode, 'phrase') && inconnus(o.p);
+    const mode = modeIci(), p = PAGES[o.p], tout = S().trad || o.v.deux || S().fr1 === o.p && ici() === 'lecteur', res = !tout && a1(mode, 'phrase') && inconnus(o.p);
     if (tout || res) return `<p class="stf ${res ? 'davance' : ''}">${segs(o.p, res ? p.res : p.fr)}</p>${o.v.deux ? `<p class="seulm">${ic('Repeat')}Il redit, en arabe seul</p>` : ''}`;
     return ici() === 'avance' && a1(mode, 'phrase') ? `<p class="stf tutsais">${ic('Check')}Tu connais tous ces mots</p>` : '';
   };
@@ -105,7 +106,7 @@
   }
   BLOC.suit = () => {
     const e = q('#sta'), l = e?.querySelector('.stl'); if (!l) return; const o = ou();
-    if (l.dataset.p !== clePage(o)) { ferme(); l.dataset.p = clePage(o); e.classList.remove('arseul'); vient(l, motsDe(o)); taille(); vient(e.querySelector('.strad'), dessous(o)); }
+    if (l.dataset.p !== clePage(o)) { if (S().fr1 !== o.p) S().fr1 = null; ferme(); l.dataset.p = clePage(o); e.classList.remove('arseul'); vient(l, motsDe(o)); taille(); vient(e.querySelector('.strad'), dessous(o)); }
     allume(o);
     if (ici() === 'lecteur') fete(o);
   };
@@ -128,10 +129,13 @@
   F.maliste = () => { const l = [...pris()]; return `<h2>Ta liste</h2>${l.length ? `<div class="mlist">${l.map(([ar, fr], i) => `<div><b class="ar" lang="ar">${ar}</b><span>${esc(fr)}</span><button data-a="motoff:${i}" aria-label="Enlever ce mot">${ic('Close')}</button></div>`).join('')}</div><p>Ils reviendront dans tes cartes.</p>` : `<p>Touche un mot pendant la leçon : il vient ici.</p>`}`; };
   A.motoff = i => { const ar = [...pris().keys()][+i]; pris().delete(ar); oublis().delete(ar); api.dessine(); };
   /* une définition réelle, citée ; les autres attendent le dictionnaire que le propriétaire choisira */
-  const DICO = { 'السُّوقِ': ['الْموضع الَّذِي يجلب إِلَيْهِ الْمَتَاع والسلع للْبيع والابتياع', 'Le lieu où l’on apporte les biens et les marchandises, pour vendre et acheter.', 'al-Mu‘jam al-Wasît, 1/464'] };
+  const DICO = { 'الْمَدْرَسَةِ': ['مَكَان الدَّرْس والتعليم', 'Le lieu où l’on étudie et où l’on enseigne.', 'al-Mu‘jam al-Wasît, 1/280'],
+    'خُبْزًا': ['اسْم لما يصنع من الدَّقِيق المعجون المنضج بالنَّار', 'Le nom de ce qu’on fait avec de la farine pétrie puis cuite au feu.', 'al-Mu‘jam al-Wasît, 1/215'],
+    'وَلَبَنًا': ['سَائل أَبيض يكون فِي إناث الْآدَمِيّين وَالْحَيَوَان', 'Un liquide blanc qui se trouve chez les femmes et les femelles des animaux.', 'al-Mu‘jam al-Wasît, 2/814'],
+    'السُّوقِ': ['الْموضع الَّذِي يجلب إِلَيْهِ الْمَتَاع والسلع للْبيع والابتياع', 'Le lieu où l’on apporte les biens et les marchandises, pour vendre et acheter.', 'al-Mu‘jam al-Wasît, 1/464'] };
   A.dico = (p, k) => { const s = S(); s.mt = null; clearTimeout(tMot); if (s.l?.joue) api.pauseFilm(); if (s.av) s.av.joue = false; s.feuille = `dico/${p}:${k}`; api.dessine(); };
   F.dico = a => { const [p, k] = a.split(':'), m = mot(+p, +k), d = DICO[m.ar];
-    return `<h2 class="ar" lang="ar">${m.ar}</h2><p class="dsens">${esc(m.fr)}</p>${d ? `<div class="dico"><small>En arabe</small><p class="ar" lang="ar">${d[0]}</p><small>Ce que ça veut dire (ma traduction)</small><p>${d[1]}</p><em>${d[2]}</em></div>` : '<p class="dico">Pas encore de dictionnaire pour ce mot. Essaie « marché ».</p>'}<button class="discret" data-a="corr:${p}:${k}">Ce n’est pas le bon mot</button>`; };
+    return `<h2 class="ar" lang="ar">${m.ar}</h2><p class="dsens">${esc(m.fr)}</p>${d ? `<div class="dico"><small>En arabe</small><p class="ar" lang="ar">${d[0]}</p><small>Ce que ça veut dire (ma traduction)</small><p>${d[1]}</p><em>${d[2]}</em></div>` : '<p class="dico">Pas encore de dictionnaire pour ce mot. Essaie « école », « pain », « lait » ou « marché ».</p>'}<button class="discret" data-a="corr:${p}:${k}">Ce n’est pas le bon mot</button>`; };
   F.transc = () => { const t = sorteT(), n = PAGES.flatMap((P, p) => P.m.map((_, k) => machine(p, k))), a = Math.round(100 * n.filter(Boolean).length / n.length);
     return `<h2>D’où vient le texte</h2><div class="partt" role="img" aria-label="${100 - a} % du texte du site du savant"><i style="flex:${100 - a}"></i><i class="m" style="flex:${a}"></i></div><div class="legt">${a < 100 ? `<p><u></u><span><strong>${100 - a} % : texte du site du savant</strong><small>Rédigé, pas toujours mot pour mot.</small></span></p>` : ''}${a ? `<p><u class="m"></u><span><strong>${a} % : écrit en écoutant</strong><small>Il peut y avoir quelques erreurs.</small></span></p>` : ''}</div><p class="petitt">Maquette : exemple.</p>`; };
   A.taille = n => { S().tx = +n; api.dessine(); };
@@ -144,7 +148,11 @@
       const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), o = a.createOscillator(), og = a.createGain(); src.buffer = b; src.loop = true; f.type = 'lowpass'; f.frequency.value = 500; o.frequency.value = .09; og.gain.value = 220; o.connect(og).connect(f.frequency); g.gain.value = .07; src.connect(f).connect(g).connect(a.destination); src.start(); o.start(); return a; } catch { return null; } };
   A.ambiance = () => { const s = S(); s.amb = !s.amb; if (s.amb) vent ||= souffle(); vent?.[s.amb ? 'resume' : 'suspend'](); api.dessine(); };
   document.addEventListener('visibilitychange', () => vent?.[document.hidden || !S()?.amb ? 'suspend' : 'resume']());
-  A.redis = () => { const s = S(); recale(ou().p); s.mt = null; if (!s.l.joue) { api.joueFilm(); api.dessine(); } else refait(); };
+  A.redis = () => { const s = S(), p = ou().p, n = s.redit?.p === p && Date.now() - s.redit.t < 30000 ? s.redit.n + 1 : 1; s.redit = { p, n, t: Date.now() };
+    if (n === 3 && (s.l.s || s.l.vs)) { s.redit = null; return A.demander(); }
+    recale(p); s.mt = null; let mot = 'Je redis';
+    if (n === 2) { s.fr1 = p; PAGES[p].m.forEach((_, k) => { const m = mot0(p, k); if (m.n && !su(m)) veut(m, true); }); mot = 'En français. Ses mots vont dans tes cartes'; }
+    if (!s.l.joue) { api.joueFilm(); api.dessine(); } else refait(); api.dire(mot); };
   A.floute = () => { const s = S(); s.floute = !s.floute; api.dessine(); };
 
   /* ---------- 3. l'écran « D'avance » : trois cases, gardées jusqu'à ce qu'on les décoche ---------- */
@@ -162,10 +170,10 @@
   synth?.getVoices();
   document.addEventListener('visibilitychange', () => { if (document.hidden) tais(); });
   const pret = m => { const s = S(); s.lignes = null; s.av = { m, t: debut(m, 4), joue: true, son: s.av?.son ?? true, dit: -1, ech: 1, reprend: s.av?.reprend }; };
-  A.avance = () => { const s = S(), r = s.l?.joue; s.feuille = null; if (r) api.pauseFilm(); s.mt = null; if (!s.aideVue) { s.aideVue = true; s.aide ||= 'phrase+mots'; } pret(s.aide || ''); s.av.reprend = r; api.aller({ n: 'avance' }); };
+  A.avance = () => { const s = S(), r = s.l?.joue; s.feuille = null; if (r) api.pauseFilm(); s.mt = null; if (!s.aideVue) { s.aideVue = true; s.aide ||= 'phrase+mots'; } pret(s.aide ?? 'phrase'); s.av.reprend = r; api.aller({ n: 'avance' }); };
   A.facon = k => { const s = S(), a = s.av, l = s.l ? ou0() : 0, p = pos(a.t, a.m).p; tais(); s.aide = Object.keys(FACONS).filter(x => a1(a.m, x) !== (x === k)).join('+'); Object.assign(a, { m: s.aide, t: debut(s.aide, p), dit: -1, parle: false, joue: true }); recale(l); api.dessine(); };
   /* changer de façon garde la même phrase dans la leçon */
-  const ou0 = () => { const s = S(); return pos(s.l.t + (s.decal || 0), s.aide || '').p; }, recale = p => { const s = S(); if (s.l) s.decal = debut(s.aide || '', p) - s.l.t % temps(s.aide).tot; };
+  const ou0 = () => { const s = S(); return pos(s.l.t + (s.decal || 0), s.aide ?? 'phrase').p; }, recale = p => { const s = S(); if (s.l) s.decal = debut(s.aide ?? 'phrase', p) - s.l.t % temps(s.aide ?? 'phrase').tot; };
   A.avjoue = () => { const a = S().av; a.joue = !a.joue; if (!a.joue) { tais(); a.dit = -1; a.t = Math.max(0, pos(a.t, a.m).s.t + .01); } api.dessine(); };
   /* haut-parleur barré : le toucher essaie de mettre la voix, et le dit s'il n'y en a pas */
   A.avson = () => { const a = S().av, coupe = !(a.son && voixAr()); tais(); a.dit = -1; a.son = coupe && !!voixAr(); api.dessine(); if (coupe && !a.son) api.dire('Pas de voix arabe dans ce téléphone'); };
@@ -318,7 +326,7 @@
     r.corps = r.corps.replace('<div class="montee"', `<div class="cap"><div>${s.pas.map((_, j) => `<i class="${j < f ? 'ok' : j === f ? 'ici' : ''}"></i>`).join('')}</div><b>${reste ? `Encore ${reste} ${reste > 1 ? 'étapes' : 'étape'} jusqu’au sommet` : 'Tu es au sommet'}</b></div><div class="montee"`); r.cl += ' beau'; return r; };
 
   /* ---------- démonstrations ---------- */
-  const lance = (p = 0, k = 0, joue = true) => { const s = S(); s.lignes = null; const L = temps(s.aide || ''), x = L.l.find(z => z.p === p); s.l = { joue, ...leconFilm('fond', 2) }; s.l.t = 8 * L.tot + x.D[k] + .02; s.son = 'film'; s.pile.push({ n: 'lecteur' }); };
+  const lance = (p = 0, k = 0, joue = true) => { const s = S(); s.lignes = null; const L = temps(s.aide ?? 'phrase'), x = L.l.find(z => z.p === p); s.l = { joue, ...leconFilm('fond', 2) }; s.l.t = 8 * L.tot + x.D[k] + .02; s.son = 'film'; s.pile.push({ n: 'lecteur' }); };
   const plusTard = (f, ms) => { const s = S(); setTimeout(() => { if (S() === s) f(); }, ms); };
   DEMO.davance = ['', () => { const s = S(); s.aide = 'phrase+mots'; s.aideVue = true; lance(4, 0, false); pret(s.aide); s.av.reprend = true; s.pile.push({ n: 'avance' }); }];
   DEMO.lecaides = ['', () => { S().aide = 'phrase+mots'; S().aideVue = true; lance(4, 0); }];

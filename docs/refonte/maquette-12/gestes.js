@@ -157,7 +157,7 @@ window.GESTES = (() => {
     const peint = () => { g.innerHTML = image(k, s); let q = 0; v.forEach((x, i) => { if (ETAPES[k].e ? true : s >= x - .25) q = i; }); if (ETAPES[k].e) q = v.reduce((a, x, i) => Math.abs(x - s % (d / (k === 'visage' ? 1 : 2))) < Math.abs(v[a] - s % (d / (k === 'visage' ? 1 : 2))) ? i : a, 0); l.forEach((b, i) => b.classList.toggle('on', i === q)); z.classList.toggle('arret', arret); };
     if (arret) g.innerHTML = image(k, 0, true);
     z.addEventListener('click', e => { const b = e.target.closest('[data-gv]'); if (b) { s = +b.dataset.gv; arret = true; peint(); } else if (e.target.closest('[data-gpause]')) { arret = !arret; peint(); } });
-    const tour = t => { if (!z.isConnected) return; if (!arret && av && t - av >= 30) { s = (s + Math.min(.1, (t - av) / 1000) * (s < pause && !ETAPES[k].e ? 1 : .5)) % d; peint(); } if (!av || t - av >= 30) av = t; requestAnimationFrame(tour); };
+    const tour = t => { if (!z.isConnected) return; if (!arret && av && t - av >= 30) { s = (s + Math.min(.1, (t - av) / 1000) * (ETAPES[k].e || s >= pause && s < d - 2.6 ? .22 : 1)) % d; peint(); } if (!av || t - av >= 30) av = t; requestAnimationFrame(tour); };
     requestAnimationFrame(tour);
   }); };
   return { dessin, film, voir: VOIR, vit, duree, vues, cles: Object.keys(ETAPES) };

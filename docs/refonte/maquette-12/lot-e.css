@@ -208,3 +208,6 @@
 #tel .enshort .vbas .reacs{display:grid;grid-template-rows:42px 42px;grid-auto-flow:column;grid-auto-columns:42px;column-gap:4px}
 #tel .enshort .vbas .vtitre{padding-right:96px}
 #tel .app.enshort .vbas .reacs{bottom:50px}
+
+/* v21 : « Le reste » montre une famille à la fois */
+.rang3 h3 button{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0;background:none;color:inherit;font:inherit;text-align:left}.rang3 h3 button span{flex:1}.rang3 h3 small{display:block;font-size:13px;font-weight:600;color:var(--txt2)}.rang3.clos>:not(h3){display:none!important}.rang3 h3{margin:0}

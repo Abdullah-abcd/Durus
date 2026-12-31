@@ -1,0 +1,8 @@
+/* lot h : une chose à la fois */
+.fil{display:flex;flex-direction:row!important;align-items:center;justify-content:center;gap:6px;width:100%;padding:4px 14px 0;flex:none}.fil u{flex:1;max-width:34px;height:3px;border-radius:2px;background:#ffffff38;margin-bottom:18px}
+.fil button{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:64px;font-size:12.5px;font-weight:700;color:#ffffffa6;text-shadow:0 1px 6px #000a}.fil i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#0a142080}.fil i .ic{width:19px;height:19px}
+.fil .ok{color:#fff}.fil .ok i{background:var(--vert);color:#06210f}.fil .ici{color:#ffd17c}.fil .ici i{background:var(--or);color:var(--suror);box-shadow:0 0 18px #f0b95a80}
+.jsem{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;margin-left:auto;border-radius:20px;background:#0a142066;font-size:13.5px;font-weight:700}.jsem .ic{width:17px;height:17px;color:var(--or)}
+.jplusb{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;font-size:14.5px;font-weight:700;color:var(--txt2)}.jplusb .ic{width:18px;height:18px}.jplusb[aria-expanded=true] .ic{transform:rotate(180deg)}
+.jreste[hidden]{display:none}.jreste{display:flex;flex-direction:column;gap:10px}
+.jmots{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin:6px 0 0;font-size:22px}.jmots small{width:100%;font-size:12.5px;color:#ffffffb8;text-align:center}
