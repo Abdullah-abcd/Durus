@@ -158,7 +158,22 @@
   D.v25sentier = ouvre('sentier'); D.v25avance = ouvre('sentier', s => { s.faits.fond = 3; s.anime = true; }); D.v25sourate = ouvre('coran', s => { s.feuille = 'sourates24'; });
   D.v25famille = ouvre('famille'); D.v25amis = ouvre('famille', s => { X.vil().ou = 'amis'; }); D.v25cousins = ouvre('famille', s => { X.vil().ou = 'loin'; });
   D.v25fete = ouvre('famille', s => { setTimeout(() => S() === s && A.fete25(), 700); });
+  D.v25jour = ouvre('jour'); D.v25coran = ouvre('coran');
+  D.v25priere = ['', () => { S().pile = [{ n: 'jour' }, { n: 'd_guide' }, { n: 'd_ordre', g: 'priere' }]; }]; D.v25ablutions = ['', () => { S().pile = [{ n: 'jour' }, { n: 'd_guide' }, { n: 'd_ordre', g: 'ablutions' }]; }];
   D.v25maison = ouvre('famille', s => { s.feuille = 'maison25'; });
 });
 (window.NEUFS_LOTS = window.NEUFS_LOTS || []).unshift(
+  { v: 25, k: 'v25a', demo: 'v25famille', nom: 'Ta famille, un village', i: 'Home', im: 'dunes', d: 'Dix proches. La vidéo joue dans la maison de celui qui l’envoie.' },
+  { v: 25, k: 'v25b', demo: 'v25maison', nom: 'Construis ta maison', i: 'Pen', im: 'dunes-nuit', d: 'Forme, hauteur, largeur, couleur, icône.' },
+  { v: 25, k: 'v25c', demo: 'v25fete', nom: 'Tout le monde brille', i: 'Star', im: 'village', d: 'Ce qui se passe quand chacun a appris aujourd’hui.' },
+  { v: 25, k: 'v25d', demo: 'v25amis', nom: 'Seize amis', i: 'Gens', im: 'mer', d: 'Le même village, avec tes amis.' },
+  { v: 25, k: 'v25e', demo: 'v25cousins', nom: 'Douze cousins, au loin', i: 'Gens', im: 'maison', d: 'Un autre village, une autre ambiance.' },
+  { v: 25, k: 'v25f', demo: 'v25jour', nom: 'Aujourd’hui, entouré', i: 'Montee', im: 'monts', d: 'Ta famille monte à gauche et à droite. Toi au sommet.' },
+  { v: 25, k: 'v25g', demo: 'v25sentier', nom: 'Le sentier', i: 'Path', im: 'dunes', d: 'Chaque étape est une dune. Elle s’allume quand tu la finis.' },
+  { v: 25, k: 'v25h', demo: 'v25avance', nom: 'Une étape finie', i: 'Check', im: 'dunes-nuit', d: 'La lumière avance jusqu’à la suivante.' },
+  { v: 25, k: 'v25i', demo: 'v25priere', nom: 'La prière, repeinte', i: 'Mosquee', im: 'route', d: 'Un vrai personnage, de vraies mains. Sans visage ni cou.' },
+  { v: 25, k: 'v25j', demo: 'v25ablutions', nom: 'Les ablutions, repeintes', i: 'd_eau', im: 'eau', d: 'Visage, bras, tête, pieds.' },
+  { v: 25, k: 'v25k', demo: 'v25sourate', nom: 'Trouve une sourate, même mal écrite', i: 'Search', im: 'mer', d: 'Essaie « bakara » ou « yacine ».' },
+  { v: 25, k: 'v25l', demo: 'v25coran', nom: 'Coran', i: 'OpenBook', im: 'dunes-nuit', d: 'Nouvelles images. Ce que tu aimes, à réécouter.' },
+  { v: 25, k: 'v25m', demo: 'calmelecon', nom: 'Les mots suivent la voix', i: 'Text', im: 'mer', d: 'Réglés sur la voix, mot par mot.' },
 );
