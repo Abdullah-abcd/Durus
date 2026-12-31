@@ -5,6 +5,25 @@ learns Arabic, and becomes a scholar, without effort. This file is the history a
 
 Read this first in any new session. Last update: 2026-12-20.
 
+## T-066 (29/12) : Coran dans l'ancienne page aussi (pas publié)
+`ui/quran/QuranScreen.kt` : continuer, 114 numéros à un appui, sourate suivante enchaînée ; règles communes `data/repo/QuranRules.kt`
+(détails `docs/refonte/DEMANDES-9.md`). Essai `coran_hors_ligne` adapté, pas encore lancé ; rien vu sur un téléphone.
+CI « niveaux+coran » en échec sur 2a52140 (2 scènes) : remis la voix à choisir après une sourate cherchée, et la ligne « Coran et récitations »
+au-dessus des numéros. Tests JVM verts ; scènes pas rejouées sur émulateur.
+
+## T-068 (29/12) : publication de la nouvelle interface pas préparée, défaut NON changé
+- Bloquant : aucune branche `catalog` publiée. « Durus essai » portait son catalogue (`assets/catalogue.zip`, 12 Mo) ; l'application publiée n'en a pas :
+  « Aujourd'hui » resterait sur « Les leçons arrivent », sans livres. `catalog.yml` n'est pas sur `main` (lancement à la main impossible tant qu'il n'y est pas),
+  n'a jamais tourné ici, et publier la branche demande son oui.
+- Absent de la nouvelle interface : chaînes suivies et cloche, playlists et vidéos aimées, historique (et l'effacer), signaler une vidéo/chaîne/savant,
+  son seul, boutons de saut, petite fenêtre, lecture auto, boutons d'épisode, SponsorBlock, dossier des téléchargements, genre, réouverture après mise à jour,
+  nouveautés, téléchargement d'une playlist. Les données restent dans le téléphone (ancienne interface intacte).
+- Suite proposée : publier le catalogue, puis une entrée « Ma liste et réglages d'avant » qui réutilise les anciens écrans, puis le défaut (commit à part).
+- Vérifié : tests core/app, `test_nouvelle.py`, `assembleRelease` avec et sans R8 (`verifie_r8.py` : tout est là). Rien sur un téléphone.
+
+## T-067 (29/12) : compilations sur « Aujourd'hui » (nouvelle interface)
+Bloc « Après ta journée » en bas de `ui2/screen/TodayScreen.kt` (`afterDay` dans `TodayState.kt`) ; essais JVM et faux téléphone verts, pas vu sur un vrai téléphone.
+
 ## Vision
 A YouTube alternative for Muslims, starting with a **personal app** (owner + family) that shows only
 whitelisted channels of Salafi scholars (Saudi + well-known international, e.g. Sheikh Raslan),
@@ -31,6 +50,15 @@ maintenance effort: the only acceptable action is tapping "Install" on an in-app
   then committed (`app/durus.jks`). Never put passwords in code.
 - Public version later = website with official YouTube player (users block ads with Brave).
   Do NOT distribute an ad-free YouTube app publicly (Vanced was shut down by Google).
+
+## Coran sans savoir lire (29/12, T-066, pas publié)
+Un appui joue et la suite s'enchaîne ; un seul filtre « sourate entière » (`SurahPick`), disponibilité mesurée dans
+`assets/quran_dispo.tsv`, signalement seul des échecs. Choix et limites : `docs/refonte/DEMANDES-9.md`. Reste : téléphone virtuel, vrai téléphone.
+
+Retours d'un testeur (29/12) : détail des signalements sans texte d'erreur (`core/Problem.kt`, filet `core/Scrub.kt` sur tout envoi
+automatique) ; `SurahPick` refuse répétitions, parties et sourates enchaînées (783 titres rejoués : aucun refus de plus ; 2 déjà refusés retirés
+de `quran_dispo.tsv`) ; ancien Coran sans internet : téléphone seulement ; « Coran » en haut d'Aujourd'hui. Pas vu sur un vrai téléphone.
+`docs/nouveautes.txt` pas écrit : la famille ne voit pas la nouvelle interface.
 
 ## Status
 - [x] V1 code written (all files in this repo).
@@ -391,7 +419,7 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - `app/src/main/java/com/durus/app/` — `data/` (Feed, Store, Whitelist, Models), `player/`
   (Playback queue, PlaybackService, StreamResolver, YoutubeHttpDataSource), `ui/` (screens),
   `update/Updater.kt`, `net/Http.kt`.
-- `.github/workflows/build.yml` — build, engine auto-upgrade, release, build report.
+- `.github/workflows/build.yml` — tests, build, build report; publishes nothing. `release.yml` — the only one that publishes (docs/refonte/PUBLIER.md).
 
 
 ## Done in v57 (published; v56 failed on icon imports)
@@ -520,6 +548,44 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - Trial: `.github/workflows/essai-maj.yml` + `tests/phone/essai_maj.py` (fake release server), report on branch `maj-report`.
 - Not checked: a real phone, a brand's own install screen (Xiaomi, Samsung), Play Protect, a slow install.
 
+## Rebuild, step B0 (T-015, branch lot-b0, not merged, not published)
+- AGP 8.13.2, compileSdk 36, Media3 1.11.2, Compose BOM 2026.06.01 (last one for compileSdk 36), Room 2.8.5, KSP 2.3.16,
+  DataStore 1.2.1, Navigation 3 1.2.2 (Room, DataStore, Navigation: present, not used yet). Module `:testing` (empty for now).
+- Errors: `BackgroundErrors.scope()` is the only way to create a scope; `ArchitectureTest` (app tests, instead of detekt) refuses new
+  `runCatching` / `catch (e: Exception)` in coroutine code (old ones listed in `swallowed-errors.txt`).
+- Outbox = `ReportQueue`: a report is removed only when ntfy's own answer comes back; a refused one stays (20 at most).
+- StrictMode: trial builds only (`-Pstrict=true`), log only; `penaltyDeath` at B16, when the old screens are gone.
+- Publishing: `release.yml` by hand from main (trial, then family). Rules and scripts checked by `tests/essai_publication.py`.
+- Not checked: a real phone, the virtual phones with these versions, release.yml on GitHub itself.
+
+## Virtual phone, runs of 2026-12-24 (T-024, branch lot-tel, not published)
+- New player: when YouTube refuses and its official player fails too, the message is the YouTube one (was the raw word
+  "EngineBroken"), and it starts again by itself on another network (`NetState.link`).
+- Quran: feeds answering 503 are asked once more after 5 s (`secondChance`), and every reciter is shown even without videos yet.
+- Trial: closes the "Pixel Launcher isn't responding" window, waits for Android before opening the app, fails when no button was pressed.
+- D8 "metadata 2.4.0 / 2.5.0" lines: harmless while `isMinifyEnabled = false`; Kotlin 2.4 needs R8 9.1.29 (AGP 9.1+) before B14.
+- Not seen yet: a video really playing in the new player on a phone (YouTube refuses GitHub's servers).
+
+## Trial "garde tout": 1.0.87 -> rebuild loses nothing (T-024, branch lot-maj, not run yet on GitHub)
+- `tests/phone/garde_tout.py`, job `garde-tout` of `essai-maj.yml` (Android 11, 14, 16), report `maj-garde-<api>/LISEZ-MOI.txt` on
+  branch `maj-report`, with captures and a copy of both databases at each step. release.yml waits for it.
+- Real 1.0.87 of the Release, filled in the `durus.db` it made itself, then: update over it, compare the screens and `user.db`,
+  reopen twice, two gestures, refused downgrade, 1.0.87 code on the new data, update again.
+- Key: on a branch both APKs get the machine's throwaway key (1.0.87 signed again); release.yml uses the two real signatures.
+- Durus alone is cut from internet there (iptables), so nothing leaves for ntfy.
+- Going back: Android refuses a lower versionCode without uninstalling (= everything lost). Only an old code with a new number works;
+  the trial forces it with `install -d`, which only a test phone accepts.
+- Phone run of commit 1b995d7: 7 scenes green (player: YouTube refused, so not verified). Seen on the captures and repaired: name of the
+  chosen tab unreadable (Material3 now uses `secondary`), version on 4 lines with large text, name cut in the small medallion;
+  in the trial: launcher error window over every capture, "landscape" never turned.
+- Checked without a phone: the comparison against the real importer (Robolectric), the whole script against a fake adb.
+
+## Nouvelle interface, retours du testeur (T-051, T-052, branche claude/project-thread-412c6y, non publié)
+- Sentiers : une leçon finie une fois (`doneAt`) reste finie ; « suivant » (`Playback.mayOpen`) n'ouvre pas une leçon fermée.
+- Shorts : avec une leçon dans le lecteur, rien ne démarre sans toucher, et le mini-lecteur reste.
+- « Rester » (`stayAt`) : pas de saut vers l'avant d'une leçon commencée (reprise à sa place), ni dans le dernier cinquième d'une neuve.
+- Tests `ui2.*` verts (523). Pas rejoué sur téléphone virtuel ni réel.
+
 ## NOT published: branch `claude/project-thread-uclwc0` — T-008 (QG T-040), T-009 (QG T-015)
 - A long cut no longer stops the video. player/Recovery.kt: a Media3 `LoadErrorHandlingPolicy` tries network errors again every
   1 to 5 s for 30 min at most; the player stays "buffering", so position, pause, wake lock and foreground service are kept.
@@ -571,7 +637,46 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - Branche claude/project-thread-jcpth9 = 45k2r6 + main. data/scholars.json, scholar_meta.json et whitelist.json = ceux de main (D-025 = Non).
 - essai_savants.py vise la nouvelle liste (non publiée) : ses échecs sur les noms retirés sont attendus ici.
 
+## Fusion de main (c7046eb) dans la refonte (T-051, branche wt/merge, non publié)
+- Portés dans player2 : petite fenêtre (réglage, Shorts, pendant le chargement), message « Pas de connexion », Shorts
+  qui n'avancent pas app cachée, faux YouTube du build `essai`. Anciens lecteur, Pip et Recovery retirés.
+- Différence voulue par la refonte (ARCHITECTURE.md §3) : après 30 min de coupure, on attend encore (main : « Réessayer »).
+- Tâches de main renumérotées T-053 à T-061 (numéros déjà pris ici).
+- Pas rejoué sur téléphone virtuel ni réel. essai_lecteur.py écrit pour l'ancien lecteur.
+
+## T-062 : essai de lecture avec le nouveau lecteur (28/12)
+- Causes trouvées : adresse vide du manifeste (Media3 1.11 la prend pour un fichier du téléphone : 1 s d'avance) ; lecteur vidé à la
+  coupure (écran verrouillé sans leçon) ; lien ouvert sans réseau abandonné ; script qui nommait l'ancien service.
+- Réparé, avec des tests. Le lecteur garde la leçon 30 min pendant une coupure. Confirmé par l'essai CI `essai-lecteur` (16 étapes, b33eb0c).
+
+## Essais virtuels du 28/12 (PR 16, à ne pas fusionner)
+- Réussis : nouvelle interface, lecteur, écrans, mise à jour depuis 1.0.87 et 1.0.109 (Android 11, 14, 16). La panne du 24/12
+  (essai-maj, Android 14 depuis 1.0.87) ne s'est pas reproduite ; sa cause reste inconnue.
+- Fragiles : Maven Central répond parfois 429 à la compilation ; le témoin des Shorts dépend d'un ancien défaut qui n'apparaît pas toujours.
+- Jamais essayé sur un vrai téléphone.
+
+## T-063 : « Durus essai », la nouvelle interface à côté de l'app (28/12, branche wt/apercu, non publié)
+- Type de build `apercu` (`com.durus.app.apercu`, `app/src/apercu`) : aucune mise à jour, aucun signalement envoyé, pas de sauvegarde
+  Android, pas d'ouverture des liens YouTube (le partage reste), dossier `Download/Durus essai`, ouvre la nouvelle interface.
+- Catalogue : aucune branche `catalog` publiée ; il est fabriqué ici et mis dans l'APK (333 chaînes, 321 657 vidéos, sans classement des images).
+- Refaire : `scripts/apercu.sh <dossier privé de la clé> <dossier de travail>`. Clé jetable et APK : dossier des fichiers du projet, `durus/apercu/`.
+- Pas essayé sur un téléphone (ni virtuel) ; installation du catalogue essayée en test JVM (25 s).
+
+## T-064 : la journée complète (29/12, branche claude/project-thread-412c6y, non publié)
+- Nouvelle interface, « Aujourd'hui » : 15 min (ou la leçon) du sentier + les cartes = journée complète, le reste libre. Choix : `docs/refonte/DEMANDES-8.md`.
+  Tests JVM seulement : ni téléphone ni émulateur.
+
+## T-066 : Coran sans lire, et ses retours sur « Durus essai » (29/12, branche claude/project-thread-412c6y, non publié)
+- Coran : grille des 114, un appui, « Continuer l'écoute », la sourate suivante toute seule. Retours : fin de leçon, Shorts, « 15 min sur 1 h 33 ».
+  Choix, limites et questions : `docs/refonte/DEMANDES-9.md`. `Surahs.whole` et `Recitations.find` servent aussi l'ancienne interface.
+  Tests JVM seulement : ni téléphone ni émulateur ; la scène 9b de `tests/phone/nouvelle.py` n'a pas tourné.
+
 ## Mesure (28/12, branch claude/project-thread-ct1f9u, not on main)
 - `mesure/`: script measure copied from qg (workflow mesure.yml, read-only) + `durus.json`, `distance.py`, `liste.sha256`.
 - A yes to change whitelist/scholar files also updates `mesure/liste.sha256` (`sha256sum data/whitelist.json data/scholars.json data/scholar_meta.json`).
 - Merge to main only with their yes, and with [skip ci] (a plain push on main publishes).
+
+## Publication : refusée pour l'instant (29/12 17 h 18, T-066)
+- Sa réponse à `decisions/durus--D-publier-2912` : « J'attends le nouveau visuel ». Rien de publié, PR 16 non fusionnée. Le Coran amélioré (c78ceba) est gardé prêt et partira avec le nouveau visuel ; il faudra une nouvelle question sur la version exacte.
+- Sur c78ceba : essais téléphone (lancés à la main), écrans, lecteur réussis ; mise à jour réussie sur b38a3b9 (même application). `essai_savants` : échecs attendus sur la liste en ligne.
+- Non expliqué : un plantage natif de la scène `petit-ecran` sur b38a3b9. Rejoué 36 fois (c78ceba) et 36 fois (sources c7046eb, la famille) le 29/12 : 0 plantage (PR 22, branche claude/project-thread-2310mj). Depuis c78ceba le journal entier est gardé (`plantage.log`).

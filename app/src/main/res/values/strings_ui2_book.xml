@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The new interface: a book. -->
+<resources>
+    <string name="ui2_book">Book</string>
+    <string name="ui2_book_author">Written by %1$s</string>
+    <string name="ui2_book_progress">%1$s of %2$s lessons</string>
+    <string name="ui2_book_other">Other explanations</string>
+    <string name="ui2_book_start">Start · lesson %1$s</string>
+    <string name="ui2_book_resume">Resume · lesson %1$s</string>
+    <string name="ui2_book_next">Next lesson · %1$s</string>
+    <string name="ui2_book_done">You are up to date.</string>
+    <string name="ui2_book_follow">Follow this book</string>
+    <string name="ui2_book_follow_text">The next lesson waits for you.</string>
+    <string name="ui2_book_have">I have the book</string>
+    <string name="ui2_book_find">Find the book</string>
+    <string name="ui2_book_missing">Lesson %1$s not found</string>
+    <string name="ui2_book_missing_many">Lessons %1$s to %2$s not found</string>
+    <string name="ui2_level_1">Beginner</string>
+    <string name="ui2_level_2">Intermediate</string>
+    <string name="ui2_level_3">Advanced</string>
+</resources>

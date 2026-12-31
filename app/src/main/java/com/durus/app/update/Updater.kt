@@ -1,5 +1,7 @@
 package com.durus.app.update
 
+import com.durus.core.util.outcome
+import com.durus.core.util.Outcome
 import kotlinx.coroutines.launch
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -12,13 +14,12 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.core.content.IntentCompat
 import com.durus.app.BuildConfig
-import com.durus.app.core.Http
+import com.durus.app.net.Http
 import com.durus.app.player.Playback
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import org.json.JSONObject
 import java.io.File
 
 /**
@@ -71,22 +72,16 @@ object Updater {
         if (progressAtConfirm != null && pendingConfirm.value == null && sessionInfo(context) != null && !isInstalling(context)) installEnded.value++
     }
 
-    suspend fun check(): Update? = withContext(Dispatchers.IO) {
-        try {
-            val json = JSONObject(
-                Http.get(
-                    "https://api.github.com/repos/${BuildConfig.GITHUB_REPO}/releases/latest",
-                    mapOf("Accept" to "application/vnd.github+json")
-                )
-            )
-            val code = json.getString("tag_name").removePrefix("v").toIntOrNull() ?: return@withContext null
-            if (code <= BuildConfig.VERSION_CODE) return@withContext null
-            val assets = json.getJSONArray("assets")
-            val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
-                .firstOrNull { it.getString("name").endsWith(".apk") } ?: return@withContext null
-            Update(code, "1.0.$code", apk.getString("browser_download_url"), apk.optLong("size", -1L))
-        } catch (e: Exception) {
-            null
+    /** Null: nothing new, or no answer. [UpdateSearch] tries again when there is no answer. */
+    suspend fun check(): Update? = (look() as? Outcome.Ok)?.value
+
+    /** Ok(null): the server answered, there is nothing new. Fail: it did not answer. */
+    suspend fun look(): Outcome<Update?> = outcome("update_check") {
+        if (com.durus.app.core.Apercu.on) return@outcome null // never updates itself
+        withContext(Dispatchers.IO) {
+            val family = "https://api.github.com/repos/${BuildConfig.GITHUB_REPO}/releases/latest"
+            val url = if (com.durus.app.core.AppGraph.settings.current.trialVersions) family.replace("/latest", "?per_page=20") else family
+            Releases.newest(Http.get(url, mapOf("Accept" to "application/vnd.github+json")), BuildConfig.VERSION_CODE)
         }
     }
 
@@ -106,7 +101,7 @@ object Updater {
      * Older downloaded versions are deleted.
      */
     suspend fun prefetch(context: Context, update: Update) = withContext(Dispatchers.IO) {
-        runCatching { download(context, update) {} }
+        if (!com.durus.app.core.Apercu.on) runCatching { download(context, update) {} }
     }
 
     /**
@@ -114,6 +109,7 @@ object Updater {
      * never returns: it returns only when the Install button must come back.
      */
     suspend fun downloadAndInstall(context: Context, requested: Update, onProgress: (Float) -> Unit = {}) {
+        if (com.durus.app.core.Apercu.on) return
         // A newer version may have been published since the banner appeared: take the newest.
         onProgress(-1f)
         val update = check()?.takeIf { it.versionCode >= requested.versionCode } ?: requested
@@ -201,7 +197,7 @@ object Updater {
             out.delete()
             sharedProgress = 0f
             val request = okhttp3.Request.Builder().url(update.apkUrl).build()
-            Http.client.newCall(request).execute().use { resp ->
+            Http.fileClient.newCall(request).execute().use { resp ->
                 if (!resp.isSuccessful) throw java.io.IOException("HTTP ${resp.code}")
                 val body = resp.body!!
                 // Size from the server, else the size GitHub announced: the bar always shows real progress.
@@ -246,6 +242,7 @@ object Updater {
 
     @Synchronized
     private fun installWithSession(context: Context, apk: File) {
+        if (com.durus.app.core.Apercu.on) return
         if (lastApk?.path != apk.path) { lastApk = apk; retried = false }
         // Each attempt starts clean, exactly as after closing and reopening the app.
         currentSession = 0

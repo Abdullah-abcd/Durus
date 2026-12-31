@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The screen Mots. -->
+<resources>
+    <string name="ui2_words_tonight">هذا المساء</string>
+    <string name="ui2_words_entry">%1$s بطاقات · %2$s دقائق تقريبًا</string>
+    <string name="ui2_words_entry_one">بطاقة واحدة · دقيقة تقريبًا</string>
+    <string name="ui2_words_review">راجِع</string>
+    <string name="ui2_words_done">تمّ.</string>
+    <string name="ui2_words_if_you_like">إن شئت، بقيت بطاقات أخرى.</string>
+    <string name="ui2_words_all_seen">رأيت كل شيء. إلى الغد.</string>
+    <string name="ui2_words_more">5 أخرى</string>
+    <string name="ui2_words_learn">للتعلّم</string>
+    <string name="ui2_words_known">معروفة</string>
+    <string name="ui2_words_swipe">اسحب إلى اليسار: أعرفها</string>
+    <string name="ui2_words_from">من %1$s</string>
+    <string name="ui2_words_possible">معنى محتمل</string>
+    <string name="ui2_words_sentence">جملة</string>
+    <string name="ui2_words_empty">المس كلمة في درس لتحفظها.</string>
+    <string name="ui2_words_see_lesson">شاهد درسًا</string>
+    <string name="ui2_words_i_know">أعرفها</string>
+    <string name="ui2_words_again">راجِعها من جديد</string>
+    <string name="ui2_words_now_known">أحسنت، تعرفها.</string>
+    <string name="ui2_words_back_to_learn">عادت إلى بطاقاتك.</string>
+    <string name="ui2_words_undo">تراجع</string>
+    <string name="ui2_words_show_all">عرض الكل</string>
+</resources>

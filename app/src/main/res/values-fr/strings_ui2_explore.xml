@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The new interface: Explorer, a subject, the shelves. -->
+<resources>
+    <string name="ui2_search_hint">Sujet, livre, savant</string>
+    <string name="ui2_search_clear">Effacer la recherche</string>
+    <string name="ui2_filters">Affiner</string>
+    <string name="ui2_length">Durée</string>
+    <string name="ui2_length_5">Moins de 5 min</string>
+    <string name="ui2_length_15">5 à 15 min</string>
+    <string name="ui2_length_30">15 à 30 min</string>
+    <string name="ui2_length_60">30 à 60 min</string>
+    <string name="ui2_length_long">Plus d’une heure</string>
+    <string name="ui2_scholar">Savant</string>
+    <string name="ui2_scholars">Savants</string>
+    <string name="ui2_subject">Matière</string>
+    <string name="ui2_subjects">Matières</string>
+    <string name="ui2_books">Livres</string>
+    <string name="ui2_shorts">Courts</string>
+    <string name="ui2_quran">Coran</string>
+    <string name="ui2_compilations">Compilations</string>
+    <string name="ui2_shelves">Rayons</string>
+    <string name="ui2_see_all">Tout voir</string>
+    <string name="ui2_see_everything">Voir toutes les matières</string>
+    <string name="ui2_more">Voir plus</string>
+    <string name="ui2_no_lesson">Aucune leçon</string>
+    <string name="ui2_clear_all">Tout effacer</string>
+    <string name="ui2_nothing_filters">Rien avec ces filtres.</string>
+    <string name="ui2_nothing_for">Rien pour « %1$s ».</string>
+    <string name="ui2_subject_chosen">Matière choisie : %1$s.</string>
+    <string name="ui2_elsewhere">Rien dans « %1$s ». Voici le reste.</string>
+    <string name="ui2_lessons_coming">Les leçons arrivent.</string>
+    <string name="ui2_discover">À découvrir</string>
+    <string name="ui2_draw_seen">Tu as vu ce tirage.</string>
+    <string name="ui2_draw_new">Nouveau tirage</string>
+    <string name="ui2_draw_again">Encore un tirage</string>
+    <string name="ui2_draw_offline">Le tirage a besoin d’Internet.</string>
+    <string name="ui2_draw_all_seen">Tu as tout vu ici pour l’instant.</string>
+    <string name="ui2_back_to_plan">Revenir à mon plan</string>
+    <string name="ui2_why_liked">Tu regardes : %1$s</string>
+    <string name="ui2_why_near">Proche de ce que tu regardes</string>
+    <string name="ui2_why_after">Pour continuer ta dernière leçon</string>
+    <string name="ui2_why_random">Au hasard</string>
+    <string name="ui2_why_scholar">Un savant que tu n’as pas encore écouté</string>
+    <string name="ui2_why_phone">Dans le téléphone</string>
+    <string name="ui2_after_title">À partir de cette leçon</string>
+    <string name="ui2_after_next">La suite</string>
+    <string name="ui2_after_further">Plus loin</string>
+    <string name="ui2_after_complement">Pour compléter</string>
+    <string name="ui2_keep">Garder</string>
+    <string name="ui2_keep_remove">Ne plus garder</string>
+    <string name="ui2_kept">Gardé.</string>
+    <string name="ui2_unkept">Retiré.</string>
+    <string name="ui2_not_for_me">Pas pour moi</string>
+    <string name="ui2_dismissed">Compris.</string>
+    <string name="ui2_undo">Annuler</string>
+    <string name="ui2_section_new">Nouveau</string>
+    <string name="ui2_section_unseen">Pas encore vu</string>
+    <string name="ui2_subject_empty">Aucune leçon ici pour l’instant.</string>
+    <string name="ui2_missing">Cette page n’est pas dans le catalogue.</string>
+    <string name="ui2_shelf_empty">Rien ici pour l’instant.</string>
+    <plurals name="ui2_lessons">
+        <item quantity="one">%1$s leçon</item>
+        <item quantity="many">%1$s leçons</item>
+        <item quantity="other">%1$s leçons</item>
+    </plurals>
+    <plurals name="ui2_see_lessons">
+        <item quantity="one">Voir %1$s leçon</item>
+        <item quantity="many">Voir %1$s leçons</item>
+        <item quantity="other">Voir %1$s leçons</item>
+    </plurals>
+    <plurals name="ui2_new_week">
+        <item quantity="one">%1$s nouvelle cette semaine</item>
+        <item quantity="many">%1$s nouvelles cette semaine</item>
+        <item quantity="other">%1$s nouvelles cette semaine</item>
+    </plurals>
+    <plurals name="ui2_seen_count">
+        <item quantity="one">%1$s vue</item>
+        <item quantity="many">%1$s vues</item>
+        <item quantity="other">%1$s vues</item>
+    </plurals>
+    <plurals name="ui2_extracts">
+        <item quantity="one">%1$s extrait</item>
+        <item quantity="many">%1$s extraits</item>
+        <item quantity="other">%1$s extraits</item>
+    </plurals>
+</resources>

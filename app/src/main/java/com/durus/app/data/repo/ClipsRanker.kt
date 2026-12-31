@@ -13,11 +13,10 @@ import com.durus.app.data.search.TextNorm
 object SeenClips {
     private const val KEY = "clips_seen"
     fun get(): Set<String> = com.durus.app.core.AppGraph.kv.get(KEY)?.split(',')?.filter { it.isNotEmpty() }?.toSet().orEmpty()
-    fun add(id: String) {
-        val kv = com.durus.app.core.AppGraph.kv
-        val list = kv.get(KEY)?.split(',')?.filter { it.isNotEmpty() && it != id }.orEmpty() + id
-        kv.put(KEY, list.takeLast(600).joinToString(","))
-    }
+    fun add(id: String) = com.durus.app.core.AppGraph.kv.update(KEY) { with(it, id) }
+
+    fun with(list: String?, id: String): String =
+        (list?.split(',')?.filter { it.isNotEmpty() && it != id }.orEmpty() + id).takeLast(600).joinToString(",")
 }
 
 class ClipsRanker(

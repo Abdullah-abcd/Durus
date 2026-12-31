@@ -42,6 +42,7 @@
     <string name="setting_gender_desc">Used later to hide faces of the other gender in non-scholar videos.</string>
     <string name="about">About</string>
     <string name="version">Version %1$s</string>
+    <string name="version_trial">Version %1$s · trial</string>
     <string name="source_code">Source code (GPL-3.0)</string>
     <string name="home">Home</string>
     <string name="scholars">Scholars</string>
@@ -370,9 +371,9 @@
     <string name="follow_course">Follow</string>
     <string name="following">Followed</string>
     <string name="quran_tab">Quran</string>
-    <string name="quran_choose_reciter">Choose a reciter, then a surah.</string>
     <string name="quran_choose_surah">Tap a surah to listen.</string>
     <string name="quran_not_found">This surah was not found for this reciter.</string>
+    <string name="quran_no_network">No internet: this surah is not on your phone.</string>
     <string name="tip_longpress">Tip: hold a video to download it or keep it for later.</string>
     <string name="swipe_up_hint">Swipe up for the next one</string>
     <string name="onboard_title">Choose your scholars</string>
@@ -393,6 +394,9 @@
     <string name="back_to_top">Back to top</string>
     <string name="network_refused">YouTube is blocking this network for now. Switch between Wi-Fi and mobile data: it will start again by itself.</string>
     <string name="download_refused">YouTube blocks this network: switch Wi-Fi / mobile data</string>
+    <string name="storage_full">Your phone is full: free some space, or your place in the lessons will not be saved.</string>
+    <string name="link_not_in_durus">This channel is not in Durus.</string>
+    <string name="link_not_checked">Could not check this video. Try again when the connection is better.</string>
     <string name="waiting_network">No connection. It will start again by itself.</string>
     <string name="setting_small_window">Small window</string>
     <string name="setting_small_window_desc">Leave Durus during a video (WhatsApp…): it goes on in a small window</string>

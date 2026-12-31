@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bienvenue (T-025). -->
+<resources>
+    <string name="ui2_welcome_title">Real scholars.\nNo ads.</string>
+    <string name="ui2_welcome_again">My subjects and my level</string>
+    <string name="ui2_welcome_level">Your level?</string>
+    <string name="ui2_welcome_level_1">Beginner</string>
+    <string name="ui2_welcome_level_2">I know the basics</string>
+    <string name="ui2_welcome_level_3">Advanced</string>
+    <string name="ui2_welcome_go">Start</string>
+    <string name="ui2_welcome_ok">Done</string>
+    <string name="ui2_welcome_free">Free. No account.</string>
+</resources>

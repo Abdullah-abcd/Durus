@@ -2,12 +2,10 @@ package com.durus.app.player
 
 import android.net.Uri
 import com.durus.app.core.AppGraph
-import com.durus.app.core.Http
+import com.durus.app.net.Http
 import com.durus.app.data.source.SubtitleSource
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,7 +32,7 @@ object Captions {
 
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state.asStateFlow()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = com.durus.app.core.BackgroundErrors.scope(Dispatchers.IO)
     private var job: Job? = null
 
     /** Called when the video changes or subtitles are turned on. */
@@ -132,7 +130,7 @@ object Captions {
         else java.util.Locale(lang).getDisplayLanguage(java.util.Locale.getDefault()).replaceFirstChar { it.uppercase() }
 
     private fun read(url: String): String =
-        if (url.startsWith("http")) Http.get(url)
+        if (url.startsWith("http")) com.durus.app.net.YoutubeCalls.aux { Http.get(url) }
         else AppGraph.app.contentResolver.openInputStream(Uri.parse(url))!!.bufferedReader().use { it.readText() }
 
     private val timeRe = Regex("""(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{3})""")

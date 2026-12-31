@@ -30,8 +30,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.durus.app.core.AppGraph
+import com.durus.app.core.LinkGate
 import com.durus.app.player.Playback
-import com.durus.app.player.PlaybackService
+import com.durus.app.player2.Pip
+import com.durus.app.player2.PlaybackService
+import com.durus.core.player.Visibility
 import com.durus.app.ui.channel.ChannelScreen
 import com.durus.app.ui.components.MiniPlayer
 import com.durus.app.ui.home.HomeScreen
@@ -59,7 +62,6 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.lifecycleScope
 import com.durus.app.R
-import com.durus.app.data.model.videoIdFromUrl
 import com.durus.app.ui.mylist.MyListScreen
 import com.durus.app.ui.scholars.ScholarsScreen
 import com.durus.app.ui.topic.TopicScreen
@@ -90,11 +92,17 @@ class MainActivity : ComponentActivity() {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         play = PlayActions(nav)
+        Playback.start()
+        // Android had closed the app: the lesson is there again, paused at its place.
+        if (savedInstanceState != null) lifecycleScope.launch { Playback.restore() }
+        watchSmallWindow()
         setContent {
             val settings by AppGraph.settings.settings.collectAsStateWithLifecycle()
-            DurusTheme(settings.theme) {
-                androidx.compose.runtime.CompositionLocalProvider(com.durus.app.ui.navigation.LocalNav provides nav) { DurusRoot(nav, play) }
-            }
+            com.durus.app.ui2.ChooseInterface(settings.trialVersions, old = {
+                DurusTheme(settings.theme) {
+                    androidx.compose.runtime.CompositionLocalProvider(com.durus.app.ui.navigation.LocalNav provides nav) { DurusRoot(nav, play) }
+                }
+            }, new = { com.durus.app.ui2.Ui2Root(settings.theme, nav) })
         }
         lifecycleScope.launch {
             repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
@@ -107,20 +115,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        // The small window (WhatsApp on top, the video goes on): Android is told in advance.
-        lifecycleScope.launch {
-            kotlinx.coroutines.flow.combine(Playback.state, AppGraph.settings.settings, Playback.videoSize,
-                androidx.compose.runtime.snapshotFlow { nav.current }, Playback.going) { s, set, size, screen, going ->
-                com.durus.app.player.Pip.wanted(s, set.smallWindow, set.audioOnly, screen == Screen.Player, screen == Screen.Clips, going) to size
-            }.distinctUntilChanged().collect { (wanted, size) ->
-                pipWanted = wanted
-                com.durus.app.player.Pip.prepare(this@MainActivity, wanted, size)
-            }
-        }
-        handleLink(intent)
+        val fromRecents = (intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (LinkGate.isNew(savedInstanceState != null, fromRecents)) handleLink(intent)
     }
 
-    private var pipWanted = false
     /** The small window went away while the app was not on screen: closed, unless the app comes back. */
     private var pipLeft = false
 
@@ -130,29 +128,6 @@ class MainActivity : ComponentActivity() {
     override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
         ownScreenAt = android.os.SystemClock.elapsedRealtime()
         super.startActivityForResult(intent, requestCode, options)
-    }
-
-    override fun onUserLeaveHint() {
-        super.onUserLeaveHint()
-        // Android also says "the user leaves" when the app itself opens a screen over the video ("Share").
-        if (pipWanted && android.os.SystemClock.elapsedRealtime() - ownScreenAt > 1_500) com.durus.app.player.Pip.enter(this, Playback.videoSize.value)
-    }
-
-    override fun onPictureInPictureModeChanged(isIn: Boolean, newConfig: android.content.res.Configuration) {
-        super.onPictureInPictureModeChanged(isIn, newConfig)
-        com.durus.app.player.Pip.active.value = isIn
-        val now = lifecycle.currentState
-        when {
-            isIn -> pipLeft = false
-            // Closed with its cross: the lesson stops too (a voice that goes on alone would surprise).
-            now == androidx.lifecycle.Lifecycle.State.CREATED -> Playback.player?.pause()
-            now != androidx.lifecycle.Lifecycle.State.RESUMED -> pipLeft = true
-        }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        pipLeft = false
     }
 
     companion object { const val ACTION_OPEN_PLAYING = "com.durus.app.OPEN_PLAYING" }
@@ -178,21 +153,23 @@ class MainActivity : ComponentActivity() {
             else if (ctx != null && nav.current != Screen.Player) nav.open(Screen.Player)
             return
         }
-        val text = intent?.dataString ?: intent?.getStringExtra(Intent.EXTRA_TEXT) ?: return
-        val id = videoIdFromUrl(text) ?: return
-        // The last link wins: on a cut network, the title of an older one could arrive later and take its place.
-        linkJob?.cancel()
-        linkJob = lifecycleScope.launch { play.playById(id) }
+        // A share without any text is answered too.
+        val text = intent?.dataString ?: intent?.getStringExtra(Intent.EXTRA_TEXT) ?: if (intent?.action == Intent.ACTION_SEND) "" else return
+        val app = applicationContext
+        nav.links.open(text, play::playById) { android.widget.Toast.makeText(app, com.durus.app.core.AppLocale.wrap(app).getString(it), android.widget.Toast.LENGTH_LONG).show() }
     }
     private var linkJob: kotlinx.coroutines.Job? = null
 
     override fun onStart() {
         super.onStart()
-        // Connecting starts the playback service (needed for background audio).
-        controller = MediaController.Builder(
-            this, SessionToken(this, ComponentName(this, PlaybackService::class.java))
-        ).buildAsync()
-        Playback.setForeground(true)
+        // Connecting starts the playback service (needed for background audio), and with it ExoPlayer: after the first picture.
+        window.decorView.post {
+            if (controller != null || !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) return@post
+            controller = MediaController.Builder(
+                this, SessionToken(this, ComponentName(this, PlaybackService::class.java))
+            ).buildAsync()
+        }
+        Playback.visibility(if (isInPictureInPictureMode) Visibility.Pip else Visibility.Foreground)
         com.durus.app.core.AppVisibility.foreground = true
         // Back in the app while Android's install screen was left without an answer (Home button).
         lifecycleScope.launch {
@@ -203,11 +180,63 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         if (pipLeft) { pipLeft = false; Playback.player?.pause() }
-        Playback.setForeground(false)
+        Playback.visibility(Visibility.Background) // the small window with the screen off too
         com.durus.app.core.AppVisibility.foreground = false
         controller?.let { MediaController.releaseFuture(it) }
         controller = null
         super.onStop()
+    }
+
+    // ---- The small window over the other apps ----
+
+    private var picture = 16 to 9
+    private var pipReady = false
+
+    /** Leaving the app while a lesson plays with its picture on screen: the picture stays, in a small window. */
+    private fun watchSmallWindow() {
+        val screens = kotlinx.coroutines.flow.combine(androidx.compose.runtime.snapshotFlow { nav.current }, Pip.playerOpen) { screen, open ->
+            (open || screen == Screen.Player) to (screen == Screen.Clips)
+        }
+        lifecycleScope.launch {
+            kotlinx.coroutines.flow.combine(Playback.state, screens, AppGraph.settings.settings, AppGraph.player.state) { state, shown, settings, machine ->
+                val size = Playback.sessionPlayer?.videoSize?.let { it.width to it.height }?.takeIf { it.first > 0 }
+                val wanted = Pip.wanted(state, settings.smallWindow, settings.audioOnly, shown.first, shown.second, machine.wantPlay)
+                // While it loads, no picture yet: the shape of the last one.
+                Pair(wanted && (size != null || state.loading || state.buffering || state.waitingNetwork), size ?: picture)
+            }.collect { (ready, size) ->
+                if (ready == pipReady && (!ready || size == picture)) return@collect
+                pipReady = ready
+                if (ready) picture = size
+                Pip.update(this@MainActivity, picture, ready)
+            }
+        }
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        // Android also says "the user leaves" when the app itself opens a screen over the video ("Share").
+        if (pipReady && android.os.SystemClock.elapsedRealtime() - ownScreenAt > 1_500) Pip.enter(this, picture)
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        Pip.showing.value = isInPictureInPictureMode
+        val now = lifecycle.currentState
+        if (isInPictureInPictureMode) {
+            pipLeft = false
+            Playback.visibility(Visibility.Pip)
+            return
+        }
+        // Closed with its cross: the lesson stops too (a voice that goes on alone would surprise).
+        if (now == androidx.lifecycle.Lifecycle.State.CREATED) return run { Playback.player?.pause() }
+        // Not on screen yet: closed, unless the app comes back.
+        if (now != androidx.lifecycle.Lifecycle.State.RESUMED) pipLeft = true
+        if (now.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) Playback.visibility(Visibility.Foreground)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        pipLeft = false
     }
 }
 
@@ -218,7 +247,7 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
     val snackbar = remember { SnackbarHostState() }
     val screen = nav.current
     // In the small window: the video alone, no bars.
-    val pip by com.durus.app.player.Pip.active.collectAsStateWithLifecycle()
+    val pip by Pip.showing.collectAsStateWithLifecycle()
 
     LaunchedEffect(message) {
         message?.let {
@@ -246,7 +275,6 @@ private fun DurusRoot(nav: Navigator, play: PlayActions, home: HomeViewModel = v
     }
     val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
     WhatsNewDialog()
-    CrashReportDialog()
     com.durus.app.ui.report.ReportDialogHost()
     BackHandler(enabled = nav.canGoBack || nav.tab != Screen.Home || homeScrolled) {
         when {
@@ -333,6 +361,8 @@ private fun BottomTabs(nav: Navigator) {
                 },
                 icon = { Icon(icon, contentDescription = null) },
                 label = { Text(stringResource(label)) },
+                // Material's own colour for the chosen name is `secondary`, here a background: it could not be read.
+                colors = androidx.compose.material3.NavigationBarItemDefaults.colors(selectedTextColor = MaterialTheme.colorScheme.primary),
             )
         }
     }
@@ -360,19 +390,4 @@ private fun WhatsNewDialog() {
         text = { Text(t.trim()) },
         confirmButton = { androidx.compose.material3.TextButton(onClick = { text = null }) { Text("OK") } },
     )
-}
-
-/** "Durus stopped last time": share the technical report (to send it to the developer). */
-@Composable
-private fun CrashReportDialog() {
-    // Crash and freeze reports are now sent automatically (see core/Telemetry), no question asked.
-    val context = androidx.compose.ui.platform.LocalContext.current
-    LaunchedEffect(Unit) {
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            com.durus.app.core.CrashReporter.pendingReport(context)?.let { report ->
-                val kind = if (report.startsWith("CRASH")) "crash" else "anr"
-                com.durus.app.core.Telemetry.send(kind, com.durus.app.core.Telemetry.shorten(report))
-            }
-        }
-    }
 }

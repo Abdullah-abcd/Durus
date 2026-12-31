@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The new interface: what is sent to somebody who does not have the app. -->
+<resources>
+    <string name="ui2_share">مشاركة</string>
+    <string name="ui2_share_start">من البداية</string>
+    <string name="ui2_share_at">ابتداءً من %1$s</string>
+    <string name="ui2_share_piece">من %1$s إلى %2$s</string>
+    <string name="ui2_share_none">لا يوجد تطبيق للمشاركة هنا.</string>
+</resources>

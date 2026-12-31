@@ -20,7 +20,7 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
     override suspend fun doWork(): Result {
         val kv = AppGraph.kv
         val now = System.currentTimeMillis()
-        runCatching { AppGraph.catalog.refresh() }
+        runCatching { AppGraph.catalog.refresh(auto = true) }
 
         // New videos are shown inside the app (bell on Home), never as phone notifications.
 

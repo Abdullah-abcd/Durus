@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mon fil (T-025). -->
+<resources>
+    <string name="ui2_thread_coming">À venir</string>
+    <string name="ui2_thread_done">Déjà fait</string>
+    <string name="ui2_thread_books">Livres suivis</string>
+    <string name="ui2_thread_saved">Téléchargés</string>
+    <string name="ui2_thread_nothing">Rien de prévu.</string>
+    <string name="ui2_thread_nothing_text">Garde une leçon : elle arrive ici.</string>
+    <string name="ui2_thread_today_free">Rien de prévu aujourd’hui.</string>
+    <string name="ui2_thread_no_book">Aucun livre suivi.</string>
+    <string name="ui2_thread_no_book_text">Choisis un livre : il avance ici, leçon par leçon.</string>
+    <string name="ui2_thread_find_book">Trouver un livre</string>
+    <string name="ui2_thread_book_place">%1$s sur %2$s leçons</string>
+    <string name="ui2_thread_no_saved">Rien dans le téléphone.</string>
+    <string name="ui2_thread_no_saved_text">Télécharge une leçon pour l’écouter sans Internet.</string>
+    <string name="ui2_thread_running">En cours</string>
+    <string name="ui2_thread_here">Dans le téléphone</string>
+    <string name="ui2_thread_waiting">En attente</string>
+    <string name="ui2_thread_failed">Ça n’a pas marché.</string>
+    <string name="ui2_thread_stop">Arrêter le téléchargement</string>
+    <string name="ui2_thread_erase">Effacer du téléphone</string>
+    <string name="ui2_thread_erase_title">Effacer cette leçon ?</string>
+    <string name="ui2_thread_erase_text">Tu pourras la télécharger de nouveau.</string>
+    <string name="ui2_thread_begins">Ta ligne commence aujourd’hui.</string>
+    <string name="ui2_thread_begins_text">Chaque leçon finie s’ajoute ici.</string>
+    <string name="ui2_thread_back">On reprend ici.</string>
+    <string name="ui2_thread_so_far">Ton chemin</string>
+    <string name="ui2_thread_lessons">Leçons finies</string>
+    <string name="ui2_thread_listened">Écoute</string>
+    <string name="ui2_thread_words">Mots connus</string>
+    <string name="ui2_thread_begun">À finir</string>
+    <string name="ui2_thread_books_title">Livres</string>
+    <string name="ui2_thread_subjects">Par matière</string>
+    <string name="ui2_thread_line">Ligne du temps</string>
+    <string name="ui2_thread_more">Voir plus loin</string>
+    <string name="ui2_thread_private">Visible par toi seul.</string>
+    <string name="ui2_thread_finished">finie</string>
+    <string name="ui2_thread_heard">commencée</string>
+    <string name="ui2_thread_book_done">Livre terminé : %1$s</string>
+    <string name="ui2_thread_words_learnt">Mots appris : %1$s</string>
+    <string name="ui2_thread_cards">Cartes revues : %1$s</string>
+    <plurals name="ui2_thread_week">
+        <item quantity="one">%1$s jour cette semaine</item>
+        <item quantity="many">%1$s jours cette semaine</item>
+        <item quantity="other">%1$s jours cette semaine</item>
+    </plurals>
+</resources>

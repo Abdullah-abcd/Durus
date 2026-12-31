@@ -141,8 +141,8 @@ fun PlayerScreen(nav: Navigator) {
     val fullscreenAsked by Playback.fullscreen.collectAsStateWithLifecycle()
     val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
         android.content.res.Configuration.ORIENTATION_LANDSCAPE
-    // In the small window the picture fills everything; the full screen of before is kept for the return.
-    val pip by com.durus.app.player.Pip.active.collectAsStateWithLifecycle()
+    // In the small window over the other apps the picture alone fills it; the full screen of before is kept for the return.
+    val pip by com.durus.app.player2.Pip.showing.collectAsStateWithLifecycle()
     var wasFull by remember { mutableStateOf(false) }
     if (!pip) androidx.compose.runtime.SideEffect { wasFull = fullscreenAsked || landscape }
     val fullscreen = pip || fullscreenAsked || landscape
@@ -154,19 +154,6 @@ fun PlayerScreen(nav: Navigator) {
     LaunchedEffect(swipedDown) { if (swipedDown > 0) leave() }
     // What the leaving animation needs (see PlayerExit).
     LaunchedEffect(artwork) { PlayerExit.thumbnail = (artwork as? android.graphics.drawable.BitmapDrawable)?.bitmap }
-    // YouTube refused this network, then the phone changed network: try the video again by itself.
-    val networkChanges by com.durus.app.core.NetworkState.changes.collectAsStateWithLifecycle()
-    val changesSeen = remember { networkChanges }
-    LaunchedEffect(networkChanges) {
-        fun refused() = Playback.state.value.error.orEmpty().startsWith(Playback.NETWORK_REFUSED)
-        if (networkChanges != changesSeen && refused()) {
-            kotlinx.coroutines.delay(1_500) // let the new network settle
-            // Read again: another video may have been started meanwhile. Position 0 = unknown: use the saved one.
-            if (refused()) Playback.state.value.context?.let { c ->
-                Playback.play(c, c.index, c.positionMs.takeIf { it > 0 })
-            }
-        }
-    }
     FullscreenEffect(if (pip) wasFull else fullscreen, fullscreenAsked)
     androidx.activity.compose.BackHandler(enabled = fullscreen && !pip) { Playback.setFullscreen(context, false) }
 
@@ -284,6 +271,8 @@ fun PlayerScreen(nav: Navigator) {
                 modifier = Modifier.fillMaxSize()
             )
             val ready = with(Playback) { state.showsRequested() } && !state.loading && state.error == null
+            com.durus.app.ui.player.OfficialPlayerBox(Modifier.fillMaxSize())
+            if (pip) return@Box
             // Controls hide by themselves after 3 s while the video plays; they stay while paused.
             val held by ControlsHold.open.collectAsStateWithLifecycle()
             LaunchedEffect(controlsVisible, controlsTouched, state.isPlaying, held) {
@@ -294,9 +283,10 @@ fun PlayerScreen(nav: Navigator) {
             LaunchedEffect(playingId, settings.subtitles) {
                 if (playingId != null && settings.subtitles) com.durus.app.player.Captions.load(playingId)
             }
-            if (settings.subtitles && ready && !state.ended && !pip) CaptionOverlay(controlsVisible, Modifier.align(Alignment.BottomCenter))
+            if (settings.subtitles && ready && !state.ended) CaptionOverlay(controlsVisible, Modifier.align(Alignment.BottomCenter))
+            val official by AppGraph.player.official.shown.collectAsStateWithLifecycle() // has its own buttons
             PlayerControls(
-                visible = controlsVisible && ready && !state.ended && !pip, // the end screen replaces them
+                visible = controlsVisible && ready && !state.ended && official == null, // the end screen replaces them
                 fullscreen = fullscreen,
                 subtitlesOn = settings.subtitles,
                 onFullscreen = { Playback.setFullscreen(context, !fullscreen) },
@@ -311,7 +301,7 @@ fun PlayerScreen(nav: Navigator) {
             }
             // Always a spinner while waiting (loading, after a seek, after play): never a frozen picture.
             val mineHere = with(Playback) { state.showsRequested() }
-            if (state.loading || (state.buffering && mineHere && !state.ended)) {
+            if (state.loading || state.waitingNetwork || (state.buffering && mineHere && !state.ended)) {
                 CircularProgressIndicator(Modifier.align(Alignment.Center))
                 if (state.waitingNetwork && !pip) Text(stringResource(R.string.waiting_network), color = Color.White, fontSize = 14.sp,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -343,7 +333,7 @@ fun PlayerScreen(nav: Navigator) {
                     Button(onClick = { toggleWatchLater(done); finishedWl = null }) { Text(stringResource(R.string.remove)) }
                 }
             }
-            if (state.error != null) {
+            if (state.error != null && !state.waitingNetwork) {
                 Column(
                     Modifier.fillMaxSize().background(Color.Black).padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,

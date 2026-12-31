@@ -99,7 +99,8 @@ data class QueueContext(
     }
 }
 
-fun thumbnailFor(videoId: String) = "https://i.ytimg.com/vi/$videoId/hqdefault.jpg"
+/** [videoId]: also the name of an extract of a compilation. */
+fun thumbnailFor(videoId: String) = "https://i.ytimg.com/vi/${com.durus.core.catalog.ExtractId.videoOf(videoId)}/hqdefault.jpg"
 
 private val VIDEO_ID = Regex("""(?:v=|youtu\.be/|/shorts/|/live/|/embed/)([A-Za-z0-9_-]{11})""")
 

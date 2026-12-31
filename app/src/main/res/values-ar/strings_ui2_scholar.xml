@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The new interface: a scholar, his sources, a channel. -->
+<resources>
+    <string name="ui2_follow">متابعة</string>
+    <string name="ui2_following">متابَع</string>
+    <string name="ui2_followed">تتابع الآن.</string>
+    <string name="ui2_unfollowed">توقفت المتابعة.</string>
+    <string name="ui2_proofs_checked">تحقق منه مشروع العلماء</string>
+    <string name="ui2_proofs_waiting">الأدلة قيد التحقق.</string>
+    <string name="ui2_biography">السيرة</string>
+    <string name="ui2_biography_read">قراءة السيرة</string>
+    <string name="ui2_biography_from">مصدر هذا النص</string>
+    <string name="ui2_trust">لماذا نثق به</string>
+    <string name="ui2_sources_all">كل المصادر · %1$s</string>
+    <string name="ui2_sources_title">كل المصادر</string>
+    <string name="ui2_source_one">المصدر</string>
+    <string name="ui2_source_many">المصادر</string>
+    <string name="ui2_source_open">عرض المصدر</string>
+    <string name="ui2_source_offline">الرابط يحتاج إلى الإنترنت.</string>
+    <string name="ui2_link_failed">تعذر فتح الرابط.</string>
+    <string name="ui2_arabic_all">قراءة النص كاملًا</string>
+    <string name="ui2_arabic_less">عرض أقل</string>
+    <string name="ui2_scholar_start">ابدأ بدرس</string>
+    <string name="ui2_his_books">كتبه المشروحة</string>
+    <string name="ui2_his_lessons">دروسه</string>
+    <string name="ui2_scholar_empty">لا يوجد درس لهذا العالم حاليًا.</string>
+    <string name="ui2_channel">قناة</string>
+    <string name="ui2_channel_official">قناة رسمية</string>
+    <string name="ui2_channel_empty">لا يوجد درس في هذه القناة حاليًا.</string>
+    <string name="ui2_newest">الأحدث</string>
+</resources>

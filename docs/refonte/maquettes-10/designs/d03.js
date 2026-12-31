@@ -1,0 +1,47 @@
+(function(){
+var I=function(p,s,w){return '<svg viewBox="0 0 24 24" width="'+(s||24)+'" height="'+(s||24)+'" fill="none" stroke="currentColor" stroke-width="'+(w||2.2)+'" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>'};
+var PLAY='<path d="M7 4l13 8-13 8z" fill="currentColor"/>',BACK='<path d="M15 4l-8 8 8 8"/>',SON='<path d="M4 9h4l5-4v14l-5-4H4zM17 8.500a5 5 0 010 7M19.500 6a9 9 0 010 12"/>',MIC='<rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>',ONDE='<path d="M3 11v2M7 7v10M11 3v18M15 8v8M19 6v12"/>';
+var onde=function(c,n,h){var o='';for(var i=0;i<n;i++){var v=16+Math.abs(Math.sin(i*1.7)*Math.cos(i*.55))*(h-16);o+='<rect x="'+(i*(320/n))+'" y="'+((h-v)/2).toFixed(0)+'" width="'+(320/n-5).toFixed(1)+'" height="'+v.toFixed(0)+'" rx="4" fill="'+c+'"/>'}return '<svg class="on" viewBox="0 0 320 '+h+'" width="320" height="'+h+'">'+o+'</svg>'};
+var haut=function(t){return '<div class="h"><button class="k" data-go="a" aria-label="Retour">'+I(BACK,32,3)+'</button><b>'+t+'</b>'+Maq.son('k so',30)+'</div>'};
+var res=function(t,s,d){return '<button class="res" data-go="v'+d.slice(-2)+'"><span>'+I(PLAY,26)+'</span><i><b>'+t+'</b><small>'+s+' · '+d+'</small></i></button>'};
+window.DESIGNS.push({n:3,nom:'La Voix',idee:'Tout se fait à l’oreille : on peut apprendre sans lire.',faiblesse:'Sans l’image, certaines vidéos perdent leur sens ; la reconnaissance vocale reste à vérifier.',start:'a',
+css:'.e{background:#000;color:#fff;font-family:system-ui,sans-serif;text-align:center}button{font:inherit;color:inherit;border:0;background:none;padding:0}b{font-weight:800}'+
+'.h{display:flex;align-items:center;justify-content:space-between;padding:12px}.h b{font-size:24px}.k{width:64px;height:64px;border-radius:18px;background:#1b1b1b;display:grid;place-items:center}.so{background:#ffd400;color:#000}'+
+'.pulse{width:240px;height:240px;margin:42px auto 40px;border-radius:50%;background:#ffd400;color:#000;display:grid;place-items:center;box-shadow:0 0 0 18px #ffd40033,0 0 0 38px #ffd40018;animation:p 2s infinite}@keyframes p{50%{box-shadow:0 0 0 28px #ffd40033,0 0 0 56px #ffd4000d}}'+
+'.tri{display:flex;flex-direction:column;gap:10px;position:absolute;left:12px;right:12px;bottom:12px}.tri button{display:flex;align-items:center;gap:24px;height:104px;border-radius:24px;padding:0 28px;font-size:30px;font-weight:800;color:#000}'+
+'.on{display:block;margin:0 auto}h2{font-size:26px;margin:18px 16px 6px}p{color:#aaa;margin:0;font-size:18px}'+
+'.cmd{display:flex;gap:10px;padding:34px 12px 0}.cmd span{flex:1;height:120px;border-radius:28px;background:#1b1b1b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:18px}.cmd .m{background:#ffd400;color:#000}'+
+'.large{position:absolute;left:12px;right:12px;bottom:12px;height:96px;border-radius:24px;background:#ffd400;color:#000;font-size:26px;font-weight:800;width:336px}'+
+'.mot{margin:30px 12px;height:250px;border-radius:32px;border:4px solid #fff;display:flex;flex-direction:column;justify-content:center;gap:14px}.mot b{font-size:80px}.mot span{font-size:28px}'+
+'.rep{display:flex;gap:12px;position:absolute;left:12px;right:12px;bottom:12px}.rep button{flex:1;height:200px;border-radius:32px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-size:24px;font-weight:800;color:#000}'+
+'.mc{width:190px;height:190px;border-radius:50%;background:#4cd3ff;color:#000;display:grid;place-items:center;margin:14px auto 14px;box-shadow:0 0 0 16px #4cd3ff30}.res{display:flex;width:336px;margin:10px 12px 0;padding:14px;gap:14px;align-items:center;text-align:left;border-radius:22px;background:#1b1b1b}.res span{flex:none;width:56px;height:56px;border-radius:50%;background:#4cd3ff;color:#000;display:grid;place-items:center}.res i{font-style:normal}.res b{display:block;font-size:18px}.res small{color:#aaa;font-size:15px}'+
+'.ini{width:200px;height:200px;margin:24px auto 16px;border-radius:50%;border:6px solid #5cf08e;display:grid;place-items:center;font-size:84px;color:#5cf08e;line-height:1}',
+ecrans:{
+a:'<div class="h"><span style="width:64px"></span><b>Choisis</b>'+Maq.son('k so',30)+'</div><div class="pulse">'+I(ONDE,120,2.4)+'</div><div class="tri"><button data-go="b" style="background:#ffd400">'+I(PLAY,48)+'Apprendre</button><button data-go="q" style="background:#5cf08e">'+I('<path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="5" height="7" rx="2" fill="currentColor"/><rect x="16" y="14" width="5" height="7" rx="2" fill="currentColor"/>',50)+'Coran</button><button data-go="d" style="background:#4cd3ff">'+I(MIC,50)+'Demander</button></div>',
+b:haut('J’écoute')+'<div style="margin-top:40px">'+onde('#ffd400',21,180)+'</div><h2>La différence entre l’islam et la foi</h2><p>Ibn ’Outheymine · vérifié ✓</p><div class="cmd"><span>'+I('<path d="M11 7l-6 5 6 5zM20 7l-6 5 6 5z" fill="currentColor"/>',44)+'10 s</span><span class="m">'+I('<path d="M8 5v14M16 5v14"/>',52,4)+'Pause</span><span>'+I('<path d="M13 7l6 5-6 5zM4 7l6 5-6 5z" fill="currentColor"/>',44)+'Avance</span></div><button class="large" data-go="c">Fin : 2 cartes</button>',
+c:haut('Carte 1 sur 2')+'<div class="mot"><b>الإيمان</b><span>la foi</span></div><p>Dis ou touche ta réponse</p><div class="rep"><button data-go="a" style="background:#ff9d4c">'+I('<path d="M4 12a8 8 0 108-8H7M10 1L7 4l3 3"/>',70)+'Pas encore</button><button data-go="a" style="background:#5cf08e">'+I('<path d="M4 12l5 6L20 6"/>',70,4)+'Je sais</button></div>',
+d:haut('Demander')+'<div class="mc">'+I(MIC,100,2)+'</div><h2>« Les ablutions »</h2><p>3 vidéos trouvées</p>'+res('Les ablutions','Ibn Bâz','leçon 12')+res('Les ablutions','Ibn Bâz','leçon 13')+res('Les ablutions','Ibn Bâz','leçon 14'),
+q:haut('Coran')+'<div class="ini">ح</div><h2>Al-Housarî</h2><p>Al-Ikhlaas</p><div class="cmd"><span>'+I('<path d="M6 5v14M19 5l-10 7 10 7z" fill="currentColor"/>',44)+'Avant</span><span class="m" style="background:#5cf08e">'+I(PLAY,50)+'Écouter</span><span>'+I('<path d="M18 5v14M5 5l10 7-10 7z" fill="currentColor"/>',44)+'Après</span></div><label class="rp"><input type="checkbox"><span>'+I('<path d="M17 3l3 3-3 3M20 6H9a5 5 0 00-5 5M7 21l-3-3 3-3M4 18h11a5 5 0 005-5"/>',34)+'Répéter un verset</span></label>'
+}});
+window.DESIGNS[window.DESIGNS.length-1].css+='.rp input{display:none}.rp span{position:absolute;left:12px;right:12px;bottom:12px;height:96px;border-radius:24px;background:#1b1b1b;display:flex;align-items:center;justify-content:center;gap:14px;font-size:23px;font-weight:800;cursor:pointer}.rp input:checked+span{background:#5cf08e;color:#000}';
+(function(){var d=window.DESIGNS[window.DESIGNS.length-1],E=d.ecrans,M=window.Maq;
+var W=function(p,s,w){return '<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'" fill="none" stroke="currentColor" stroke-width="'+(w||2.2)+'" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>'};
+var PLAY='<path d="M7 4l13 8-13 8z" fill="currentColor"/>',PAUSE='<path d="M8 5v14M16 5v14"/>';
+var haut=function(go,t){return '<div class="h"><button class="k" data-go="'+go+'" aria-label="Retour">'+W('<path d="M15 4l-8 8 8 8"/>',32,3)+'</button><b>'+t+'</b>'+M.son('k so',30)+'</div>'};
+var b=E.b.replace('>J’écoute<','>Apprendre<');
+var onde=b.match(/<div style="margin-top:40px">.*?<\/div>/)[0];
+var pause=function(cls){return M.tg(cls,W(PAUSE,52,4)+'Pause',W(PLAY,52)+'Lecture','Pause')};
+var id=function(s){return s===80?'b':'b'+s};
+for(var s=50;s<=120;s+=10){var t=Math.floor(s/60)+':'+('0'+s%60).slice(-2);
+ E[id(s)]=b.replace('vérifié ✓</p>','vérifié ✓</p><p class="tps">'+t+'</p>')
+  .replace(/<div class="cmd"><span>(.*?)<\/span><span class="m">.*?<\/span><span>(.*?)<\/span><\/div>/,function(_,av,ap){return '<div class="cmd"><button class="c" data-go="'+id(s>50?s-10:120)+'">'+av+'</button>'+pause('c m')+'<button class="c" data-go="'+id(s<120?s+10:50)+'">'+ap+'</button></div>'})}
+['12','13','14'].forEach(function(n){E['v'+n]=haut('d','Les ablutions')+onde+'<h2>Les ablutions</h2><p>Ibn Bâz · leçon '+n+'</p><div class="cmd">'+pause('c m')+'</div>'});
+var S=['Al-Ikhlaas','Al-Falaq','An-Naas'],Q=function(i){return i?'q'+i:'q'},q=E.q;
+S.forEach(function(x,i){E[Q(i)]=q.replace('>Al-Ikhlaas<','>'+x+'<').replace(/<div class="cmd"><span>(.*?)<\/span><span class="m"[^>]*>.*?<\/span><span>(.*?)<\/span><\/div>/,function(_,av,ap){return '<div class="cmd"><button class="c" data-go="'+Q((i+2)%3)+'">'+av+'</button>'+M.tg('c m ec',W(PLAY,50)+'Écouter',W(PAUSE,50,4)+'Pause','Écouter')+'<button class="c" data-go="'+Q((i+1)%3)+'">'+ap+'</button></div>'})});
+d.plus='.cmd .c>span,.cmd .c.m>span{flex:none;width:auto;height:auto;border-radius:0;background:none;color:inherit}.cmd .c{flex:1;height:120px;border-radius:28px;background:#1b1b1b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:18px}.cmd .c.m{background:#ffd400;color:#000}.cmd .c.ec{background:#5cf08e}.cmd .c>span{gap:6px}.tps{margin-top:8px;font-size:22px;color:#fff}.cmd{padding-top:22px}.e:has(.cmd .m input:checked) .on rect{fill:#555}.e:has(.cmd .ec input:checked) .on rect{fill:#ffd400}.e:has(.ec input:checked) .ini{box-shadow:0 0 0 14px #5cf08e44}';
+})();
+(function(){var d=window.DESIGNS[window.DESIGNS.length-1],E=d.ecrans;
+E.cr=E.c;
+E.c=E.c.replace('<span>la foi</span>','').replace('<p>Dis ou touche ta réponse</p>','').replace(/<div class="rep">.*<\/div>/,'<button class="large" data-go="cr">Voir la réponse</button>');
+})();
+})();

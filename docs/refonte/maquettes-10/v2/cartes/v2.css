@@ -1,0 +1,209 @@
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;background:#07090A}
+:root{--barre:92px;--nom:26px;--H:min(calc(100svh - var(--barre) - var(--nom) - 6px),660px);--g:clamp(8px,calc((100svh - 540px)*.12),20px)}
+body{margin:0;color:#EEF1F2;font:14px/20px Fig,system-ui,sans-serif;padding-bottom:calc(var(--barre) + 12px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+p,h1,ol{margin:0;padding:0}button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:2px solid #EEF1F2;outline-offset:2px}
+.nom{height:var(--nom);line-height:var(--nom);text-align:center;font-size:13px;font-weight:500;color:#A3ADB5}
+.nom b{color:#EEF1F2;margin-right:6px}
+.credits{max-width:412px;margin:20px auto 0;padding:0 16px;font-size:12px;line-height:18px;color:#8B959C;text-align:center}
+.credits a{color:inherit}
+/* barre du bas : carte + coeur, puis cas ; la colonne de droite est réservée au micro et au grand écran */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0E1113;border-top:1px solid #262D32;padding:0 62px env(safe-area-inset-bottom) 4px}
+nav>div{display:flex;max-width:520px;margin:auto}
+.onglets{height:46px;align-items:center}.onglets>span{display:flex;flex:1}
+.onglets button{flex:1;height:43px;font-size:16px;font-weight:600;color:#8B959C;position:relative}
+.onglets button i{display:block;width:32px;height:32px;line-height:32px;margin:auto;border-radius:10px;font-style:normal}
+.onglets [aria-pressed=true] i{background:#EEF1F2;color:#0E1113}
+.onglets .coeur{flex:none;width:48px;height:43px;font-size:28px;line-height:1;color:#FF7A90}
+.cas{height:45px;border-top:1px solid #1B2125}
+.cas button{flex:1 1 auto;font-size:12px;line-height:14px;color:#8B959C;border-bottom:3px solid transparent;min-width:34px}
+.cas button[aria-pressed=true]{color:#EEF1F2;font-weight:600;border-color:#EEF1F2}
+/* ---- la carte ---- */
+.e{--v:#4ED08B;--vf:#16281F;--s:#171C1F;--l:#262D32;--b:#EEF1F2;--gr:#939DA4;--f:#7A858D;
+ position:relative;display:flex;flex-direction:column;width:calc(100% - 12px);max-width:400px;height:var(--H);min-height:420px;margin:0 auto;background:#0E1113;border-radius:24px;box-shadow:0 0 0 1px #20262A;overflow:hidden;text-align:center}
+.h{flex:none;height:26px;padding:4px 20px 0;display:flex;align-items:center;gap:10px;font-size:11px;color:var(--f)}
+.h i{flex:1;height:3px;border-radius:2px;background:linear-gradient(90deg,#5F6A72 35%,var(--l) 35%)}
+.h b{font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--v);background:var(--vf);border-radius:20px;padding:0 9px;line-height:18px}
+.c{flex:1;min-height:0;display:flex;flex-direction:column;padding:var(--g) 14px 0;gap:var(--g);cursor:pointer}
+.bt{flex:none;position:relative;height:calc(48px + 20px);margin:0 14px}
+.bt button{position:absolute;top:8px;height:48px;border-radius:16px;font-size:16px;font-weight:600;border:1px solid #434C54;left:0;width:100%}
+.bt .non{width:calc(50% - 6px);color:#C3CBD0}.bt .oui{left:auto;right:0;width:calc(50% - 6px);background:var(--v);border-color:var(--v);color:#08120D}
+.bt .plein{width:100%}
+/* devant = le dos moins des éléments : même page, on cache seulement */
+.k{transition:opacity .15s}
+.e:not(.dos) .k{opacity:0;visibility:hidden;transition:none}
+.e.dos .voir{opacity:0;visibility:hidden}.e:not(.dos) .bt .k{pointer-events:none}
+.pl{position:relative}
+.ar{font-family:Nas,"Noto Naskh Arabic",serif;direction:rtl}
+.v{color:var(--v);font-weight:inherit}
+.m{color:var(--v);font-size:44px;line-height:64px}
+.t,.d{color:var(--gr);font-size:14px;line-height:20px;text-wrap:balance}
+.d .v{color:#C3CBD0}
+.p{font-size:23px;line-height:38px;text-wrap:balance}
+.n{color:var(--gr);font-size:13px;line-height:20px}
+.n b{display:block;color:var(--v);font-size:11px;line-height:16px;font-weight:600;letter-spacing:.08em}
+.n .ar{font-size:18px;line-height:20px;color:var(--b)}
+.q{font-size:19px;line-height:26px;font-weight:600;text-wrap:balance}.q small{font-size:15px;font-weight:400;color:var(--gr);white-space:nowrap}
+.r{font-size:16px;line-height:24px;text-wrap:balance}.ra{font-size:20px;line-height:32px;color:var(--gr);margin-top:8px;text-wrap:balance}
+.g{color:var(--v);opacity:.55;font:700 38px/20px Georgia,serif;height:20px;padding-top:6px}
+.ha{font-size:23px;line-height:38px;text-wrap:balance}.hf{color:var(--gr);margin-top:4px;text-wrap:balance}
+.src{font-size:11px;line-height:16px;color:var(--f)}.hs{text-transform:uppercase;letter-spacing:.05em;margin-top:8px}
+.im{flex:none;display:block;object-fit:cover;object-position:50% 18%}
+.rond{width:64px;height:64px;border-radius:50%;margin:0 auto}
+.z1,.z2{display:flex;flex-direction:column;justify-content:center}
+.sep{width:24px;height:1px;background:#3B454C;margin:8px auto}
+/* mot neuf : tout apparaît sur place, l'un après l'autre */
+@keyframes vient{from{opacity:0}}
+.nv .a1{animation:vient .4s .2s both}.nv .a2{animation:vient .4s .8s both}.nv .a3{animation:vient .4s 1.4s both}.nv .a4{animation:vient .4s 2s both}.nv .a5{animation:vient .4s 2.6s both}
+@media(prefers-reduced-motion:reduce){.nv [class*=a]{animation:none!important}.k{transition:none}}
+
+/* A deux blocs */
+.A .z1,.A .z2,.D .z1,.D .z2,.D .n{background:var(--s);border-radius:20px;padding:10px 14px}
+.A .z1{min-height:clamp(104px,20svh,136px)}.A .z2{min-height:clamp(124px,24svh,172px)}
+.A .sep{margin:8px auto 10px}
+.e:not(.dos).A .pl::after{content:"";position:absolute;left:50%;top:9px;width:24px;height:2px;margin-left:-12px;border-radius:1px;background:#4B555C}
+.e:not(.dos).A.question .pl::after,.e:not(.dos).A.hadith .pl::after{top:50%}
+.A.nv .z1,.A.nv .z2,.B.nv .z,.F.nv .z{box-shadow:inset 0 0 0 1px #4ED08B59}
+.A.question .z1,.A.hadith .z1{min-height:96px}
+/* B carré */
+.B .z{position:relative;background:var(--s);border-radius:24px;aspect-ratio:1;width:100%;max-width:calc(var(--H) - 176px);min-width:276px;margin:0 auto;display:flex;flex-direction:column;justify-content:center;padding:14px;flex:none}
+.B.photo .z{margin-top:32px;padding-top:34px}
+.B .rond{position:absolute;left:50%;top:-32px;margin-left:-32px;box-shadow:0 0 0 4px #0E1113}
+.B .m{font-size:42px;line-height:60px}.B .sep{width:32px;margin:14px auto 10px}
+.B .c{gap:12px}
+/* C rideau */
+.bande{flex:none;height:clamp(76px,14svh,104px);border-radius:16px;background:#1B1614;overflow:hidden}
+.bande img{display:block;height:auto;width:172px;margin:-6px auto 0;-webkit-mask:linear-gradient(90deg,#0000,#000 26%,#000 74%,#0000);mask:linear-gradient(90deg,#0000,#000 26%,#000 74%,#0000)}
+.bande.b2{background:#14080A}
+.C .z2,.F .z2{margin-top:clamp(10px,3.500svh,32px)}
+.C .c{gap:calc(var(--g) + 2px)}
+.e:not(.dos).C .pl::after{content:"";position:absolute;left:50%;top:1px;height:18px;width:120px;transform:translateX(-50%);border-radius:9px;background:#22292E}
+.e:not(.dos).C .z2 .pl::after{width:210px}
+.e:not(.dos).C.question .pl::after,.e:not(.dos).C.hadith .pl::after{width:100%;height:100%;top:0;border-radius:16px;background:var(--s)}
+.C .n{margin:auto -14px 0;background:var(--s);border-radius:20px 20px 0 0;padding:18px 20px 10px;position:relative}
+.C .n::before{content:"";position:absolute;top:8px;left:50%;margin-left:-16px;width:32px;height:4px;border-radius:2px;background:#3B454C}
+.C.dos .n{animation:monte .2s}@keyframes monte{from{transform:translateY(14px);opacity:0}}
+.C .bt{margin:0}.C .bt button{left:14px;width:calc(100% - 28px)}.C .bt .non{width:calc(50% - 20px)}.C .bt .oui{left:auto;right:14px;width:calc(50% - 20px)}.C .bt .plein{width:calc(100% - 28px)}
+.C.dos.photo:not(.sansn) .bt{background:var(--s)}
+/* D tuiles */
+.D .im{width:clamp(72px,14svh,96px);height:clamp(72px,14svh,96px);border-radius:20px;margin:0 auto}
+.D .c{gap:clamp(8px,1.8svh,12px)}
+.D .z1{min-height:104px}.D .z2{min-height:116px}.D .z1,.D .z2{transition:background .15s}
+.D .n{background:#13181A;box-shadow:inset 0 0 0 1px #1D2327}
+.D:not(.dos) .z1,.D:not(.dos) .z2{background:none;box-shadow:inset 0 0 0 1px #333C42}
+/* E nus */
+.E .rond{width:68px;height:68px}.E .m{font-size:52px;line-height:76px}.E .p,.E .ha{font-size:24px;line-height:40px}
+.E .pt{width:4px;height:4px;border-radius:2px;background:var(--v);margin:clamp(2px,1.2svh,14px) auto;flex:none}
+.E .n{border-top:1px solid var(--l);padding-top:10px;margin-top:auto;margin-bottom:var(--g)}
+.E .q{font-size:21px;line-height:28px}.E .r{font-size:17px;line-height:26px}
+/* F carte photo */
+.F .z{background:var(--s);border-radius:24px;padding:0 14px 16px;overflow:hidden}
+.F .bande{height:clamp(84px,17svh,118px);margin:0 -14px;border-radius:0;position:relative}
+.F .bande::after{content:"";position:absolute;inset:auto 0 0;height:44px;background:linear-gradient(#171C1F00,#171C1F)}
+.F .m{margin-top:4px}
+.F:not(.photo) .z{padding:18px 14px}
+/* question et hadith : le contenu vers le milieu, jamais vers le pouce */
+.question .c,.hadith .c{padding-top:clamp(10px,4svh,44px)}
+.C.question .c,.E.question .c,.C.hadith .c,.E.hadith .c{padding-top:clamp(14px,6svh,64px)}
+.A.question .z2,.A.hadith .z2{padding:16px 14px}
+/* ---- 6 points ---- */
+.six .c{padding-top:8px;gap:8px;cursor:default}
+.six .q{font-size:16px;line-height:21px;flex:none}
+.six ol{list-style:none}.six .no{color:var(--v);font-size:11px;font-weight:600;font-style:normal;flex:none}
+.fr{font-size:14px;line-height:19px}.six .ar{font-size:19px;line-height:27px}
+.six button.li{display:flex;width:100%;border-radius:8px;transition:background .15s}
+/* 1 : deux temps */
+.f1 ol{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-evenly;text-align:left}
+.f1 .li{gap:8px;padding:1px 6px;align-items:baseline;text-align:left;min-height:24px}
+.f1 .no{width:12px}.f1 ol+ol .li{direction:rtl;text-align:right}
+.f1 .on{background:var(--vf)}
+.A .f1 ol{background:var(--s);border-radius:18px;padding:6px 6px}
+.E .f1 ol+ol{border-top:1px solid var(--l);padding-top:6px}
+.f1 ol+ol{margin-bottom:2px}.f1 ol .ar{color:var(--b)}.f1 ol .fr{color:#C3CBD0}
+/* 2 : un à un */
+.f2 ol{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:4px;min-height:0}
+ol>*{display:flex;min-height:0}
+.f2 ol{display:grid;grid-auto-rows:1fr}
+.f2 .li{position:relative;align-items:center;justify-content:center;padding:2px 24px;border-radius:12px}
+.f2 .no{position:absolute;left:8px;top:50%;margin-top:-10px}
+.f2 .li .x{display:block}.f2 .fr{display:block;text-wrap:balance}.f2 .ar{display:block;color:var(--gr)}
+.C .f2 .li,.C.six .li{background:#1B2125}.C.six .li.vu,.C.six.dos .li{background:none}
+.f2 .suite{box-shadow:inset 0 0 0 1px #4ED08B80}
+.F.six .f2{background:var(--s);border-radius:24px;margin:8px 8px 0;padding:10px 8px 6px}
+.F.six .f2 ol{gap:0}.F.six li+li{border-top:1px solid var(--l)}.F.six .li{border-radius:10px}
+/* 3 : grille */
+.f3 ol{flex:0 1 auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;direction:rtl;grid-auto-rows:auto}
+.f3 .li{height:100%;min-height:clamp(64px,15svh,112px);flex-direction:column;align-items:center;justify-content:center;background:var(--s);border-radius:16px!important;padding:14px 6px 6px;position:relative;direction:ltr;text-align:center}
+.f3 .no{position:absolute;top:5px;right:10px}
+.f3 .fr{display:block;font-size:13px;line-height:16px;color:var(--gr);text-wrap:balance}.f3 .ar{display:block;font-size:18px;line-height:24px;text-wrap:balance}
+.D.six:not(.dos) .li:not(.vu){background:none;box-shadow:inset 0 0 0 1px #333C42}
+/* 4 : un seul */
+.f4 .z{padding:14px}.f4 .z .no{position:absolute;top:16px;left:0;right:0;font-size:14px}
+.f4 .z .ar{font-size:27px;line-height:44px;text-wrap:balance}.f4 .z .fr{font-size:16px;line-height:23px;color:var(--gr);margin-top:8px;text-wrap:balance}
+.f4 .pas{display:flex;justify-content:center;gap:6px;flex:none}
+.f4 .pas button{width:36px;height:36px;border-radius:50%;background:var(--s);font-size:14px;font-weight:600;color:var(--gr)}
+.f4 .pas [aria-pressed=true]{background:var(--vf);color:var(--v);box-shadow:inset 0 0 0 1px var(--v)}
+.B.six .z{max-width:calc(var(--H) - 246px);min-width:220px}
+.tv{flex:none;height:36px;font-size:13px;color:var(--gr);align-self:center;padding:0 16px;margin-top:-4px}
+.f4 .pile{display:grid}.f4 .pile>*{grid-area:1/1;align-self:center;visibility:hidden}.f4 .pile>.ici{visibility:visible}
+.B.six .f1 .tv{margin:-6px 0 -4px;height:30px}
+@media(max-width:345px){.B .p{font-size:22px}.fr{font-size:13px;line-height:17px}.f3 .fr{font-size:12.500px;line-height:15px}.f3 .ar{font-size:17px;line-height:22px}}
+@media(max-height:600px){.m{font-size:40px;line-height:56px}.B .m{font-size:38px;line-height:52px}.E .m{font-size:46px;line-height:64px}.p,.ha,.E .p,.E .ha{line-height:35px}.E .rond{width:60px;height:60px}
+ .six .ar{font-size:17px;line-height:22px}.f3 .ar{font-size:17px;line-height:21px}.fr,.f1 .fr{line-height:16px}.f1 .li{min-height:0;padding-block:0}.six .c{gap:6px;padding-top:4px}.six .q{font-size:15px;line-height:19px}.bt{height:62px}.bt button{top:6px}.r,.E .r{font-size:16px;line-height:22px}.ra{line-height:29px;margin-top:4px}}
+@media(max-height:600px){:root{--nom:22px;--g:6px}.h{height:22px;padding-top:2px}.bt{height:58px}.bt button{height:46px}
+ .rond,.E .rond{width:54px;height:54px}.B .rond{top:-27px;margin-left:-27px}.B.photo .z{margin-top:24px;padding-top:28px}
+ .n b{display:inline;margin-right:6px}.B .c{gap:8px}.B.six .z{max-width:calc(var(--H) - 228px)}.A .z1{padding:6px 14px;min-height:92px}.A .z2{padding:8px 14px;min-height:116px}.C .n{padding:14px 20px 6px}.f4 .pas button{width:34px;height:34px}.tv{height:30px}}
+.n .ar{line-height:18px;display:inline-block;vertical-align:-1px}
+@media(max-height:600px){.B.six .f1 .tv{height:28px;margin:-8px 0 -2px}.B.six .f1 .li{line-height:16px}.f2 .li{padding-block:0}.f2 ol{gap:3px}.C .f2 .ar{line-height:20px}.D .im{width:62px;height:62px}.C .bande{height:70px}.C .z2{margin-top:6px}.D .n{padding:8px 14px}.D .z2{min-height:104px;padding-block:8px}.D .z1{min-height:92px;padding-block:6px}}
+.A .z1{min-height:clamp(92px,17svh,136px)}.A .z2{min-height:clamp(116px,21svh,172px)}
+.B.six .z{max-width:none;aspect-ratio:auto;height:min(calc(var(--H) - 246px),330px)}
+.f4 .z .no{top:12px;line-height:18px}.f4 .pile{margin-top:18px}
+.f3 .no{top:4px;right:9px;line-height:13px}.f3 .li{padding:16px 5px 7px}
+.B.six .f1 .ar{line-height:24px}.B.six .f1 .li{min-height:21px;padding-block:0}.B.six .f1 .tv{height:32px}
+@media(max-height:600px){.f3 .li{padding:14px 4px 4px;min-height:60px}.f3 .ar{font-size:16px;line-height:20px}.f3 .fr{font-size:12px;line-height:14px}
+.B.six .z{height:calc(var(--H) - 222px)}.f4 .z .ar{font-size:24px;line-height:38px}
+.B.six .f1 .ar{line-height:21px}.B.six .f1 .li{min-height:0}.B.six .f1 .tv{height:26px}
+.C .n{padding:12px 20px 2px}.C .n::before{top:5px}.C .bande{height:66px}.C .c{gap:6px}.C .z2{margin-top:2px}}
+.C.nv.dos .n{animation:vient .4s 2.6s both}
+@media(min-height:601px) and (max-height:720px){.A .f1 .ar{line-height:24px}.A .f1 .li{min-height:21px;padding-block:0}.A .f1 .fr{line-height:18px}.f3 .li{padding-block:15px 5px}.f3 .ar{line-height:23px}}
+.B.six .f1 .tv{margin:-10px 0 0}
+.b2 img{width:128px;margin-top:0;filter:saturate(.7)}.hs{text-wrap:balance}
+@media(max-height:600px){.C .bande img{width:112px;margin-top:-2px}.C .b2 img{width:84px;margin-top:0}.F .b2 img{width:120px}.hs{letter-spacing:0;font-size:10.5px;margin-top:4px}.B.hadith .q{line-height:24px}.B.hadith .sep{margin:8px auto 6px}.C.question .z2,.C.hadith .z2,.F.hadith .z2,.E.hadith .z2{margin-top:12px}}
+.f1 .fr{text-wrap:balance}
+/* ---- cases régulières ---- */
+.A .f1 ol{display:grid;grid-auto-rows:1fr}.A .f1 .li{align-items:center}
+.f3 ol{flex:1;grid-auto-rows:1fr;padding-bottom:4px}
+/* 5 (E) : deux par deux, côte à côte */
+.f5 ol{flex:1;display:grid;grid-auto-rows:1fr;min-height:0;padding-bottom:4px}
+.f5 li{border-top:1px solid #0000;padding-block:2px}.f5 li:nth-child(odd):not(:first-child){border-color:var(--l)}
+.f5 .li{align-items:center;gap:6px;text-align:left}.f5 .no{width:10px}
+.f5 .x{flex:1;display:grid;grid-template-columns:6fr 5fr;gap:8px;align-items:center}
+.f5 .fr{font-size:13px;line-height:16px;color:#C3CBD0}.f5 .ar{font-size:18px;line-height:24px;text-align:right;text-wrap:balance}
+/* 6 (F) : chaque ligne se retourne, arabe puis français, au même endroit */
+.f6 ol{flex:1;display:grid;grid-auto-rows:1fr;gap:5px;min-height:0}
+.f6 .li{position:relative;align-items:center;justify-content:center;padding:0 24px;border-radius:14px;background:var(--s)}
+.f6 .no{position:absolute;left:10px;top:50%;margin-top:-10px}
+.f6 .x{display:grid;align-items:center;width:100%}.f6 .x>*{grid-area:1/1;text-wrap:balance}
+.f6 .ar{font-size:19px;line-height:25px}.f6 .fr,.f6 .tr .ar{opacity:0}.f6 .tr .fr{opacity:1}
+.f6 .lg{flex:none;align-self:center;display:flex;gap:2px;padding:2px;border-radius:16px;background:var(--s)}
+.f6 .lg span{min-width:40px;line-height:24px;border-radius:14px;font-size:13px;color:var(--gr)}
+.f6 .lg[aria-pressed=false] span:first-child,.f6 .lg[aria-pressed=true] span:last-child{background:var(--vf);color:var(--v)}
+.f4 .pas .vu{color:var(--v)}
+@media(max-height:600px){.f5 .fr{font-size:12px;line-height:14px}.f5 .ar{font-size:16px;line-height:20px}.f6 .ar{font-size:17px;line-height:19px}.f6 .fr{font-size:12.500px;line-height:15px}.f6 ol{gap:3px}.f6 .lg span{line-height:20px}}
+@media(max-height:720px){.A .f1 ol{padding-block:2px}.A .f1 .fr{font-size:12px;line-height:14px}.A .f1 .ar{font-size:16px;line-height:19px}
+.C .f2 .fr{font-size:12.500px;line-height:15px}.C .f2 .ar{font-size:16px;line-height:19px}.f2 ol{gap:2px}
+.f3 ol{gap:5px}.D .f3 .li{min-height:0;padding:12px 4px 2px}.D .f3 .fr{font-size:11.500px;line-height:13px}.D .f3 .ar{font-size:15px;line-height:18px}.f3 .no{top:2px}
+.f5 .fr{font-size:11.500px;line-height:13px}.f5 .ar{font-size:15px;line-height:18px}.f5 li{padding-block:0}}
+/* D, question et hadith : réponse en deux tuiles */
+.D.question .z2,.D.hadith .z2,.e:not(.dos).D.question .z2,.e:not(.dos).D.hadith .z2{background:none;box-shadow:none;padding:0;min-height:0}
+.D .tu{background:var(--s);border-radius:20px;padding:8px 14px 10px}.D .tu+.tu{margin-top:8px}
+.e:not(.dos).D .tu{background:none;box-shadow:inset 0 0 0 1px #333C42}
+.D .tu .ra{margin-top:0}.D .tu .hf{margin-top:0}
+.D.question .z1,.D.hadith .z1{border-left:4px solid var(--v);text-align:left}
+/* F, question et hadith : une seule carte, question sur bandeau vert */
+.F.question .z,.F.hadith .z{padding:0 14px 16px}
+.F.question .z1,.F.hadith .z1{margin:0 -14px 12px;padding:18px 14px;background:var(--vf)}
+.F.question .z2,.F.hadith .z2{margin-top:0}
+/* panneau du micro ouvert : la barre monte au-dessus, la carte rapetisse d'autant (rien ne bouge dedans) */
+nav{bottom:var(--micro,0px)}
+.micro .e{transform:scale(var(--ech));transform-origin:top center}.micro .credits{visibility:hidden}.F.six .f6 li+li{border:0}

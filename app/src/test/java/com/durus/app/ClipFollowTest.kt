@@ -50,4 +50,11 @@ class ClipFollowTest {
         assertEquals(0L, ClipFollow.resumeAt(5_000, 0))
         assertEquals(0L, ClipFollow.resumeAt(-1, 60_000))
     }
+
+    @Test fun nobodyLookingNeverWalksThroughTheList() {
+        val all = listOf("a", "b", "c")
+        assertEquals(all, ClipFollow.queue(all, "b", autoNext = true, onScreen = true))
+        assertEquals(listOf("b"), ClipFollow.queue(all, "b", autoNext = true, onScreen = false))
+        assertEquals(listOf("b"), ClipFollow.queue(all, "b", autoNext = false, onScreen = true))
+    }
 }

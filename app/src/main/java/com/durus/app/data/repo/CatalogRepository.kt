@@ -6,9 +6,13 @@ import com.durus.app.data.db.VideoDao
 import com.durus.app.data.model.Channel
 import com.durus.app.data.model.Video
 import com.durus.app.data.source.NewPipeSource
-import com.durus.app.data.source.RssSource
 import com.durus.app.data.source.WhitelistSource
+import com.durus.app.core.orReport
+import com.durus.core.util.orNull
+import com.durus.core.util.outcome
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -21,15 +25,23 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import com.durus.core.gate.GateDeniedException
+import com.durus.core.util.Failure
+import com.durus.core.util.Outcome
+import com.durus.core.util.outcome
+import com.durus.core.util.secondChance
+import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The catalog: allowed channels, their videos, and the home rows (one per scholar).
- * Refresh = whitelist from GitHub + RSS of active channels (inactive ones weekly).
+ * Refresh = the published catalogue when it is on the phone, without asking YouTube anything. Until there is one:
+ * whitelist from GitHub + RSS of active channels (inactive ones weekly).
  */
 class CatalogRepository(
     private val whitelist: WhitelistSource,
-    private val rss: RssSource,
+    /** The last videos of a channel, asked to YouTube. */
+    private val rss: (id: String, name: String) -> List<Video>,
     private val newPipe: NewPipeSource,
     private val channelDao: ChannelDao,
     private val videoDao: VideoDao,
@@ -47,6 +59,10 @@ class CatalogRepository(
     private val _rows = MutableStateFlow<List<Row>>(emptyList())
     val rows: StateFlow<List<Row>> = _rows.asStateFlow()
 
+    /** The Quran tab: every reciter of the list, as soon as anything of the catalogue is there. */
+    private val _reciters = MutableStateFlow<List<Row>>(emptyList())
+    val reciters: StateFlow<List<Row>> = _reciters.asStateFlow()
+
     private val _latest = MutableStateFlow<List<Video>>(emptyList())
     val latest: StateFlow<List<Video>> = _latest.asStateFlow()
 
@@ -54,9 +70,30 @@ class CatalogRepository(
     private val _progress = MutableStateFlow<Pair<Int, Int>?>(null)
     val refreshProgress: StateFlow<Pair<Int, Int>?> = _progress.asStateFlow()
 
+    private val opened = CompletableDeferred<Published?>()
+
+    /** Said once, at each start: the published catalogue, or null when it cannot be opened. A refresh waits for it. */
+    fun published(catalogue: Published?) { opened.complete(catalogue) }
+
+    private suspend fun published(): Published? = withTimeoutOrNull(OPEN_MS) { opened.await() }
+
+    interface Published {
+        /** False: nothing was ever published, or not received yet. */
+        fun isHere(): Boolean
+        fun isOld(): Boolean
+        /** Asks our server for what is new, at most once in a few hours unless [now]. */
+        suspend fun update(now: Boolean)
+        suspend fun channels(known: List<Channel>): List<Channel>
+        /** Returns the number of new videos. */
+        suspend fun pour(): Int
+        /** Addresses of the channels the person follows. */
+        fun followed(): Set<String>
+    }
+
     init {
         io.launch {
             _channels.value = withCache(whitelist.load())
+            if (kv.get("short_dates") != "1") { videoDao.forgetShortDates(); kv.put("short_dates", "1") }
             rebuildRows()
         }
     }
@@ -72,8 +109,47 @@ class CatalogRepository(
     }
 
     /** Returns the number of new videos. */
-    suspend fun refresh(): Int = withContext(Dispatchers.IO) {
-        refreshing.withLock { doRefresh() }
+    suspend fun refresh(auto: Boolean = false): Int = withContext(Dispatchers.IO) {
+        refreshing.withLock {
+            val catalogue = published()
+            // Whatever goes wrong with the catalogue, the way that worked before it still does.
+            val added = catalogue?.let { outcome("catalog_refresh") { refreshFrom(it, auto) }.orReport() }
+            added ?: doRefresh()
+        }
+    }
+
+    /** Null: there is no catalogue. */
+    private suspend fun refreshFrom(catalogue: Published, auto: Boolean): Int? {
+        if (!catalogue.isHere()) return null
+        catalogue.update(now = !auto)
+        _channels.value = withCache(catalogue.channels(whitelist.load()))
+        videoDao.deleteOtherChannels(_channels.value.mapNotNull { it.id })
+        var added = catalogue.pour()
+        if (catalogue.isOld()) added += askFollowed(catalogue.followed())
+        rebuildRows()
+        return added
+    }
+
+    /** Our server has been silent for days (§5.5): the followed channels are asked to YouTube, 10 at most, once a day. */
+    private suspend fun askFollowed(followed: Set<String>): Int {
+        val now = System.currentTimeMillis()
+        val day = (now / DAY_MS).toString()
+        if (kv.get("cat:rss_day") == day) return 0
+        kv.put("cat:rss_day", day)
+        return _channels.value.filter { it.url in followed && it.id != null }.sortedBy { kv.get("rss:${it.id}")?.toLongOrNull() ?: 0 }.take(10).sumOf { ch ->
+            val list = outcome("rss") { rss(ch.id!!, ch.name) }.orNull() ?: return@sumOf 0
+            kv.put("rss:${ch.id}", now.toString())
+            videoDao.upsert(list)
+        }
+    }
+
+    /** The catalogue has just been opened, or has new files: its channels and videos are shown, without any request. */
+    suspend fun showPublished() = withContext(Dispatchers.IO) {
+        refreshing.withLock {
+            val catalogue = published()?.takeIf { it.isHere() } ?: return@withLock
+            _channels.value = withCache(catalogue.channels(whitelist.load()))
+            if (catalogue.pour() > 0 || _rows.value.isEmpty()) rebuildRows()
+        }
     }
 
     /** One refresh at a time (manual button and background job never overlap). */
@@ -91,30 +167,37 @@ class CatalogRepository(
         }
         val done = AtomicInteger(0)
         val limit = Semaphore(8)
-        val added = try {
-            coroutineScope {
-                due.map { ch ->
-                    async {
-                        limit.withPermit {
-                            val n = runCatching {
-                                val count = videoDao.upsert(rss.latest(ch.id!!, ch.name))
-                                kv.put("rss:${ch.id}", now.toString())
-                                count
-                            }.getOrDefault(0)
-                            val d = done.incrementAndGet()
-                            _progress.value = d to due.size
-                            if (d % 100 == 0) rebuildRows() // first launch: show rows as they arrive
-                            n
+        val added = AtomicInteger(0)
+        try {
+            // YouTube's feeds often answer 503 and work a moment later, and a network that just came back loses requests.
+            secondChance(due, SECOND_CHANCE_MS) { list ->
+                val failed = coroutineScope {
+                    list.map { ch ->
+                        async {
+                            limit.withPermit {
+                                val result = outcome("rss") { videoDao.upsert(rss(ch.id!!, ch.name)).also { kv.put("rss:${ch.id}", now.toString()) } }
+                                if (result is Outcome.Ok) added.addAndGet(result.value)
+                                val d = done.incrementAndGet()
+                                if (d <= due.size) _progress.value = d to due.size
+                                if (d % 100 == 0) rebuildRows() // first launch: show rows as they arrive
+                                ch.takeIf { result is Outcome.Fail && mayWorkLater(result.cause) }
+                            }
                         }
-                    }
-                }.awaitAll().sum()
+                    }.awaitAll().filterNotNull()
+                }
+                if (failed.isNotEmpty()) rebuildRows() // what we have is shown without waiting for the rest
+                failed
             }
         } finally {
             _progress.value = null
         }
         rebuildRows()
-        added
+        added.get()
     }
+
+    /** Not while the gate is closed, nor for a feed that YouTube says is not there. */
+    private fun mayWorkLater(failure: Failure) = failure.error is IOException && failure.error !is GateDeniedException &&
+        Regex("HTTP 4\\d\\d").find(failure.error?.message.orEmpty()) == null
 
     private fun rebuildRows() {
         index = null
@@ -125,7 +208,7 @@ class CatalogRepository(
         // the others are "lessons by several scholars".
         val quranWords = listOf("قرآن", "القرآن", "تلاوة", "تلاوات", "quran", "coran", "recitation", "récitation")
         fun quranish(c: Channel) = c.isHaramImam || quranWords.any { c.name.lowercase().contains(it) }
-        _rows.value = chs.groupBy { it.scholarGroup ?: if (quranish(it)) quranLabel else severalScholarsLabel }
+        val all = chs.groupBy { it.scholarGroup ?: if (quranish(it)) quranLabel else severalScholarsLabel }
             .map { (name, list) ->
                 val quran = list.all { it.isHaramImam } || name == quranLabel
                 // Quran row: several reciters in turn, not twenty recitations of the same one.
@@ -134,9 +217,14 @@ class CatalogRepository(
                     .let { groups -> (0 until 20).flatMap { i -> groups.mapNotNull { it.getOrNull(i) } } }.take(20)
                 Row(name, list, videos, quran)
             }
-            .filter { it.videos.isNotEmpty() }
             .sortedWith(compareBy<Row> { it.haram }.thenByDescending { it.videos.firstOrNull()?.publishedAt ?: 0L })
+        _rows.value = all.filter { it.videos.isNotEmpty() }
+        // A reciter whose feed did not answer is still there: his surahs are searched in his channels.
+        _reciters.value = if (_rows.value.isEmpty()) emptyList() else all.filter { it.haram }
     }
+
+    /** The channel of a video we already know, or null. */
+    fun knownChannelId(videoId: String): String? = videoDao.channelIdOf(videoId)
 
     fun channelByUrl(url: String): Channel? = _channels.value.firstOrNull { it.url == url }
 
@@ -153,17 +241,27 @@ class CatalogRepository(
 
     /**
      * Finds a playlist of the channel that contains this video, so it can be suggested under it.
-     * Checks the playlists whose name looks most like the video title first. Result cached.
+     * Checks the playlists whose name looks most like the video title first. Result cached. Null: none found.
      */
     suspend fun playlistOf(item: com.durus.app.data.model.QueueItem, channel: Channel): com.durus.app.data.model.PlaylistRef? =
+        try {
+            findPlaylistOf(item, channel)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+
+    /** Same, but throws when it could not look (network): that is not an answer and is not remembered. */
+    suspend fun findPlaylistOf(item: com.durus.app.data.model.QueueItem, channel: Channel): com.durus.app.data.model.PlaylistRef? =
         withContext(Dispatchers.IO) {
             val cacheKey = "plof:${item.videoId}"
-            kv.get(cacheKey)?.let { cached ->
-                if (cached == "-") return@withContext null
-                val (url, name) = cached.split('\t', limit = 2)
-                return@withContext com.durus.app.data.model.PlaylistRef(url, name, null, 0)
+            when (val known = PlaylistMemory.read(kv.get(cacheKey), System.currentTimeMillis())) {
+                is PlaylistMemory.Known.Found -> return@withContext com.durus.app.data.model.PlaylistRef(known.url, known.name, null, 0)
+                PlaylistMemory.Known.None -> return@withContext null
+                null -> Unit
             }
-            val found = runCatching {
+            val found = run {
                 val playlists = newPipe.channelPlaylists(channel, null).items
                 val words = com.durus.app.data.search.TextNorm.tokens(item.title)
                     .map(com.durus.app.data.search.TextNorm::stem).filter { it.length >= 3 && !it.all(Char::isDigit) }.toSet()
@@ -174,8 +272,8 @@ class CatalogRepository(
                 val candidates = ranked.filter { it.second > 0 }.take(6).map { it.first }
                     .ifEmpty { ranked.take(3).map { it.first } }
                 candidates.firstOrNull { newPipe.playlistContains(it.url, item.videoId) }
-            }.getOrNull()
-            kv.put(cacheKey, found?.let { it.url + "\t" + it.name } ?: "-")
+            }
+            kv.put(cacheKey, PlaylistMemory.write(found?.url, found?.name, System.currentTimeMillis()))
             found
         }
 
@@ -282,7 +380,7 @@ class CatalogRepository(
                 async {
                     limit.withPermit {
                         runCatching {
-                            val n = videoDao.upsert(newPipe.channelShorts(ch))
+                            val n = videoDao.upsert(newPipe.channelShorts(ch).asReversed()) // newest saved last: first in the list
                             kv.put("shorts:${ch.id}", now.toString())
                             n
                         }.getOrDefault(0)
@@ -327,12 +425,13 @@ class CatalogRepository(
     fun addToHistory(query: String) {
         val q = query.trim()
         if (q.isEmpty()) return
-        val list = (listOf(q) + searchHistory().filter { !it.equals(q, ignoreCase = true) }).take(15)
-        kv.put("search_history", org.json.JSONArray(list).toString())
+        kv.update("search_history") {
+            org.json.JSONArray((listOf(q) + searchHistory().filter { !it.equals(q, ignoreCase = true) }).take(15)).toString()
+        }
     }
 
     fun removeFromHistory(query: String) {
-        kv.put("search_history", org.json.JSONArray(searchHistory().filter { it != query }).toString())
+        kv.update("search_history") { org.json.JSONArray(searchHistory().filter { it != query }).toString() }
     }
 
     /** Called when a channel page is opened: remembers its avatar for the lists. */
@@ -344,8 +443,11 @@ class CatalogRepository(
     }
 
     companion object {
+        private const val OPEN_MS = 15_000L
+        private const val DAY_MS = 24L * 3600 * 1000
         private const val WEEK_MS = 7L * 24 * 3600 * 1000
         private const val FRESH_MS = 10L * 60 * 1000
+        private const val SECOND_CHANCE_MS = 5_000L
         private val CHANNEL_ID = Regex("""/channel/(UC[A-Za-z0-9_-]{22})""")
     }
 }

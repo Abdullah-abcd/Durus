@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The new interface: « Rester » on the whole lesson of an extract, in the shorts. -->
+<resources>
+    <string name="ui2_stay">Stay on the lesson</string>
+    <string name="ui2_stay_count">Stay? Next in %1$s</string>
+    <string name="ui2_stay_from">Extract at %1$s of a lesson of %2$s</string>
+    <string name="ui2_stay_from_unknown">Extract at %1$s of a lesson</string>
+</resources>

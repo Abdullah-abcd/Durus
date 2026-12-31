@@ -41,6 +41,7 @@
     <string name="setting_gender_desc">Servira plus tard à masquer les visages de l’autre sexe dans les vidéos hors savants.</string>
     <string name="about">À propos</string>
     <string name="version">Version %1$s</string>
+    <string name="version_trial">Version %1$s · essai</string>
     <string name="source_code">Code source (GPL-3.0)</string>
     <string name="home">Accueil</string>
     <string name="scholars">Savants</string>
@@ -369,9 +370,9 @@
     <string name="follow_course">Suivre</string>
     <string name="following">Suivi</string>
     <string name="quran_tab">Coran</string>
-    <string name="quran_choose_reciter">Choisis un récitateur, puis une sourate.</string>
     <string name="quran_choose_surah">Appuie sur une sourate pour l’écouter.</string>
     <string name="quran_not_found">Cette sourate n’a pas été trouvée pour ce récitateur.</string>
+    <string name="quran_no_network">Pas d’internet : cette sourate n’est pas sur ton téléphone.</string>
     <string name="tip_longpress">Astuce : reste appuyé sur une vidéo pour la télécharger ou la garder pour plus tard.</string>
     <string name="swipe_up_hint">Glisse vers le haut pour la suite</string>
     <string name="onboard_title">Choisis tes savants</string>
@@ -392,6 +393,9 @@
     <string name="back_to_top">Revenir en haut</string>
     <string name="network_refused">YouTube bloque ce réseau pour le moment. Passe du Wi-Fi à la 4G (ou l\'inverse) : ça reprendra tout seul.</string>
     <string name="download_refused">YouTube bloque ce réseau : change de Wi-Fi ou passe en 4G</string>
+    <string name="storage_full">Ton téléphone est plein : libère de la place, sinon ta position dans les cours ne sera pas gardée.</string>
+    <string name="link_not_in_durus">Cette chaîne n’est pas dans Durus.</string>
+    <string name="link_not_checked">Impossible de vérifier cette vidéo. Réessaie avec une meilleure connexion.</string>
     <string name="waiting_network">Pas de connexion. Ça reprendra tout seul.</string>
     <string name="setting_small_window">Petite fenêtre</string>
     <string name="setting_small_window_desc">Si tu quittes Durus pendant une vidéo (WhatsApp…), elle continue dans une petite fenêtre</string>

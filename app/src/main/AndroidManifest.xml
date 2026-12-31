@@ -12,13 +12,35 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
+    <!-- The voices of the phone (cards, « Voix du téléphone »): without this line, Android 11 and later hide them. -->
+    <queries>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+    </queries>
+
     <application
         android:name=".DurusApp"
         android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Durus">
+
+        <!-- Lets :benchmark read the times of the start, from a computer plugged to the phone (docs/refonte/VITESSE.md). -->
+        <profileable android:shell="true" tools:targetApi="29" />
+
+        <!-- WorkManager starts when it is first used (DurusApp), not before the first picture. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
 
         <activity
             android:name=".ui.MainActivity"
@@ -50,7 +72,7 @@
         </activity>
 
         <service
-            android:name=".player.PlaybackService"
+            android:name=".player2.PlaybackService"
             android:exported="true"
             android:foregroundServiceType="mediaPlayback">
             <intent-filter>

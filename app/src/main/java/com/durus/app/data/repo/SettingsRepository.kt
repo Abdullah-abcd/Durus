@@ -35,6 +35,8 @@ class SettingsRepository(private val kv: KvDao) {
         val episodeButtons: Boolean = true,
         /** At the end of a lesson, the next one starts after a 5 s countdown (can be cancelled). */
         val autoplay: Boolean = true,
+        /** This phone receives trial versions before the family (7 taps on the version in Settings). */
+        val trialVersions: Boolean = false,
         /** Leaving the app during a video: it goes on in a small window. */
         val smallWindow: Boolean = true,
     )
@@ -43,26 +45,27 @@ class SettingsRepository(private val kv: KvDao) {
     val settings: StateFlow<Settings> = _settings.asStateFlow()
     val current: Settings get() = _settings.value
 
-    private fun load() = Settings(
-        audioOnly = kv.get("audio_only") == "1",
-        sponsorBlock = kv.get("sponsorblock") != "0",
-        gender = runCatching { Gender.valueOf(kv.get("gender") ?: "UNSET") }.getOrDefault(Gender.UNSET),
-        subtitles = kv.get("subtitles") != "0",
-        subtitleLanguage = kv.get("subtitle_language")?.takeIf { it.isNotEmpty() },
-        downloadFolder = kv.get("download_folder")?.takeIf { it.isNotEmpty() },
+    private fun load(saved: Map<String, String> = kv.several(KEYS)) = Settings(
+        audioOnly = saved["audio_only"] == "1",
+        sponsorBlock = saved["sponsorblock"] != "0",
+        gender = runCatching { Gender.valueOf(saved["gender"] ?: "UNSET") }.getOrDefault(Gender.UNSET),
+        subtitles = saved["subtitles"] != "0",
+        subtitleLanguage = saved["subtitle_language"]?.takeIf { it.isNotEmpty() },
+        downloadFolder = saved["download_folder"]?.takeIf { it.isNotEmpty() },
         // Old default (1.5, 1.75, 2) replaced by the new one: just 1× ↔ 1.5×.
-        speedSteps = kv.get("speed_steps")?.takeIf { it != "1.5,1.75,2.0" && it != "1.5,1.75,2" }?.split(',')?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.isNotEmpty() }
+        speedSteps = saved["speed_steps"]?.takeIf { it != "1.5,1.75,2.0" && it != "1.5,1.75,2" }?.split(',')?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.isNotEmpty() }
             ?: listOf(1.5f),
-        skipButtons = kv.get("skip_buttons") != "0",
-        maxQuality = kv.get("max_quality")?.toIntOrNull() ?: 0,
-        episodeButtons = kv.get("episode_buttons") != "0",
-        autoplay = kv.get("autoplay") != "0",
-        smallWindow = kv.get("small_window") != "0",
+        skipButtons = saved["skip_buttons"] != "0",
+        maxQuality = saved["max_quality"]?.toIntOrNull() ?: 0,
+        episodeButtons = saved["episode_buttons"] != "0",
+        autoplay = saved["autoplay"] != "0",
+        trialVersions = saved["trial_versions"] == "1",
+        smallWindow = saved["small_window"] != "0",
         // First start: titles in the phone's language when it is French or English.
-        titleLanguage = (kv.get("title_language") ?: java.util.Locale.getDefault().language.takeIf { it == "fr" || it == "en" } ?: "")
+        titleLanguage = (saved["title_language"] ?: java.util.Locale.getDefault().language.takeIf { it == "fr" || it == "en" } ?: "")
             .takeIf { it.isNotEmpty() },
-        clipEnd = runCatching { ClipEnd.valueOf(kv.get("clip_end") ?: "STOP") }.getOrDefault(ClipEnd.STOP),
-        theme = runCatching { ThemeMode.valueOf(kv.get("theme") ?: "SYSTEM") }.getOrDefault(ThemeMode.SYSTEM),
+        clipEnd = runCatching { ClipEnd.valueOf(saved["clip_end"] ?: "STOP") }.getOrDefault(ClipEnd.STOP),
+        theme = runCatching { ThemeMode.valueOf(saved["theme"] ?: "SYSTEM") }.getOrDefault(ThemeMode.SYSTEM),
     )
 
     fun setAudioOnly(on: Boolean) = update { kv.put("audio_only", if (on) "1" else "0"); it.copy(audioOnly = on) }
@@ -73,6 +76,7 @@ class SettingsRepository(private val kv: KvDao) {
     fun setClipEnd(c: ClipEnd) = update { kv.put("clip_end", c.name); it.copy(clipEnd = c) }
     fun setSpeedSteps(steps: List<Float>) = update { kv.put("speed_steps", steps.sorted().joinToString(",")); it.copy(speedSteps = steps.sorted()) }
     fun setAutoplay(on: Boolean) = update { kv.put("autoplay", if (on) "1" else "0"); it.copy(autoplay = on) }
+    fun setTrialVersions(on: Boolean) = update { kv.put("trial_versions", if (on) "1" else "0"); it.copy(trialVersions = on) }
     fun setSmallWindow(on: Boolean) = update { kv.put("small_window", if (on) "1" else "0"); it.copy(smallWindow = on) }
     fun setEpisodeButtons(on: Boolean) = update { kv.put("episode_buttons", if (on) "1" else "0"); it.copy(episodeButtons = on) }
     fun setMaxQuality(h: Int) = update { kv.put("max_quality", h.toString()); it.copy(maxQuality = h) }
@@ -87,7 +91,16 @@ class SettingsRepository(private val kv: KvDao) {
     fun setTheme(t: ThemeMode) = update { kv.put("theme", t.name); it.copy(theme = t) }
     fun setGender(g: Gender) = update { kv.put("gender", g.name); it.copy(gender = g) }
 
-    private inline fun update(change: (Settings) -> Settings) {
+    @Synchronized
+    private fun update(change: (Settings) -> Settings) {
         _settings.value = change(_settings.value)
+    }
+
+    private companion object {
+        /** Read at the opening, all at once. */
+        val KEYS = listOf(
+            "audio_only", "sponsorblock", "gender", "subtitles", "subtitle_language", "download_folder", "speed_steps", "skip_buttons",
+            "max_quality", "episode_buttons", "autoplay", "trial_versions", "title_language", "clip_end", "theme",
+        )
     }
 }

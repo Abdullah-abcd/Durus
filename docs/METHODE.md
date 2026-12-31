@@ -3,7 +3,9 @@
 À lire avant d'écrire dans le QG, de lancer un agent ou de changer `CLAUDE.md`. Même force que `CLAUDE.md`.
 
 ## Agents
-- Tiny things: the main chat does them itself. Real work goes to an agent, for a `doing` task, with its T-xxx id in the prompt.
+- Do the work yourself. An agent only to read a very large volume (about 30,000 tokens or more) where only the result matters, for truly
+  parallel work, or for a fresh look when being wrong costs a lot: for a `doing` task, its T-xxx id in the prompt, a narrow brief, the
+  cheapest model that is enough.
 - One agent = one task: it returns a short result and is finished. Never resume or reuse it; stop any that hang.
 - Choose by role, never by name: the cheapest model that passes the check. A stronger one only for hard work (difficult bugs, final review).
 - The most capable model thinks and decides (architecture, what to add, design, hard or non-obvious problems), never executes or checks.

@@ -22,6 +22,10 @@ object ClipFollow {
     fun resumeAt(positionMs: Long, durationMs: Long): Long =
         if (durationMs > 0 && positionMs in 1 until (durationMs * 0.95).toLong()) positionMs else 0L
 
+    /** What the player may go on to by itself: the list only with "next" chosen and someone looking. */
+    fun <T> queue(all: List<T>, current: T?, autoNext: Boolean, onScreen: Boolean): List<T> =
+        if (autoNext && onScreen) all else listOfNotNull(current)
+
     /** A fresh list that never moves the clip on screen, nor the ones before it. */
     fun <T> refreshed(current: List<T>, fresh: List<T>, onScreen: String?, id: (T) -> String): List<T> {
         val keep = current.take(current.indexOfFirst { id(it) == onScreen } + 1)

@@ -48,8 +48,11 @@ class VideoDao(private val db: SQLiteDatabase) {
                 if (db.insertWithOnConflict("videos", null, values, SQLiteDatabase.CONFLICT_IGNORE) != -1L) {
                     added++
                 } else {
-                    values.remove("duration")
-                    db.update("videos", values, "id = ?", arrayOf(v.id))
+                    val better = ContentValues()
+                    VideoColumns.toUpdate(v).forEach { (k, x) ->
+                        when (x) { is String -> better.put(k, x); is Long -> better.put(k, x); is Int -> better.put(k, x) }
+                    }
+                    if (better.size() > 0) db.update("videos", better, "id = ?", arrayOf(v.id))
                 }
             }
             db.setTransactionSuccessful()
@@ -74,6 +77,9 @@ class VideoDao(private val db: SQLiteDatabase) {
         )
     }
 
+    fun channelIdOf(videoId: String): String? =
+        db.rawQuery("SELECT channel_id FROM videos WHERE id = ?", arrayOf(videoId)).use { if (it.moveToFirst()) it.getString(0) else null }
+
     /** Removes videos of channels that left the list (history and favorites are kept). */
     fun deleteOtherChannels(keep: Collection<String>) {
         if (keep.isEmpty()) return
@@ -90,16 +96,13 @@ class VideoDao(private val db: SQLiteDatabase) {
         }
     }
 
-    fun search(text: String, limit: Int = 100): List<Video> =
-        query(
-            "SELECT * FROM videos WHERE title LIKE ? OR channel_name LIKE ? ORDER BY published DESC LIMIT $limit",
-            arrayOf("%$text%", "%$text%")
-        )
+    /** Older versions invented a recent date for clips without one: unknown again, the feed gives the real ones. */
+    fun forgetShortDates() { db.execSQL("UPDATE videos SET published = 0 WHERE short = 1") }
 
     /** Latest shorts of the given channels. */
     fun latestShorts(limit: Int, channelIds: Collection<String>): List<Video> {
         val wanted = channelIds.toHashSet()
-        return query("SELECT * FROM videos WHERE short = 1 ORDER BY published DESC LIMIT ${limit * 5}", emptyArray())
+        return query("SELECT * FROM videos WHERE short = 1 ORDER BY published DESC, rowid DESC LIMIT ${limit * 5}", emptyArray())
             .filter { it.channelId in wanted }.take(limit)
     }
 
@@ -127,10 +130,10 @@ class VideoDao(private val db: SQLiteDatabase) {
 }
 
 class ProgressDao(private val db: SQLiteDatabase) {
-    fun put(videoId: String, positionMs: Long, durationMs: Long) {
+    fun put(videoId: String, positionMs: Long, durationMs: Long, at: Long) {
         db.insertWithOnConflict("progress", null, ContentValues().apply {
             put("video_id", videoId); put("position", positionMs); put("duration", durationMs)
-            put("updated", System.currentTimeMillis())
+            put("updated", at)
         }, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
@@ -219,10 +222,34 @@ class KvDao(private val db: SQLiteDatabase) {
     fun get(key: String): String? =
         db.rawQuery("SELECT v FROM kv WHERE k = ?", arrayOf(key)).use { if (it.moveToFirst()) it.getString(0) else null }
 
-    fun put(key: String, value: String) {
-        db.insertWithOnConflict("kv", null, ContentValues().apply { put("k", key); put("v", value) },
-            SQLiteDatabase.CONFLICT_REPLACE)
+    /** Several values in one reading. */
+    fun several(keys: List<String>): Map<String, String> =
+        db.rawQuery("SELECT k, v FROM kv WHERE k IN (${keys.joinToString(",") { "?" }})", keys.toTypedArray()).use { c ->
+            buildMap { while (c.moveToNext()) c.getString(1)?.let { put(c.getString(0), it) } }
+        }
+
+    /** Told of each value written (see SettingsMirror). */
+    @Volatile var onWrite: (key: String, value: String) -> Unit = { _, _ -> }
+
+    fun all(): Map<String, String> = db.rawQuery("SELECT k, v FROM kv", null).use { c ->
+        buildMap { while (c.moveToNext()) c.getString(1)?.let { put(c.getString(0), it) } }
     }
+
+    private val store = TextStore(::get) { key, value ->
+        onWrite(key, value)
+        try {
+            db.insertWithOnConflict("kv", null, ContentValues().apply { put("k", key); put("v", value) },
+                SQLiteDatabase.CONFLICT_REPLACE)
+        } catch (e: android.database.sqlite.SQLiteException) {
+            // Full phone: this setting is not remembered, but the app goes on.
+            com.durus.app.core.BackgroundErrors.note("settings", e)
+        }
+    }
+
+    fun put(key: String, value: String) = store.put(key, value)
+
+    /** Changes a value from what it is now, in one step (see [TextStore]). */
+    fun update(key: String, change: (String?) -> String?) = store.update(key, change)
 }
 
 class DownloadDao(private val db: SQLiteDatabase) {

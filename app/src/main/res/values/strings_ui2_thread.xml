@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mon fil (T-025). -->
+<resources>
+    <string name="ui2_thread_coming">Coming up</string>
+    <string name="ui2_thread_done">Already done</string>
+    <string name="ui2_thread_books">My books</string>
+    <string name="ui2_thread_saved">Downloaded</string>
+    <string name="ui2_thread_nothing">Nothing planned.</string>
+    <string name="ui2_thread_nothing_text">Keep a lesson: it comes here.</string>
+    <string name="ui2_thread_today_free">Nothing planned today.</string>
+    <string name="ui2_thread_no_book">No book yet.</string>
+    <string name="ui2_thread_no_book_text">Choose a book: it moves on here, lesson by lesson.</string>
+    <string name="ui2_thread_find_book">Find a book</string>
+    <string name="ui2_thread_book_place">%1$s of %2$s lessons</string>
+    <string name="ui2_thread_no_saved">Nothing in the phone.</string>
+    <string name="ui2_thread_no_saved_text">Download a lesson to listen without Internet.</string>
+    <string name="ui2_thread_running">In progress</string>
+    <string name="ui2_thread_here">In the phone</string>
+    <string name="ui2_thread_waiting">Waiting</string>
+    <string name="ui2_thread_failed">It did not work.</string>
+    <string name="ui2_thread_stop">Stop the download</string>
+    <string name="ui2_thread_erase">Delete from the phone</string>
+    <string name="ui2_thread_erase_title">Delete this lesson?</string>
+    <string name="ui2_thread_erase_text">You can download it again.</string>
+    <string name="ui2_thread_begins">Your thread starts today.</string>
+    <string name="ui2_thread_begins_text">Each finished lesson is added here.</string>
+    <string name="ui2_thread_back">We pick up here.</string>
+    <string name="ui2_thread_so_far">Your path</string>
+    <string name="ui2_thread_lessons">Lessons finished</string>
+    <string name="ui2_thread_listened">Listened</string>
+    <string name="ui2_thread_words">Words known</string>
+    <string name="ui2_thread_begun">To finish</string>
+    <string name="ui2_thread_books_title">Books</string>
+    <string name="ui2_thread_subjects">By subject</string>
+    <string name="ui2_thread_line">Timeline</string>
+    <string name="ui2_thread_more">See earlier</string>
+    <string name="ui2_thread_private">Only you see this.</string>
+    <string name="ui2_thread_finished">finished</string>
+    <string name="ui2_thread_heard">begun</string>
+    <string name="ui2_thread_book_done">Book finished: %1$s</string>
+    <string name="ui2_thread_words_learnt">Words learnt: %1$s</string>
+    <string name="ui2_thread_cards">Cards seen: %1$s</string>
+    <plurals name="ui2_thread_week">
+        <item quantity="one">%1$s day this week</item>
+        <item quantity="other">%1$s days this week</item>
+    </plurals>
+</resources>

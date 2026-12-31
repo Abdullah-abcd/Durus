@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui2_paths_title">المسارات</string>
+    <string name="ui2_paths_all">كل المسارات</string>
+    <string name="ui2_paths_here">أنت هنا</string>
+    <string name="ui2_paths_resume">متابعة</string>
+    <string name="ui2_paths_start">ابدأ</string>
+    <string name="ui2_paths_again">أعد من البداية</string>
+    <string name="ui2_paths_finished">اكتمل المسار</string>
+    <string name="ui2_paths_lesson">الدرس %1$s</string>
+    <string name="ui2_paths_count">%1$s من %2$s درسًا</string>
+    <string name="ui2_paths_locked">مقفل</string>
+    <string name="ui2_paths_locked_word">أكمل الدرس السابق أولًا.</string>
+    <string name="ui2_paths_fundamentals">الأصول</string>
+    <string name="ui2_paths_wudu">الوضوء</string>
+    <string name="ui2_paths_prayer">الصلاة</string>
+    <string name="ui2_paths_hadith">الحديث</string>
+    <string name="ui2_paths_arabic">اللغة العربية</string>
+    <string name="ui2_tab_shorts">قصيرة</string>
+</resources>

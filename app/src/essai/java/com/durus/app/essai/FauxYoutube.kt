@@ -4,7 +4,7 @@ import android.content.ContentProvider
 import android.content.ContentValues
 import android.database.Cursor
 import android.net.Uri
-import com.durus.app.core.Http
+import com.durus.app.net.Http
 import com.durus.app.data.source.VideoDetails
 import org.json.JSONObject
 import org.schabi.newpipe.extractor.MediaFormat
@@ -23,8 +23,7 @@ import org.schabi.newpipe.extractor.stream.VideoStream
  */
 class FauxYoutube : ContentProvider() {
     override fun onCreate(): Boolean {
-        val real = VideoDetails.read
-        VideoDetails.read = { id -> if (id.startsWith("ESSAI")) details(id) else real(id) }
+        VideoDetails.trial = { id -> if (id.startsWith("ESSAI")) details(id) else null }
         return true
     }
 
@@ -37,6 +36,7 @@ class FauxYoutube : ContentProvider() {
         return StreamInfo(ServiceList.YouTube.serviceId, url, url, StreamType.VIDEO_STREAM, id, json.getString("title"), 0).apply {
             duration = json.getLong("duration")
             uploaderName = "Essai"
+            uploaderUrl = "https://www.youtube.com/channel/${listedChannel()}" // a link only plays from a channel of the list
             videoOnlyStreams = listOf(
                 VideoStream.Builder().setId("134").setContent(link(id, "video", pass), true).setMediaFormat(MediaFormat.MPEG_4)
                     .setIsVideoOnly(true).setResolution("360p").setItagItem(itag(134, video)).build()
@@ -48,6 +48,9 @@ class FauxYoutube : ContentProvider() {
             videoStreams = emptyList()
         }
     }
+
+    private fun listedChannel(): String = Regex("UC[\\w-]{22}")
+        .find(context!!.assets.open("whitelist.json").bufferedReader().use { it.readText() })!!.value
 
     /** Same shape as YouTube's links: the path matters to YoutubeHttpDataSource. */
     private fun link(id: String, kind: String, pass: Int) = "$SERVER/videoplayback?v=$id&kind=$kind&jeton=$pass"

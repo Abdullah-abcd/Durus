@@ -1,6 +1,7 @@
 package com.durus.app.data.activity
 
 import com.durus.app.core.AppGraph
+import com.durus.app.data.legacy.LegacyImporter
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -14,7 +15,8 @@ object Activity {
     private val day = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT)
     private var pending = 0
 
-    fun key(date: Date) = "act:" + day.format(date)
+    // SimpleDateFormat mixes up its dates when two threads use it at once.
+    fun key(date: Date) = "act:" + synchronized(day) { day.format(date) }
 
     /** Called every 5 seconds of playback; written every 30 seconds. */
     fun addFive() {
@@ -24,9 +26,10 @@ object Activity {
         pending = 0
         AppGraph.io.launch {
             if (AppGraph.kv.get("act_first") == null) AppGraph.kv.put("act_first", System.currentTimeMillis().toString())
-            val k = key(Date())
-            val now = AppGraph.kv.get(k)?.toIntOrNull() ?: 0
-            AppGraph.kv.put(k, (now + add).toString())
+            val key = key(Date())
+            AppGraph.kv.update(key) { ((it?.toIntOrNull() ?: 0) + add).toString() }
+            // `user.db` counts this time by itself, lesson by lesson: the importer must not add it again.
+            if (AppGraph.library.usesUserDb) AppGraph.kv.update(LegacyImporter.COUNTED + key.removePrefix("act:")) { ((it?.toIntOrNull() ?: 0) + add).toString() }
         }
     }
 

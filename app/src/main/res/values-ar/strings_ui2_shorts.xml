@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The new interface: the shorts, six at a time. -->
+<resources>
+    <string name="ui2_short_next">التالي</string>
+    <string name="ui2_short_end">هذا كل شيء الآن</string>
+    <string name="ui2_short_more">مقاطع أخرى</string>
+    <string name="ui2_short_offline">لا توجد شبكة.</string>
+    <string name="ui2_short_offline_text">هذا المقطع غير محمّل.</string>
+    <string name="ui2_short_gone">لم يعد هذا المقطع على يوتيوب.</string>
+    <string name="ui2_short_none">لا توجد مقاطع بعد</string>
+    <string name="ui2_short_none_text">تصل مع الإنترنت، من قنوات المشايخ.</string>
+    <string name="ui2_short_number">المقطع %1$s من %2$s</string>
+    <string name="ui2_short_toggle">تشغيل أو إيقاف</string>
+</resources>

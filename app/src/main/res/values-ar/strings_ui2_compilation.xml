@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The new interface: a compilation, and an extract in the player. -->
+<resources>
+    <string name="ui2_comp_play">تشغيل الكل</string>
+    <string name="ui2_comp_go_on">متابعة</string>
+    <string name="ui2_comp_extract">المقطع %1$s</string>
+    <string name="ui2_comp_kick">مقاطع قصيرة متتابعة</string>
+    <string name="ui2_comp_here">في هذه المجموعة</string>
+    <string name="ui2_comp_whole">الدرس كاملًا</string>
+    <string name="ui2_comp_done">انتهت المجموعة</string>
+    <string name="ui2_comp_offline">تحتاج المقاطع إلى الإنترنت.</string>
+    <string name="ui2_comp_playing">يُشغَّل الآن</string>
+</resources>

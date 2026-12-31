@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same for Android 8 to 11. To be named in the manifest: android:fullBackupContent -->
+<full-backup-content>
+    <exclude domain="database" path="catalog.db" />
+    <exclude domain="database" path="catalog.db-wal" />
+    <exclude domain="database" path="catalog.db-shm" />
+    <exclude domain="file" path="catalog" />
+    <exclude domain="file" path="backup" />
+</full-backup-content>

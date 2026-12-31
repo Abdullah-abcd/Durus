@@ -2,7 +2,8 @@ package com.durus.app.data.source
 
 import com.durus.app.BuildConfig
 import com.durus.app.core.AppGraph
-import com.durus.app.core.Http
+import com.durus.app.net.Http
+import com.durus.app.net.YoutubeCalls
 import com.durus.app.core.Telemetry
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -33,7 +34,9 @@ class SubtitleSource {
     private val cachedFile get() = File(AppGraph.app.filesDir, "innertube_clients.json")
     private val remoteUrl get() = "https://raw.githubusercontent.com/${BuildConfig.GITHUB_REPO}/main/data/innertube_clients.json"
 
-    fun tracks(videoId: String): List<Track> {
+    fun tracks(videoId: String): List<Track> = YoutubeCalls.aux { tracksNow(videoId) }
+
+    private fun tracksNow(videoId: String): List<Track> {
         cache[videoId]?.let { (at, list) -> if (System.currentTimeMillis() - at < 30 * 60_000) return list }
         val list = runCatching { find(videoId) }.getOrDefault(emptyList())
         if (cache.size > 30) cache.clear()
@@ -50,7 +53,7 @@ class SubtitleSource {
     /** Text of the original subtitles (for downloads), or null. */
     fun originalVtt(videoId: String): String? {
         val track = original(tracks(videoId)) ?: return null
-        return Http.get(track.vtt()).takeIf { "-->" in it }
+        return YoutubeCalls.aux { Http.get(track.vtt()) }.takeIf { "-->" in it }
     }
 
     private fun find(videoId: String): List<Track> {
@@ -58,7 +61,7 @@ class SubtitleSource {
         val last = kv.get("subs_client")
         val ordered = loadClients().sortedBy { c -> if (c.key == last) 0 else if (!c.subsPot) 1 else 2 }
         val failures = ArrayList<String>()
-        for (client in ordered.take(5)) {
+        for (client in ordered.take(2)) { // each one costs a request to YouTube (§3.6)
             val result = runCatching { ask(client, videoId) }
             val answer = result.getOrNull()
             when {

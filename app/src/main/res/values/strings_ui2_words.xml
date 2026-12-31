@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The screen Mots. -->
+<resources>
+    <string name="ui2_words_tonight">Tonight</string>
+    <string name="ui2_words_entry">%1$s cards · about %2$s min</string>
+    <string name="ui2_words_entry_one">1 card · about 1 min</string>
+    <string name="ui2_words_review">Review</string>
+    <string name="ui2_words_done">Done.</string>
+    <string name="ui2_words_if_you_like">Want more? There are other cards.</string>
+    <string name="ui2_words_all_seen">All seen. See you tomorrow.</string>
+    <string name="ui2_words_more">5 more</string>
+    <string name="ui2_words_learn">To learn</string>
+    <string name="ui2_words_known">Known</string>
+    <string name="ui2_words_swipe">Swipe right: I know it</string>
+    <string name="ui2_words_from">from %1$s</string>
+    <string name="ui2_words_possible">Possible meaning</string>
+    <string name="ui2_words_sentence">Sentence</string>
+    <string name="ui2_words_empty">Touch a word in a lesson to keep it.</string>
+    <string name="ui2_words_see_lesson">See a lesson</string>
+    <string name="ui2_words_i_know">I know it</string>
+    <string name="ui2_words_again">Learn it again</string>
+    <string name="ui2_words_now_known">Good, you know it.</string>
+    <string name="ui2_words_back_to_learn">It is back in your cards.</string>
+    <string name="ui2_words_undo">Undo</string>
+    <string name="ui2_words_show_all">See all</string>
+</resources>

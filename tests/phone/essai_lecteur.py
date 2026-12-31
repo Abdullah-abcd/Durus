@@ -71,7 +71,7 @@ def reseau(on): sh(f"svc wifi {'enable' if on else 'disable'}; svc data {'enable
 def ouvrir(n): sh(f"am start -W -n {PKG}/com.durus.app.ui.MainActivity -a android.intent.action.VIEW -d '{VIDEO[:-1]}{n}'")
 def premier_plan():
     """Android garde le service de lecture vivant ecran eteint (service de premier plan)."""
-    return "isForeground=true" in sh(f"dumpsys activity services {PKG}/com.durus.app.player.PlaybackService")
+    return "isForeground=true" in sh(f"dumpsys activity services {PKG}/com.durus.app.player2.PlaybackService")
 def avance_son(duree=12):
     """Ecran eteint : pas d'image a lire. Android dit « lecture » et la position avance."""
     t0, (e0, p0) = time.time(), lecteur(); time.sleep(duree)

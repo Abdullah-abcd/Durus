@@ -15,6 +15,10 @@ import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler
 import org.schabi.newpipe.extractor.playlist.PlaylistInfo
 import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import com.durus.app.net.YoutubeCalls
+import com.durus.app.net.YoutubeLabel
+import com.durus.core.gate.GatePriority
+import com.durus.core.gate.GateRequest
 import java.util.concurrent.ConcurrentHashMap
 
 /** Channel pages and playlists via NewPipe Extractor. All calls are blocking: use from IO. */
@@ -29,7 +33,7 @@ class NewPipeSource {
 
     /** Opens the channel once; returns its header (id, avatar) and caches its tabs. */
     fun channelHeader(url: String): ChannelHeader {
-        val info = ChannelInfo.getInfo(yt, url)
+        val info = YoutubeCalls.oldCatalogue { ChannelInfo.getInfo(yt, url) }
         tabCache[url] = info.tabs.associateBy { it.contentFilters.firstOrNull().orEmpty() }
         return ChannelHeader(info.id, info.name, bestImage(info.avatars))
     }
@@ -61,11 +65,10 @@ class NewPipeSource {
     fun channelShorts(channel: Channel): List<com.durus.app.data.model.Video> {
         val handler = tab(channel.url, ChannelTabs.SHORTS) ?: return emptyList()
         val (items, _) = loadTab(handler, null)
-        val now = System.currentTimeMillis()
-        return items.filterIsInstance<StreamInfoItem>().mapIndexedNotNull { i, it ->
-            val id = videoIdFromUrl(it.url) ?: return@mapIndexedNotNull null
-            // The Shorts tab rarely gives dates: keep the tab's order (newest first).
-            val date = it.uploadDate?.offsetDateTime()?.toInstant()?.toEpochMilli() ?: (now - i * 3_600_000L)
+        return items.filterIsInstance<StreamInfoItem>().mapNotNull {
+            val id = videoIdFromUrl(it.url) ?: return@mapNotNull null
+            // The Shorts tab rarely gives dates: 0 = unknown, never an invented one.
+            val date = it.uploadDate?.offsetDateTime()?.toInstant()?.toEpochMilli() ?: 0L
             com.durus.app.data.model.Video(id, it.name, channel.id ?: "", channel.name, date, it.duration.coerceAtLeast(0), isShort = true)
         }
     }
@@ -80,22 +83,22 @@ class NewPipeSource {
 
     private fun loadTab(handler: ListLinkHandler, page: Page?): Pair<List<InfoItem>, Page?> =
         if (page == null) {
-            val info = ChannelTabInfo.getInfo(yt, handler)
+            val info = YoutubeCalls.oldCatalogue { ChannelTabInfo.getInfo(yt, handler) }
             info.relatedItems to info.nextPage
         } else {
-            val more = ChannelTabInfo.getMoreItems(yt, handler, page)
+            val more = YoutubeCalls.oldCatalogue { ChannelTabInfo.getMoreItems(yt, handler, page) }
             more.items to more.nextPage
         }
 
     /** Loads a whole playlist (up to [max] videos) so "next episode" always works. */
     fun playlist(url: String, max: Int = 1000, onProgress: (PlaylistData) -> Unit = {}): PlaylistData {
-        val info = PlaylistInfo.getInfo(yt, url)
+        val info = YoutubeCalls.oldCatalogue { PlaylistInfo.getInfo(yt, url) }
         val uploader = info.uploaderName.orEmpty()
         val items = info.relatedItems.mapNotNull { it.toQueueItem(uploader) }.toMutableList()
         onProgress(PlaylistData(info.name, EpisodeOrder.fix(items)))
         var next = info.nextPage
         while (next != null && Page.isValid(next) && items.size < max) {
-            val more = PlaylistInfo.getMoreItems(yt, url, next)
+            val more = YoutubeCalls.oldCatalogue { PlaylistInfo.getMoreItems(yt, url, next) }
             items += more.items.mapNotNull { it.toQueueItem(uploader) }
             onProgress(PlaylistData(info.name, EpisodeOrder.fix(items)))
             next = more.nextPage
@@ -109,13 +112,12 @@ class NewPipeSource {
     data class DownloadInfo(val audioUrl: String, val audioSize: Long, val subtitlesUrl: String?, val item: QueueItem)
 
     fun downloadInfo(videoId: String): DownloadInfo {
-        val info = VideoDetails.read(videoId)
+        val info = YoutubeCalls.labelled(YoutubeLabel(GateRequest(GatePriority.Background), streamsOnly = true, oldCatalogue = true)) {
+            VideoDetails.read(videoId)
+        }
         val audio = info.audioStreams
             .filter { it.isUrl && it.deliveryMethod == org.schabi.newpipe.extractor.stream.DeliveryMethod.PROGRESSIVE_HTTP }
-            .sortedWith(compareBy<org.schabi.newpipe.extractor.stream.AudioStream> {
-                if (it.format == org.schabi.newpipe.extractor.MediaFormat.M4A) 0 else 1
-            }.thenByDescending { it.averageBitrate })
-            .firstOrNull() ?: error("No downloadable sound for $videoId")
+            .let { com.durus.app.data.source.AudioPick.forDownload(it) } ?: error("No downloadable sound for $videoId")
         val subs = info.subtitles.filter { it.isUrl && it.format == org.schabi.newpipe.extractor.MediaFormat.VTT }
         val original = subs.firstOrNull { !it.isAutoGenerated } ?: subs.firstOrNull()
         val channelId = info.uploaderUrl?.substringAfter("/channel/", "")?.takeIf { it.startsWith("UC") }.orEmpty()
@@ -126,7 +128,9 @@ class NewPipeSource {
 
     /** Title and channel of a single video (for links shared from outside). */
     fun videoItem(videoId: String): QueueItem {
-        val info = VideoDetails.read(videoId)
+        val info = YoutubeCalls.labelled(YoutubeLabel(GateRequest(GatePriority.Aux), streamsOnly = true)) {
+            VideoDetails.read(videoId)
+        }
         val channelId = info.uploaderUrl?.substringAfter("/channel/", "")?.takeIf { it.startsWith("UC") }.orEmpty()
         return QueueItem(videoId, info.name, info.uploaderName.orEmpty(), info.duration, channelId,
             info.uploadDate?.offsetDateTime()?.toInstant()?.toEpochMilli() ?: 0L)
@@ -134,12 +138,12 @@ class NewPipeSource {
 
     /** Whether a playlist contains a video (reads at most [maxPages] pages of 100). */
     fun playlistContains(url: String, videoId: String, maxPages: Int = 5): Boolean {
-        val info = PlaylistInfo.getInfo(yt, url)
+        val info = YoutubeCalls.oldCatalogue { PlaylistInfo.getInfo(yt, url) }
         if (info.relatedItems.any { videoIdFromUrl(it.url) == videoId }) return true
         var next = info.nextPage
         var pages = 1
         while (next != null && Page.isValid(next) && pages < maxPages) {
-            val more = PlaylistInfo.getMoreItems(yt, url, next)
+            val more = YoutubeCalls.oldCatalogue { PlaylistInfo.getMoreItems(yt, url, next) }
             if (more.items.any { videoIdFromUrl(it.url) == videoId }) return true
             next = more.nextPage
             pages++
@@ -159,7 +163,7 @@ class NewPipeSource {
     fun searchVideos(query: String, allowed: Set<String>): List<QueueItem> {
         val handler = yt.searchQHFactory.fromQuery(query,
             listOf(org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory.VIDEOS), "")
-        val info = org.schabi.newpipe.extractor.search.SearchInfo.getInfo(yt, handler)
+        val info = YoutubeCalls.oldCatalogue { org.schabi.newpipe.extractor.search.SearchInfo.getInfo(yt, handler) }
         return info.relatedItems.filterIsInstance<StreamInfoItem>().mapNotNull { it.toQueueItem("") }
             .filter { it.channelId in allowed }
     }
@@ -171,7 +175,7 @@ class NewPipeSource {
     fun searchPlaylists(query: String, allowed: Set<String>): List<Pair<PlaylistRef, String>> {
         val handler = yt.searchQHFactory.fromQuery(query,
             listOf(org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory.PLAYLISTS), "")
-        val info = org.schabi.newpipe.extractor.search.SearchInfo.getInfo(yt, handler)
+        val info = YoutubeCalls.oldCatalogue { org.schabi.newpipe.extractor.search.SearchInfo.getInfo(yt, handler) }
         return info.relatedItems.filterIsInstance<PlaylistInfoItem>().mapNotNull { p ->
             val channelId = p.uploaderUrl?.substringAfter("/channel/", "")?.takeIf { it.startsWith("UC") }
             if (channelId == null || channelId !in allowed) null

@@ -6,6 +6,9 @@ import org.json.JSONObject
 
 /** Scholars: every spelling of their name, and (when known) photo and short biography. */
 class ScholarDirectory(context: Context) {
+    /** Reads the two files now, off the main thread: a screen that comes first waits for the rest of it only. */
+    fun warm() { byName; meta }
+
     data class Scholar(
         val name: String,
         val spellings: List<String>,
@@ -20,7 +23,7 @@ class ScholarDirectory(context: Context) {
         val teaches: List<String>,
     )
 
-    private val byName: Map<String, Scholar> = runCatching {
+    private val byName: Map<String, Scholar> by lazy { runCatching {
         val arr = JSONArray(context.assets.open("scholars.json").bufferedReader().use { it.readText() })
         (0 until arr.length()).map { arr.getJSONObject(it) }.map { o ->
             Scholar(
@@ -37,17 +40,17 @@ class ScholarDirectory(context: Context) {
                 teaches = o.list("teaches"),
             )
         }.associateBy { it.name }
-    }.getOrDefault(emptyMap())
+    }.getOrDefault(emptyMap()) }
 
     fun get(name: String): Scholar? = byName[name]
 
     /** Country and hidden order (great scholars first) from scholar_meta.json. */
-    private val meta: Pair<Map<String, String>, Map<String, Int>> = runCatching {
+    private val meta: Pair<Map<String, String>, Map<String, Int>> by lazy { runCatching {
         val o = JSONObject(context.assets.open("scholar_meta.json").bufferedReader().use { it.readText() })
         val c = o.getJSONObject("country").let { j -> j.keys().asSequence().associateWith { j.getString(it) } }
         val r = o.getJSONArray("rank").let { a -> (0 until a.length()).associate { a.getString(it) to it } }
         c to r
-    }.getOrDefault(emptyMap<String, String>() to emptyMap())
+    }.getOrDefault(emptyMap<String, String>() to emptyMap()) }
 
     fun country(name: String): String = meta.first[name] ?: "OTHER"
     fun rank(name: String): Int = meta.second[name] ?: 900

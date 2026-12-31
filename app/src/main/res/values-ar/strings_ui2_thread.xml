@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mon fil (T-025). -->
+<resources>
+    <string name="ui2_thread_coming">القادم</string>
+    <string name="ui2_thread_done">ما تمّ</string>
+    <string name="ui2_thread_books">كتبي</string>
+    <string name="ui2_thread_saved">المنزّلة</string>
+    <string name="ui2_thread_nothing">لا شيء مخطط.</string>
+    <string name="ui2_thread_nothing_text">احفظ درسًا وسيظهر هنا.</string>
+    <string name="ui2_thread_today_free">لا شيء مخطط اليوم.</string>
+    <string name="ui2_thread_no_book">لا كتاب بعد.</string>
+    <string name="ui2_thread_no_book_text">اختر كتابًا وتابعه هنا درسًا درسًا.</string>
+    <string name="ui2_thread_find_book">ابحث عن كتاب</string>
+    <string name="ui2_thread_book_place">%1$s من %2$s درسًا</string>
+    <string name="ui2_thread_no_saved">لا شيء في الهاتف.</string>
+    <string name="ui2_thread_no_saved_text">نزّل درسًا لتسمعه بلا إنترنت.</string>
+    <string name="ui2_thread_running">جارٍ</string>
+    <string name="ui2_thread_here">في الهاتف</string>
+    <string name="ui2_thread_waiting">في الانتظار</string>
+    <string name="ui2_thread_failed">لم ينجح.</string>
+    <string name="ui2_thread_stop">إيقاف التنزيل</string>
+    <string name="ui2_thread_erase">حذف من الهاتف</string>
+    <string name="ui2_thread_erase_title">حذف هذا الدرس؟</string>
+    <string name="ui2_thread_erase_text">يمكنك تنزيله من جديد.</string>
+    <string name="ui2_thread_begins">مسارك يبدأ اليوم.</string>
+    <string name="ui2_thread_begins_text">كل درس تنهيه يُضاف هنا.</string>
+    <string name="ui2_thread_back">نواصل من هنا.</string>
+    <string name="ui2_thread_so_far">مسيرتك</string>
+    <string name="ui2_thread_lessons">دروس مكتملة</string>
+    <string name="ui2_thread_listened">مدة الاستماع</string>
+    <string name="ui2_thread_words">كلمات معروفة</string>
+    <string name="ui2_thread_begun">للإكمال</string>
+    <string name="ui2_thread_books_title">الكتب</string>
+    <string name="ui2_thread_subjects">حسب المادة</string>
+    <string name="ui2_thread_line">الخط الزمني</string>
+    <string name="ui2_thread_more">عرض الأقدم</string>
+    <string name="ui2_thread_private">لا يراه أحد غيرك.</string>
+    <string name="ui2_thread_finished">مكتمل</string>
+    <string name="ui2_thread_heard">بدأته</string>
+    <string name="ui2_thread_book_done">كتاب مكتمل: %1$s</string>
+    <string name="ui2_thread_words_learnt">كلمات متعلَّمة: %1$s</string>
+    <string name="ui2_thread_cards">بطاقات مراجَعة: %1$s</string>
+    <plurals name="ui2_thread_week">
+        <item quantity="zero">لا أيام هذا الأسبوع</item>
+        <item quantity="one">يوم واحد هذا الأسبوع</item>
+        <item quantity="two">يومان هذا الأسبوع</item>
+        <item quantity="few">%1$s أيام هذا الأسبوع</item>
+        <item quantity="many">%1$s يومًا هذا الأسبوع</item>
+        <item quantity="other">%1$s يوم هذا الأسبوع</item>
+    </plurals>
+</resources>

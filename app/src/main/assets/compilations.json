@@ -1,0 +1,844 @@
+{
+ "version": 1,
+ "items": [
+  {
+   "id": "femmes-1",
+   "subject": "WOMEN",
+   "title_fr": "Après l’accouchement, quand reprendre la prière et le jeûne ?",
+   "title_en": "After childbirth: when to resume prayer and fasting",
+   "title_ar": "متى تصلي النفساء وتصوم بعد الولادة؟",
+   "keywords": [
+    "femme",
+    "accouchement",
+    "naissance",
+    "nifas",
+    "lochies",
+    "quarante jours",
+    "prière",
+    "jeûne",
+    "pertes",
+    "ghusl",
+    "المرأة",
+    "النفاس",
+    "النفساء",
+    "الولادة",
+    "الأربعين",
+    "الطهر",
+    "الصفرة والكدرة"
+   ],
+   "segments": [
+    {
+     "v": "AE13s608mGM",
+     "s": 1196,
+     "e": 1335,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "la règle : quarante jours au plus, et dès que le sang s’arrête, elle se lave et prie",
+     "checked": "lu"
+    },
+    {
+     "v": "2lH0SW-f8yc",
+     "s": 0,
+     "e": 191,
+     "scholar": "Cheikh ʿAbd Allāh al-Ghudayān",
+     "channel_id": "UCleHL3J-q13VVmy7_WwFLCw",
+     "label_fr": "reconnaître la fin du sang, et les pertes jaunes ou brunes",
+     "checked": "lu"
+    },
+    {
+     "v": "ec4iG3gkk5Y",
+     "s": 0,
+     "e": 187,
+     "scholar": "Cheikh Ibn Bāz",
+     "channel_id": "UCXI4M81wRAVYlFPw7V1l3Mw",
+     "label_fr": "si le sang revient avant quarante jours, ou continue après",
+     "checked": "lu"
+    },
+    {
+     "v": "JIubu3jIvVQ",
+     "s": 0,
+     "e": 44,
+     "scholar": "Cheikh Ibn Bāz",
+     "channel_id": "UCXI4M81wRAVYlFPw7V1l3Mw",
+     "label_fr": "après quarante jours elle prie et jeûne, sauf si c’est le moment de ses règles (question sur une fausse couche)",
+     "checked": "lu"
+    }
+   ]
+  },
+  {
+   "id": "hajj-1",
+   "subject": "HAJJ",
+   "title_fr": "D’où se mettre en ihram pour le Hajj ou la Omra ?",
+   "title_en": "Where to enter ihram for Hajj or Umrah",
+   "title_ar": "من أين يحرم من أراد الحج أو العمرة",
+   "keywords": [
+    "hajj",
+    "omra",
+    "ihram",
+    "miqat",
+    "mīqāt",
+    "Djeddah",
+    "avion",
+    "الحج",
+    "العمرة",
+    "الإحرام",
+    "الميقات",
+    "المواقيت",
+    "من أين يحرم",
+    "تجاوز الميقات"
+   ],
+   "segments": [
+    {
+     "v": "Mz_dgqNgszA",
+     "s": 0,
+     "e": 137,
+     "scholar": "Cheikh Ibn Bāz",
+     "channel_id": "UCXI4M81wRAVYlFPw7V1l3Mw",
+     "label_fr": "les cinq mīqāts, et ceux qui habitent plus près de La Mecque",
+     "checked": "lu"
+    },
+    {
+     "v": "39xl5q-jKrE",
+     "s": 0,
+     "e": 37,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "quand on est déjà à La Mecque : pour le Hajj, pour la Omra",
+     "checked": "lu"
+    },
+    {
+     "v": "6O7o9TXqD6w",
+     "s": 0,
+     "e": 225,
+     "scholar": "Cheikh Ṣāliḥ al-Luḥaydān",
+     "channel_id": "UCkEkLwYu2oiX-ypX0p58m9w",
+     "label_fr": "en avion depuis le Maghreb ou l’Europe, et le cas de Djeddah",
+     "checked": "lu"
+    },
+    {
+     "v": "a-3GeGkJBfc",
+     "s": 0,
+     "e": 73,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "si on a dépassé le mīqāt sans ihram",
+     "checked": "lu"
+    }
+   ]
+  },
+  {
+   "id": "audela-1",
+   "subject": "HEREAFTER",
+   "title_fr": "Le musulman pécheur reste-t-il en Enfer pour toujours ?",
+   "title_en": "Does a sinful Muslim stay in Hell forever?",
+   "title_ar": "هل يخلد المسلم العاصي في النار؟",
+   "keywords": [
+    "au-delà",
+    "enfer",
+    "éternité en enfer",
+    "grands péchés",
+    "musulman pécheur",
+    "النار",
+    "الخلود في النار",
+    "أهل الكبائر",
+    "عصاة الموحدين",
+    "مرتكب الكبيرة"
+   ],
+   "segments": [
+    {
+     "v": "upZRiuRswUw",
+     "s": 0,
+     "e": 207,
+     "scholar": "Cheikh Ibn Bāz",
+     "channel_id": "UCXI4M81wRAVYlFPw7V1l3Mw",
+     "label_fr": "deux sortes de « rester » en Enfer : sans fin pour le mécréant, limité pour le musulman pécheur",
+     "checked": "lu"
+    },
+    {
+     "v": "WrW-38Fl9gE",
+     "s": 120,
+     "e": 235,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "« sauf ce que ton Seigneur veut » : les pécheurs monothéistes sortent de l’Enfer",
+     "checked": "lu"
+    },
+    {
+     "v": "Nyb6KnNFcMI",
+     "s": 203,
+     "e": 298,
+     "scholar": "Cheikh ʿAbd ar-Razzāq al-Badr",
+     "channel_id": "UCWSfNmixfPlKg9OCoqghwwg",
+     "label_fr": "pourquoi ils y entrent : pour être purifiés",
+     "checked": "lu"
+    }
+   ]
+  },
+  {
+   "id": "arabe-1",
+   "subject": "ARABIC",
+   "title_fr": "Apprendre l’arabe",
+   "title_en": "Learning Arabic",
+   "title_ar": "تعلم العربية",
+   "keywords": [
+    "arabe",
+    "langue arabe",
+    "apprendre l’arabe",
+    "nahw",
+    "grammaire",
+    "العربية",
+    "اللغة العربية",
+    "النحو"
+   ],
+   "segments": [
+    {
+     "v": "109SUMvdNms",
+     "s": 89,
+     "e": 152,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "les non-Arabes aussi peuvent maîtriser l’arabe",
+     "checked": "ecoute"
+    },
+    {
+     "v": "109SUMvdNms",
+     "s": 152,
+     "e": 283,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "parler arabe au quotidien",
+     "checked": "ecoute"
+    },
+    {
+     "v": "2PGCuFscmO0",
+     "s": 482,
+     "e": 612,
+     "scholar": "Cheikh Ibn ʿUthaymīn",
+     "channel_id": "UCtF3YygTiodnYSw8vD3UJtQ",
+     "label_fr": "la grammaire d’abord, la morphologie ensuite",
+     "checked": "ecoute"
+    },
+    {
+     "v": "3Jhd45lHhM4",
+     "s": 0,
+     "e": 30,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "les dictionnaires : les lire, pas les apprendre par cœur",
+     "checked": "ecoute"
+    },
+    {
+     "v": "fpDfOgKnlT4",
+     "s": 0,
+     "e": 136,
+     "scholar": "Cheikh Ṣāliḥ Āl al-Shaykh",
+     "channel_id": "UCLHZET13eDxW-z1tSKTAdVg",
+     "label_fr": "lire de la littérature pour garder l’énergie",
+     "checked": "ecoute"
+    },
+    {
+     "v": "hkGQ9NuxuzA",
+     "s": 2,
+     "e": 118,
+     "scholar": "Cheikh Ibn ʿUthaymīn",
+     "channel_id": "UCtF3YygTiodnYSw8vD3UJtQ",
+     "label_fr": "l’histoire du « chameau d’al-Furūʿ » : apprendre sans comprendre",
+     "checked": "ecoute"
+    }
+   ]
+  },
+  {
+   "id": "arabe-2",
+   "subject": "ARABIC",
+   "title_fr": "Apprendre l’arabe : pratiquer",
+   "title_en": "Learning Arabic: practice",
+   "title_ar": "تعلم العربية",
+   "keywords": [
+    "arabe",
+    "langue arabe",
+    "apprendre l’arabe",
+    "nahw",
+    "grammaire",
+    "العربية",
+    "اللغة العربية",
+    "النحو"
+   ],
+   "segments": [
+    {
+     "v": "hXv5FIl7Mhk",
+     "s": 4790,
+     "e": 4905,
+     "scholar": "Cheikh ʿAbd al-Salām al-Shuwayʿir",
+     "channel_id": "UCKsLY1z0nAXS81p_cmYL00g",
+     "label_fr": "beaucoup écouter et beaucoup parler",
+     "checked": "ecoute"
+    },
+    {
+     "v": "hXv5FIl7Mhk",
+     "s": 4621,
+     "e": 4746,
+     "scholar": "Cheikh ʿAbd al-Salām al-Shuwayʿir",
+     "channel_id": "UCKsLY1z0nAXS81p_cmYL00g",
+     "label_fr": "lire à voix haute et se faire corriger",
+     "checked": "ecoute"
+    },
+    {
+     "v": "hXv5FIl7Mhk",
+     "s": 4517,
+     "e": 4561,
+     "scholar": "Cheikh ʿAbd al-Salām al-Shuwayʿir",
+     "channel_id": "UCKsLY1z0nAXS81p_cmYL00g",
+     "label_fr": "apprendre les mots dans leur contexte",
+     "checked": "ecoute"
+    },
+    {
+     "v": "65bSmLfzjuM",
+     "s": 916,
+     "e": 1088,
+     "scholar": "Cheikh Ṣāliḥ al-ʿUṣaymī",
+     "channel_id": "UCdFHxmDMO8gKRJ4gVRU7XLA",
+     "label_fr": "trois livres pour le vocabulaire du Coran",
+     "checked": "ecoute"
+    },
+    {
+     "v": "MCNls3X8VxA",
+     "s": 10812,
+     "e": 10958,
+     "scholar": "Cheikh Ṣāliḥ al-ʿUṣaymī",
+     "channel_id": "UCdFHxmDMO8gKRJ4gVRU7XLA",
+     "label_fr": "noter ses trouvailles, lire la littérature arabe",
+     "checked": "ecoute"
+    },
+    {
+     "v": "7JBszMxzKh0",
+     "s": 3936,
+     "e": 4007,
+     "scholar": "Cheikh ʿAbd al-Salām al-Shuwayʿir",
+     "channel_id": "UCKsLY1z0nAXS81p_cmYL00g",
+     "label_fr": "une voyelle peut changer le sens",
+     "checked": "ecoute"
+    },
+    {
+     "v": "hXv5FIl7Mhk",
+     "s": 4746,
+     "e": 4790,
+     "scholar": "Cheikh ʿAbd al-Salām al-Shuwayʿir",
+     "channel_id": "UCKsLY1z0nAXS81p_cmYL00g",
+     "label_fr": "la rhétorique : ce que les mots impliquent",
+     "checked": "ecoute"
+    }
+   ]
+  },
+  {
+   "id": "arabe-3",
+   "subject": "ARABIC",
+   "title_fr": "Apprendre l’arabe : pourquoi",
+   "title_en": "Learning Arabic: why",
+   "title_ar": "تعلم العربية",
+   "keywords": [
+    "arabe",
+    "langue arabe",
+    "apprendre l’arabe",
+    "nahw",
+    "grammaire",
+    "العربية",
+    "اللغة العربية",
+    "النحو"
+   ],
+   "segments": [
+    {
+     "v": "Si1YmE8FDaA",
+     "s": 60,
+     "e": 299,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "élever les enfants en arabe, pour comprendre le Coran et la Sunna",
+     "checked": "ecoute"
+    },
+    {
+     "v": "Si1YmE8FDaA",
+     "s": 299,
+     "e": 488,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "« apprenez l’arabe » : la recommandation de ʿUmar",
+     "checked": "ecoute"
+    },
+    {
+     "v": "0UuEGQLROr8",
+     "s": 1820,
+     "e": 1966,
+     "scholar": "Cheikh ʿAbd al-Razzāq al-Badr",
+     "channel_id": "UCWSfNmixfPlKg9OCoqghwwg",
+     "label_fr": "la grammaire est un moyen, pas le but",
+     "checked": "ecoute"
+    }
+   ]
+  },
+  {
+   "id": "arabe-4",
+   "subject": "ARABIC",
+   "title_fr": "Apprendre l’arabe : par où commencer",
+   "title_en": "Learning Arabic: where to start",
+   "title_ar": "تعلم العربية",
+   "keywords": [
+    "arabe",
+    "langue arabe",
+    "apprendre l’arabe",
+    "nahw",
+    "grammaire",
+    "العربية",
+    "اللغة العربية",
+    "النحو"
+   ],
+   "segments": [
+    {
+     "v": "c-NsCM6bXVQ",
+     "s": 628,
+     "e": 748,
+     "scholar": "Cheikh Ibn ʿUthaymīn",
+     "channel_id": "UCtF3YygTiodnYSw8vD3UJtQ",
+     "label_fr": "la grammaire : une porte de fer, puis tout devient facile",
+     "checked": "ecoute"
+    },
+    {
+     "v": "mBCGR-pAwZc",
+     "s": 275,
+     "e": 378,
+     "scholar": "Cheikh ʿAbd al-Karīm al-Khuḍayr",
+     "channel_id": "UC-wxTuufjbzJ6O9iN57iy6Q",
+     "label_fr": "quelles sciences de l’arabe apprendre",
+     "checked": "ecoute"
+    },
+    {
+     "v": "kP4MKlFMyIc",
+     "s": 6498,
+     "e": 6588,
+     "scholar": "Cheikh Ṣāliḥ al-ʿUṣaymī",
+     "channel_id": "UCdFHxmDMO8gKRJ4gVRU7XLA",
+     "label_fr": "pas seulement la grammaire : le vocabulaire aussi",
+     "checked": "ecoute"
+    }
+   ]
+  },
+  {
+   "id": "arabe-5",
+   "subject": "ARABIC",
+   "title_fr": "Apprendre l’arabe : exercices et correction",
+   "title_en": "Learning Arabic: exercises and correction",
+   "title_ar": "تعلم العربية",
+   "keywords": [
+    "arabe",
+    "langue arabe",
+    "apprendre l’arabe",
+    "nahw",
+    "grammaire",
+    "العربية",
+    "اللغة العربية",
+    "النحو"
+   ],
+   "segments": [
+    {
+     "v": "mGXLXIQ6dWE",
+     "s": 1020,
+     "e": 1240,
+     "scholar": "Cheikh ʿAbd Allāh al-Fawzān",
+     "channel_id": "UCZSqqCnV-dXynRIOGmpiEXg",
+     "label_fr": "trois conseils pour la grammaire : règles, pratique, analyse",
+     "checked": "ecoute"
+    },
+    {
+     "v": "x9an5IkQ8MI",
+     "s": 4372,
+     "e": 4540,
+     "scholar": "Cheikh Ṣāliḥ al-ʿUṣaymī",
+     "channel_id": "UCdFHxmDMO8gKRJ4gVRU7XLA",
+     "label_fr": "choisir un professeur qui fait faire des exercices",
+     "checked": "ecoute"
+    },
+    {
+     "v": "AQleLOB1MV0",
+     "s": 1033,
+     "e": 1218,
+     "scholar": "Cheikh ʿAbd al-Salām al-Shuwayʿir",
+     "channel_id": "UCKsLY1z0nAXS81p_cmYL00g",
+     "label_fr": "bien prononcer le Coran avant de le mémoriser",
+     "checked": "ecoute"
+    },
+    {
+     "v": "mBCGR-pAwZc",
+     "s": 5590,
+     "e": 5659,
+     "scholar": "Cheikh ʿAbd al-Karīm al-Khuḍayr",
+     "channel_id": "UC-wxTuufjbzJ6O9iN57iy6Q",
+     "label_fr": "lire devant un cheikh qui corrige, sans se décourager",
+     "checked": "ecoute"
+    }
+   ]
+  },
+  {
+   "id": "priere-1",
+   "subject": "PRAYER",
+   "title_fr": "Comment rattraper des prières manquées ?",
+   "title_en": "Making up missed prayers",
+   "title_ar": "كيف تقضى الصلوات الفائتة",
+   "keywords": [
+    "prière",
+    "prières manquées",
+    "rattraper la prière",
+    "rattrapage",
+    "qada",
+    "الصلاة",
+    "قضاء الصلاة",
+    "الصلوات الفائتة",
+    "قضاء الفوائت"
+   ],
+   "segments": [
+    {
+     "v": "EhFn1BcR7sI",
+     "s": 0,
+     "e": 40,
+     "scholar": "Cheikh Ṣāliḥ al-Luḥaydān",
+     "channel_id": "UCkEkLwYu2oiX-ypX0p58m9w",
+     "label_fr": "oubli ou sommeil : prier dès qu’on s’en souvient",
+     "checked": "ecoute"
+    },
+    {
+     "v": "tMEnMeqXFbw",
+     "s": 0,
+     "e": 64,
+     "scholar": "Cheikh Ibn ʿUthaymīn",
+     "channel_id": "UCtF3YygTiodnYSw8vD3UJtQ",
+     "label_fr": "les rattraper toutes ensemble, sans attendre",
+     "checked": "ecoute"
+    },
+    {
+     "v": "Rz9kiP1vgG0",
+     "s": 58,
+     "e": 132,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "dans l’ordre, jour après jour, et si elles sont nombreuses",
+     "checked": "ecoute"
+    },
+    {
+     "v": "R8AkuPLi470",
+     "s": 0,
+     "e": 58,
+     "scholar": "Cheikh Ibn Bāz",
+     "channel_id": "UCXI4M81wRAVYlFPw7V1l3Mw",
+     "label_fr": "quand on ne connaît pas leur nombre",
+     "checked": "ecoute"
+    },
+    {
+     "v": "NXCmoCj11rw",
+     "s": 0,
+     "e": 182,
+     "scholar": "Cheikh Ibn ʿUthaymīn",
+     "channel_id": "UCtF3YygTiodnYSw8vD3UJtQ",
+     "label_fr": "avec ou sans excuse : les deux avis des savants",
+     "checked": "ecoute"
+    },
+    {
+     "v": "SoxUP4pKA4U",
+     "s": 0,
+     "e": 138,
+     "scholar": "Cheikh Ibn Bāz",
+     "channel_id": "UCXI4M81wRAVYlFPw7V1l3Mw",
+     "label_fr": "à voix haute ou basse, et la prière délaissée volontairement",
+     "checked": "ecoute"
+    }
+   ]
+  },
+  {
+   "id": "jeune-1",
+   "subject": "FASTING",
+   "title_fr": "Qu’est-ce qui annule le jeûne ?",
+   "title_en": "What breaks the fast",
+   "title_ar": "ما هي مفطرات الصيام",
+   "keywords": [
+    "jeûne",
+    "ramadan",
+    "annule le jeûne",
+    "rompre le jeûne",
+    "ce qui annule le jeûne",
+    "الصيام",
+    "رمضان",
+    "مفطرات الصيام",
+    "مفسدات الصوم"
+   ],
+   "segments": [
+    {
+     "v": "ToFxQJ9k-4M",
+     "s": 1,
+     "e": 200,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "ce qui annule le jeûne, en résumé",
+     "checked": "ecoute"
+    },
+    {
+     "v": "JM3uSjrDhPk",
+     "s": 71,
+     "e": 283,
+     "scholar": "Cheikh Muḥammad ibn Ṣāliḥ al-ʿUthaymīn",
+     "channel_id": "UCtF3YygTiodnYSw8vD3UJtQ",
+     "label_fr": "les huit choses qui annulent le jeûne",
+     "checked": "ecoute"
+    },
+    {
+     "v": "JM3uSjrDhPk",
+     "s": 284,
+     "e": 449,
+     "scholar": "Cheikh Muḥammad ibn Ṣāliḥ al-ʿUthaymīn",
+     "channel_id": "UCtF3YygTiodnYSw8vD3UJtQ",
+     "label_fr": "les trois conditions : s’en souvenir, savoir, le vouloir",
+     "checked": "ecoute"
+    }
+   ]
+  },
+  {
+   "id": "fiqh-1",
+   "subject": "FIQH",
+   "title_fr": "Peut-on féliciter les non-musulmans pour leurs fêtes ?",
+   "title_en": "Greeting non-Muslims on their holidays",
+   "title_ar": "حكم تهنئة غير المسلمين بأعيادهم",
+   "keywords": [
+    "féliciter",
+    "fêtes des non-musulmans",
+    "Noël",
+    "nouvel an",
+    "joyeux Noël",
+    "تهنئة الكفار",
+    "تهنئة النصارى",
+    "أعياد الكفار",
+    "الكريسماس",
+    "رأس السنة"
+   ],
+   "segments": [
+    {
+     "v": "Ge5MGV6Pd8k",
+     "s": 0,
+     "e": 42,
+     "scholar": "Cheikh Ibn Bāz",
+     "channel_id": "UCXI4M81wRAVYlFPw7V1l3Mw",
+     "label_fr": "ni félicitations, ni participation, ni cartes de vœux",
+     "checked": "lu"
+    },
+    {
+     "v": "u45Pyzyg8XI",
+     "s": 0,
+     "e": 67,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "Noël et nouvel an : féliciter, manger, offrir des cadeaux",
+     "checked": "lu"
+    },
+    {
+     "v": "qiSxR8Vx7tU",
+     "s": 0,
+     "e": 96,
+     "scholar": "Cheikh Ibn Bāz",
+     "channel_id": "UCXI4M81wRAVYlFPw7V1l3Mw",
+     "label_fr": "participer à leurs fêtes ou y aider",
+     "checked": "lu"
+    },
+    {
+     "v": "Tn4U5xfeIfI",
+     "s": 0,
+     "e": 44,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "que faire si un non-musulman nous félicite pour sa fête",
+     "checked": "lu"
+    },
+    {
+     "v": "n77rWgsOgD8",
+     "s": 0,
+     "e": 84,
+     "scholar": "Cheikh Ṣāliḥ al-Luḥaydān",
+     "channel_id": "UCkEkLwYu2oiX-ypX0p58m9w",
+     "label_fr": "saluer sa famille réunie à Noël, sans fêter ni féliciter",
+     "checked": "lu"
+    },
+    {
+     "v": "59W6lFTW2r4",
+     "s": 0,
+     "e": 38,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "leurs fêtes, non ; leur mariage ou une bonne nouvelle, oui",
+     "checked": "lu"
+    }
+   ]
+  },
+  {
+   "id": "hadith-1",
+   "subject": "HADITH",
+   "title_fr": "Que veut dire « Les actes ne valent que par les intentions » ?",
+   "title_en": "Deeds are judged by intentions",
+   "title_ar": "معنى حديث إنما الأعمال بالنيات",
+   "keywords": [
+    "hadith",
+    "intention",
+    "intentions",
+    "sincérité",
+    "niyya",
+    "ikhlas",
+    "Quarante hadiths",
+    "Nawawi",
+    "حديث",
+    "النية",
+    "إنما الأعمال بالنيات",
+    "الإخلاص",
+    "الأربعين النووية"
+   ],
+   "segments": [
+    {
+     "v": "FcMA1eEqNXM",
+     "s": 0,
+     "e": 181,
+     "scholar": "Cheikh Ibn Bāz",
+     "channel_id": "UCXI4M81wRAVYlFPw7V1l3Mw",
+     "label_fr": "le hadith lu, puis son sens : tout faire pour Allah",
+     "checked": "lu"
+    },
+    {
+     "v": "h3JpRHuvoFA",
+     "s": 184,
+     "e": 299,
+     "scholar": "Cheikh Ibn ʿUthaymīn",
+     "channel_id": "UCtF3YygTiodnYSw8vD3UJtQ",
+     "label_fr": "à quoi sert l’intention : distinguer l’habitude de l’adoration",
+     "checked": "lu"
+    },
+    {
+     "v": "PCtmvwP9C2Y",
+     "s": 301,
+     "e": 348,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "la sincérité : ni gain, ni regard des gens",
+     "checked": "lu"
+    },
+    {
+     "v": "p1lwInBDA6g",
+     "s": 144,
+     "e": 353,
+     "scholar": "Cheikh Saʿd ash-Shathrī",
+     "channel_id": "UCxSmY7MCVENdNUmsedKOtcQ",
+     "label_fr": "l’exemple de l’émigration, et l’intention au quotidien",
+     "checked": "lu"
+    }
+   ]
+  },
+  {
+   "id": "aqida-1",
+   "subject": "AQIDA",
+   "title_fr": "Qu’est-ce que le tawhid ?",
+   "title_en": "What is tawhid?",
+   "title_ar": "ما هو التوحيد وما أقسامه",
+   "keywords": [
+    "tawhid",
+    "tawhîd",
+    "unicité",
+    "unicité d’Allah",
+    "croyance",
+    "aqida",
+    "التوحيد",
+    "أقسام التوحيد",
+    "أنواع التوحيد",
+    "معنى التوحيد",
+    "العقيدة"
+   ],
+   "segments": [
+    {
+     "v": "uY06NaQ53cA",
+     "s": 54,
+     "e": 122,
+     "scholar": "Cheikh Ṣāliḥ al-Luḥaydān",
+     "channel_id": "UCkEkLwYu2oiX-ypX0p58m9w",
+     "label_fr": "le tawhid : adorer Allah seul, dans tous les actes d’adoration",
+     "checked": "lu"
+    },
+    {
+     "v": "UbKGWyau2l8",
+     "s": 2,
+     "e": 100,
+     "scholar": "Cheikh Ibn ʿUthaymīn",
+     "channel_id": "UCtF3YygTiodnYSw8vD3UJtQ",
+     "label_fr": "le sens du mot, la définition religieuse et la Seigneurie",
+     "checked": "lu"
+    },
+    {
+     "v": "1QKAadPttEU",
+     "s": 0,
+     "e": 197,
+     "scholar": "Cheikh Ṣāliḥ al-Fawzān",
+     "channel_id": "UCi7vzSJrU3beV_6Sdgpowng",
+     "label_fr": "les trois catégories expliquées avec leurs preuves",
+     "checked": "lu"
+    },
+    {
+     "v": "3mwZA-g__Kk",
+     "s": 285,
+     "e": 328,
+     "scholar": "Cheikh ʿAbdullāh al-Ghudayyān",
+     "channel_id": "UCleHL3J-q13VVmy7_WwFLCw",
+     "label_fr": "les trois catégories en résumé",
+     "checked": "lu"
+    }
+   ]
+  },
+  {
+   "id": "tafsir-1",
+   "subject": "TAFSIR",
+   "title_fr": "« Seuls les savants craignent Allah » : que veut dire ce verset ?",
+   "title_en": "Only those who know fear Allah (Fatir 28)",
+   "title_ar": "تفسير قوله تعالى: إنما يخشى الله من عباده العلماء",
+   "keywords": [
+    "tafsir",
+    "sourate Fatir",
+    "Fatir 28",
+    "crainte d’Allah",
+    "savants",
+    "khashya",
+    "science",
+    "تفسير",
+    "سورة فاطر",
+    "إنما يخشى الله من عباده العلماء",
+    "الخشية",
+    "العلماء"
+   ],
+   "segments": [
+    {
+     "v": "oUfU2qEqEPA",
+     "s": 0,
+     "e": 214,
+     "scholar": "Cheikh Ibn Bāz",
+     "channel_id": "UCXI4M81wRAVYlFPw7V1l3Mw",
+     "label_fr": "la crainte complète est celle des savants, mais tout croyant craint Allah",
+     "checked": "lu"
+    },
+    {
+     "v": "SugZUpQZsPs",
+     "s": 0,
+     "e": 223,
+     "scholar": "Cheikh Ṣāliḥ al-Luḥaydān",
+     "channel_id": "UCkEkLwYu2oiX-ypX0p58m9w",
+     "label_fr": "plus on connaît Allah, plus on Le craint",
+     "checked": "lu"
+    },
+    {
+     "v": "yfnZKZQkamc",
+     "s": 1286,
+     "e": 1447,
+     "scholar": "Cheikh ʿAbd ar-Raḥmān al-ʿAjlān",
+     "channel_id": "UCeBpXTeI3saYTEZBqMIimrA",
+     "label_fr": "« le savant, c’est celui qui craint Allah » : paroles des premiers musulmans",
+     "checked": "lu"
+    }
+   ]
+  }
+ ]
+}

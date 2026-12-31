@@ -86,7 +86,7 @@ fun ClipsScreen(nav: Navigator) {
     val start by com.durus.app.ui.home.ClipsStart.request.collectAsStateWithLifecycle()
     // (page, time): a new tap always counts, even on the same page as the last one.
     var startPage by remember { mutableStateOf<Pair<Int, Long>?>(null) }
-    val pip by com.durus.app.player.Pip.active.collectAsStateWithLifecycle()
+    val pip by com.durus.app.player2.Pip.showing.collectAsStateWithLifecycle()
     LaunchedEffect(start, clips != null) {
         val v = start ?: return@LaunchedEffect
         Playback.player?.pause() // the old clip stays silent while the new one loads
@@ -153,7 +153,7 @@ private fun ClipsPager(clips: List<Video>, nav: Navigator, startPage: Pair<Int, 
             startPage?.first?.takeIf { it < clips.size } ?: ClipFollow.openingPage(clips.map { it.id }, held, vm.onScreen)
         ) { currentClips.size }
     }
-    val pip by com.durus.app.player.Pip.active.collectAsStateWithLifecycle()
+    val pip by com.durus.app.player2.Pip.showing.collectAsStateWithLifecycle()
 
     // The page on screen is the one playing (checked by video, not only by place).
     fun playPage(page: Int) {
@@ -215,7 +215,8 @@ private fun ClipsPager(clips: List<Video>, nav: Navigator, startPage: Pair<Int, 
     LaunchedEffect(pager) {
         val s = Playback.state.value
         val here = currentClips.getOrNull(pager.currentPage)?.id
-        if (s.playing?.key == LibraryRepository.SHORTS && s.playing?.current?.videoId == here) Playback.player?.play()
+        if (com.durus.app.ui.home.ClipsStart.request.value == null &&
+            s.playing?.key == LibraryRepository.SHORTS && s.playing?.current?.videoId == here) Playback.playOrRecover()
     }
     // Leaving the tab pauses the clip (like other apps).
     DisposableEffect(Unit) {
@@ -260,6 +261,7 @@ private fun ClipsPager(clips: List<Video>, nav: Navigator, startPage: Pair<Int, 
                         )
                     }
                 )
+                com.durus.app.ui.player.OfficialPlayerBox(Modifier.fillMaxSize())
             }
             if (state.loading && state.context?.index == page) CircularProgressIndicator(Modifier.align(Alignment.Center))
             val channel = channels.firstOrNull { it.id == v.channelId }

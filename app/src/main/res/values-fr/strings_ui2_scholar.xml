@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The new interface: a scholar, his sources, a channel. -->
+<resources>
+    <string name="ui2_follow">Suivre</string>
+    <string name="ui2_following">Suivi</string>
+    <string name="ui2_followed">Tu suis.</string>
+    <string name="ui2_unfollowed">Tu ne suis plus.</string>
+    <string name="ui2_proofs_checked">Vérifié par le projet Savants</string>
+    <string name="ui2_proofs_waiting">Preuves en cours de vérification.</string>
+    <string name="ui2_biography">Biographie</string>
+    <string name="ui2_biography_read">Lire la biographie</string>
+    <string name="ui2_biography_from">D’où vient ce texte</string>
+    <string name="ui2_trust">Pourquoi lui faire confiance</string>
+    <string name="ui2_sources_all">Toutes les sources · %1$s</string>
+    <string name="ui2_sources_title">Toutes les sources</string>
+    <string name="ui2_source_one">La source</string>
+    <string name="ui2_source_many">Les sources</string>
+    <string name="ui2_source_open">Voir la source</string>
+    <string name="ui2_source_offline">Le lien demande Internet.</string>
+    <string name="ui2_link_failed">Le lien ne s’ouvre pas.</string>
+    <string name="ui2_arabic_all">Lire tout l’arabe</string>
+    <string name="ui2_arabic_less">Réduire</string>
+    <string name="ui2_scholar_start">Commencer par une leçon</string>
+    <string name="ui2_his_books">Ses livres</string>
+    <string name="ui2_his_lessons">Ses leçons</string>
+    <string name="ui2_scholar_empty">Aucune leçon de ce savant pour l’instant.</string>
+    <string name="ui2_channel">Chaîne</string>
+    <string name="ui2_channel_official">Chaîne officielle</string>
+    <string name="ui2_channel_empty">Aucune leçon dans cette chaîne pour l’instant.</string>
+    <string name="ui2_newest">Les plus récentes</string>
+</resources>

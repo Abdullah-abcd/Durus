@@ -41,6 +41,7 @@
     <string name="setting_gender_desc">سيُستخدم لاحقًا لإخفاء وجوه الجنس الآخر في المقاطع غير العلمية.</string>
     <string name="about">حول التطبيق</string>
     <string name="version">الإصدار %1$s</string>
+    <string name="version_trial">الإصدار %1$s · تجريبي</string>
     <string name="source_code">الشيفرة المصدرية (GPL-3.0)</string>
     <string name="home">الرئيسية</string>
     <string name="scholars">العلماء</string>
@@ -369,9 +370,9 @@
     <string name="follow_course">متابعة</string>
     <string name="following">متابَع</string>
     <string name="quran_tab">القرآن</string>
-    <string name="quran_choose_reciter">اختر قارئًا ثم سورة.</string>
     <string name="quran_choose_surah">اضغط على السورة للاستماع.</string>
     <string name="quran_not_found">لم توجد هذه السورة لهذا القارئ.</string>
+    <string name="quran_no_network">لا يوجد اتصال: هذه السورة ليست في هاتفك.</string>
     <string name="tip_longpress">نصيحة: اضغط مطولًا على المقطع لتحميله أو حفظه لاحقًا.</string>
     <string name="swipe_up_hint">اسحب للأعلى للتالي</string>
     <string name="onboard_title">اختر علماءك</string>
@@ -392,6 +393,9 @@
     <string name="back_to_top">العودة للأعلى</string>
     <string name="network_refused">يوتيوب يحظر هذه الشبكة مؤقتًا. بدّل بين الواي فاي وبيانات الهاتف وسيُستأنف التشغيل تلقائيًا.</string>
     <string name="download_refused">يوتيوب يحظر هذه الشبكة: بدّل بين الواي فاي وبيانات الهاتف</string>
+    <string name="storage_full">ذاكرة هاتفك ممتلئة: أفرغ بعض المساحة وإلا فلن يُحفظ موضعك في الدروس.</string>
+    <string name="link_not_in_durus">هذه القناة ليست في تطبيق دروس.</string>
+    <string name="link_not_checked">تعذّر التحقق من هذا المقطع. أعد المحاولة عندما يتحسن الاتصال.</string>
     <string name="waiting_network">لا يوجد اتصال. سيُستأنف التشغيل تلقائيًا.</string>
     <string name="setting_small_window">نافذة صغيرة</string>
     <string name="setting_small_window_desc">إذا خرجت من دروس أثناء المقطع (واتساب…) يستمر في نافذة صغيرة</string>

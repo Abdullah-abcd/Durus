@@ -19,12 +19,11 @@ object Notifier {
 
     fun createChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(NEW_VIDEOS,
-            context.getString(R.string.notif_channel_videos), NotificationManager.IMPORTANCE_DEFAULT))
-        nm.createNotificationChannel(NotificationChannel(DOWNLOADS,
-            context.getString(R.string.downloads), NotificationManager.IMPORTANCE_LOW))
-        nm.createNotificationChannel(NotificationChannel(UPDATES,
-            context.getString(R.string.notif_channel_updates), NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannels(listOf(
+            NotificationChannel(NEW_VIDEOS, context.getString(R.string.notif_channel_videos), NotificationManager.IMPORTANCE_DEFAULT),
+            NotificationChannel(DOWNLOADS, context.getString(R.string.downloads), NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(UPDATES, context.getString(R.string.notif_channel_updates), NotificationManager.IMPORTANCE_HIGH),
+        ))
     }
 
     fun newVideos(context: Context, videos: List<Video>) {
@@ -58,6 +57,13 @@ object Notifier {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         show(context, UPDATES, 1003, context.getString(R.string.update_install), context.getString(R.string.notif_update_text), pi)
     }
+
+    /** The lesson stopped while nobody was looking at the screen, and will not go on by itself. */
+    fun lessonStopped(context: Context, title: String) = show(context, DOWNLOADS, 1006,
+        title.ifEmpty { context.getString(R.string.app_name) }, context.getString(R.string.playback_error),
+        PendingIntent.getActivity(context, 1006,
+            Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_OPEN_PLAYING).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
 
     private fun openApp(context: Context, videoId: String?): PendingIntent {
         val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)

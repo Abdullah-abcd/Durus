@@ -1,0 +1,1982 @@
+[
+ {
+  "id": "S001",
+  "name_fr": "Mouhammad ibn Ibrâhîm Âl ach-Cheikh",
+  "name_ar": "محمد بن إبراهيم آل الشيخ",
+  "name_en": "Muhammad ibn Ibrahim Al ash-Shaykh",
+  "level": 1,
+  "points": 4,
+  "photo": false
+ },
+ {
+  "id": "S002",
+  "name_fr": "'Abd ar-Rahmân As-Sa'dî",
+  "name_ar": "عبد الرحمن بن ناصر السعدي",
+  "name_en": "Abd al-Rahman ibn Nasir al-Sa'di",
+  "level": 1,
+  "points": 4,
+  "photo": true
+ },
+ {
+  "id": "S003",
+  "name_fr": "'Abdallah Al-Qar'âwî",
+  "name_ar": "عبد الله بن محمد القرعاوي",
+  "name_en": "Abdullah al-Qar'awi",
+  "level": 1,
+  "points": 4,
+  "photo": false
+ },
+ {
+  "id": "S004",
+  "name_fr": "Hâfidh Al-Hakamî",
+  "name_ar": "حافظ بن أحمد الحكمي",
+  "name_en": "Hafiz ibn Ahmad al-Hakami",
+  "level": 3,
+  "points": 3,
+  "photo": false
+ },
+ {
+  "id": "S005",
+  "name_fr": "'Abd al-'Azîz Ibn Bâz",
+  "name_ar": "عبد العزيز بن عبد الله بن باز",
+  "name_en": "Abd al-Aziz ibn Baz",
+  "level": 1,
+  "points": 4,
+  "photo": false
+ },
+ {
+  "id": "S006",
+  "name_fr": "Mouhammad Ibn Sâlih Al-'Outhaymîn (Ibn 'Outheymine)",
+  "name_ar": "محمد بن صالح العثيمين",
+  "name_en": "Muhammad ibn Salih al-Uthaymin",
+  "level": 1,
+  "points": 4,
+  "photo": false
+ },
+ {
+  "id": "S007",
+  "name_fr": "Mouhammad Nâsir ad-Dîn Al-Albânî",
+  "name_ar": "محمد ناصر الدين الألباني",
+  "name_en": "Muhammad Nasir al-Din al-Albani",
+  "level": 1,
+  "points": 4,
+  "photo": false
+ },
+ {
+  "id": "S008",
+  "name_fr": "'Abd ar-Razzâq 'Afîfî",
+  "name_ar": "عبد الرزاق عفيفي",
+  "name_en": "Abd al-Razzaq Afifi",
+  "level": 1,
+  "points": 4,
+  "photo": false
+ },
+ {
+  "id": "S009",
+  "name_fr": "Mouhammad al-Amîn Ach-Chinqîtî",
+  "name_ar": "محمد الأمين الشنقيطي",
+  "name_en": "Muhammad al-Amin al-Shinqiti",
+  "level": 1,
+  "points": 4,
+  "photo": false
+ },
+ {
+  "id": "S010",
+  "name_fr": "Hammâd Al-Ansârî",
+  "name_ar": "حماد بن محمد الأنصاري",
+  "name_en": "Hammad al-Ansari",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S011",
+  "name_fr": "Mouhammad Amân Al-Jâmî",
+  "name_ar": "محمد أمان الجامي",
+  "name_en": "Muhammad Aman al-Jami",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S012",
+  "name_fr": "'Abdallah Al-Ghoudayyân",
+  "name_ar": "عبد الله بن عبد الرحمن الغديان",
+  "name_en": "Abdullah al-Ghudayyan",
+  "level": 3,
+  "points": 4,
+  "photo": false
+ },
+ {
+  "id": "S013",
+  "name_fr": "'Abdallah Ibn Jibrîn",
+  "name_ar": "عبد الله بن عبد الرحمن بن جبرين",
+  "name_en": "Abdullah ibn Jibrin",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S014",
+  "name_fr": "Bakr Abou Zayd",
+  "name_ar": "بكر بن عبد الله أبو زيد",
+  "name_en": "Bakr Abu Zayd",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S015",
+  "name_fr": "Sâlih Al-Louhaydân",
+  "name_ar": "صالح بن محمد اللحيدان",
+  "name_en": "Salih al-Luhaydan",
+  "level": 1,
+  "points": 4,
+  "photo": false
+ },
+ {
+  "id": "S016",
+  "name_fr": "'Abdallah Ibn Qa'oûd",
+  "name_ar": "عبد الله بن حسن بن قعود",
+  "name_en": "Abdullah ibn Qu'ud",
+  "level": 2,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S017",
+  "name_fr": "'Abdallah Al-Bassâm",
+  "name_ar": "عبد الله بن عبد الرحمن البسام",
+  "name_en": "Abdullah al-Bassam",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S018",
+  "name_fr": "'Abdallah Ibn Houmayd",
+  "name_ar": "عبد الله بن محمد بن حميد",
+  "name_en": "Abdullah ibn Humayd",
+  "level": 1,
+  "points": 4,
+  "photo": false
+ },
+ {
+  "id": "S019",
+  "name_fr": "'Abd ar-Rahmân Ibn Qâsim",
+  "name_ar": "عبد الرحمن بن محمد بن قاسم",
+  "name_en": "Abd al-Rahman ibn Qasim",
+  "level": 2,
+  "points": 4,
+  "photo": false
+ },
+ {
+  "id": "S020",
+  "name_fr": "'Abd ar-Rahmân Ad-Dawsarî",
+  "name_ar": "عبد الرحمن بن محمد الدوسري",
+  "name_en": "Abd al-Rahman al-Dawsari",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S021",
+  "name_fr": "'Abdallah Ibn Zayd Âl Mahmoûd",
+  "name_ar": "عبد الله بن زيد آل محمود",
+  "name_en": "Abdullah ibn Zayd Al Mahmud",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S022",
+  "name_fr": "Ahmad An-Najmî",
+  "name_ar": "أحمد بن يحيى النجمي",
+  "name_en": "Ahmad ibn Yahya al-Najmi",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S023",
+  "name_fr": "Zayd Al-Madkhalî",
+  "name_ar": "زيد بن محمد بن هادي المدخلي",
+  "name_en": "Zayd ibn Hadi al-Madkhali",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S024",
+  "name_fr": "Rabî' Ibn Hâdî Al-Madkhalî",
+  "name_ar": "ربيع بن هادي عمير المدخلي",
+  "name_en": "Rabi' ibn Hadi al-Madkhali",
+  "level": 2,
+  "points": 4,
+  "photo": false
+ },
+ {
+  "id": "S025",
+  "name_fr": "'Oubayd Al-Jâbirî",
+  "name_ar": "عبيد بن عبد الله الجابري",
+  "name_en": "Ubayd al-Jabiri",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S026",
+  "name_fr": "'Abd as-Salâm Ibn Bourjis",
+  "name_ar": "عبد السلام بن برجس آل عبد الكريم",
+  "name_en": "Abd al-Salam ibn Burjis",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S027",
+  "name_fr": "'Abd al-'Azîz Âl ach-Cheikh",
+  "name_ar": "عبد العزيز بن عبد الله آل الشيخ",
+  "name_en": "Abd al-Aziz Al ash-Shaykh",
+  "level": 1,
+  "points": 4,
+  "photo": true
+ },
+ {
+  "id": "S028",
+  "name_fr": "Mouhammad As-Soubayyil",
+  "name_ar": "محمد بن عبد الله السبيل",
+  "name_en": "Muhammad ibn Abdullah al-Subayyil",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S029",
+  "name_fr": "'Abdallah Ibn 'Aqîl",
+  "name_ar": "عبد الله بن عبد العزيز العقيل",
+  "name_en": "Abdullah ibn Aqil",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S030",
+  "name_fr": "Sâlih As-Sadlân",
+  "name_ar": "صالح بن غانم السدلان",
+  "name_en": "Salih al-Sadlan",
+  "level": 3,
+  "points": 1,
+  "photo": false
+ },
+ {
+  "id": "S031",
+  "name_fr": "'Abd ar-Rahmân Al-'Ajlân",
+  "name_ar": "عبد الرحمن بن عبد الله العجلان",
+  "name_en": "Abd al-Rahman al-Ajlan",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S032",
+  "name_fr": "'Alî Al-Faqîhî",
+  "name_ar": "علي بن ناصر الفقيهي",
+  "name_en": "Ali ibn Nasir al-Faqihi",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S033",
+  "name_fr": "Sa'îd Ibn Wahf Al-Qahtânî",
+  "name_ar": "سعيد بن علي بن وهف القحطاني",
+  "name_en": "Sa'id ibn Wahf al-Qahtani",
+  "level": 2,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S034",
+  "name_fr": "Sâlih Al-Fawzân",
+  "name_ar": "صالح بن فوزان الفوزان",
+  "name_en": "Salih ibn Fawzan al-Fawzan",
+  "level": 1,
+  "points": 4,
+  "photo": false
+ },
+ {
+  "id": "S035",
+  "name_fr": "'Abd al-Mouhsin Al-'Abbâd",
+  "name_ar": "عبد المحسن بن حمد العباد البدر",
+  "name_en": "Abd al-Muhsin al-Abbad",
+  "level": 1,
+  "points": 4,
+  "photo": false
+ },
+ {
+  "id": "S036",
+  "name_fr": "'Abd ar-Razzâq Al-Badr",
+  "name_ar": "عبد الرزاق بن عبد المحسن البدر",
+  "name_en": "Abd al-Razzaq al-Badr",
+  "level": 2,
+  "points": 4,
+  "photo": false
+ },
+ {
+  "id": "S037",
+  "name_fr": "Sâlih Âl ach-Cheikh",
+  "name_ar": "صالح بن عبد العزيز آل الشيخ",
+  "name_en": "Salih Al ash-Shaykh",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S038",
+  "name_fr": "'Abd al-Karîm Al-Khoudayr",
+  "name_ar": "عبد الكريم بن عبد الله الخضير",
+  "name_en": "Abd al-Karim al-Khudayr",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S039",
+  "name_fr": "'Abd ar-Rahmân Al-Barrâk",
+  "name_ar": "عبد الرحمن بن ناصر البراك",
+  "name_en": "Abd al-Rahman al-Barrak",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S040",
+  "name_fr": "'Abd al-'Azîz Ar-Râjihî",
+  "name_ar": "عبد العزيز بن عبد الله الراجحي",
+  "name_en": "Abd al-Aziz al-Rajhi",
+  "level": 3,
+  "points": 1,
+  "photo": false
+ },
+ {
+  "id": "S041",
+  "name_fr": "'Abdallah Al-Manî'",
+  "name_ar": "عبد الله بن سليمان المنيع",
+  "name_en": "Abdullah al-Mani'",
+  "level": 2,
+  "points": 3,
+  "photo": false
+ },
+ {
+  "id": "S042",
+  "name_fr": "'Abdallah Al-Moutlaq",
+  "name_ar": "عبد الله بن محمد المطلق",
+  "name_en": "Abdullah al-Mutlaq",
+  "level": 3,
+  "points": 1,
+  "photo": false
+ },
+ {
+  "id": "S043",
+  "name_fr": "Sa'd Ach-Chathrî",
+  "name_ar": "سعد بن ناصر الشثري",
+  "name_en": "Sa'd al-Shathri",
+  "level": 3,
+  "points": 1,
+  "photo": false
+ },
+ {
+  "id": "S044",
+  "name_fr": "Yoûsouf Al-Ghoufays",
+  "name_ar": "يوسف بن محمد الغفيص",
+  "name_en": "Yusuf al-Ghufays",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S045",
+  "name_fr": "Mouhammad Ibn Hasan Âl ach-Cheikh",
+  "name_ar": "محمد بن حسن آل الشيخ",
+  "name_en": "Muhammad ibn Hasan Al ash-Shaykh",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S046",
+  "name_fr": "'Abdallah Ibn Khounayn",
+  "name_ar": "عبد الله بن محمد بن خنين",
+  "name_en": "Abdullah ibn Khunayn",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S047",
+  "name_fr": "Qays Âl ach-Cheikh Moubârak",
+  "name_ar": "قيس بن محمد آل الشيخ مبارك",
+  "name_en": "Qays Al Mubarak",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S048",
+  "name_fr": "'Abdallah At-Turkî",
+  "name_ar": "عبد الله بن عبد المحسن التركي",
+  "name_en": "Abdullah al-Turki",
+  "level": 3,
+  "points": 1,
+  "photo": false
+ },
+ {
+  "id": "S049",
+  "name_fr": "Fahd Al-Mâjid",
+  "name_ar": "فهد بن سعد الماجد",
+  "name_en": "Fahd al-Majid",
+  "level": 3,
+  "points": 3,
+  "photo": false
+ },
+ {
+  "id": "S050",
+  "name_fr": "'Abd al-'Azîz Al-Fawzân",
+  "name_ar": "عبد العزيز بن فوزان الفوزان",
+  "name_en": "Abd al-Aziz al-Fawzan",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S051",
+  "name_fr": "'Abdallah Al-Fawzân",
+  "name_ar": "عبد الله بن صالح الفوزان",
+  "name_en": "Abdullah ibn Salih al-Fawzan",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S052",
+  "name_fr": "Mouhammad Ibn Hâdî Al-Madkhalî",
+  "name_ar": "محمد بن هادي المدخلي",
+  "name_en": "Muhammad ibn Hadi al-Madkhali",
+  "level": 3,
+  "points": 1,
+  "photo": false
+ },
+ {
+  "id": "S053",
+  "name_fr": "'Abdallah Al-Boukhârî",
+  "name_ar": "عبد الله بن عبد الرحيم البخاري",
+  "name_en": "Abdullah al-Bukhari",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S054",
+  "name_fr": "Soulaymân Ar-Rouhaylî",
+  "name_ar": "سليمان بن سليم الله الرحيلي",
+  "name_en": "Sulayman al-Ruhayli",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S055",
+  "name_fr": "Ibrâhîm Ar-Rouhaylî",
+  "name_ar": "إبراهيم بن عامر الرحيلي",
+  "name_en": "Ibrahim al-Ruhayli",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S056",
+  "name_fr": "Sâlih As-Souhaymî",
+  "name_ar": "صالح بن سعد السحيمي",
+  "name_en": "Salih al-Suhaymi",
+  "level": 3,
+  "points": 1,
+  "photo": false
+ },
+ {
+  "id": "S057",
+  "name_fr": "Sâlih Al-'Ousaymî",
+  "name_ar": "صالح بن عبد الله العصيمي",
+  "name_en": "Salih al-Usaymi",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S058",
+  "name_fr": "Khâlid Al-Mouslih",
+  "name_ar": "خالد بن عبد الله المصلح",
+  "name_en": "Khalid al-Muslih",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S059",
+  "name_fr": "'Abd as-Salâm Ach-Chouway'ir",
+  "name_ar": "عبد السلام بن محمد الشويعر",
+  "name_en": "Abd al-Salam al-Shuway'ir",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S060",
+  "name_fr": "'Abd al-'Azîz As-Sadhân",
+  "name_ar": "عبد العزيز بن محمد السدحان",
+  "name_en": "Abd al-Aziz al-Sadhan",
+  "level": 3,
+  "points": 3,
+  "photo": false
+ },
+ {
+  "id": "S061",
+  "name_fr": "Mouhammad Sâlih Al-Mounajjid",
+  "name_ar": "محمد بن صالح المنجد",
+  "name_en": "Muhammad Salih al-Munajjid",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S062",
+  "name_fr": "'Abd al-'Azîz Ar-Rayyis",
+  "name_ar": "عبد العزيز بن ريس الريس",
+  "name_en": "Abd al-Aziz al-Rayyis",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S063",
+  "name_fr": "Mouhammad Bâzmoûl",
+  "name_ar": "محمد بن عمر بازمول",
+  "name_en": "Muhammad Bazmul",
+  "level": 3,
+  "points": 3,
+  "photo": false
+ },
+ {
+  "id": "S064",
+  "name_fr": "Ahmad Bâzmoûl",
+  "name_ar": "أحمد بن عمر بازمول",
+  "name_en": "Ahmad Bazmul",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S065",
+  "name_fr": "'Arafât Al-Mouhammadî",
+  "name_ar": "عرفات بن حسن المحمدي",
+  "name_en": "Arafat al-Muhammadi",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S066",
+  "name_fr": "'Alî Al-Haddâdî",
+  "name_ar": "علي بن يحيى الحدادي",
+  "name_en": "Ali al-Haddadi",
+  "level": 3,
+  "points": 4,
+  "photo": false
+ },
+ {
+  "id": "S067",
+  "name_fr": "'Abdallah Al-'Oubaylân",
+  "name_ar": "عبد الله بن صالح العبيلان",
+  "name_en": "Abdullah al-Ubaylan",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S068",
+  "name_fr": "Sâlih As-Sindî",
+  "name_ar": "صالح بن عبد العزيز السندي",
+  "name_en": "Salih al-Sindi",
+  "level": 3,
+  "points": 1,
+  "photo": false
+ },
+ {
+  "id": "S069",
+  "name_fr": "Mouhammad Al-Moukhtâr Ach-Chinqîtî",
+  "name_ar": "محمد بن محمد المختار الشنقيطي",
+  "name_en": "Muhammad al-Mukhtar al-Shinqiti",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S070",
+  "name_fr": "'Abd ar-Rahmân Al-Mahmoûd",
+  "name_ar": "عبد الرحمن بن صالح المحمود",
+  "name_en": "Abd al-Rahman al-Mahmud",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S071",
+  "name_fr": "Nâsir Al-'Aql",
+  "name_ar": "ناصر بن عبد الكريم العقل",
+  "name_en": "Nasir al-Aql",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S072",
+  "name_fr": "'Abdallah As-Sa'd",
+  "name_ar": "عبد الله بن عبد الرحمن السعد",
+  "name_en": "Abdullah al-Sa'd",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S073",
+  "name_fr": "Sa'd Al-Houmayyid",
+  "name_ar": "سعد بن عبد الله الحميد",
+  "name_en": "Sa'd al-Humayyid",
+  "level": 3,
+  "points": 1,
+  "photo": false
+ },
+ {
+  "id": "S074",
+  "name_fr": "'Abdallah Al-Ghounaymân",
+  "name_ar": "عبد الله بن محمد الغنيمان",
+  "name_en": "Abdullah al-Ghunayman",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S075",
+  "name_fr": "'Abdallah Ibn 'Abd al-'Azîz Al-Jibrîn",
+  "name_ar": "عبد الله بن عبد العزيز الجبرين",
+  "name_en": "Abdullah ibn Abd al-Aziz al-Jibrin",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S076",
+  "name_fr": "'Abdallah At-Tayyâr",
+  "name_ar": "عبد الله بن محمد الطيار",
+  "name_en": "Abdullah al-Tayyar",
+  "level": 2,
+  "points": 4,
+  "photo": false
+ },
+ {
+  "id": "S077",
+  "name_fr": "Sâmî As-Souqayr",
+  "name_ar": "سامي بن محمد الصقير",
+  "name_en": "Sami al-Suqayr",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S078",
+  "name_fr": "Khâlid Al-Mouchayqih",
+  "name_ar": "خالد بن علي المشيقح",
+  "name_en": "Khalid al-Mushayqih",
+  "level": 3,
+  "points": 1,
+  "photo": false
+ },
+ {
+  "id": "S079",
+  "name_fr": "Walîd As-Sa'îdân",
+  "name_ar": "وليد بن راشد السعيدان",
+  "name_en": "Walid al-Sa'idan",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S080",
+  "name_fr": "Yoûsouf Ach-Choubaylî",
+  "name_ar": "يوسف بن عبد الله الشبيلي",
+  "name_en": "Yusuf al-Shubayli",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S081",
+  "name_fr": "'Abdallah Al-Qousayyir",
+  "name_ar": "عبد الله بن صالح القصير",
+  "name_en": "Abdullah al-Qusayyir",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S082",
+  "name_fr": "Hamad Al-Hamad",
+  "name_ar": "حمد بن عبد الله الحمد",
+  "name_en": "Hamad al-Hamad",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S083",
+  "name_fr": "Khâlid As-Sabt",
+  "name_ar": "خالد بن عثمان السبت",
+  "name_en": "Khalid al-Sabt",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S084",
+  "name_fr": "Mouhammad Al-Khamîs",
+  "name_ar": "محمد بن عبد الرحمن الخميس",
+  "name_en": "Muhammad al-Khamis",
+  "level": 3,
+  "points": 1,
+  "photo": false
+ },
+ {
+  "id": "S085",
+  "name_fr": "'Abd al-Mouhsin Az-Zâmil",
+  "name_ar": "عبد المحسن بن عبد الله الزامل",
+  "name_en": "Abd al-Muhsin al-Zamil",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S086",
+  "name_fr": "'Abdallah Ibn Mâni' Al-'Outaybî",
+  "name_ar": "عبد الله بن مانع العتيبي",
+  "name_en": "Abdullah ibn Mani' al-Utaybi",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S087",
+  "name_fr": "Soultân Al-'Îd",
+  "name_ar": "سلطان بن عبد الرحمن العيد",
+  "name_en": "Sultan al-Eid",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S088",
+  "name_fr": "Khâlid Ach-Châyi'",
+  "name_ar": "خالد بن عبد الرحمن الشايع",
+  "name_en": "Khalid al-Shayi'",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S089",
+  "name_fr": "Ahmad Al-Khalîl",
+  "name_ar": "أحمد بن محمد الخليل",
+  "name_en": "Ahmad al-Khalil",
+  "level": 3,
+  "points": 1,
+  "photo": false
+ },
+ {
+  "id": "S090",
+  "name_fr": "Mouhammad Al-Habdân",
+  "name_ar": "محمد بن عبد الله الهبدان",
+  "name_en": "Muhammad al-Habdan",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S091",
+  "name_fr": "Mouhammad As-Souhaybânî",
+  "name_ar": "محمد بن ناصر السحيباني",
+  "name_en": "Muhammad al-Suhaybani",
+  "level": 3,
+  "points": 1,
+  "photo": false
+ },
+ {
+  "id": "S092",
+  "name_fr": "Mouhammad Ibn Sa'îd Al-Qahtânî",
+  "name_ar": "محمد بن سعيد القحطاني",
+  "name_en": "Muhammad ibn Sa'id al-Qahtani",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S093",
+  "name_fr": "'Abdallah Ad-Doumayjî",
+  "name_ar": "عبد الله بن عمر الدميجي",
+  "name_en": "Abdullah al-Dumayji",
+  "level": 3,
+  "points": 1,
+  "photo": false
+ },
+ {
+  "id": "S094",
+  "name_fr": "'Abd ar-Rahmân Al-Louwayhiq",
+  "name_ar": "عبد الرحمن بن معلا اللويحق",
+  "name_en": "Abd al-Rahman al-Luwayhiq",
+  "level": 2,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S096",
+  "name_fr": "'Abd ar-Rahmân As-Soudays",
+  "name_ar": "عبد الرحمن بن عبد العزيز السديس",
+  "name_en": "Abd al-Rahman al-Sudais",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S097",
+  "name_fr": "Sa'oûd Ach-Chouraym",
+  "name_ar": "سعود بن إبراهيم الشريم",
+  "name_en": "Sa'ud al-Shuraym",
+  "level": 3,
+  "points": 1,
+  "photo": false
+ },
+ {
+  "id": "S098",
+  "name_fr": "Sâlih Ibn Houmayd",
+  "name_ar": "صالح بن عبد الله بن حميد",
+  "name_en": "Salih ibn Humayd",
+  "level": 3,
+  "points": 1,
+  "photo": false
+ },
+ {
+  "id": "S099",
+  "name_fr": "Ousâma Khayyât",
+  "name_ar": "أسامة بن عبد الله خياط",
+  "name_en": "Usama Khayyat",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S100",
+  "name_fr": "Mâhir Al-Mou'ayqilî",
+  "name_ar": "ماهر بن حمد المعيقلي",
+  "name_en": "Maher al-Mu'ayqli",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S101",
+  "name_fr": "'Abdallah Al-Jouhanî",
+  "name_ar": "عبد الله بن عواد الجهني",
+  "name_en": "Abdullah al-Juhani",
+  "level": 3,
+  "points": 2,
+  "photo": true
+ },
+ {
+  "id": "S102",
+  "name_fr": "Bandar Balîla",
+  "name_ar": "بندر بن عبد العزيز بليلة",
+  "name_en": "Bandar Baleela",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S103",
+  "name_fr": "Yâsir Ad-Dawsarî",
+  "name_ar": "ياسر بن راشد الدوسري",
+  "name_en": "Yasser al-Dosari",
+  "level": 3,
+  "points": 1,
+  "photo": false
+ },
+ {
+  "id": "S104",
+  "name_fr": "Faysal Ghazzâwî",
+  "name_ar": "فيصل بن جميل غزاوي",
+  "name_en": "Faisal Ghazzawi",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S105",
+  "name_fr": "Khâlid Al-Ghâmidî",
+  "name_ar": "خالد بن علي الغامدي",
+  "name_en": "Khalid al-Ghamdi",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S106",
+  "name_fr": "'Alî Al-Houdhayfî",
+  "name_ar": "علي بن عبد الرحمن الحذيفي",
+  "name_en": "Ali al-Hudhayfi",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S107",
+  "name_fr": "Salâh Al-Boudayr",
+  "name_ar": "صلاح بن محمد البدير",
+  "name_en": "Salah al-Budayr",
+  "level": 3,
+  "points": 4,
+  "photo": false
+ },
+ {
+  "id": "S108",
+  "name_fr": "'Abd al-Bârî Ath-Thoubaytî",
+  "name_ar": "عبد الباري بن عواض الثبيتي",
+  "name_en": "Abd al-Bari al-Thubayti",
+  "level": 3,
+  "points": 3,
+  "photo": false
+ },
+ {
+  "id": "S109",
+  "name_fr": "Housayn Âl ach-Cheikh",
+  "name_ar": "حسين بن عبد العزيز آل الشيخ",
+  "name_en": "Husayn Al ash-Shaykh",
+  "level": 3,
+  "points": 1,
+  "photo": false
+ },
+ {
+  "id": "S110",
+  "name_fr": "'Abd al-Mouhsin Al-Qâsim",
+  "name_ar": "عبد المحسن بن محمد القاسم",
+  "name_en": "Abd al-Muhsin al-Qasim",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S111",
+  "name_fr": "Ahmad Al-Houdhayfî",
+  "name_ar": "أحمد بن علي الحذيفي",
+  "name_en": "Ahmad al-Hudhayfi",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S112",
+  "name_fr": "'Abdallah Al-Bou'ayjân",
+  "name_ar": "عبد الله بن عبد الرحمن البعيجان",
+  "name_en": "Abdullah al-Bu'ayjan",
+  "level": 3,
+  "points": 3,
+  "photo": false
+ },
+ {
+  "id": "S113",
+  "name_fr": "Khâlid Al-Mouhannâ",
+  "name_ar": "خالد بن سليمان المهنا",
+  "name_en": "Khalid al-Muhanna",
+  "level": 3,
+  "points": 1,
+  "photo": false
+ },
+ {
+  "id": "S114",
+  "name_fr": "Ahmad Ibn Tâlib Ibn Houmayd",
+  "name_ar": "أحمد بن طالب بن حميد",
+  "name_en": "Ahmad ibn Talib ibn Humayd",
+  "level": 3,
+  "points": 1,
+  "photo": true
+ },
+ {
+  "id": "S115",
+  "name_fr": "Sâlih Âl Tâlib",
+  "name_ar": "صالح بن محمد آل طالب",
+  "name_en": "Salih Al Talib",
+  "level": null,
+  "points": 0,
+  "photo": true
+ },
+ {
+  "id": "S116",
+  "name_fr": "Mouqbil Ibn Hâdî Al-Wâdi'î",
+  "name_ar": "مقبل بن هادي الوادعي",
+  "name_en": "Muqbil ibn Hadi al-Wadi'i",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S117",
+  "name_fr": "Mouhammad Al-Wassâbî",
+  "name_ar": "محمد بن عبد الوهاب الوصابي",
+  "name_en": "Muhammad al-Wasabi",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S118",
+  "name_fr": "Mouhammad Al-Imâm",
+  "name_ar": "محمد بن عبد الله الإمام",
+  "name_en": "Muhammad ibn Abdullah al-Imam",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S119",
+  "name_fr": "'Abd al-'Azîz Al-Boura'î",
+  "name_ar": "عبد العزيز بن يحيى البرعي",
+  "name_en": "Abd al-Aziz al-Bura'i",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S120",
+  "name_fr": "'Abd ar-Rahmân Al-'Adanî",
+  "name_ar": "عبد الرحمن بن مرعي العدني",
+  "name_en": "Abd al-Rahman al-Adani",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S121",
+  "name_fr": "'Abdallah Ibn Mar'î Al-'Adanî",
+  "name_ar": "عبد الله بن مرعي العدني",
+  "name_en": "Abdullah ibn Mar'i al-Adani",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S122",
+  "name_fr": "'Outhmân As-Sâlimî",
+  "name_ar": "عثمان بن عبد الله السالمي",
+  "name_en": "Uthman al-Salimi",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S123",
+  "name_fr": "'Abdallah Adh-Dhamârî",
+  "name_ar": "عبد الله بن عثمان الذماري",
+  "name_en": "Abdullah al-Dhamari",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S124",
+  "name_fr": "Mouhammad Ibn Hizâm Al-Ba'dânî",
+  "name_ar": "محمد بن علي بن حزام البعداني",
+  "name_en": "Muhammad ibn Hizam",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S125",
+  "name_fr": "Yahyâ Al-Hajoûrî",
+  "name_ar": "يحيى بن علي الحجوري",
+  "name_en": "Yahya al-Hajuri",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S126",
+  "name_fr": "Aboul-Hasan Al-Ma'ribî",
+  "name_ar": "أبو الحسن مصطفى بن إسماعيل المأربي",
+  "name_en": "Abu al-Hasan al-Ma'ribi",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S127",
+  "name_fr": "'Outhmân Al-Khamîs",
+  "name_ar": "عثمان بن محمد الخميس",
+  "name_en": "Uthman al-Khamis",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S128",
+  "name_fr": "Falâh Mandakâr",
+  "name_ar": "فلاح بن إسماعيل مندكار",
+  "name_en": "Falah Mandakar",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S129",
+  "name_fr": "Hamad Al-'Outhmân",
+  "name_ar": "حمد بن إبراهيم العثمان",
+  "name_en": "Hamad al-Uthman",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S130",
+  "name_fr": "Sâlim At-Tawîl",
+  "name_ar": "سالم بن سعد الطويل",
+  "name_en": "Salim al-Tawil",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S131",
+  "name_fr": "Hây Al-Hây",
+  "name_ar": "حاي بن سالم الحاي",
+  "name_en": "Hay al-Hay",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S132",
+  "name_fr": "Mouhammad Al-Hamoûd An-Najdî",
+  "name_ar": "محمد بن حمود النجدي",
+  "name_en": "Muhammad al-Hamud al-Najdi",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S133",
+  "name_fr": "Nâdhim Al-Misbâh",
+  "name_ar": "ناظم بن سلطان المسباح",
+  "name_en": "Nazim al-Misbah",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S134",
+  "name_fr": "'Abdallah As-Sabt",
+  "name_ar": "عبد الله بن خلف السبت",
+  "name_en": "Abdullah al-Sabt",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S135",
+  "name_fr": "Khâlid Adh-Dhoufayrî",
+  "name_ar": "خالد بن ضحوي الظفيري",
+  "name_en": "Khalid al-Dhufayri",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S136",
+  "name_fr": "Târiq As-Soubay'î",
+  "name_ar": "طارق بن حسين السبيعي",
+  "name_en": "Tariq al-Subay'i",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S137",
+  "name_fr": "'Abd ar-Rahmân 'Abd al-Khâliq",
+  "name_ar": "عبد الرحمن بن عبد الخالق",
+  "name_en": "Abd al-Rahman Abd al-Khaliq",
+  "level": null,
+  "points": 0,
+  "photo": true
+ },
+ {
+  "id": "S138",
+  "name_fr": "Machhoûr Hasan Âl Salmân",
+  "name_ar": "مشهور بن حسن آل سلمان",
+  "name_en": "Mashhur Hasan Al Salman",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S139",
+  "name_fr": "'Alî Hasan Al-Halabî",
+  "name_ar": "علي بن حسن الحلبي",
+  "name_en": "Ali Hasan al-Halabi",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S140",
+  "name_fr": "Salîm Al-Hilâlî",
+  "name_ar": "سليم بن عيد الهلالي",
+  "name_en": "Salim al-Hilali",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S141",
+  "name_fr": "Mouhammad Moûsâ Âl Nasr",
+  "name_ar": "محمد موسى آل نصر",
+  "name_en": "Muhammad Musa Nasr",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S142",
+  "name_fr": "Mouhammad Ibrâhîm Chaqra",
+  "name_ar": "محمد إبراهيم شقرة",
+  "name_en": "Muhammad Ibrahim Shaqra",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S143",
+  "name_fr": "Housayn Al-'Awâycha",
+  "name_ar": "حسين بن عودة العوايشة",
+  "name_en": "Husayn al-Awaysha",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S144",
+  "name_fr": "Bâsim Al-Jawâbira",
+  "name_ar": "باسم بن فيصل الجوابرة",
+  "name_en": "Basim al-Jawabira",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S145",
+  "name_fr": "Mouhammad 'Îd Al-'Abbâsî",
+  "name_ar": "محمد عيد العباسي",
+  "name_en": "Muhammad Eid al-Abbasi",
+  "level": 3,
+  "points": 1,
+  "photo": false
+ },
+ {
+  "id": "S146",
+  "name_fr": "'Adnân Al-'Ar'oûr",
+  "name_ar": "عدنان بن محمد العرعور",
+  "name_en": "Adnan al-Ar'ur",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S147",
+  "name_fr": "Ahmad Mouhammad Châkir",
+  "name_ar": "أحمد محمد شاكر",
+  "name_en": "Ahmad Muhammad Shakir",
+  "level": 2,
+  "points": 3,
+  "photo": false
+ },
+ {
+  "id": "S148",
+  "name_fr": "Mouhammad Hâmid Al-Fiqî",
+  "name_ar": "محمد حامد الفقي",
+  "name_en": "Muhammad Hamid al-Fiqi",
+  "level": 3,
+  "points": 1,
+  "photo": false
+ },
+ {
+  "id": "S149",
+  "name_fr": "Mouhammad Khalîl Harrâs",
+  "name_ar": "محمد خليل هراس",
+  "name_en": "Muhammad Khalil Harras",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S150",
+  "name_fr": "Mouhammad Safwat Noûr ad-Dîn",
+  "name_ar": "محمد صفوت نور الدين",
+  "name_en": "Muhammad Safwat Nur al-Din",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S151",
+  "name_fr": "Mouhammad 'Amr 'Abd al-Latîf",
+  "name_ar": "محمد عمرو عبد اللطيف",
+  "name_en": "Muhammad Amr Abd al-Latif",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S152",
+  "name_fr": "Mouhammad Sa'îd Raslân",
+  "name_ar": "محمد بن سعيد رسلان",
+  "name_en": "Muhammad Sa'id Raslan",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S154",
+  "name_fr": "Moustafâ Al-'Adawî",
+  "name_ar": "مصطفى بن العدوي",
+  "name_en": "Mustafa al-Adawi",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S155",
+  "name_fr": "Mouhammad Ismâ'îl Al-Mouqaddim",
+  "name_ar": "محمد إسماعيل المقدم",
+  "name_en": "Muhammad Isma'il al-Muqaddim",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S156",
+  "name_fr": "Yâsir Bourhâmî",
+  "name_ar": "ياسر برهامي",
+  "name_en": "Yasir Burhami",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S157",
+  "name_fr": "Mouhammad Hassân",
+  "name_ar": "محمد حسان",
+  "name_en": "Muhammad Hassan",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S158",
+  "name_fr": "Mouhammad Housayn Ya'qoûb",
+  "name_ar": "محمد حسين يعقوب",
+  "name_en": "Muhammad Husayn Ya'qub",
+  "level": null,
+  "points": 0,
+  "photo": true
+ },
+ {
+  "id": "S159",
+  "name_fr": "Sa'îd 'Abd al-'Adhîm",
+  "name_ar": "سعيد عبد العظيم",
+  "name_en": "Sa'id Abd al-Azim",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S160",
+  "name_fr": "Ahmad Farîd",
+  "name_ar": "أحمد فريد",
+  "name_en": "Ahmad Farid",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S161",
+  "name_fr": "Ahmad Houtayba",
+  "name_ar": "أحمد حطيبة",
+  "name_en": "Ahmad Hutayba",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S162",
+  "name_fr": "Wahîd 'Abd as-Salâm Bâlî",
+  "name_ar": "وحيد بن عبد السلام بالي",
+  "name_en": "Wahid Abd al-Salam Bali",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S163",
+  "name_fr": "'Abd al-'Adhîm Badawî",
+  "name_ar": "عبد العظيم بن بدوي الخلفي",
+  "name_en": "Abd al-Azim Badawi",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S164",
+  "name_fr": "Jamâl Al-Marâkibî",
+  "name_ar": "جمال المراكبي",
+  "name_en": "Jamal al-Marakbi",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S165",
+  "name_fr": "'Abdallah Châkir Al-Jounaydî",
+  "name_ar": "عبد الله شاكر الجنيدي",
+  "name_en": "Abdullah Shakir al-Junaydi",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S166",
+  "name_fr": "Tal'at Zahrân",
+  "name_ar": "طلعت زهران",
+  "name_en": "Tal'at Zahran",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S167",
+  "name_fr": "Hichâm Al-Bîlî",
+  "name_ar": "هشام البيلي",
+  "name_en": "Hisham al-Bili",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S168",
+  "name_fr": "Hasan 'Abd al-Wahhâb Al-Bannâ",
+  "name_ar": "حسن بن عبد الوهاب البنا",
+  "name_en": "Hasan Abd al-Wahhab al-Banna",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S169",
+  "name_fr": "Mahmoûd 'Abd ar-Razzâq Ar-Ridwânî",
+  "name_ar": "محمود عبد الرزاق الرضواني",
+  "name_en": "Mahmud Abd al-Razzaq al-Ridwani",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S170",
+  "name_fr": "Târiq 'Awadallah",
+  "name_ar": "طارق عوض الله",
+  "name_en": "Tariq Awadallah",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S171",
+  "name_fr": "'Âdil Al-'Azâzî",
+  "name_ar": "عادل بن يوسف العزازي",
+  "name_en": "Adil al-Azazi",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S172",
+  "name_fr": "Mouhammad 'Alî Farkoûs (Ferkous)",
+  "name_ar": "محمد علي فركوس",
+  "name_en": "Muhammad Ali Ferkous",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S173",
+  "name_fr": "'Abd al-Majîd Djouma'a",
+  "name_ar": "عبد المجيد جمعة",
+  "name_en": "Abd al-Majid Jum'a",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S174",
+  "name_fr": "Lazhar Snîqra",
+  "name_ar": "لزهر سنيقرة",
+  "name_en": "Lazhar Sunayqra",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S175",
+  "name_fr": "'Abd al-Ghanî 'Awîssât",
+  "name_ar": "عبد الغني عويسات",
+  "name_en": "Abd al-Ghani Uwaysat",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S176",
+  "name_fr": "'Izz ad-Dîn Ramadânî",
+  "name_ar": "عز الدين رمضاني",
+  "name_en": "Izz al-Din Ramadani",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S177",
+  "name_fr": "'Abd al-Mâlik Ramadânî",
+  "name_ar": "عبد المالك رمضاني",
+  "name_en": "Abd al-Malik Ramadani",
+  "level": 2,
+  "points": 3,
+  "photo": false
+ },
+ {
+  "id": "S178",
+  "name_fr": "Tawfîq 'Amroûnî",
+  "name_ar": "توفيق عمروني",
+  "name_en": "Tawfiq Amruni",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S179",
+  "name_fr": "'Omar Al-Hâjj Mas'oûd",
+  "name_ar": "عمر الحاج مسعود",
+  "name_en": "Umar al-Hajj Mas'ud",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S180",
+  "name_fr": "'Abd al-Khâliq Mâdî",
+  "name_ar": "عبد الخالق ماضي",
+  "name_en": "Abd al-Khaliq Madi",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S181",
+  "name_fr": "Ridâ Boûchâma",
+  "name_ar": "رضا بوشامة",
+  "name_en": "Rida Boushama",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S182",
+  "name_fr": "Laïd Cherifi",
+  "name_ar": "العيد شريفي",
+  "name_en": "al-Id Sharifi",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S183",
+  "name_fr": "Mouhammad Taqî ad-Dîn Al-Hilâlî",
+  "name_ar": "محمد تقي الدين الهلالي",
+  "name_en": "Muhammad Taqi al-Din al-Hilali",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S184",
+  "name_fr": "Mouhammad Al-Maghrâwî",
+  "name_ar": "محمد بن عبد الرحمن المغراوي",
+  "name_en": "Muhammad al-Maghrawi",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S185",
+  "name_fr": "Soubhî As-Sâmarrâ'î",
+  "name_ar": "صبحي السامرائي",
+  "name_en": "Subhi al-Samarra'i",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S186",
+  "name_fr": "'Abd ar-Rahmân Al-Moubârakfoûrî",
+  "name_ar": "عبد الرحمن المباركفوري",
+  "name_en": "Abd al-Rahman al-Mubarakfuri",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S187",
+  "name_fr": "'Oubaydoullah Rahmânî Al-Moubârakfoûrî",
+  "name_ar": "عبيد الله الرحماني المباركفوري",
+  "name_en": "Ubaydullah Rahmani Mubarakfuri",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S188",
+  "name_fr": "Safî ar-Rahmân Al-Moubârakfoûrî",
+  "name_ar": "صفي الرحمن المباركفوري",
+  "name_en": "Safiur-Rahman al-Mubarakpuri",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S189",
+  "name_fr": "Badî' ad-Dîn Châh Ar-Râchidî",
+  "name_ar": "بديع الدين شاه الراشدي",
+  "name_en": "Badi' al-Din Shah al-Rashidi",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S190",
+  "name_fr": "Ihsân Ilâhî Dhahîr",
+  "name_ar": "إحسان إلهي ظهير",
+  "name_en": "Ihsan Elahi Zaheer",
+  "level": 2,
+  "points": 4,
+  "photo": false
+ },
+ {
+  "id": "S191",
+  "name_fr": "Zoubayr 'Alî Zaï",
+  "name_ar": "زبير علي زئي",
+  "name_en": "Zubair Ali Zai",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S192",
+  "name_fr": "Sâlih Al-Atram",
+  "name_ar": "صالح بن عبد الرحمن الأطرم",
+  "name_en": "Salih al-Atram",
+  "level": 3,
+  "points": 1,
+  "photo": false
+ },
+ {
+  "id": "S193",
+  "name_fr": "Fâlih Al-Harbî",
+  "name_ar": "فالح بن نافع الحربي",
+  "name_en": "Falih al-Harbi",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S194",
+  "name_fr": "Mouhammad Ibn 'Abd al-Wahhâb Al-Bannâ",
+  "name_ar": "محمد بن عبد الوهاب البنا",
+  "name_en": "Muhammad ibn Abd al-Wahhab al-Banna",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S195",
+  "name_fr": "Ahmad Al-Qâdî",
+  "name_ar": "أحمد بن عبد الرحمن القاضي",
+  "name_en": "Ahmad al-Qadi",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S196",
+  "name_fr": "Soulaymân Al-Mâjid",
+  "name_ar": "سليمان بن عبد الله الماجد",
+  "name_en": "Sulayman al-Majid",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S197",
+  "name_fr": "'Abdallah Al-Fourayh",
+  "name_ar": "عبد الله بن حمود الفريح",
+  "name_en": "Abdullah al-Furayh",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S198",
+  "name_fr": "Sâlih Ad-Darwîch",
+  "name_ar": "صالح بن عبد الله الدرويش",
+  "name_en": "Salih al-Darwish",
+  "level": 3,
+  "points": 1,
+  "photo": false
+ },
+ {
+  "id": "S199",
+  "name_fr": "'Abdallah Al-Jârallah",
+  "name_ar": "عبد الله بن جار الله الجار الله",
+  "name_en": "Abdullah al-Jarallah",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S200",
+  "name_fr": "Ahmad An-Naqîb",
+  "name_ar": "أحمد النقيب",
+  "name_en": "Ahmad al-Naqib",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S201",
+  "name_fr": "Khâlid 'Outhmân Al-Misrî",
+  "name_ar": "خالد بن عثمان المصري",
+  "name_en": "Khalid Uthman al-Misri",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S202",
+  "name_fr": "Najîb Djelouah",
+  "name_ar": "نجيب جلواح",
+  "name_en": "Najib Jalwah",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S203",
+  "name_fr": "Mouqtadâ Hasan Al-Azharî",
+  "name_ar": "مقتدى حسن الأزهري",
+  "name_en": "Muqtada Hasan al-Azhari",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S204",
+  "name_fr": "'Abdallah Nâsir Rahmânî",
+  "name_ar": "عبد الله ناصر رحماني",
+  "name_en": "Abdullah Nasir Rahmani",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S205",
+  "name_fr": "Moubachchir Ahmad Rabbânî",
+  "name_ar": "مبشر أحمد رباني",
+  "name_en": "Mubashir Ahmad Rabbani",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S206",
+  "name_fr": "Mouhammad Ismâ'îl As-Salafî",
+  "name_ar": "محمد إسماعيل السلفي",
+  "name_en": "Muhammad Isma'il al-Salafi",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S207",
+  "name_fr": "'Alî Jâbir",
+  "name_ar": "علي بن عبد الله جابر",
+  "name_en": "Ali Jaber",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S208",
+  "name_fr": "Mouhammad Ayyoûb",
+  "name_ar": "محمد أيوب بن محمد يوسف",
+  "name_en": "Muhammad Ayyub",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S209",
+  "name_fr": "'Abdallah Khayyât",
+  "name_ar": "عبد الله بن عبد الغني خياط",
+  "name_en": "Abdullah Khayyat",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S210",
+  "name_fr": "'Omar As-Soubayyil",
+  "name_ar": "عمر بن محمد السبيل",
+  "name_en": "Umar al-Subayyil",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S211",
+  "name_fr": "Ibrâhîm Al-Akhdar",
+  "name_ar": "إبراهيم بن علي الأخضر",
+  "name_en": "Ibrahim al-Akhdar",
+  "level": 3,
+  "points": 1,
+  "photo": false
+ },
+ {
+  "id": "S212",
+  "name_fr": "'Âdil Al-Kalbânî",
+  "name_ar": "عادل بن سالم الكلباني",
+  "name_en": "Adil al-Kalbani",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S213",
+  "name_fr": "Badr At-Turkî",
+  "name_ar": "بدر بن محمد التركي",
+  "name_en": "Badr al-Turki",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S214",
+  "name_fr": "Al-Walîd Ach-Chamsân",
+  "name_ar": "الوليد بن خالد الشمسان",
+  "name_en": "al-Walid al-Shamsan",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S215",
+  "name_fr": "Mouhammad Barhajî",
+  "name_ar": "محمد برهجي",
+  "name_en": "Muhammad Barhaji",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S216",
+  "name_fr": "'Abdallah Al-Qarâfî",
+  "name_ar": "عبد الله القرافي",
+  "name_en": "Abdullah al-Qarafi",
+  "level": 3,
+  "points": 2,
+  "photo": false
+ },
+ {
+  "id": "S220",
+  "name_fr": "Jibrîl Al-Bousaylî",
+  "name_ar": "جبريل بن محمد بن حسن البصيلي",
+  "name_en": "Jibril al-Busayli",
+  "level": 3,
+  "points": 1,
+  "photo": false
+ },
+ {
+  "id": "S221",
+  "name_fr": "Sa'd Al-Khathlân",
+  "name_ar": "سعد بن تركي الخثلان",
+  "name_en": "Sa'd al-Khathlan",
+  "level": 3,
+  "points": 3,
+  "photo": false
+ },
+ {
+  "id": "S222",
+  "name_fr": "'Abdallah Ibn Mouhammad Âl ach-Cheikh",
+  "name_ar": "عبد الله بن محمد بن إبراهيم آل الشيخ",
+  "name_en": "Abdullah ibn Muhammad Al ash-Shaykh",
+  "level": 3,
+  "points": 1,
+  "photo": false
+ },
+ {
+  "id": "S223",
+  "name_fr": "Al-Qâdî Barhoûn",
+  "name_ar": "القاضي برهون",
+  "name_en": "Al-Qadi Barhun",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S224",
+  "name_fr": "Thanâ'oullah Al-Madanî",
+  "name_ar": "ثناء الله عيسى خان المدني",
+  "name_en": "Thana Allah al-Madani",
+  "level": null,
+  "points": 0,
+  "photo": false
+ },
+ {
+  "id": "S225",
+  "name_fr": "'Azîz Ibn Farhân Al-'Anazî",
+  "name_ar": "عزيز بن فرحان العنزي",
+  "name_en": "Aziz ibn Farhan al-Anazi",
+  "level": null,
+  "points": 0,
+  "photo": false
+ }
+]

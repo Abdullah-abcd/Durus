@@ -3,7 +3,7 @@ package com.durus.app
 import com.durus.app.data.model.QueueContext
 import com.durus.app.data.model.QueueItem
 import com.durus.app.data.repo.LibraryRepository
-import com.durus.app.player.Pip
+import com.durus.app.player2.Pip
 import com.durus.app.player.Playback.UiState
 import org.junit.Assert.*
 import org.junit.Test

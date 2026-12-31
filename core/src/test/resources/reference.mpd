@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" profiles="urn:mpeg:dash:profile:isoff-on-demand:2011" type="static" minBufferTime="PT1.500S" mediaPresentationDuration="PT3725.040S">
+<Period id="0" start="PT0S" duration="PT3725.040S">
+<AdaptationSet id="0" contentType="video" mimeType="video/mp4" subsegmentAlignment="true" subsegmentStartsWithSAP="1">
+<Representation id="160" codecs="avc1.4d401f" bandwidth="144000" width="256" height="144" frameRate="30">
+<BaseURL>https://r1.googlevideo.com/videoplayback?itag=160&amp;expire=1&amp;x=a</BaseURL>
+<SegmentBase indexRange="740-2000"><Initialization range="0-739"/></SegmentBase>
+</Representation>
+<Representation id="133" codecs="avc1.4d401f" bandwidth="240000" width="426" height="240" frameRate="30">
+<BaseURL>https://r1.googlevideo.com/videoplayback?itag=133&amp;expire=1&amp;x=a</BaseURL>
+<SegmentBase indexRange="740-2000"><Initialization range="0-739"/></SegmentBase>
+</Representation>
+<Representation id="134" codecs="avc1.4d401f" bandwidth="360000" width="640" height="360" frameRate="30">
+<BaseURL>https://r1.googlevideo.com/videoplayback?itag=134&amp;expire=1&amp;x=a</BaseURL>
+<SegmentBase indexRange="740-2000"><Initialization range="0-739"/></SegmentBase>
+</Representation>
+<Representation id="135" codecs="avc1.4d401f" bandwidth="480000" width="853" height="480" frameRate="30">
+<BaseURL>https://r1.googlevideo.com/videoplayback?itag=135&amp;expire=1&amp;x=a</BaseURL>
+<SegmentBase indexRange="740-2000"><Initialization range="0-739"/></SegmentBase>
+</Representation>
+<Representation id="136" codecs="avc1.4d401f" bandwidth="720000" width="1280" height="720" frameRate="30">
+<BaseURL>https://r1.googlevideo.com/videoplayback?itag=136&amp;expire=1&amp;x=a</BaseURL>
+<SegmentBase indexRange="740-2000"><Initialization range="0-739"/></SegmentBase>
+</Representation>
+</AdaptationSet>
+<AdaptationSet id="1" contentType="audio" mimeType="audio/mp4" lang="ar" subsegmentAlignment="true" subsegmentStartsWithSAP="1">
+<Role schemeIdUri="urn:mpeg:dash:role:2011" value="main"/>
+<Representation id="140" codecs="mp4a.40.2" bandwidth="128000" audioSamplingRate="44100">
+<AudioChannelConfiguration schemeIdUri="urn:mpeg:dash:23003:3:audio_channel_configuration:2011" value="2"/>
+<BaseURL>https://a/140?a=1&amp;b=2</BaseURL>
+<SegmentBase indexRange="701-1500"><Initialization range="0-700"/></SegmentBase>
+</Representation>
+</AdaptationSet>
+</Period>
+</MPD>
