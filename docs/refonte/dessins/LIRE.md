@@ -7,3 +7,8 @@
 Juger la posture avec la source citée (VOIR dans gestes.js), jamais de mémoire.
 
 Mains ratées : découper la zone (128 px), l'agrandir 4 fois, faire repeindre « seulement les mains », puis la recoller au même endroit avec un bord adouci (31 déc., Al-Fatiha : bien meilleur que de les dessiner à la main).
+
+## Maquette 27
+- `pied27.py` plie un pied bien dessiné (jamais d'orteils collés), `place27.py tout` le pose dans chaque image de la prière.
+- `genou27.py oui` : main droite qui agrippe le genou. `doua27.py` : paumes vers le ciel. `fonds27.py` : jardin et masjid. `cc27.sh` : découpe des objets et icônes.
+- Travaux de dessin : `n2-27.json`, `n3-27.json` (peins.py).

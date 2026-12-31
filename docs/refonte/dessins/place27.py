@@ -45,7 +45,7 @@ def loupe():
     L=lisse([bord[0]]+bord+[bord[-1]],10)[10:80]; T=[tuple(v) for v in L]
     forme(T+[(520,462),(520,20)],(196,184,222)); forme([(270,80),(520,40),(520,150),(400,130)],(214,204,232)); forme([(292,250),(420,300),(520,330),(520,400),(380,340)],(170,156,206)); forme([(300,420),(520,404),(520,462),(306,462)],(180,166,212))
     d.line([(a*k,b*k) for a,b in T],fill=(24,14,36),width=4*k,joint='curve'); d.line(q((262,66),(340,44),(520,16)),fill=(24,14,36),width=4*k,joint='curve'); d.line(q((306,462),(520,462)),fill=(24,14,36),width=4*k); d.line(q((301,436),(400,430),(520,424)),fill=(120,104,160),width=2*k)
-    return im.convert('RGB').resize((520,520),Image.LANCZOS)
+    im=im.convert('RGB').resize((520,520),Image.LANCZOS); o=Image.new('RGB',(520,520)); o.paste(im.crop((0,0,1,520)).resize((44,520)),(0,0)); o.paste(im,(44,0)); return o
 if __name__=='__main__':
     if sys.argv[1]=='tout':
         for n in P: pose(n,**P[n]).save(R+G%n,quality=90,method=6)
