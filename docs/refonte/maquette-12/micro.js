@@ -462,6 +462,13 @@
         if (aDoubler !== v) doubler(aDoubler);
       }, 2000);
     }
+    /* signe de vie : barre ouverte = ne pas mettre la page à jour maintenant (même s'il n'a encore rien dit) */
+    async function signe() {
+      if (envoyer || !ouvert || document.hidden) return;
+      const db = await base();
+      if (db) Promise.resolve(db.doc('brouillons/signe').set({ vu: Date.now() })).catch(() => {});
+    }
+    setInterval(signe, 10000);
     async function relireDoublure() {
       if (envoyer) return;
       const db = await base();
@@ -976,6 +983,7 @@
       dessiner(); ecrire();
       if (!reduit() && !(TEL && dict)) champ.focus({ preventScroll: true }); // téléphone : le clavier ne s'ouvre que s'il touche la case
       if (TEL && enGrand() && navNon && dict && !refuse) return grand(true); // ici le plein écran coupe le micro : il veut parler
+      signe();
       if (!refuse || toutLEcran()) reprendre();
     }
     function fermer() {

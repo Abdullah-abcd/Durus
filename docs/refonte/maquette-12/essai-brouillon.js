@@ -8,7 +8,7 @@ const ok = (c, m) => { console.log(c ? 'ok   ' : 'ÉCHEC', m); if (!c) process.e
     const docs = {}, nom = videLocal ? 'base seule : ' : 'navigateur : '; let ecrits = 0;
     const c = await b.newContext({ viewport: { width: 360, height: 780 }, hasTouch: true, isMobile: true }), p = await c.newPage();
     p.on('pageerror', e => ok(false, e.message));
-    await p.exposeFunction('_set', (k, v) => { if (k.startsWith('brouillons/')) ecrits++; docs[k] = v; }); await p.exposeFunction('_get', k => docs[k] ?? null);
+    await p.exposeFunction('_set', (k, v) => { if (k.startsWith('brouillons/')) !k.endsWith('signe') && ecrits++; docs[k] = v; }); await p.exposeFunction('_get', k => docs[k] ?? null);
     await p.addInitScript(() => {
       window.J = {};
       const snap = v => ({ exists: !!v, data: () => v, metadata: { fromCache: false } });
@@ -21,8 +21,9 @@ const ok = (c, m) => { console.log(c ? 'ok   ' : 'ÉCHEC', m); if (!c) process.e
     await va(); await p.click('[data-c="parler"]'); await p.waitForTimeout(700);
     let dit = ''; // il parle 6 s sans jamais s'arrêter
     for (let i = 0; i < 30; i++) { dit += ' mot' + i; await p.evaluate(t => J.partiel({ text: t }), dit); await p.waitForTimeout(200); }
-    const k = Object.keys(docs).find(x => x.startsWith('brouillons/'));
+    const k = Object.keys(docs).find(x => x.startsWith('brouillons/') && !x.endsWith('signe'));
     ok(k && docs[k].texte.includes('mot15') && docs[k].parlait > 0 && ecrits <= 4, nom + `écrit dans la base pendant qu'il parle, sans excès (${ecrits} fois)`);
+    ok(docs['brouillons/signe']?.vu > Date.now() - 12000, nom + 'signe de vie pendant que la barre est ouverte');
     await p.waitForTimeout(videLocal ? 2300 : 0);
     if (videLocal) await p.evaluate(() => { Object.defineProperty(window, 'fini', { value: 1 }); localStorage.clear(); });
     await va();
