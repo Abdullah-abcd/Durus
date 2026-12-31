@@ -17,8 +17,8 @@ android {
         applicationId = "fr.durus.essai.messages"
         minSdk = 28
         targetSdk = 35
-        versionCode = 2
-        versionName = "essai-2"
+        versionCode = 3
+        versionName = "essai-3"
         buildConfigField("String", "SERVEUR", "\"$serveur\"")
         buildConfigField("boolean", "CLE_ESSAI", "$cleEssai")
         manifestPlaceholders["clair"] = serveur.startsWith("http://").toString()

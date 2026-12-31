@@ -78,9 +78,19 @@ class Famille(private val serveur: String, private val racine: Racine, private v
     fun garderProgres(p: JSONObject) {
         http("PUT", "/progres", JSONObject().put("progres", racine.fermer(p.toString(), "progres")))
         progres = p
-        // Une copie chiffrée pour la famille, jamais affichée : c'est elle qu'un proche pourra rendre.
         lireMembres()
-        poster(autres().map { it.compte } + compte, PROGRES + compte, p.toString(), UUID.randomUUID().toString())
+        partagerProgres()
+    }
+
+    /** Une copie chiffrée pour la famille, jamais affichée : c'est elle qu'un proche pourra rendre.
+     *  Repart dès que les progrès ou la famille changent (nouveau membre, progrès d'une ancienne version). */
+    private fun partagerProgres() {
+        if (progres.length() == 0 || autres().isEmpty()) return
+        val pour = autres().map { it.compte }.sorted() + compte
+        val etat = "$progres|$pour"
+        if (memoire.lire("progres/$compte") == etat) return
+        poster(pour, PROGRES + compte, progres.toString(), UUID.randomUUID().toString())
+        memoire.ecrire("progres/$compte", etat)
     }
 
     private fun lireMembres() {
@@ -158,6 +168,7 @@ class Famille(private val serveur: String, private val racine: Racine, private v
                     .onFailure { illisibles++ }
             }
         }
+        partagerProgres()
         return neufs
     }
 

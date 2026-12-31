@@ -29,6 +29,8 @@ import java.util.UUID
 import java.util.concurrent.Executors
 
 private const val VERT = 0xFF1B7F5A.toInt()
+// Toujours visible : savoir quelle version tourne sur chaque téléphone.
+private val VERSION = "Version ${BuildConfig.VERSION_CODE}"
 
 class Ecran : ComponentActivity() {
     private val travail = Executors.newSingleThreadExecutor()
@@ -178,7 +180,7 @@ class Ecran : ComponentActivity() {
 
     private fun accueil(invitation: String? = null) {
         page = "accueil"; demande = null; famille = null
-        val vues = mutableListOf<View>(texte("Messages", 30f, VERT), texte("Essai. Écris seulement de faux messages."))
+        val vues = mutableListOf<View>(texte("Messages", 30f, VERT), texte("Essai. Écris seulement de faux messages."), texte(VERSION, 13f))
         if (invitation != null) {
             val nom = champPrenom()
             vues += listOf(texte("Tu es invité dans la famille.", 22f), nom, bouton("Rejoindre") { rejoindre(nom, invitation) },
@@ -313,6 +315,7 @@ class Ecran : ComponentActivity() {
         }
         vues += bouton("Inviter quelqu'un", false) { inviter() }
         vues += bouton("Aider un proche à revenir", false) { choisirProche() }
+        vues += texte(VERSION, 13f)
         vus = signature(f)
         montrer(colonne(*vues.toTypedArray()))
     }

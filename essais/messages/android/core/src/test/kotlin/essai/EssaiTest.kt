@@ -62,6 +62,7 @@ class BoutEnBoutTest {
         val sAli = secret(); val sBilal = secret(); val sCarim = secret()
         val ali = tel(sAli); assertTrue(ali.familleVide(), "le serveur d'essai doit être neuf"); ali.rejoindre("", "Ali$suffixe")
         assertFalse(ali.familleVide())
+        ali.garderProgres(JSONObject().put("cartes", 42))
         val pourBilal = ali.inviter()
         val bilal = tel(sBilal); bilal.rejoindre(pourBilal, "Bilal$suffixe")
         assertEquals(403, assertFailsWith<Refus> { tel(secret()).rejoindre(pourBilal, "Deux") }.code, "une invitation sert une fois")
@@ -77,7 +78,7 @@ class BoutEnBoutTest {
         repeat(60) { ali.envoyer(null, "ب".repeat(LONGUEUR_MAX)) }  // de gros paquets à rendre
         assertFails { ali.envoyer(null, "x".repeat(LONGUEUR_MAX + 1)) }
         ali.rejoindre("", "Ali$suffixe")  // renvoi après coupure : sans effet
-        ali.garderProgres(JSONObject().put("cartes", 42))
+        ali.actualiser()  // simple ouverture : la copie part vers les proches arrivés depuis
 
         // Changement de téléphone : appli vide, même clé d'accès.
         val neuf = tel(sAli); neuf.entrer()

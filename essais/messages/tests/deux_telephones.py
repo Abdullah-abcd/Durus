@@ -87,7 +87,7 @@ for t in (A, B):
 # La première personne crée la famille ; la seconde arrive par un lien d'invitation. Aucun code à taper.
 lancer(A, "ali")
 ecrire(A, "^Ton prénom$", "Ali"); toucher(A, "^Créer la famille$"); chercher(A, "Bonjour Ali")
-toucher(A, "Inviter quelqu'un"); lien = chercher(A, "^http.*/i/")[0]; photo(A, "0-invitation")
+chercher(A, "^Version 3$"); toucher(A, "Inviter quelqu'un"); lien = chercher(A, "^http.*/i/")[0]; photo(A, "0-invitation")
 toucher(A, "^Retour$")
 adb(B, "shell", "pm", "clear", PKG); time.sleep(5)
 adb(B, "shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", lien, "-n", f"{PKG}/.Ecran", "--es", "compte_essai", "bilal")
