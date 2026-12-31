@@ -16,6 +16,7 @@
   /* la maison de chacun : allumée s'il a appris aujourd'hui et s'il veut bien le montrer. Éteinte, elle ne dit pas pourquoi */
   const LUMIERE = { pere: true, mere: true, frere: false }, allumee = g => g === 'moi' ? pas() === 2 && (S().cam ?? 0) >= 2 : LUMIERE[g];
 
+  window.FAM24 = { allumee };
   /* ---------- l'écran : un seul paysage, la lumière monte ---------- */
   const jourAvant = E.jour; let autres = '';
   const ARRETS = [['PlayFilled', 'Ta leçon', 'reprendre'], ['Words', 'Tes mots', 'cartes']], FINI = ['Leçon finie', 'Tu les connais'];
@@ -27,7 +28,7 @@
     if (s.cam === undefined) s.cam = k; const marche = s.cam < k, va = enRoute() && s.l.s === L.s.id;
     const mots = [...CARTES.keys()].filter(i => CARTES[i].t === 'mot' && !s.sus.has(i)).sort((a, b) => (CARTES[b].touche || 0) - (CARTES[a].touche || 0)).slice(0, n > 1 ? 3 : 0).map(i => CARTES[i].ar);
     const rond = i => i === 0 ? `${anneau(L.av)}<i class="vsa" ${img(fawzan(L.p[1]) ? 'fawzan' : L.p[3] || 'livres')}></i><em>${ic(va && s.l.joue ? 'PauseFilled' : 'PlayFilled')}</em>` : ic(ARRETS[i][0]);
-    const arrets = ARRETS.map((a, i) => `<button class="arret a${i}" data-i="${i}" data-a="${i === k && !(i === 0 && va) ? a[2] : i === k ? 'film:joue' : `voyplus:${i}`}" aria-label="${a[1]}${i < k ? ', fait' : i > k ? ', après' : ''}"><span class="rond"><span class="r1">${rond(i)}</span><span class="r2">${ic('Check')}</span></span><b>${a[1]}</b></button>`).join('');
+    const arrets = ARRETS.map((a, i) => `<button class="arret a${i} ${i === Math.round(s.cam) ? 'pres' : ''}" data-i="${i}" data-a="${i === k && !(i === 0 && va) ? a[2] : i === k ? 'film:joue' : `voyplus:${i}`}" aria-label="${a[1]}${i < k ? ', fait' : i > k ? ', après' : ''}"><span class="rond"><span class="r1">${rond(i)}</span><span class="r2">${ic('Check')}</span></span><b>${a[1]}</b></button>`).join('');
     const siens = ['moi', 'pere', 'mere', 'frere'].map(g => { const on = g === 'moi' || allumee(g); return `<button class="${on ? 'lit' : ''}" data-a="${g === 'moi' ? 'feuille:profil' : 'va:conv:' + g}" aria-label="${GENS[g][0]}${on ? ', leçon faite' : ''}">${moi(g)}</button>`; }).join('');
     const texte = [
       `<small>${esc(L.p[1].replace(/^Cheikh /, ''))} · étape ${L.i + 1} sur ${L.s.pas.length}</small><h1>${nb(L.p[0])}</h1>`,
@@ -46,7 +47,7 @@
   const suit = () => { const h = api.q$('.voyage'); if (!h) return; const y0 = h.getBoundingClientRect().top - V.toile.getBoundingClientRect().top, e = api.S.opt.gros ? 1.14 : 1, app = api.boite.querySelector('.app'), part = app.classList.contains('avance');
     h.querySelectorAll('.arret').forEach(b => { const i = +b.dataset.i, p = V.lieu(i), d = i - V.cam, ok = d < -.02 || b.classList.contains('fait'), o = i === 0 ? 1 - Math.min(1, Math.max(0, -d) * 1.6) : 1 - Math.min(1, Math.max(0, -d) * 1.6); b.style.transform = `translate(${(p.x / e).toFixed(1)}px,${((p.y - y0) / e).toFixed(1)}px)`; b.style.opacity = o.toFixed(2); b.inert = o < .3; b.style.visibility = o < .02 ? 'hidden' : ''; b.classList.toggle('pres', part ? d < .25 : i === Math.round(V.cam) && Math.abs(d) < .3); b.classList.toggle('ok', ok); }); };
   V.suivi = suit;
-  const lumieres = () => { V.lumieres = ['moi', 'pere', 'mere', 'frere'].map(allumee); };
+  const lumieres = () => { V.lumieres = window.FAM24.horizon ? window.FAM24.horizon() : ['pere', 'mere', 'frere'].map(g => ({ c: GENS[g][2], on: allumee(g) })); };
   const place = (z, k, marche) => {
     const s = S(), app = api.boite.querySelector('.app'); V.sur(app); V.montre(true); lumieres();
     { const t = z.querySelector('.voyt'), b = V.toile.getBoundingClientRect(), y = (t.getBoundingClientRect().top - b.top) * V.toile.offsetHeight / (b.height || 1); V.pose(y - (k === 2 ? 118 : V.toile.offsetHeight < 620 ? 62 : 82)); }

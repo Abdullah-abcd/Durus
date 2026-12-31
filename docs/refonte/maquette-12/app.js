@@ -51,7 +51,7 @@ const A_QUI = { pere: 'à Père', mere: 'à Mère', frere: 'à Frère', famille:
 const OU = { pere: 3, mere: 2, frere: 1 }; // où chacun en est sur le sentier de la famille
 const COMPIL_DE = { fond: 'aqida-1', priere: 'priere-1', arabe: 'arabe-4', nawawi: 'hadith-1' };
 const DISQUES = ['dunes-nuit', 'lac-rose', 'mer', 'monts', 'eau', 'dunes'];
-const D_CORAN = 40, D_COURT = 30, SAUT = 15, D_CLIP = 180, D_BULLE = 7;
+const D_CORAN = 40, D_COURT = 150, SAUT = 15, D_CLIP = 180, D_BULLE = 7;
 const QUIZ = [['Combien y a-t-il de piliers de la foi ?', 6], ['Combien y a-t-il d’obligations dans les ablutions ?', 6]]; // maquette 11
 /* les vidéos reçues de la famille (exemple) : [de qui, sentier, étape, 1 = envoyée dans la discussion]. Une même vidéo envoyée par deux personnes ne fait qu'une carte */
 const RECUES = [['frere', 'wudu', 0, 1], [['pere', 'frere'], 'fond', 3], ['mere', 'compil', 'priere-1', 1], ['pere', 'arabe', 0], ['frere', 'fond', 4], ['mere', 'nawawi-1', 0], ['pere', 'priere', 0], ['frere', 'arabe', 1], ['mere', 'fond', 5], ['pere', 'fond', 0], ['mere', 'fond', 1], ['frere', 'priere', 2], ['pere', 'nawawi-2', 0], ['mere', 'arabe', 2]];

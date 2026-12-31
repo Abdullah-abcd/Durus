@@ -66,7 +66,11 @@ window.Voyage = (() => {
     for (const [x, y, r, p, v] of etoiles) { const a = (.12 + nuit * .8) * (.6 + .4 * Math.sin(t * v + p)) * (1 - y * .9); if (a > .02) { const yy = y * hz * .86 + (P0.dy * .4) * H; g.fillStyle = `rgba(255,248,232,${a})`; g.beginPath(); g.arc(x * W, yy, r * u, 0, TAU); g.fill(); } }
     scintille(g, W * .24, H * (.235 - .03 * nuit), 7 * u * (1 + .06 * Math.sin(t * 1.7)), .35 + .6 * nuit);
     /* au sommet, les lumières des siens, toutes petites, au loin dans la plaine */
-    const f = borne((cam - 1.25) / .75); if (f) [.21, .3, .74].forEach((x, i) => { if (api.lumieres?.[i + 1] === false) return; const [px, py] = pose(P0, x, .447 + .01 * (i % 2)); const a = f * (.85 + .15 * Math.sin(t * 1.4 + i * 2)); halo(g, px, py, 26 * u, [255, 186, 104], .75 * a); g.fillStyle = `rgba(255,236,190,${a})`; g.beginPath(); g.arc(px, py, 1.7 * u, 0, TAU); g.fill(); });
+    const f = .3 + .7 * borne((cam - .6) / 1.2), gens = api.lumieres || [];
+    /* chacun a son petit sommet à l'horizon, à sa couleur ; allumé s'il a appris aujourd'hui */
+    gens.forEach((q, i) => { const n = gens.length, gauche = Math.ceil(n / 2), g1 = i % 2 === 0, k = i >> 1, m = g1 ? gauche : n - gauche, x = g1 ? .05 + .3 * (k + .5) / m : .73 + .25 * (k + .5) / Math.max(1, m), [px, py] = pose(P0, x, .436 + (n > 5 ? .016 * (k % 2) : .005 * (k % 2))), l = (n > 8 ? 9 : 13) * u, h = l * .8, c = hex(q.c), bat = .88 + .12 * Math.sin(t * 1.4 + i * 2);
+      g.globalAlpha = .35 + .65 * f; for (const [cote, col] of [[-1, m3(c, T.ombre[0], .5)], [1, m3(c, T.or, q.on ? .4 : .08)]]) { g.beginPath(); g.moveTo(px, py - h); g.quadraticCurveTo(px + cote * l * .35, py - h * .3, px + cote * l, py + 1); g.lineTo(px + (cote < 0 ? l * .2 : -l * .05), py + 1); g.quadraticCurveTo(px - l * .18, py - h * .45, px, py - h); g.fillStyle = rgba(col); g.fill(); } g.globalAlpha = 1;
+      if (!q.on) return; halo(g, px, py - h, 24 * u, m3(c, [255, 200, 120], .45), .95 * f * bat); g.fillStyle = `rgba(255,240,205,${f * bat})`; g.beginPath(); g.arc(px, py - h - 1, 2 * u, 0, TAU); g.fill(); });
     /* le chemin parcouru reste allumé ; ce qui reste se devine */
     const r0 = rang(lum), Q = i => pose(P2, ...surA(i)), trait = (a, b, l, col) => { g.beginPath(); let d = 1; for (let i = a; i < b; i += 1.5) { const q = Q(i); d ? g.moveTo(...q) : g.lineTo(...q); d = 0; } g.lineTo(...Q(b)); g.lineWidth = l * u; g.strokeStyle = typeof col === 'string' ? col : lin(g, 0, H * (vise + .07), 0, H * (vise + .24), [[0, rgba(...col)], [1, rgba(col[0], 0)]]); g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); };
     if (r0 > 1) { g.setLineDash([.1, 9 * u]); trait(0, r0, 2.6, rgba(T.or, .6)); g.setLineDash([]); }
@@ -86,7 +90,7 @@ window.Voyage = (() => {
   const taille = () => { const b = toile.parentElement; if (!b) return; const w = b.clientWidth, h = b.clientHeight; if (!w || !h) return; const r = Math.min(2, devicePixelRatio || 1) * (w > 500 ? .7 : 1); if (w === W && h === H && r === R) return; W = w; H = h; R = r; u = W / 360; for (const t of [toile, decor]) { t.width = W * R; t.height = H * R; } const a = de(41); etoiles = Array.from({ length: 90 }, () => [a(), a() ** 1.3, .5 + a() * .9, a() * TAU, .4 + a()]); sale = true; };
   new ResizeObserver(() => { taille(); if (!toile.hidden && W) { peins(performance.now() / 1000); api.suivi?.(cam); } }).observe(toile);
   return api = {
-    toile, lumieres: [false, true, true, false], suivi: null, nue: false,
+    toile, lumieres: [], suivi: null, nue: false,
     /* l'étape en cours reste au-dessus du texte, quelle que soit la taille du téléphone */
     pose(y) { const n = borne(H ? y / H : .47, .33, .5); if (Math.abs(n - vise) > .002) { vise = n; sale = true; } },
     sur(boite) { if (toile.parentElement !== boite) boite.insertBefore(toile, boite.querySelector('.vue')); if (!tourne) { tourne = true; requestAnimationFrame(tour); } taille(); },
