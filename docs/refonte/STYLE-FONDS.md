@@ -15,3 +15,10 @@ Vertical d'abord.
 
 Refusé : neige et ravins détaillés, rochers, arbres, êtres vivants, petits objets, rivière, soleil ou lune géants,
 tout orange « planète Mars », effet 3D.
+
+## Appris au tour 14-16
+- Des formes simples partout, riches en nuances : dégradé, face éclairée et face à l'ombre. Les nuages aussi (traits fins ou grandes formes rondes).
+- Un seul astre : disque au bord un peu fondu, grand halo. La lune est jaune, sans cratères, et brille.
+- Le reflet du soleil ou de la lune se reconnaît dans l'eau, léger et mouvant.
+- De vraies montagnes (sommets, ombre), l'astre haut et visible. La nuit, pas de lueur à l'horizon sans astre.
+- Composer d'abord pour le téléphone debout ; couché, l'image s'étend.

@@ -545,4 +545,4 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - Checked without a phone: the comparison against the real importer (Robolectric), the whole script against a fake adb.
 
 ## Fonds animés (essais), 31/12
-Tour 15 des paysages à juger : 6 lieux à 5 moments (matin, jour, couchant, nuit, aurores). Sources : docs/refonte/paysages1 (scenes.js : MOMENTS = couleurs par moment), recette docs/refonte/STYLE-FONDS.md. Pas dans l’application, jamais essayé sur un vrai téléphone.
+Tour 16 des paysages à juger : 6 lieux à 5 moments (matin, jour, couchant, nuit, aurores). Sources : docs/refonte/paysages1 (scenes.js : MOMENTS = couleurs par moment), recette docs/refonte/STYLE-FONDS.md. Pas dans l’application, jamais essayé sur un vrai téléphone.

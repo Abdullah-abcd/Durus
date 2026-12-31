@@ -19,7 +19,8 @@
     c.save(); f(); c.clip(); c.filter = `blur(${2 * u}px)`; c.beginPath(); suivre(c, l); c.strokeStyle = lum; c.lineWidth = 3.4 * u; c.stroke(); c.restore();
     f(); c.fillStyle = degr(c, B - H * .11, B, rgba(brume, 0), rgba(brume, bm)); c.fill(); };
   /* un astre : petit, un grand halo doux */
-  const astre = (c, x, y, r, halo1, a = .7) => { halo(c, x, y, r * 7, halo1, a); soleil(c, x, y, r, .5); };
+  const disque = (c, x, y, r, col) => { const d = c.createRadialGradient(x, y, 0, x, y, r * 1.22); d.addColorStop(0, col); d.addColorStop(.7, col); d.addColorStop(.84, rgba(col, .82)); d.addColorStop(1, rgba(col, 0)); c.fillStyle = d; c.beginPath(); c.arc(x, y, r * 1.22, 0, TAU); c.fill(); };
+  const astre = (c, x, y, r, halo1, a = .7, col = '#fff3d0') => { halo(c, x, y, r * 8, halo1, a); halo(c, x, y, r * 3, col, .55); disque(c, x, y, r, col); };
   /* les nuages : de simples traits effilés */
   const traits = (c, col, liste) => { for (const [x, y, l, a, e = 2] of liste) { c.fillStyle = rgba(col, a); lame(c, W * x, H * y, W * l / 2, e * u); } };
 
@@ -35,14 +36,12 @@
     matin: { ciel: ['#2d4a86', '#5c74ae', '#a99ac0', '#e8aaa4', '#ffd4a2'], astre: { x: .4, dy: .05, r: .07, col: '#fff3d0', halo: '#ffe0a8', a: .7 }, clair: ['#f6c2b0', '#e8907c'], ombre: ['#b890b8', '#3c2c60'], brume: '#ffd4c4', lum: 'rgba(255,226,208,.5)', trait: '#ffd4cc', nuage: ['#b889b4', '#ffdcc0'], mont: ['#e6afaa', '#1e1c3e'], eau: ['#6a5a90', '#1c2250'], reflet: '#ffe6c8', force: 1, sable: ['#d8a0a0', '#3c2a58'], etoiles: .24, grain: '#ffe0c8' },
     jour: { ciel: ['#2f6fb8', '#4c90d0', '#7cb4e0', '#b4dcee', '#e4f4f4'], astre: { x: .68, dy: .3, r: .048, col: '#fffdf0', halo: '#fff4c8', a: .75 }, clair: ['#eccaa4', '#f2bc80'], ombre: ['#c89c98', '#8c5448'], brume: '#d8ecf4', lum: 'rgba(255,248,228,.6)', trait: '#ffffff', nuage: ['#e8f2fa', '#ffffff'], mont: ['#a4c4e0', '#1c3c5c'], eau: ['#48a4c0', '#0c4878'], reflet: '#ffffff', force: 1.1, sable: ['#f0dcb8', '#b48c68'], etoiles: 0, grain: '#ffffff' },
     couchant: { ciel: ['#2a2a62', '#5c4684', '#b4628c', '#f28c84', '#ffd0a0'], astre: { x: .66, dy: .07, r: .055, col: '#fff3d0', halo: '#ffd0a0', a: .8 }, clair: ['#f89c7c', '#d8646c'], ombre: ['#bc7090', '#42245c'], brume: '#ff9c80', lum: 'rgba(255,222,196,.55)', trait: '#ffb4a8', nuage: ['#90608c', '#ffc0a8'], mont: ['#e09898', '#1e1438'], eau: ['#6c4880', '#201848'], reflet: '#fff0c8', force: 1.8, sable: ['#b47c80', '#34204c'], etoiles: .22, grain: '#ffe0bc' },
-    nuit: { ciel: ['#081230', '#14285a', '#24488c', '#4874b0', '#8cb0d0'], astre: { x: .83, dy: .29, r: .065, col: '#fff0b4', halo: '#ffe08c', a: .85, lune: true }, clair: ['#8ca4c8', '#3c5488'], ombre: ['#546c9c', '#0c1434'], brume: '#9cb8d8', lum: 'rgba(255,232,170,.55)', trait: '#c8d4f0', nuage: ['#4c6ca8', '#ffeab0'], mont: ['#6c8cc0', '#060c22'], eau: ['#244074', '#08102c'], reflet: '#ffe79a', force: 1.9, sable: ['#6c7098', '#141834'], etoiles: .5, grain: '#cedeff' },
+    nuit: { ciel: ['#081230', '#122456', '#1d3770', '#2c4c86', '#3e6294'], astre: { x: .82, dy: .29, r: .058, col: '#fff2c0', halo: '#ffe08c', a: .85, lune: true }, clair: ['#8ca4c8', '#3c5488'], ombre: ['#546c9c', '#0c1434'], brume: '#9cb8d8', lum: 'rgba(255,232,170,.55)', trait: '#c8d4f0', nuage: ['#4c6ca8', '#ffeab0'], mont: ['#6c8cc0', '#060c22'], eau: ['#244074', '#08102c'], reflet: '#ffe79a', force: 1.9, sable: ['#6c7098', '#141834'], etoiles: .5, grain: '#cedeff' },
     aurore: { ciel: ['#040a20', '#0a1a3c', '#103054', '#1c5468', '#4c9490'], astre: { x: .8, dy: .4, r: .034, col: '#f4f8e8', halo: '#c8ffe8', a: .5, lune: true }, clair: ['#6cb4b0', '#24485c'], ombre: ['#2c5c74', '#060e20'], brume: '#70c4ac', lum: 'rgba(170,255,218,.5)', trait: '#a8e8d0', nuage: ['#2c6474', '#b4ffdc'], mont: ['#4c94a0', '#030a18'], eau: ['#14485c', '#040c20'], reflet: '#a8ffd8', force: 1.5, sable: ['#3c6870', '#08121f'], etoiles: .55, grain: '#c8ffe8', voiles: true } };
   const ciel5 = (c, P, hz) => { ciel(c, [...P.ciel.map((col, i) => [hz * [0, .36, .66, .86, 1][i], col]), [1, P.ciel[4]]]); };
   /* l'astre : soleil, ou une lune chaude qui brille et pose sa lumière sur le monde */
   const astreP = (c, P, hz, x = P.astre.x) => { const A = P.astre, X = W * x, Y = H * (hz - A.dy), r = S() * A.r;
-    halo(c, X, Y, W * (A.lune ? .85 : .9), A.halo, A.lune ? .34 : .4); halo(c, X, Y, r * 6.5, A.halo, A.a);
-    if (!A.lune) { c.fillStyle = A.col; c.beginPath(); c.arc(X, Y, r, 0, TAU); c.fill(); halo(c, X, Y, r * 2.2, '#ffffff', .25); return; }
-    halo(c, X, Y, r * 2.4, A.col, .8); c.save(); c.filter = `blur(${.8 * u}px)`; c.fillStyle = A.col; c.beginPath(); c.arc(X, Y, r, 0, TAU); c.fill(); c.fillStyle = 'rgba(214,170,90,.16)'; for (const [dx, dy, k] of [[-.34, -.18, .36], [.22, .3, .28], [.34, -.34, .17]]) { c.beginPath(); c.arc(X + r * dx, Y + r * dy, r * k, 0, TAU); c.fill(); } c.restore(); };
+    halo(c, X, Y, W * (A.lune ? .8 : .9), A.halo, A.lune ? .3 : .4); astre(c, X, Y, r, A.halo, A.a, A.col); };
   const cielP = (P, hz, x, o = {}) => c => { ciel5(c, P, hz); astreP(c, P, hz, x); traits(c, P.trait, o.traits || [[.24, hz - .3, .46, .34], [.4, hz - .285, .26, .24], [.82, hz - .2, .38, .28]]); };
   /* la lumière de l'astre qui se répand sur ce qui est devant */
   const lueurP = (P, hz, x = P.astre.x) => ({ vivant: t => { g.save(); g.translate(W * x, H * (hz + .1)); g.scale(1, .7); halo(g, 0, 0, W * .75, P.astre.halo, (P.astre.lune ? .2 : .12) + .02 * Math.sin(t * .8)); g.restore(); } });
@@ -107,39 +106,50 @@
     return scene('Les grandes dunes', '', 73, natif ? CIEL_DUNES : cielP(haut2, .6, m === 'jour' ? .78 : .82), natif ? p : ajoute(P, .6, p), natif ? .34 : P.etoiles, natif ? VIE_DUNES : grains(P, .54, 300)); };
   /* le bord de l'eau, décalé de dy pour l'écume */
   const rive = (c, dy) => { c.beginPath(); c.moveTo(W + 40, H * .668 + dy); c.bezierCurveTo(W * .7, H * .678 + dy, W * .96, H * .72 + dy, W * .58, H * .742 + dy); c.bezierCurveTo(W * .2, H * .764 + dy, W * .56, H * .8 + dy, -40, H * .86 + dy); c.lineTo(-40, H + 40); c.lineTo(W + 40, H + 40); c.closePath(); };
+  const reflet = (hz, x, col, fort = 1) => ({ vivant: t => { const X = W * x, r = S() * .06, y0 = H * hz; g.save(); g.globalCompositeOperation = 'screen';
+    g.save(); g.translate(X, y0 + H * .055); g.scale(.34, 1); halo(g, 0, 0, H * .1, col, .42 * fort); g.restore();
+    for (let i = 0; i < 22; i++) { const d = i / 22, y = y0 + 4 * u + H * .15 * d ** 1.15, rond = Math.sqrt(Math.max(0, 1 - ((d - .32) / .34) ** 2)), h1 = Math.abs(Math.sin(i * 127.1) * 43758.5) % 1, h2 = Math.abs(Math.sin(i * 311.7) * 24634.6) % 1, l = r * (1.1 * rond + .22 + .5 * h1) * (1 + .14 * Math.sin(t * 1.3 + i * 1.9));
+      g.fillStyle = rgba(col, Math.min(1, fort * (.3 + .55 * rond) * (1 - d * .6))); lame(g, X + (h2 - .5) * r * (.35 + 1.1 * d) + Math.sin(t * .8 + i * 2.3) * (1.5 + 6 * d) * u, y + (h1 - .5) * 3 * u, l, (.9 + .9 * d) * u); }
+    g.restore(); } });
   const ecume = col => t => { const vague = Math.sin(t * .6), av = vague * 7 * u; g.save(); g.lineCap = 'round';
     for (const [dy, large, a, f] of [[6, 16, .16, 5], [1, 7, .34, 2.5], [-1, 2.2, .8, .7], [-15 - 5 * vague, 1.4, .22, 1]]) { rive(g, av + dy * u); g.filter = `blur(${f * u}px)`; g.strokeStyle = rgba(col, a * (.8 + .2 * Math.cos(t * .6))); g.lineWidth = large * u; g.stroke(); }
     g.restore(); };
   const PLAGE = m => { const P = MOMENTS[m], x = P.astre.x, hz = .617, nuit = P.astre.lune;
     const fond = c => { ciel5(c, P, hz); astreP(c, P, hz);
-      if (m === 'couchant') traits(c, P.trait, [[.26, .34, .5, .5], [.44, .356, .28, .35], [.82, .43, .38, .45], [.16, .47, .34, .4]]);
-      else { nuee(c, W * .1, H * .575, W * .8, H * .07, P.nuage[0], m === 'jour' ? .9 : .6, 11, [P.nuage[1], 8]); nuee(c, W * .96, H * .545, W * .75, H * .09, P.nuage[0], m === 'jour' ? .95 : .55, 15, [P.nuage[1], -8]); traits(c, P.trait, [[.24, .3, .46, .3], [.4, .316, .26, .2]]); } };
-    const cap = c => plan(c, [[-.1, .545], [.12, .565], [.3, .59], [.54, .616]], 8, m === 'couchant' ? ['#6c4484', '#8c5c94'] : [melange(P.mont[0], P.mont[1], .45), melange(P.mont[0], P.mont[1], .2)], m === 'couchant' ? '#f4a0a0' : P.brume, 0, { pied: .619, roc: .02 });
+      traits(c, P.trait, [[.24, .3, .46, .34], [.4, .316, .26, .24], [.82, .4, .38, .3], [.2, .5, .34, .28], [.8, .54, .3, .24]]); };
+    const rive2 = m === 'couchant' ? ['#a05c8c', '#c4749a', '#6c4484', '#8c5c94', '#f4a0a0'] : [melange(P.mont[0], P.mont[1], .15), melange(P.mont[0], P.mont[1], .05), melange(P.mont[0], P.mont[1], .55), melange(P.mont[0], P.mont[1], .3), P.brume];
+    /* deux montagnes sur l'autre rive, nettes : une face éclairée, une face à l'ombre, la brume au pied */
+    const cap = c => { sommet(c, [[-.14, .6], [.05, .556], [.13, .572], [.25, .528], [.5, .618]], 14, [rive2[2], rive2[0]], [rive2[3], rive2[1]], hz, -1); c.save(); c.translate(W * .18, H * hz); c.scale(1, .1); halo(c, 0, 0, W * .46, rive2[4], .8, 'source-over'); c.restore(); };
     return scene('La plage', '', 113, fond, ajoute(P, hz, [[.8, cap],
       miroir(hz, { etire: 1.05, amp: 2.4, f1: 9, f2: 17, v: .8, force: .45, ride: P.reflet, teinte: P.eau, rides: false, efface: [x, hz - P.astre.dy, P.astre.r * 1.5, m === 'couchant' ? '#ffb896' : melange(P.ciel[3], P.ciel[4], .4)] }),
-      { vivant: fils(hz, P.reflet, x, { large: 1.05, force: P.force, n: 300 }) },
+      { vivant: fils(hz, P.reflet, x, { large: 1.05, force: P.force * .7, n: 220 }) }, reflet(hz, x, P.reflet),
       [.5, c => { rive(c, 0); c.fillStyle = degr(c, H * .66, H, P.sable[0], P.sable[1]); c.fill();
         c.save(); rive(c, 0); c.clip(); const r = de(53); for (let i = 0; i < 700; i++) { const y = H * (.66 + .34 * r()); c.fillStyle = r() < .5 ? rgba(P.grain, .16) : 'rgba(30,14,44,.14)'; c.fillRect(r() * W, y, 1.4 * u, 1.1 * u); }
         c.filter = `blur(${5 * u}px)`; rive(c, 0); c.strokeStyle = rgba(P.eau[1], .5); c.lineWidth = 16 * u; c.stroke(); c.restore();
-        if (nuit) { c.save(); rive(c, 0); c.clip(); halo(c, W * x, H * .76, W * .7, P.astre.halo, .22); c.restore(); } }], lueurP(P, hz)]), P.etoiles, ecume(nuit ? P.astre.col : '#fff0e8')); };
+        if (nuit) { c.save(); rive(c, 0); c.clip(); halo(c, W * x, H * .76, W * .7, P.astre.halo, .14); c.restore(); } }], lueurP(P, hz)]), P.etoiles, ecume(nuit ? P.astre.col : '#fff0e8')); };
   /* la pleine mer : le matin qu'il aime, composé pour le téléphone debout */
   const PLEINE_MER = m => { const B = MOMENTS[m], natif = m === 'matin', hz = .7, lune = B.astre.lune, x = m === 'jour' ? .83 : lune ? B.astre.x : .42;
     /* la lune reste au-dessus des sous-titres */
     const P = lune || m === 'jour' ? { ...B, astre: { ...B.astre, x, dy: hz - .31 } } : B;
-    const col = natif ? ['#b889b4', '#a983ac', '#f4a0a4', '#ffdcc0', '#ffc9c0'] : [P.nuage[0], melange(P.nuage[0], P.eau[0], .25), melange(P.nuage[0], P.ciel[3], .4), P.nuage[1], P.nuage[1]];
-    const fond = natif ? c => { ciel(c, [[0, '#2d4a86'], [.34, '#5c74ae'], [.56, '#d795a4'], [.7, '#ffd4a2'], [1, '#ffd4a2']]); halo(c, W * x, H * .7, W * .9, '#ffe0a8', .7); } : c => { ciel5(c, P, hz); if (m !== 'jour') traits(c, P.trait, [[.24, .34, .46, .3], [.4, .356, .26, .2]]); };
-    const sol = c => natif ? soleil(c, W * x, H * .625, S() * .075) : astreP(c, P, hz, x);
+    const fond = natif ? c => { ciel(c, [[0, '#2d4a86'], [.34, '#5c74ae'], [.56, '#d795a4'], [.7, '#ffd4a2'], [1, '#ffd4a2']]); halo(c, W * x, H * .7, W * .9, '#ffe0a8', .7); traits(c, '#ffcfc4', [[.24, .34, .46, .4], [.4, .356, .26, .28], [.82, .47, .4, .35]]); } : c => { ciel5(c, P, hz); traits(c, P.trait, [[.24, .34, .46, .3], [.4, .356, .26, .2], [.82, .47, .4, .26]]); };
+    const sol = c => natif ? astre(c, W * x, H * .625, S() * .068, '#ffe0a8', .6) : astreP(c, P, hz, x);
+    /* quelques traits de nuage au ras de l'horizon, rien de plus */
+    const bas = c => traits(c, natif ? '#c888a8' : melange(P.nuage[0], P.ciel[3], .4), [[.16, .575, .55, .6, 4], [.34, .592, .3, .45, 3], [.86, .645, .5, .6, 4], [.72, .662, .3, .4, 3]]);
     return scene('La pleine mer', '', 9, fond, ajoute(P, hz, [
       [.6, sol],
-      [.8, c => nuee(c, W * .04, H * .575, W * .8, H * .085, col[0], .95, 41, [col[3], -9]), .003, 14],
-      [.8, c => nuee(c, W * 1.02, H * .645, W * .5, H * .055, col[1], .93, 9, [col[3], -9]), .005, 8],
-      [.8, c => voile(c, W * .34, H * .48, W * .55, col[4], .35), .003, 16],
+      [.8, bas, .002, 10],
       miroir(hz, { etire: 1.05, amp: 2.6, f1: 7, f2: 13, v: 1, force: .5, ride: natif ? '#ffd9c0' : P.reflet, teinte: natif ? ['#5a4a84', '#1c2250'] : P.eau, rides: false }),
-      [.8, c => nuee(c, W * .84, H * .6, W * .95, H * .14, col[2], .98, 5, [col[3], -9]), .004, 10]]), natif ? .3 : P.etoiles,
+      reflet(hz, x, natif ? '#ffe6c8' : P.reflet, m === 'jour' ? .7 : 1)]), natif ? .3 : P.etoiles,
       t => { const h = natif ? '#ffdca0' : P.astre.halo, ref = natif ? '#ffe6c8' : P.reflet; g.save(); g.translate(W * x, H * .7); g.scale(1, .42); halo(g, 0, 0, W * .5, h, .55 + .05 * Math.sin(t * .9)); g.restore();
         fils(.7, ref, x, { force: natif ? 1.3 : P.force * .9, n: 230 })(t);
         for (let i = 0; i < 4; i++) { const r = de(421 + i), q = (r() + t * (.008 + .008 * r())) % 1.6 - .3; g.save(); g.translate(W * q, H * (.69 + .03 * r())); g.scale(1, .06); halo(g, 0, 0, W * .5, natif ? '#ffd8c4' : P.brume, .3); g.restore(); } }); };
   /* les montagnes : de longues pentes qui se croisent au loin */
+  /* une montagne : des versants nets qui montent à un sommet ; la face qui tourne le dos à la lumière est plus sombre, séparée par une arête qui serpente */
+  const sommet = (c, pts, graine, cl, om, pied, droite = 1) => { const l = rocher(pts, .016, graine), B = H * pied, f = tracer(c, l, B), r = de(graine * 31 + 7); for (let i = 0; i < 4; i++) r();
+    const top = Math.min(...l.map(q => q[1])); f(); c.fillStyle = degr(c, top, B, cl[0], cl[1]); c.fill(); if (!om) return;
+    c.save(); f(); c.clip(); for (let i = 1; i < pts.length - 1; i++) { if (pts[i][1] >= pts[i - 1][1] || pts[i][1] >= pts[i + 1][1]) continue; const x = W * pts[i][0], y = H * pts[i][1], h = B - y;
+        const arete = casse([x, y], [x + droite * h * (.05 + .2 * r()), B], r, .16, 5); c.beginPath(); c.moveTo(x, y - 6 * u); suivre(c, arete); c.lineTo(x + droite * W, B); c.lineTo(W * pts[i + droite][0], H * pts[i + droite][1] - 8 * u); c.closePath(); c.fillStyle = degr(c, y, B, om[0], om[1]); c.fill(); }
+    c.restore(); };
   const PENTES = [[[[-.1, .6], [.08, .575], [.2, .592], [.34, .584], [.52, .622], [.72, .59], [.82, .598], [.94, .57], [1.1, .585]], 4, ['#e6afaa', '#f8d4bc'], .64],
     [[[-.1, .584], [.1, .606], [.3, .638], [.5, .656], [.7, .648], [1.1, .66]], 12, ['#cc919f', '#f0c4b8'], .675],
     [[[-.1, .675], [.3, .672], [.52, .66], [.7, .63], [.86, .606], [1.1, .598]], 27, ['#ac7c98', '#e4b4b4'], .7],
@@ -148,26 +158,32 @@
     [[[-.1, .712], [.1, .724], [.3, .772], [.52, .806], [.8, .82], [1.1, .83]], 47, ['#4a4472', '#907898'], .85],
     [[[-.1, .87], [.36, .852], [.6, .82], [.8, .776], [1.1, .744]], 53, ['#2f305a', '#66587e'], .92],
     [[[-.1, .822], [.2, .856], [.46, .916], [.74, .94], [1.1, .925]], 59, ['#171a38', '#262648'], 1]];
-  const MONTS = m => { const P = MOMENTS[m], natif = m === 'matin', x = natif ? .56 : P.astre.x, hz = .6;
-    const p = PENTES.map(([pts, graine, cl, pied], i) => [.6, c => { const l = rocher(pts, .022, graine), top = H * Math.min(...pts.map(q => q[1])); tracer(c, l, H)();
-      const k = i / (PENTES.length - 1), t = melange(P.mont[0], P.mont[1], k ** .85); const [a, b] = natif ? cl : [t, melange(t, P.brume, .45 * (1 - k * .8))]; c.fillStyle = degr(c, top, H * pied, a, b); c.fill();
+  const MONTS = m => { const B = MOMENTS[m], natif = m === 'matin', hz = .6, x = natif || !B.astre.lune ? .8 : B.astre.x;
+    /* le soleil haut, bien visible au-dessus des sommets */
+    const P = { ...B, astre: { ...B.astre, x, dy: Math.max(B.astre.dy, .29), r: B.astre.lune ? B.astre.r : .058 } }, droite = -1;
+    const ton = (k, clarte = 0) => melange(melange(P.mont[0], P.mont[1], k), P.brume, clarte);
+    const loin = c => sommet(c, [[-.1, .6], [.06, .56], [.14, .578], [.27, .535], [.4, .6], [.56, .575], [.66, .592], [.84, .545], [1.1, .6]], 5, natif ? ['#d0a2b4', '#ecc4bc'] : [ton(.16), ton(.08, .4)], natif ? ['#b98aac', '#e0b4b8'] : [ton(.3), ton(.12, .4)], .65, droite);
+    const grande = c => { sommet(c, [[-.3, .67], [.12, .63], [.24, .645], [.62, .485], [.86, .6], [.95, .585], [1.25, .68]], 19, natif ? ['#c489a0', '#d8a8b4'] : [ton(.34), ton(.2, .35)], natif ? ['#7c5c8c', '#c096ac'] : [ton(.62), ton(.3, .3)], .72, droite);
+      c.fillStyle = degr(c, H * .63, H * .71, rgba(natif ? '#fbdcc8' : P.brume, 0), rgba(natif ? '#fbdcc8' : P.brume, .5)); c.fillRect(0, H * .63, W, H * .09); };
+    const p = PENTES.slice(3).map(([pts, graine, cl, pied], i) => [.6, c => { const l = rocher(pts, .022, graine), top = H * Math.min(...pts.map(q => q[1])); tracer(c, l, H)();
+      const k = (i + 3) / (PENTES.length - 1), t = ton(k ** .85); const [a, b] = natif ? cl : [t, melange(t, P.brume, .45 * (1 - k * .8))]; c.fillStyle = degr(c, top, H * pied, a, b); c.fill();
       if (!natif && P.astre.lune) { c.save(); c.clip(); c.filter = `blur(${2 * u}px)`; c.beginPath(); suivre(c, l); c.strokeStyle = P.lum; c.lineWidth = 2.6 * u; c.stroke(); c.restore(); } }]);
-    const fond = natif ? c => { ciel(c, [[0, '#2a3a66'], [.2, '#51699a'], [.38, '#a79cbc'], [.5, '#eeb9ac'], [.6, '#fbdcb6'], [1, '#fbdcb6']]); astre(c, W * x, H * .555, S() * .07, '#ffe2b8', .65); traits(c, '#f3cfca', [[.22, .29, .46, .35], [.38, .305, .26, .22], [.8, .39, .38, .3]]); } : cielP(P, hz);
-    return scene('Les montagnes', '', 61, fond, ajoute(P, hz, [...p, lueurP(P, hz, x)]), natif ? .26 : P.etoiles, brumes(.62, .16, natif ? '#fbdcc8' : P.brume, .2, 8)); };
+    const fond = natif ? c => { ciel(c, [[0, '#2a3a66'], [.2, '#51699a'], [.38, '#a79cbc'], [.5, '#eeb9ac'], [.6, '#fbdcb6'], [1, '#fbdcb6']]); astre(c, W * x, H * .31, S() * .058, '#ffe2b8', .75); traits(c, '#f3cfca', [[.22, .29, .46, .35], [.38, .305, .26, .22], [.3, .42, .38, .3]]); } : cielP(P, hz, x);
+    return scene('Les montagnes', '', 61, fond, ajoute(P, hz, [[1, loin], [.6, grande], ...p, lueurP(P, hz, x)]), natif ? .26 : P.etoiles, brumes(.66, .14, natif ? '#fbdcc8' : P.brume, .18, 8)); };
   /* au-dessus des nuages : on est dans le ciel, des bancs qui glissent à des vitesses différentes */
   const NUAGES = m => { const P = MOMENTS[m], hz = .62, x = m === 'jour' ? .66 : P.astre.x;
-    /* un nuage : le corps dans l'ombre, puis le même nuage en plus petit et clair posé vers la lumière, comme la face éclairée des dunes */
-    const gros = (c, cx, cy, l, h, col, lum, graine, sens) => { nuee(c, cx, cy, l, h, lum, .98, graine); nuee(c, cx - sens * 5 * u, cy + 8 * u, l * .98, h * .94, col, .99, graine); };
-    const clairN = k => melange(melange(P.nuage[1], P.astre.halo, .3), P.nuage[0], k * .25);
-    const ombreN = k => melange(melange(P.ciel[3], P.nuage[0], .55), P.ombre[1], .12 + .5 * k);
-    const sens = x < .5 ? 1 : -1;
-    const banc2 = (y, l, h, k, graine, liste) => c => { liste.forEach(([px, py, e], i) => gros(c, W * px, H * (y + py), W * l * e, H * h * e, ombreN(k), clairN(k), graine + i * 7, sens));
-      const col = ombreN(k); c.fillStyle = degr(c, H * (y - .025), H * (y + .07), rgba(col, 0), rgba(col, .95)); c.fillRect(-40, H * (y - .025), W + 80, H); };
-    const tour = (px, y, k, graine, dx0) => c => { for (const [dx, dy, l, h, g2] of [[0, -.085, .4, .11, 0], [-.13, -.04, .48, .095, 5], [.15, -.025, .46, .08, 9], [.02, .012, .85, .09, 13]]) gros(c, W * (px + dx * dx0), H * (y + dy), W * l, H * h, ombreN(k), clairN(k), graine + g2, sens); };
-    const p = [[1.4, tour(.02, .655, .2, 31, -1), .002, 10], [1.4, tour(1.02, .7, .45, 57, 1), .0025, 12], [1.6, banc2(.645, .42, .035, 0, 3, [[.1, 0, 1], [.42, .004, .7], [.72, -.003, .9], [1, .002, .7]]), .002, 8],
-      [1.1, banc2(.69, .62, .075, .25, 21, [[.02, .012, .8], [.36, .006, .6], [.82, 0, 1.15]]), .003, 14],
-      [.8, banc2(.765, .8, .11, .5, 44, [[.2, 0, 1.1], [.66, .022, .7], [1.02, .01, .75]]), .004, 18],
-      [.7, banc2(.86, 1, .13, .75, 67, [[.86, -.01, 1.05], [.34, .03, .7], [-.04, .012, .8]]), .005, 22],
-      [.6, banc2(.985, 1.2, .14, 1, 90, [[.08, 0, 1], [.7, .02, .9]]), .006, 26]];
+    const clairN = k => melange(melange(P.nuage[1], P.astre.halo, .3), P.nuage[0], k * .3);
+    const ombreN = k => melange(melange(P.ciel[3], P.nuage[0], .55), P.ombre[1], .1 + .5 * k);
+    /* bosses : [milieu, largeur, hauteur] en parts de l'écran */
+    const banc2 = (y, k, bosses) => c => { const haut = H * (y - Math.max(...bosses.map(q => q[2]))), corps = degr(c, haut, H * (y + .07), melange(clairN(k), ombreN(k), .35), ombreN(k));
+      for (const [mx, l, h] of [...bosses].sort((a, b) => b[2] - a[2])) { const X = W * mx, a = W * l / 2, b = H * h, Y = H * y + 4 * u;
+        const f = () => { c.beginPath(); c.moveTo(X - a * 1.25, Y + b * .5); c.bezierCurveTo(X - a, Y - b * .55, X - a * .5, Y - b, X + a * .08, Y - b); c.bezierCurveTo(X + a * .62, Y - b, X + a, Y - b * .5, X + a * 1.25, Y + b * .5); c.closePath(); };
+        f(); c.fillStyle = corps; c.fill(); c.save(); f(); c.clip(); c.filter = `blur(${4 * u}px)`; f(); c.strokeStyle = rgba(clairN(k), .8); c.lineWidth = 9 * u; c.stroke(); c.restore();
+        c.fillStyle = degr(c, Y - b * .4, Y + b * .5, rgba(ombreN(k), 0), ombreN(k)); c.fillRect(X - a * 1.3, Y - b * .4, a * 2.6, b * .9 + 2); }
+      c.fillStyle = degr(c, H * y, H * (y + .03), rgba(ombreN(k), 0), ombreN(k)); c.fillRect(-40, H * y, W + 80, H * .03); c.fillStyle = ombreN(k); c.fillRect(-40, H * (y + .03), W + 80, H); };
+    const p = [[1.6, banc2(.668, 0, [[.0, .34, .058], [.17, .2, .026], [.31, .26, .016], [.46, .18, .022], [.6, .3, .012], [.76, .24, .03], [.9, .22, .05], [1.02, .3, .095]]), .002, 8],
+      [1.1, banc2(.728, .25, [[.03, .3, .034], [.22, .42, .05], [.44, .24, .022], [.62, .34, .032], [.82, .28, .02], [.98, .36, .042]]), .003, 14],
+      [.9, banc2(.815, .55, [[.1, .4, .04], [.34, .5, .056], [.56, .26, .024], [.76, .44, .046], [1, .34, .03]]), .004, 18],
+      [.8, banc2(.925, .85, [[.0, .46, .052], [.28, .34, .03], [.52, .6, .064], [.8, .4, .034], [1.02, .42, .05]]), .005, 22]];
     const fond = c => { ciel5(c, P, hz + .04); astreP(c, P, hz, x); traits(c, P.trait, [[.24, hz - .34, .46, .3], [.4, hz - .325, .26, .2], [.8, hz - .22, .36, .26]]); };
     return scene('Au-dessus des nuages', '', 137, fond, ajoute(P, hz, [...p, lueurP(P, hz, x)]), P.etoiles, grains(P, .5, 90)); };
