@@ -37,3 +37,9 @@ tout orange « planète Mars », effet 3D.
 5. Montagne : pic() (versants creux, calotte de neige), jamais de triangles à arête brisée.
 6. Avant / Après : avant.js dessine l'ancienne version, animée, dans le même écran.
 
+
+## Appris au tour 19
+- Net plutôt que flou : halo doux mais bord du soleil et de la lune francs ; flous de couches réduits.
+- Reflet de l'astre : presque rond, ondulé très légèrement.
+- Temps qu'il fait = une palette de plus (`neige`, `pluie` dans MOMENTS) + un voile de flocons ou de pluie : chaque lieu l'obtient sans rien dessiner.
+- Nuages nets : cinq ciels (`nuages5`) qui changent selon le lieu et le moment ; aucun la nuit ni sous les aurores.

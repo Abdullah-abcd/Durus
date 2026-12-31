@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0e1c"><title>Paysages et ciels, tour 18 (essai)</title>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0e1c"><title>Paysages et ciels, tour 19 (essai)</title>
 <style>
 @font-face{font-family:Figtree;src:url(figtree.woff2) format('woff2');font-weight:300 900}@font-face{font-family:Naskh;src:url(naskh.woff2) format('woff2');font-weight:400 700}
 *{box-sizing:border-box;margin:0;padding:0}html,body{height:100%;overflow:hidden;background:#0a0e1c;color:#fff;font:15px Figtree,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -14,8 +14,8 @@
 #cote button{width:46px;height:46px;border-radius:50%;border:0;background:#0a1020a6;color:#fff;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 #cote button.on{background:#f0b95a;color:#241403}#cote svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#cote button.on svg{fill:currentColor}
 #nom{position:fixed;left:12px;bottom:14px;padding:9px 15px;border-radius:20px;background:#0a1020a6;font-weight:700;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:opacity .4s}#nom small{display:block;font-weight:500;font-size:12px;opacity:.75}
-#heures{position:fixed;left:12px;bottom:74px;display:flex;gap:6px;padding:5px;border-radius:30px;background:#0a1020a6;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:opacity .4s}
-#heures button{width:42px;height:42px;border-radius:50%;border:0;background:none;color:#fff;display:grid;place-items:center;cursor:pointer}#heures button.on{background:#f0b95a;color:#241403}#heures svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#heures{position:fixed;left:12px;bottom:74px;display:flex;gap:2px;padding:5px;border-radius:30px;background:#0a1020a6;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:opacity .4s}
+#heures button{width:36px;height:40px;border-radius:50%;border:0;background:none;color:#fff;display:grid;place-items:center;cursor:pointer}#heures button.on{background:#f0b95a;color:#241403}#heures svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #bascule{position:fixed;left:10px;top:max(10px,env(safe-area-inset-top));display:flex;padding:3px;border-radius:20px;background:#0a1020b3;z-index:5;transition:opacity .4s}
 #bascule button{border:0;background:none;color:#fff;font:700 13px Figtree,sans-serif;padding:7px 12px;border-radius:16px;cursor:pointer}#bascule button.on{background:#f0b95a;color:#241403}
 .seul #ecran,.seul #cote,.seul #nom,.seul #heures,.seul #bascule{opacity:0;pointer-events:none}
@@ -35,11 +35,13 @@
 <button data-h="couchant" aria-label="Couchant"><svg viewBox="0 0 24 24"><path d="M3 18h18M6.500 18a5.500 5.500 0 0 1 11 0M12 3v5m0 0L9.500 5.500M12 8l2.500-2.500"/></svg></button>
 <button data-h="nuit" aria-label="Nuit"><svg viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg></button>
 <button data-h="aurore" aria-label="Aurores boréales"><svg viewBox="0 0 24 24"><path d="M4 20c0-7 2-12 4-14M10 20c0-8 1.500-13 3.500-16M16 20c0-6 1.500-10 4-13"/></svg></button>
+<button data-h="neige" aria-label="Neige"><svg viewBox="0 0 24 24"><path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9"/></svg></button>
+<button data-h="pluie" aria-label="Pluie"><svg viewBox="0 0 24 24"><path d="M7 14a4 4 0 0 1 .5-8A5 5 0 0 1 17 7a3.500 3.500 0 0 1 0 7zM8 17l-1 3M13 17l-1 3M18 17l-1 3"/></svg></button>
 </div>
 <div id="nom"></div>
 <script src="avant.js"></script>
 <script src="styles.js"></script>
 <script src="micro.js"></script>
-<script src="suivante.js" data-n="18"></script>
+<script src="suivante.js" data-n="19"></script>
 <script>RetourMicro.init({ maquette: 'durus-paysages', projet: 'Durus', bas: 12 });</script>
 </body></html>
