@@ -48,3 +48,7 @@
 .iv24 .iv25{background:url(img/invoc25.webp) center/cover;box-shadow:inset 0 0 0 1.5px #ffffff38;justify-content:flex-end;padding-bottom:9px;font-size:18px;text-shadow:0 1px 8px #0b1430,0 0 18px #0b1430}
 .fv25 button{height:58px!important;border-radius:22px!important;padding:0 16px 0 8px!important;background:#ffffff1f!important;box-shadow:inset 0 0 0 1px #ffffff26!important;text-align:left}.fv25 button>i{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--or);color:var(--suror)}.fv25 button>i .ic{width:19px;height:19px}.fv25 .aj>i{background:#ffffff26;color:#fff}.fv25 span{display:flex;flex-direction:column;line-height:1.2}.fv25 b{font-size:15px}.fv25 small{font-size:12.5px;opacity:.8}
 #tel .vivant .stl button{transition:color .07s linear,text-shadow .1s linear}
+
+/* maquette 26 : la grande dune du sentier */
+.mont25 .montee canvas.sable26{position:absolute;left:0;top:0;width:100%;height:100%;z-index:1;pointer-events:none}.mont25 .montee canvas.feu26{z-index:2;-webkit-mask-image:linear-gradient(to top,#000 calc(var(--p) - 90px),transparent calc(var(--p) + 70px));mask-image:linear-gradient(to top,#000 calc(var(--p) - 90px),transparent calc(var(--p) + 70px))}
+.mont25 .montee svg.chemin26{position:absolute;left:0;top:0;inset:auto;z-index:3;overflow:visible;pointer-events:none}.mont25 .montee svg.par26{will-change:transform}

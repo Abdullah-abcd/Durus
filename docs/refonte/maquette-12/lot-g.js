@@ -22,6 +22,7 @@
   const joue = () => S().son === 'coran' && S().c.joue;
   const lance = n => { Object.assign(S().c, { n, t: 0, joue: true, fin: null, ph: 0, pt: 0, tour: 1, verset: 1, coeur: false }); api.pauseFilm(); S().son = 'coran'; };
   const ici = s => S().son === 'coran' && S().c.n === s ? Math.min(AYAS[s - 1] - 1, Math.floor(S().c.t / DUREE * AYAS[s - 1])) : -1;
+  const fini = s => { const x = S().c.t / DUREE * AYAS[s - 1]; return Math.min(1, x - Math.floor(x)); };
   const chiffres = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
   /* le texte (coran.js) en pages, comme le Mushaf de Médine : 604 pages, la reprise au verset près */
   const DEB = AYAS.reduce((t, n) => (t.push(t.at(-1) + n), t), [0]);
@@ -40,7 +41,7 @@
     return `<section class="g-pg" data-p="${p}"><div class="g-texte ar" lang="ar">${h}</div><p class="g-fin"><span>${p + 1}</span></p></section>`; };
   const enHaut = z => { const haut = z.getBoundingClientRect().top + 12; for (const e of z.querySelectorAll('.g-v')) { const r = e.getClientRects(); if (r.length && r[r.length - 1].bottom > haut + 20) return +e.dataset.v; } return null; };
   const titre = a => { const s = sourate(a); return `<b>${s} · ${nom(s)}</b><small>page ${page(a) + 1} · juz ${juz(a)}</small>`; };
-  const va = (z, a) => { const e = z.querySelector(`.g-v[data-v="${a}"]`); if (e) z.scrollTop += e.getClientRects()[0].top - z.getBoundingClientRect().top - 14; };
+  const va = (z, a) => { const e = z.querySelector(`.g-v[data-v="${a}"]`); const r0 = e && e.getClientRects()[0]; if (r0) z.scrollTop += r0.top - z.getBoundingClientRect().top - 14; };
   const plus = z => { const dern = +[...z.querySelectorAll('.g-pg')].at(-1).dataset.p; if (dern < 603) z.querySelector('.g-fil').insertAdjacentHTML('beforeend', unePage(dern + 1)); };
   const avant = z => { const prem = +z.querySelector('.g-pg').dataset.p; if (!prem) return; const h = z.scrollHeight; z.querySelector('.g-fil').insertAdjacentHTML('afterbegin', unePage(prem - 1)); z.scrollTop += z.scrollHeight - h; };
   const barre = s => {
@@ -61,7 +62,7 @@
         const pied = z.querySelector('.g-barre'), rep = z.querySelector('.g-reprendre'); z.after(pied); if (rep) pied.prepend(rep);
         requestAnimationFrame(() => {
           va(z, v.a); if (v.ma) z.querySelector(`.g-v[data-v="${v.a}"]`)?.classList.add('g-ici');
-          let t = 0; z.onscroll = () => { clearTimeout(t); t = setTimeout(() => { if (!z.isConnected) return; if (z.scrollTop < 60) avant(z); if (z.scrollHeight - z.scrollTop - z.clientHeight < 500) plus(z);
+          z.addEventListener('pointerdown', () => { z._doigt = Date.now(); }, { passive: true }); let t = 0; z.onscroll = () => { clearTimeout(t); t = setTimeout(() => { if (!z.isConnected) return; if (z.scrollTop < 60) avant(z); if (z.scrollHeight - z.scrollTop - z.clientHeight < 500) plus(z);
             const a = enHaut(z); if (a === null) return; v.a = a; v.s = sourate(a); if (v.ma) o.marque = a; const t2 = z.closest('.app').querySelector('.g-ou'); if (t2) t2.innerHTML = titre(a); }, 160); };
         });
         marque(z, v.s);
@@ -69,8 +70,9 @@
   };
   const marque = (z, s) => {
     const k = ici(s), e = k < 0 ? null : z.querySelector(`.g-v[data-v="${DEB[s - 1] + k}"]`), avant = z.querySelector('.g-v.lu');
-    if (e === avant) return; avant?.classList.remove('lu'); if (!e) return; e.classList.add('lu');
-    if (O().suivre && joue()) { const r = e.getBoundingClientRect(), q = z.getBoundingClientRect(); if (r.top < q.top + 20 || r.bottom > q.bottom - 20) z.scrollTo({ top: z.scrollTop + r.top - q.top - z.clientHeight * .3, behavior: 'smooth' }); }
+    if (e) { /* mot après mot : ce qui est dit reste clair, sans saut */ const w = e._w ||= [...e.querySelectorAll('.g-w')], n = Math.ceil(fini(s) * w.length); if (e._n !== n) { e._n = n; w.forEach((x, i) => x.classList.toggle('dit26', i < n)); } }
+    if (e === avant) return; if (avant) { avant.classList.remove('lu'); avant._n = null; avant.querySelectorAll('.dit26').forEach(x => x.classList.remove('dit26')); } if (!e) return; e.classList.add('lu');
+    if (O().suivre && joue() && Date.now() - (z._doigt || 0) > 4000) { const r = e.getBoundingClientRect(), q = z.getBoundingClientRect(); if (r.top < q.top + 20 || r.bottom > q.bottom - 20) z.scrollTo({ top: z.scrollTop + r.top - q.top - z.clientHeight * .3, behavior: 'smooth' }); }
   };
   A.g_malecture = () => A.g_lire(sourate(marqueur()));
   A.g_reprendre = () => { const v = api.vue(); v.a = marqueur(); v.ma = true; redit(); };
@@ -89,7 +91,9 @@
     entendu = c.n;
     const z = api.q$('.zone'); if (z && joue()) marque(z, v.s);
   });
-  A.g_lire = n => { S().feuille = null; api.aller({ n: 'g_lire', s: +n }); };
+  /* on arrive là où la voix en est ; sinon, au début */
+  A.g_lire = (n, a) => { S().feuille = null; const k = ici(+n), v = { n: 'g_lire', s: +n }; if (a !== undefined) v.a = +a; else if (k > 0) v.a = DEB[n - 1] + k; if (v.a !== undefined) v.ma = false; if (k >= 0) O().suivre = true; api.aller(v); };
+  window.LIRE26 = { DEB, sourate, verset, nom, ici, O };
   
   A.g_va = () => { const v = api.vue(); v.s = S().c.n; v.a = DEB[v.s - 1]; v.ma = false; redit(); };
   A.g_joue = () => { const s = api.vue().s, c = S().c; if (S().son === 'coran' && c.n === s) { c.joue = !c.joue; if (c.joue) api.pauseFilm(); } else lance(s); entendu = s; redit(); };

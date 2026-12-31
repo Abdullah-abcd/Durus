@@ -5,7 +5,7 @@ window.Voyage = (() => {
   'use strict';
   const TAU = Math.PI * 2, toile = document.createElement('canvas'), g = toile.getContext('2d'), decor = document.createElement('canvas'), dg = decor.getContext('2d');
   toile.className = 'voy'; toile.setAttribute('aria-hidden', 'true');
-  let W = 0, H = 0, R = 1, u = 1, cam = 0, lum = 0, marche = null, sale = true, dernier = 0, api = {}, vise = .47, tourne = false;
+  let W = 0, H = 0, R = 1, u = 1, cam = 0, lum = 0, marche = null, sale = true, dernier = 0, api = {}, vise = .47, viseA = .47, tourne = false, eclos = 0, allait = false;
   const mix = (a, b, t) => a + (b - a) * t, borne = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), doux = t => t * t * (3 - 2 * t);
   const de = n => () => (n = (n * 16807) % 2147483647) / 2147483647;
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), rgba = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`, m3 = (a, b, t) => a.map((x, i) => mix(x, b[i], t));
@@ -49,8 +49,10 @@ window.Voyage = (() => {
     10: [[1, 0, .2], [1, 1, .8], [1, 0, .07], [1, 1, .93], [0, 0, .3], [0, 1, .7], [0, 0, .175], [0, 1, .825], [0, 0, .05], [0, 1, .95]] };
   const maisons = () => { const l = (api.lumieres || []).slice(0, 10), pl = PLACES[l.length] || PLACES[10], h = Math.min(l.length <= 3 ? 92 : l.length <= 6 ? 76 : 62, H * .1 * (l.length <= 3 ? 1.2 : 1)) * Math.min(1.2, u); return l.map((q, i) => { const [k, d, x] = pl[i], P = plan(CRETES[k].P), [px, py] = pose(P, x, crete(k, !d, x)); return { ...q, n: i, k, x: px, y: py, h: h * P.z * (k ? 1 : .92) }; }); };
   /* ta maison, au bout du chemin, sur le sommet */
-  const tienne = () => { const P = plan(1), [x, y] = pose(P, ...pts[0]), f = borne(cam - 1); return { ...(api.toi || {}), x, y: y + 2, h: Math.min(76, H * .108) * Math.min(1.2, u) * P.z * (1 + .38 * f) }; };
-  const poser = (c, q) => { const e = q.dessin?.(); if (!e?.pret) return; const w = q.h * .75; c.fillStyle = 'rgba(24,16,60,.32)'; c.beginPath(); c.ellipse(q.x - w * .1, q.y + q.h * .012, w * .44, q.h * .045, 0, 0, TAU); c.fill(); c.drawImage(e, q.x - w / 2, q.y - q.h * (150 / 160) + q.h * .02, w, q.h); };
+  const tienne = () => { const P = plan(1), [x, y] = pose(P, ...pts[0]), f = borne(cam - 1); return { ...(api.toi || {}), x, y: y + 2, h: Math.min(76, H * .108) * Math.min(1.2, u) * P.z * (1 + .3 * doux(f)), lueur: api.toi?.on && !marche ? 1 : doux(borne((lum - 1.42) / .58)) }; };
+  const poser = (c, q) => { const L = q.lueur, e = q.dessin?.(L === undefined ? undefined : false); if (!e?.pret) return; const w = q.h * .75; c.fillStyle = 'rgba(24,16,60,.32)'; c.beginPath(); c.ellipse(q.x - w * .1, q.y + q.h * .012, w * .44, q.h * .045, 0, 0, TAU); c.fill(); const pose1 = i => c.drawImage(i, q.x - w / 2, q.y - q.h * (150 / 160) + q.h * .02, w, q.h); pose1(e);
+    /* ta maison s'allume peu à peu, à mesure que la lumière approche : la même maison, éclairée, par-dessus */
+    if (L > 0) { const a = q.dessin(true); if (a?.pret) { c.save(); c.globalAlpha = L; pose1(a); c.restore(); } } };
   const bande = (c, k, T, voile) => { const P = plan(CRETES[k].P), base = m3(T.ombre[0], T.brume, voile), clair = m3(T.clair[0], T.brume, voile * .8), trace = dy => { for (const g of [1, 0]) { c.beginPath(); for (let i = 0; i <= 30; i++) { const x = (g ? -.25 : .5) + .75 * i / 30, [px, py] = pose(P, x, crete(k, g, x)); i ? c.lineTo(px, py + dy) : c.moveTo(px, py + dy); } const [xb] = pose(P, g ? .5 : 1.25, 0), [xa] = pose(P, g ? -.25 : .5, 0); c.lineTo(xb, H); c.lineTo(xa, H); c.closePath(); const [, yt] = pose(P, 0, .27 + .07 * k); c.fillStyle = lin(c, xa, yt, g ? xb : mix(xa, xb, .7), yt + H * .16, g ? [[0, rgba(base)], [.55, rgba(m3(base, clair, .25))], [1, rgba(clair)]] : [[0, rgba(base)], [.35, rgba(m3(base, clair, .55))], [1, rgba(clair)]]); c.fill(); if (!dy) { c.save(); c.clip(); c.lineWidth = 9 * u; c.strokeStyle = rgba(m3(clair, [255, 240, 214], .5), .16); c.beginPath(); for (let i = 0; i <= 30; i++) { const x = (g ? -.25 : .5) + .75 * i / 30, q = pose(P, x, crete(k, g, x)); i ? c.lineTo(...q) : c.moveTo(...q); } c.stroke(); c.restore(); } } };
     trace(0); const l = maisons().filter(q => q.k === k); if (!l.length) return; for (const q of l) poser(c, q);
     /* le sable revient sur le pied des murs */
@@ -80,21 +82,25 @@ bande(c, 0, T, .42); { const y = pose(plan(.5), 0, .4)[1]; c.fillStyle = lin(c, 
     const T = teinte(cam), P2 = plan(1), P0 = plan(.34), hz = pose(P0, 0, .43)[1], nuit = borne(cam / 2);
     for (const [x, y, r, p, v] of etoiles) { const a = (.12 + nuit * .8) * (.6 + .4 * Math.sin(t * v + p)) * (1 - y * .9); if (a > .02) { const yy = y * hz * .86 + (P0.dy * .4) * H; g.fillStyle = `rgba(255,248,232,${a})`; g.beginPath(); g.arc(x * W, yy, r * u, 0, TAU); g.fill(); } }
     scintille(g, W * .24, H * (.235 - .03 * nuit), 7 * u * (1 + .06 * Math.sin(t * 1.7)), .35 + .6 * nuit);
-    for (const q of [...maisons(), tienne()]) if (q.on) { const bat = .86 + .14 * Math.sin(t * 1.4 + (q.n ?? 9) * 2); halo(g, q.x, q.y - q.h * .26, q.h * .62, [255, 200, 120], .5 * bat); halo(g, q.x, q.y - q.h * .02, q.h * .5, [255, 214, 140], .42 * bat); }
+    for (const q of [...maisons(), tienne()]) if (q.on || q.lueur > 0) { const age = eclos ? t - eclos : 99, d = q.lueur === undefined ? .5 + (q.n ?? 0) * .13 : 0, vague = age > d && age < d + 1.8 ? Math.sin(Math.PI * (age - d) / 1.8) : 0, bat = (.86 + .14 * Math.sin(t * 1.4 + (q.n ?? 9) * 2) + vague * .75) * (q.lueur ?? 1); halo(g, q.x, q.y - q.h * .26, q.h * .62, [255, 200, 120], .5 * bat); halo(g, q.x, q.y - q.h * .02, q.h * .5, [255, 214, 140], .42 * bat); }
     /* le chemin parcouru reste allumé ; ce qui reste se devine */
     const r0 = rang(lum), Q = i => pose(P2, ...surA(i)), trait = (a, b, l, col) => { g.beginPath(); let d = 1; for (let i = a; i < b; i += 1.5) { const q = Q(i); d ? g.moveTo(...q) : g.lineTo(...q); d = 0; } g.lineTo(...Q(b)); g.lineWidth = l * u; g.strokeStyle = typeof col === 'string' ? col : lin(g, 0, H * (vise + .07), 0, H * (vise + .24), [[0, rgba(...col)], [1, rgba(col[0], 0)]]); g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); };
     if (r0 > 1) { g.setLineDash([.1, 9 * u]); trait(0, r0, 2.6, rgba(T.or, .6)); g.setLineDash([]); }
     g.save(); g.globalCompositeOperation = 'screen'; for (const [l, a] of [[30, .03], [23, .035], [17, .045], [12, .06], [8, .1], [4.5, .2]]) trait(r0, 128, l, [[255, 184, 96], a]); g.restore(); trait(r0, 128, 2, [[255, 230, 178], .95]);
     /* la lumière elle-même : elle éclaire le sable autour d'elle */
     const [lx, ly] = Q(r0), b = 1 + .04 * Math.sin(t * 1.6), fin = borne(lum - 1); halo(g, lx, ly, W * (.34 + .34 * fin) * b, [255, 170, 92], .42 + .2 * fin); halo(g, lx, ly, W * .13 * b * (1 + fin), [255, 214, 140], .85); if (marche && fin < .97 || api.nue) { g.fillStyle = '#fff6de'; g.beginPath(); g.arc(lx, ly, (4.5 + 2.5 * fin) * u, 0, TAU); g.fill(); }
+    /* arrivé : une onde chaude part de ta maison et réveille celles des tiens, une par une */
+    if (eclos && t - eclos < 3.2) { const a = (t - eclos) / 3.2, m = tienne(), e = 1 - (1 - a) ** 3, f = (1 - a) ** 1.6; halo(g, m.x, m.y - m.h * .3, W * (.2 + .95 * e), [255, 196, 118], .5 * f); for (let i = 0; i < 22; i++) { const w = i * 2.399, q = e * (.5 + (i * 7 % 10) / 12), x = m.x + Math.cos(w) * W * .5 * q, y = m.y - m.h * .4 + Math.sin(w) * W * .3 * q - 26 * u * a; g.fillStyle = rgba(T.or, f * .85); g.beginPath(); g.arc(x, y, (1 + i % 3 * .5) * u, 0, TAU); g.fill(); } }
     /* le sable dans la lumière, très lent */
     for (const [x, y, r, p, v] of etoiles.slice(0, 26)) { const q = (x + t * .007 * v) % 1; g.fillStyle = rgba(T.or, .42 * Math.sin(q * Math.PI)); g.beginPath(); g.arc(q * W, H * (.3 + .4 * y) + Math.sin(t * .4 + p) * 6 * u, r * .8 * u, 0, TAU); g.fill(); }
   }
   function tour(ms) {
     if (!toile.isConnected) { tourne = false; return; } requestAnimationFrame(tour);
     if (toile.hidden || document.hidden || !W) return;
-    if (marche) { const f = borne((ms - marche.t0) / marche.d), e = x => doux(borne(x)); lum = mix(marche.de, marche.a, e(f * 1.22)); cam = mix(marche.de, marche.a, e((f - .16) / .84)); sale = true; if (f >= 1) { cam = lum = marche.a; const fin = marche.fin; marche = null; api.suivi?.(cam); fin?.(); } else api.suivi?.(cam); }
-    else if (ms - dernier < 48) return;
+    /* le tableau glisse vers sa nouvelle place, il ne saute jamais */
+    const glisse = Math.abs(viseA - vise) > .0004; if (glisse) { vise += (viseA - vise) * (1 - Math.exp(-Math.min(60, ms - dernier) / 420)); sale = true; if (!marche) api.suivi?.(cam); }
+    if (marche) { const f = borne((ms - marche.t0) / marche.d), e = x => doux(borne(x)); lum = mix(marche.de, marche.a, e(f * 1.22)); cam = mix(marche.de, marche.a, e((f - .16) / .84)); sale = true; if (f >= 1) { cam = lum = marche.a; const fin = marche.fin; marche = null; if (cam === 2) eclos = ms / 1000; api.suivi?.(cam); fin?.(); } else api.suivi?.(cam); }
+    else if (!glisse && !(eclos && ms / 1000 - eclos < 3.3) && ms - dernier < 48) return;
     dernier = ms; peins(ms / 1000);
   }
   const taille = () => { const b = toile.parentElement; if (!b) return; const w = b.clientWidth, h = b.clientHeight; if (!w || !h) return; const r = Math.min(w > 500 ? 1.25 : 2.5, devicePixelRatio || 1); if (w === W && h === H && r === R) return; W = w; H = h; R = r; u = W / 360; for (const t of [toile, decor]) { t.width = W * R; t.height = H * R; } const a = de(41); etoiles = Array.from({ length: 90 }, () => [a(), a() ** 1.3, .5 + a() * .9, a() * TAU, .4 + a()]); sale = true; };
@@ -102,9 +108,9 @@ bande(c, 0, T, .42); { const y = pose(plan(.5), 0, .4)[1]; c.fillStyle = lin(c, 
   return api = {
     toile, lumieres: [], toi: null, suivi: null, nue: false, get maisons() { return W ? [...maisons(), tienne()] : []; },
     /* l'étape en cours reste au-dessus du texte, quelle que soit la taille du téléphone */
-    pose(y) { const n = borne(H ? y / H : .47, .33, .5); if (Math.abs(n - vise) > .002) { vise = n; sale = true; } },
+    pose(y) { const n = borne(H ? y / H : .47, .33, .5); viseA = n; if (!allait) { vise = n; sale = true; } allait = true; },
     sur(boite) { if (toile.parentElement !== boite) boite.insertBefore(toile, boite.querySelector('.vue')); if (!tourne) { tourne = true; requestAnimationFrame(tour); } taille(); },
-    montre(x) { if (toile.hidden === !x) return; toile.hidden = !x; if (x) { const [w, h] = [W, H]; taille(); if (w !== W || h !== H) sale = true; if (W) { dernier = performance.now(); peins(dernier / 1000); } } },
+    montre(x) { if (!x) { allait = false; eclos = 0; } if (toile.hidden === !x) return; toile.hidden = !x; if (x) { const [w, h] = [W, H]; taille(); if (w !== W || h !== H) sale = true; if (W) { dernier = performance.now(); peins(dernier / 1000); } } },
     va(k, saut, fin, ms) { if (saut || Math.abs(k - cam) < .01) { cam = lum = k; marche = null; sale = true; api.suivi?.(cam); fin?.(); return; } marche = { de: cam, a: k, t0: performance.now(), d: ms || 3200 * Math.abs(k - cam), fin }; },
     lieu: k => { const P = plan(1), [x, y] = pose(P, ...surA(RANG[k])); return { x, y, s: P.z }; }, refait() { sale = true; }, get cam() { return cam; }, get marche() { return !!marche; },
   };
