@@ -680,3 +680,6 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - Sa réponse à `decisions/durus--D-publier-2912` : « J'attends le nouveau visuel ». Rien de publié, PR 16 non fusionnée. Le Coran amélioré (c78ceba) est gardé prêt et partira avec le nouveau visuel ; il faudra une nouvelle question sur la version exacte.
 - Sur c78ceba : essais téléphone (lancés à la main), écrans, lecteur réussis ; mise à jour réussie sur b38a3b9 (même application). `essai_savants` : échecs attendus sur la liste en ligne.
 - Non expliqué : un plantage natif de la scène `petit-ecran` sur b38a3b9. Rejoué 36 fois (c78ceba) et 36 fois (sources c7046eb, la famille) le 29/12 : 0 plantage (PR 22, branche claude/project-thread-2310mj). Depuis c78ceba le journal entier est gardé (`plantage.log`).
+
+## Fonds « pays musulmans » (style 2)
+- Version 9 (31/12) : `docs/refonte/pays9/` (maquette seule, PR 25, rien dans l’application). Attend son avis. Jamais essayée sur un téléphone.
