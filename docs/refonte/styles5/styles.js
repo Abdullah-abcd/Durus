@@ -55,10 +55,11 @@
 
   /* un nuage doux : des dômes, la même face claire et face à l'ombre que les dunes, et un bas qui se fond dans le ciel (aucun trait droit) */
   const doux = (c, x, y, l, h, liste, clair, ombre, dx, dy, flou, fondu = .5) => {
-    const [n, a] = toileN(), forme = () => { a.beginPath(); for (const [m, w, t] of liste) { const cx = x + m * l, rw = w * l / 2, th = t * h; a.moveTo(cx - rw, y); a.bezierCurveTo(cx - rw, y - th * .75, cx - rw * .56, y - th, cx, y - th); a.bezierCurveTo(cx + rw * .56, y - th, cx + rw, y - th * .75, cx + rw, y); a.bezierCurveTo(cx + rw * .6, y + th * .16, cx - rw * .6, y + th * .16, cx - rw, y); } };
+    const bx = Math.floor(x - l * .85), by = Math.floor(y - h * 1.2), bw = Math.ceil(l * 1.7), bh = Math.ceil(h * 1.55); if (bx > W || bx + bw < 0) return; const [n, a] = toileN(bw, bh); a.translate(-bx, -by); /* juste la place du nuage : des centaines tiennent sur un téléphone */
+    const forme = () => { a.beginPath(); for (const [m, w, t] of liste) { const cx = x + m * l, rw = w * l / 2, th = t * h; a.moveTo(cx - rw, y); a.bezierCurveTo(cx - rw, y - th * .75, cx - rw * .56, y - th, cx, y - th); a.bezierCurveTo(cx + rw * .56, y - th, cx + rw, y - th * .75, cx + rw, y); a.bezierCurveTo(cx + rw * .6, y + th * .16, cx - rw * .6, y + th * .16, cx - rw, y); } };
     modele(a, forme, y - h, y, clair, ombre, dx, dy, flou);
-    a.globalCompositeOperation = 'destination-out'; a.fillStyle = lin(a, 0, y - h * fondu, 0, y + h * .06, [[0, 'rgba(0,0,0,0)'], [.55, 'rgba(0,0,0,.55)'], [1, '#000']]); a.fillRect(0, y - h * fondu, W, H);
-    c.drawImage(n, 0, 0);
+    a.globalCompositeOperation = 'destination-out'; a.fillStyle = lin(a, 0, y - h * fondu, 0, y + h * .06, [[0, 'rgba(0,0,0,0)'], [.55, 'rgba(0,0,0,.55)'], [1, '#000']]); a.fillRect(bx, y - h * fondu, bw, bh);
+    c.drawImage(n, bx, by);
   };
   const DOME_A = [[-.33, .34, .3], [-.14, .42, .66], [.08, .44, 1], [.29, .34, .58], [.41, .22, .28]], DOME_B = [[-.34, .3, .42], [-.12, .5, .82], [.16, .34, .6], [.34, .3, .36]], DOME_C = [[-.3, .36, .5], [-.04, .36, .7], [.14, .32, 1], [.33, .34, .46]];
   const merSoir = (c, hz, sx) => eau(c, hz, [[0, '#e8a58c'], [.16, '#9d6f96'], [.5, '#4b4b80'], [1, '#1d2552']], sx, '#ffe2b0');
