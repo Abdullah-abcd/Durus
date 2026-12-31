@@ -1,10 +1,10 @@
   /* ====================== la page ====================== */
-  const LISTE = [MONTS, LAC, MER, DUNES], cle = ['monts', 'couchant', 'mer', 'dunes5'];
+  const LISTE = [MONTS, LAC, MER, DUNES, MATIN], cle = ['monts', 'couchant', 'mer', 'dunes5', 'matin'];
   let i = 0, motif = null, t = 0, avant = 0, dernier = 0;
   const taille = () => { R = Math.min(1.6, devicePixelRatio || 1); W = toile.width = Math.round(innerWidth * R); H = toile.height = Math.round(innerHeight * R); u = Math.max(.6, Math.min(W, H * .62) / 390); motif = grain(); LISTE.forEach(s => (s.c = null)); };
   const nom = document.getElementById('nom'), aimeB = document.querySelector('[data-a="aime"]'), aimes = new Set();
   const dis = () => { const s = LISTE[i]; nom.innerHTML = `${i + 1} · ${s.nom}<small>${s.dit}</small>`; aimeB.classList.toggle('on', aimes.has(cle[i])); aimeB.setAttribute('aria-pressed', aimes.has(cle[i])); };
-  const va = n => { i = (n + 4) % 4; try { localStorage.setItem('paysages1', i); } catch { /* rien */ } dis(); dernier = 0; };
+  const va = n => { i = (n + LISTE.length) % LISTE.length; try { localStorage.setItem('paysages1', i); } catch { /* rien */ } dis(); dernier = 0; };
   let base = null; (async () => { try { base = await window.claude?.use?.('db') || null; if (!base) return; const r = await base.collection('choix').get(); for (const d of r.docs) { const x = d.data(); if (x.aime && cle.includes(x.style)) aimes.add(x.style); } dis(); } catch { /* la page marche sans */ } })();
   const actes = { avant: () => va(i - 1), apres: () => va(i + 1), voir: () => document.body.classList.add('seul'),
     aime: () => { const k = cle[i], on = !aimes.has(k); on ? aimes.add(k) : aimes.delete(k); dis(); base?.doc('choix/' + k).set({ style: k, nom: LISTE[i].nom, aime: on, le: new Date().toISOString() }).catch(() => {}); } };
