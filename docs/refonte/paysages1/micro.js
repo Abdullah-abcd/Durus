@@ -435,11 +435,43 @@
       // tant que l'envoi n'a pas réussi, ce qui part reste dans le brouillon, devant la suite
       const b = !lot ? { texte: t, ecran, at: debut, essai }
         : { texte: entier(lot.d) + (t.trim() ? '\n' + t : ''), ecran: unir(lot.ecran, ecran), at: lot.debut, essai: lot.essai };
+      doubler(b);
       try {
         if (b.texte.trim()) localStorage.setItem(MIENNE, JSON.stringify(b));
         else localStorage.removeItem(MIENNE);
         return true;
       } catch { return false; /* stockage fermé : les mots restent en mémoire */ }
+    }
+    /* Le brouillon est aussi gardé dans la base de la page : une nouvelle version de la maquette ne l'efface pas.
+       On ne l'écrit qu'après l'avoir relu, pour ne jamais effacer par une case vide. */
+    let relu = false, tDouble = 0, doublure = '';
+    function doubler(b) {
+      if (envoyer || !relu) return;
+      clearTimeout(tDouble);
+      tDouble = setTimeout(async () => {
+        const t = b.texte.trim() ? b.texte : '';
+        if (t === doublure) return;
+        const db = await base();
+        if (db) try { await db.doc('brouillons/' + maquette.replace(/[^\w-]+/g, '-')).set({ texte: t, ecran: b.ecran || '', at: b.at || Date.now() }); doublure = t; } catch { /* le brouillon local reste */ }
+      }, 500);
+    }
+    async function relireDoublure() {
+      if (envoyer) return;
+      try {
+        const db = await base();
+        if (!db) return;
+        /* le tour d'avant aussi : son texte non envoyé suit la nouvelle version */
+        const noms = [maquette, maquette.replace(/\d+$/, n => n - 1)].map(n => n.replace(/[^\w-]+/g, '-'));
+        for (const nom of noms) {
+          const s = await auPlus(db.doc('brouillons/' + nom).get(), 8000, null), v = s?.exists && s.data();
+          if (!v?.texte?.trim()) continue;
+          doublure = nom === noms[0] ? v.texte : '';
+          if (!texte().trim() && !lot && !envois.some(e => e.texte === v.texte.trim())) { remettre(v.texte, v.ecran, v.at); ecrire(); dessiner(); }
+          if (nom !== noms[0]) db.doc('brouillons/' + nom).set({ texte: '', ecran: '', at: Date.now() }).catch(() => {});
+          break;
+        }
+        relu = true; garder();
+      } catch { /* la page marche sans */ }
     }
     /* Chaque onglet tient un verrou à son nom, que le navigateur rend quand l'onglet se ferme.
        Verrou libre = brouillon abandonné : le premier onglet qui s'ouvre le reprend, et lui seul.
@@ -1341,7 +1373,7 @@
     if (vv) { vv.addEventListener('resize', hauteur); vv.addEventListener('scroll', hauteur); }
     addEventListener('resize', () => { clavier(); ranger(true); rangerMini(true); taille(); hauteur(); if (etat === 'grand' && !toutLEcran()) { voulu = false; montrer('pause'); } });
 
-    theme(); placer(); ranger(); dessiner(); reprendreBrouillons(); suivre();
+    theme(); placer(); ranger(); dessiner(); reprendreBrouillons().then(() => setTimeout(relireDoublure, 300)); suivre();
   }
 
   window.RetourMicro = { init, contexte: t => contexte(t) };
