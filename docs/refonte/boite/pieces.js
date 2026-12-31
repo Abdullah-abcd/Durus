@@ -95,25 +95,26 @@
     const top = Math.min(...Q.map(q => q[1])); f(); c.fillStyle = degr(c, top, H * bas, cl[0], cl[1]); c.fill(); if (brume) { f(); c.fillStyle = lin(c, 0, H * bas - H * .07, 0, H * bas, [[0, rgba(brume, 0)], [1, rgba(brume, .75)]]); c.fill(); } };
   /* l'eau est un miroir : le ciel et ce qu'il porte (soleil, lune, nuages, montagnes) y reviennent à l'envers, brisés par les rides. Chaque ciel fait donc son propre reflet.
      hz : la ligne d'eau ; o : étirement, ampleur et finesse des rides, teinte de l'eau, éclats là où tombe la lumière */
-  const miroir = (hzf, o) => { let vu = null, petit = null; return { vivant: t => { const hz = Math.round(H * hzf), pas = Math.max(2, Math.round(2 * u)), fond = H - hz;
+  const miroir = (hzf, o) => { let vu = null; return { vivant: t => { const hz = Math.round(H * hzf), pas = 1, fond = H - hz;
     /* le ciel est copié une seule fois par image, puis découpé : bien plus léger sur un téléphone */
     if (!vu || vu[0].width !== W || vu[0].height !== hz) vu = toileN(W, hz); vu[1].drawImage(toile, 0, 0, W, hz, 0, 0, W, hz);
-    for (let y = hz; y < H; y += pas) { const d = (y - hz) / fond, q = 1 / (.12 + d), src = Math.max(0, hz - (y - hz) * o.etire - pas), dx = (Math.sin(q * o.f1 + t * o.v) * .65 + Math.sin(q * o.f2 - t * o.v * 1.7 + 2) * .35) * o.amp * u * (.15 + d * 1.6);
+    if (o.efface) { const [ex, ey, er, col] = o.efface, x = W * ex, y = H * ey, R2 = W * er * 2.2, d = vu[1].createRadialGradient(x, y, 0, x, y, R2); d.addColorStop(0, col); d.addColorStop(.5, col); d.addColorStop(1, rgba(col, 0)); vu[1].fillStyle = d; vu[1].fillRect(x - R2, y - R2, R2 * 2, R2 * 2); }
+    for (let y = hz; y < H; y += pas) { const d = (y - hz) / fond, q = 1 / (.12 + d), src = Math.max(0, hz - (y - hz) * o.etire - pas), dx = (Math.sin(q * o.f1 * .55 + t * o.v) * .75 + Math.sin(q * o.f2 * .55 - t * o.v * 1.7 + 2) * .25) * o.amp * u * d * 1.3;
       g.drawImage(vu[0], 0, src, W, pas, dx - o.amp * 2 * u, y, W + o.amp * 4 * u, pas);
     }
     /* des rides : de courts traits de lumière, tous différents, jamais une ligne d'un bord à l'autre */
     if (o.rides !== false) { const r = de(83); for (let i = 0; i < 150; i++) { const d = r() ** 1.4, x = r() * W, ph = r() * TAU, vif = Math.sin(t * o.v * (.6 + r()) + ph); if (vif < .2) continue; g.fillStyle = rgba(o.ride, (vif - .2) * o.force * (.25 + d * .5)); g.beginPath(); g.ellipse(x + Math.sin(t * o.v * .5 + ph) * 8 * u, hz + 4 * u + d * fond * .8, (3 + 16 * d * r()) * u, (.4 + d) * u, 0, 0, TAU); g.fill(); } }
-    /* le soleil dans l'eau : son disque se casse en lamelles, puis une traînée de paillettes qui s'élargit vers nous */
-    if (o.chemin) { const [sx, rs] = o.chemin, X = W * sx, R0 = W * rs;
-      for (let y = hz; y < H; y += pas) { const d = (y - hz) / fond, src = Math.max(0, hz - (y - hz) * o.etire - pas), j = (Math.sin(y * .19 / u + t * 2.3) + Math.sin(y * .071 / u - t * 1.6)) * R0 * .55 * Math.min(1, .25 + d * 3), x0 = Math.max(0, X - R0 * 2.4); g.drawImage(vu[0], x0, src, R0 * 4.8, pas, x0 + j, y, R0 * 4.8, pas); } }
     g.fillStyle = lin(g, 0, hz, 0, H, [[0, rgba(o.teinte[0], 0)], [.25, rgba(o.teinte[0], .2)], [.6, rgba(o.teinte[0], .5)], [1, rgba(o.teinte[1], .85)]]); g.fillRect(0, hz, W, fond);
     if (o.rides !== false) { g.fillStyle = rgba(o.ride, .16); g.fillRect(0, hz, W, u); }
-    if (o.chemin) { const [sx, rs, teinte = '#ffe9b8', lueur = '#fff0cc', force = 1] = o.chemin, X = W * sx, R0 = W * rs, r = de(131), k = .3;
-      if (!petit || petit[0].width !== Math.ceil(W * k) || petit[0].height !== Math.ceil(fond * k)) petit = toileN(W * k, fond * k);
-      const [pc, q] = petit; q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, pc.width, pc.height); q.setTransform(k, 0, 0, k, 0, -hz * k);
-      for (let i = 0; i < 700; i++) { const d = r() ** 1.5, a = (r() + r() + r() - 1.5) / 1.5, ph = r() * TAU, v = .5 + r() * 1.4, vif = .55 + .45 * Math.sin(t * v + ph); const y = hz + 2 * u + d * fond * .94, x = X + a * R0 * (.7 + 4.5 * d) + Math.sin(t * .6 + ph) * 4 * u; q.fillStyle = rgba(teinte, .42 * force * vif * (1 - d * .6) * (1 - Math.abs(a) * .8)); q.beginPath(); q.ellipse(x, y, (5 + 20 * d + 12 * r()) * u, (1 + 1.5 * d) * u, 0, 0, TAU); q.fill(); }
-      g.globalCompositeOperation = 'screen'; g.drawImage(pc, 0, hz, pc.width / k, pc.height / k);
-      g.save(); g.beginPath(); g.rect(0, hz, W, fond); g.clip(); g.translate(X, hz); g.scale(R0 * 2.4 / (fond * .8), 1); halo(g, 0, 0, fond * .8, lueur, .3 * force); g.restore(); g.globalCompositeOperation = 'source-over';
+    if (o.chemin) { const [sx, rs, teinte = '#ffe9b8', lueur = '#fff0cc', force = 1] = o.chemin, X = W * sx, R0 = W * rs, r = de(131);
+      g.globalCompositeOperation = 'screen';
+      /* une colonne de lumière continue et douce, puis des rides fines : des rangs serrés au loin, espacés près de nous */
+      g.save(); g.beginPath(); g.rect(0, hz, W, fond); g.clip(); g.translate(X, hz); g.scale(R0 * 2.6 / (fond * .9), 1); halo(g, 0, 0, fond * .9, lueur, .42 * force, 'screen'); g.restore(); g.globalCompositeOperation = 'screen';
+      for (let y = hz + 2 * u, n = 0; y < H; n++) { const d = (y - hz) / fond, large = R0 * (.9 + 3.2 * d);
+        for (let k = 0; k < 4; k++) { const ph = r() * TAU, v = .4 + r() * .9, a = (r() - .5) * 2, x = X + a * large * .8 + Math.sin(t * v * .7 + ph) * (3 + 9 * d) * u, vif = .5 + .5 * Math.sin(t * v + ph);
+          g.fillStyle = rgba(teinte, .85 * force * (.35 + .65 * vif) * (1 - d * .7) * (1 - Math.abs(a) * .7)); lame(g, x, y + (r() - .5) * 3 * u, large * (.18 + .42 * r()) * (.7 + .3 * vif), (.45 + .75 * d) * u); }
+        y += (2.6 + 9 * d) * u; }
+      g.globalCompositeOperation = 'source-over';
       /* la ligne d'horizon, doucement lumineuse sous le soleil */
       g.save(); g.translate(X, hz); g.scale(1, .045); halo(g, 0, 0, W * .6, lueur, .55 * force); g.restore(); }
     /* des éclats : de petits points de lumière qui naissent et s'éteignent */
@@ -136,22 +137,40 @@
     c.restore();
     c.save(); c.filter = `blur(${.8 * u}px)`; c.strokeStyle = 'rgba(255,232,196,.75)'; c.lineWidth = 1.5 * u; c.beginPath(); c.moveTo(gx, gy); c.quadraticCurveTo(...p(cg), sx, sy); if (cote < 0) c.quadraticCurveTo(...p(cd), dx, dy); c.stroke(); c.restore();
     if (brume) { forme(); c.fillStyle = lin(c, 0, B - H * .09, 0, B + H * .015, [[0, rgba(brume, 0)], [1, rgba(brume, .8)]]); c.fill(); } };
-  /* une montagne comme une dune : une grande forme naturelle, un versant à l'ombre coupé en S, la brume au pied.
-     pts : la crête, [x, y, 1 pour un sommet]. Les petits points entre les sommets font les épaules : aucune pente n'en recopie une autre */
-  const mont = (c, { pts, pied, clair, ombre, brume, neige, cote = 1 }) => { const Q = pts.map(([x, y, s]) => [W * x, H * y, s]), B = H * pied, top = Math.min(...Q.map(q => q[1]));
-    const suite = (a, b) => { const [ax, ay] = Q[a], [bx, by] = Q[b], bas = Math.max(ay, by), haut = Math.min(ay, by); c.quadraticCurveTo((ax + bx) / 2 + (bx - ax) * .04, bas * .62 + haut * .38, bx, by); };
-    const forme = () => { c.beginPath(); c.moveTo(Q[0][0], H); c.lineTo(Q[0][0], Q[0][1]); for (let i = 1; i < Q.length; i++) suite(i - 1, i); c.lineTo(Q[Q.length - 1][0], H); c.closePath(); };
+  /* une ligne de roche : on casse le segment en deux, encore et encore, avec de moins en moins d'écart. Jamais deux fois la même */
+  const casse = (a, b, r, ampl, n = 5) => { let l = [a, b], k = ampl * Math.hypot(b[0] - a[0], b[1] - a[1]); for (let o = 0; o < n; o++) { const m = [l[0]]; for (let i = 1; i < l.length; i++) { const [ax, ay] = l[i - 1], [bx, by] = l[i], d = Math.hypot(bx - ax, by - ay) || 1, e = (r() - .5) * k; m.push([(ax + bx) / 2 - (by - ay) / d * e, (ay + by) / 2 + (bx - ax) / d * e], l[i]); } l = m; k *= .52; } return l; };
+  const suivre = (c, l) => { for (const [x, y] of l) c.lineTo(x, y); };
+  /* une montagne : une crête irrégulière, à chaque sommet un éperon qui descend (à sa droite, l'ombre), la neige qui coule dans les creux, la brume au pied.
+     pts : [x, y, 1 ou 2 pour un sommet] en parts de l'écran */
+  const mont = (c, { pts, pied, clair, ombre, brume, neige, cote = 1 }) => { const Q = pts.map(([x, y, s]) => [W * x, H * y, s]), B = H * pied, top = Math.min(...Q.map(q => q[1])), r = de(1 + Math.abs(Math.round(pts.reduce((m, [x, y]) => m * 31 + x * 977 + y * 613, 7))) % 2147483000);
+    for (let i = 0; i < 6; i++) r();
+    const crete = [Q[0].slice(0, 2)], ou = [0];
+    for (let i = 1; i < Q.length; i++) { const [ax, ay] = Q[i - 1], [bx, by] = Q[i], l = casse([ax, ay], [bx, by], r, .1), creux = Math.abs(by - ay) * .13; l.forEach((q, k) => { if (k) crete.push([q[0], q[1] + Math.sin(Math.PI * k / (l.length - 1)) * creux]); }); ou.push(crete.length - 1); }
+    const forme = () => { c.beginPath(); c.moveTo(crete[0][0], H); suivre(c, crete); c.lineTo(crete[crete.length - 1][0], H); c.closePath(); };
     forme(); c.fillStyle = lin(c, 0, top, 0, B, [[0, clair[0]], [1, clair[1]]]); c.fill(); c.save(); forme(); c.clip();
-    /* une seule face à l'ombre par massif, comme sur une dune : une ligne en S part du plus haut sommet et s'élargit jusqu'au pied */
-    { const [x, y, s] = Q.reduce((m, q) => q[1] < m[1] ? q : m), h = B - y, d = cote;
-      const face = () => { c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x + d * h * .22, y + h * .26, x - d * h * .2, y + h * .4, x + d * h * .02, y + h * .62); c.bezierCurveTo(x + d * h * .2, y + h * .8, x - d * h * .12, y + h * .9, x - d * h * .2, B + 30); c.lineTo(d > 0 ? W * 2 : -W, B + 30); c.lineTo(d > 0 ? W * 2 : -W, y - 30); c.lineTo(x, y - 30); c.closePath(); };
-      face(); c.fillStyle = lin(c, 0, y, 0, B, [[0, ombre[0]], [1, ombre[1]]]); c.fill();
-      /* un éperon : une seconde arête douce qui descend vers nous du côté clair */
-      c.save(); c.globalAlpha = .38; c.beginPath(); c.moveTo(x - d * h * .02, y + h * .16); c.bezierCurveTo(x - d * h * .06, y + h * .34, x - d * h * .34, y + h * .44, x - d * h * .3, y + h * .66); c.bezierCurveTo(x - d * h * .27, y + h * .82, x - d * h * .46, y + h * .92, x - d * h * .52, B + 30); c.lineTo(x - d * h * .22, B + 30); c.bezierCurveTo(x - d * h * .18, y + h * .84, x - d * h * .08, y + h * .7, x - d * h * .14, y + h * .55); c.bezierCurveTo(x - d * h * .2, y + h * .4, x + d * h * .02, y + h * .3, x - d * h * .02, y + h * .16); c.closePath(); c.fill(); c.restore();
-      /* la neige : une calotte souple, plus froide du côté de l'ombre */
-      if (neige && s > 1) { const n = h * .24, calotte = () => { c.beginPath(); c.moveTo(x - n * 2, y - 9); c.lineTo(x + n * 2, y - 9); c.lineTo(x + n * 1.5, y + n * 1.05); c.bezierCurveTo(x + n * .9, y + n * .62, x + n * .55, y + n * 1.45, x + n * .2, y + n * .98); c.bezierCurveTo(x - n * .1, y + n * .66, x - n * .34, y + n * 1.62, x - n * .66, y + n * 1.04); c.bezierCurveTo(x - n * .9, y + n * .72, x - n * 1.2, y + n * 1.2, x - n * 1.7, y + n * .92); c.closePath(); };
-        calotte(); c.fillStyle = neige[0]; c.fill(); c.save(); face(); c.clip(); calotte(); c.fillStyle = neige[1]; c.fill(); c.restore(); } }
+    const d = cote, faces = [];
+    for (let i = 1; i < Q.length - 1; i++) { const [x, y, s] = Q[i]; if (!s) continue; const h = B - y, j = i + d, col = Q[j] || Q[i];
+      const eperon = casse([x, y], [x + d * h * (.06 + .14 * r()), B + 40], r, .09, 6);
+      const ravin = casse([col[0], col[1]], [col[0] + d * h * (.05 + .25 * r()), B + 40], r, .14, 5);
+      const face = () => { c.beginPath(); c.moveTo(x, y); const a0 = ou[Math.min(i, j)], a1 = ou[Math.max(i, j)]; suivre(c, d > 0 ? crete.slice(a0, a1 + 1) : crete.slice(a0, a1 + 1).reverse()); suivre(c, ravin); suivre(c, [...eperon].reverse()); c.closePath(); };
+      face(); c.fillStyle = lin(c, 0, y, 0, B, [[0, ombre[0]], [1, ombre[1]]]); c.fill(); faces.push(face);
+      /* deux ravines fines sur le versant clair : longueurs et places au hasard */
+      for (let n = 0; n < 2; n++) { const q0 = .16 + .22 * n + .14 * r(), x0 = x - d * h * q0 * (.18 + .3 * r()), y0 = y + h * q0, x1 = x0 - d * h * (.08 + .2 * r()), y1 = y0 + h * (.22 + .3 * r());
+        const bordA = casse([x0, y0], [x1, y1], r, .2, 4), bordB = casse([x1, y1], [x0 + d * h * (.02 + .05 * r()), y0 + h * (.1 + .08 * r())], r, .2, 4); c.beginPath(); c.moveTo(x0, y0); suivre(c, bordA); suivre(c, bordB); c.closePath(); c.globalAlpha = .42; c.fillStyle = ombre[0]; c.fill(); c.globalAlpha = 1; } }
+    /* la neige : elle coiffe le haut sommet et coule en langues arrondies, chacune à sa longueur */
+    const sommet = Q.findIndex((q, i) => q[2] > 1 && i > 0 && i < Q.length - 1);
+    if (neige && sommet > 0) { const [x, y] = Q[sommet], n = (B - y) * .25; let g0 = ou[sommet], g1 = ou[sommet]; while (g0 > 0 && crete[g0 - 1][1] < y + n) g0--; while (g1 < crete.length - 1 && crete[g1 + 1][1] < y + n) g1++;
+      const [ax, ay] = crete[g0], [bx, by] = crete[g1], N = 6, pts2 = [[bx, by]];
+      for (let k = 1; k < N; k++) { const q = (k + (r() - .5) * .5) / N, px = bx + (ax - bx) * q, bas = k & 1; pts2.push([px + (px - x) * (bas ? .12 : -.04), by + (ay - by) * q + n * (bas ? .12 + .34 * r() : -.2 + .16 * r())]); }
+      pts2.push([ax, ay]); const lisiere = []; for (let k = 1; k < pts2.length; k++) lisiere.push(...casse(pts2[k - 1], pts2[k], r, .11, 3));
+      const calotte = () => { c.beginPath(); c.moveTo(ax, ay - 14); for (let m = g0; m <= g1; m++) c.lineTo(crete[m][0], crete[m][1] - 6); c.lineTo(bx, by - 14); suivre(c, lisiere); c.closePath(); };
+      calotte(); c.fillStyle = neige[0]; c.fill(); for (const face of faces) { c.save(); face(); c.clip(); calotte(); c.fillStyle = neige[1]; c.fill(); c.restore(); } }
     c.restore();
-    /* la lumière déborde un peu sur la crête */
-    c.save(); c.filter = `blur(${1.2 * u}px)`; c.strokeStyle = 'rgba(255,230,205,.5)'; c.lineWidth = 1.6 * u; c.beginPath(); c.moveTo(Q[0][0], Q[0][1]); for (let i = 1; i < Q.length; i++) suite(i - 1, i); c.stroke(); c.restore();
-    if (brume) { forme(); c.fillStyle = lin(c, 0, B - (B - top) * .62, 0, B, [[0, rgba(brume, 0)], [1, rgba(brume, .92)]]); c.fill(); } };
+    c.save(); c.filter = `blur(${1.2 * u}px)`; c.strokeStyle = 'rgba(255,230,205,.45)'; c.lineWidth = 1.5 * u; c.lineJoin = 'round'; c.beginPath(); suivre(c, crete); c.stroke(); c.restore();
+    if (brume) { forme(); c.fillStyle = lin(c, 0, B - (B - top) * .5, 0, B, [[0, rgba(brume, 0)], [1, rgba(brume, .94)]]); c.fill(); } };
+  /* une rivière au fond de la vallée : des points [x, y, demi-largeur], et la lumière qui descend le courant */
+  const lit = pts => { const L = [], R = []; for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < 16; k++) { const q = k / 16, p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)], v = j => .5 * (2 * p1[j] + (p2[j] - p0[j]) * q + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * q * q + (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * q * q * q); L.push([W * (v(0) - v(2)), H * v(1)]); R.push([W * (v(0) + v(2)), H * v(1)]); } return [L, R]; };
+  const riviere = (c, pts, cl) => { const [L, R] = lit(pts); c.beginPath(); c.moveTo(...L[0]); suivre(c, L); suivre(c, R.reverse()); c.closePath(); c.fillStyle = degr(c, H * pts[0][1], H, cl[0], cl[1]); c.fill(); };
+  /* un trait de lumière effilé aux deux bouts */
+  const lame = (c, x, y, l, e) => { c.beginPath(); c.moveTo(x - l, y); c.quadraticCurveTo(x, y - e * 2, x + l, y); c.quadraticCurveTo(x, y + e * 2, x - l, y); c.fill(); };
+  const courant = (pts, col) => { let cache = null; return t => { if (!cache || cache.W !== W || cache.H !== H) cache = { W, H, l: lit(pts) }; const [L, R] = cache.l, r = de(47), n = L.length; for (let i = 0; i < 90; i++) { const q = (r() + t * (.012 + .02 * r())) % 1, k = Math.floor(q * (n - 1)), a = .2 + .6 * r(), [x0, y] = L[k], x1 = R[k][0], w = x1 - x0; g.fillStyle = rgba(col, .55 * Math.sin(Math.PI * q) * (.5 + .5 * Math.sin(t * 1.4 + i))); lame(g, x0 + w * a, y, w * (.08 + .1 * r()), (.5 + q) * u); } }; };
