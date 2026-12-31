@@ -18,7 +18,7 @@ tout orange « planète Mars », effet 3D.
 
 ## Appris au tour 14-16
 - Des formes simples partout, riches en nuances : dégradé, face éclairée et face à l'ombre. Les nuages aussi (traits fins ou grandes formes rondes).
-- Un seul astre : disque au bord un peu fondu, grand halo. La lune est jaune, brille, avec des mers pâles pour la reconnaître (sans cratères).
+- Un seul astre : disque au bord un peu fondu, grand halo. La lune : voir tour 18.
 - Le reflet du soleil ou de la lune se reconnaît dans l'eau, léger et mouvant.
 - De vraies montagnes (sommets, ombre), l'astre haut et visible. La nuit, pas de lueur à l'horizon sans astre.
 - Composer d'abord pour le téléphone debout ; couché, l'image s'étend.
@@ -28,3 +28,12 @@ tout orange « planète Mars », effet 3D.
 - Le même soleil (taille, halo) dans tous les lieux et moments.
 - Dans l'eau, on reconnaît le rond de l'astre.
 - Un bouton Avant / Après compare avec la version d'avant (images avant-<lieu>-<moment>.jpg, captures du fond seul de l'ancienne version, non gardées dans git).
+
+## Appris au tour 18 : la recette pour ajouter un lieu
+1. Ciel : les cinq moments de MOMENTS. Astre : astreP (soleil fondu ; lune = petit rond net, lueur très légère). Nuit : firmament ; aurore : voiles (deux rubans nets).
+2. Sol : peu de grandes formes lisses, une face claire et une face à l'ombre, un bord pris par la lumière, la brume entre les plans.
+3. Eau : reflet() une seule fois (le rond presque entier), houle() pour le mouvement.
+4. Pas de petits traits de nuage devant un paysage qui a déjà des nuages ; nuages de nuit sombres et calmes.
+5. Montagne : pic() (versants creux, calotte de neige), jamais de triangles à arête brisée.
+6. Avant / Après : avant.js dessine l'ancienne version, animée, dans le même écran.
+
