@@ -48,7 +48,7 @@
     return { i, s, v, p: v.p, k, T, avant, bis: !!v.bis, seul: !!v.bis && T >= v.v - .7, parle: T >= s.v && T < s.f, x: k < 0 ? 0 : (T - s.D[k]) / duree(PAGES[s.p].m[k]) };
   }
   const modeIci = () => ici() === 'avance' ? S().av.m : S().aide ?? 'phrase';
-  const temps0 = () => { const s = S(); return ici() === 'avance' ? s.av.t : s.l ? s.l.t + (s.decal || 0) : 0; };
+  const temps0 = () => { const s = S(); return ici() === 'avance' ? s.av.t : s.l ? s.l.t + (s.decal || 0) + (s.lead || 0) : 0; };
   const ou = () => pos(temps0(), modeIci());
   const debut = (mode, p) => temps(mode).l.find(s => s.p === p).t + .01;
 

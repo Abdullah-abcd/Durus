@@ -414,6 +414,8 @@
   const LES_DUNES = m => { const P = MOMENTS[m], natif = m === 'nuit';
     const p = couches(G_NUIT, natif && C_NUIT, P, [1.6, 1.1, .6, .5, .6]);
     return scene('Les dunes', '', 111, natif ? CIEL_NUIT : cielP(P.astre.lune ? P : { ...P, astre: { ...P.astre, dy: Math.max(P.astre.dy, .13) } }, .6, P.astre.lune ? P.astre.x : .8), ajoute(P, .6, p, 0, P.astre.lune ? P.astre.x : .8, .6 - Math.max(P.astre.dy, .13)), natif ? .42 : P.etoiles, natif ? VIE_NUIT : grains(P, .56)); };
+  /* la même nuit, la lune tout en haut : rien d'écrit ne passe devant */
+  MOMENTS.nuithaut = { ...MOMENTS.nuit, astre: { ...MOMENTS.nuit.astre, dy: .53, r: .046 } };
   const GRANDES_DUNES = m => { const P = MOMENTS[m], natif = m === 'couchant';
     const fl = [1.8, 1.8, 1.6, 1.1, .6, .4, .6].slice(-G_DUNES.length), p = couches(G_DUNES, natif && C_DUNES, P, fl);
     const haut2 = { ...P, astre: { ...P.astre, dy: Math.max(P.astre.dy, P.astre.lune ? P.astre.dy : .14) } };
@@ -609,14 +611,16 @@
      Paysages.va(nom)   montre un lieu, en fondu ; Paysages.montre(false) l'arrête ; Paysages.sur(boite) pose la toile.
      Le lieu est dessiné une fois et gardé ; l'écran d'avant s'efface pendant ce temps. */
   toile.className = 'pay24'; toile.setAttribute('aria-hidden', 'true');
-  const LIEUX = { 'dunes-nuit': [LES_DUNES, 'nuit'], 'dunes-aurore': [LES_DUNES, 'aurore'], 'dunes-aube': [LES_DUNES, 'aube'], 'dunes-jour': [LES_DUNES, 'jour'], mer: [PLEINE_MER, 'matin'], 'mer-nuit': [PLEINE_MER, 'nuit'], 'mer-soir': [PLEINE_MER, 'couchant'], 'mer-aube': [PLEINE_MER, 'aube'], 'mer-jour': [PLEINE_MER, 'jour'], plage: [PLAGE, 'couchant'], 'plage-matin': [PLAGE, 'matin'], 'plage-nuit': [PLAGE, 'nuit'], 'plage-jour': [PLAGE, 'jour'], grandes: [GRANDES_DUNES, 'couchant'], 'grandes-nuit': [GRANDES_DUNES, 'nuit'], 'grandes-matin': [GRANDES_DUNES, 'matin'], 'grandes-aurore': [GRANDES_DUNES, 'aurore'], nuages: [NUAGES, 'couchant'], 'nuages-nuit': [NUAGES, 'nuit'], 'nuages-matin': [NUAGES, 'matin'], vallee: [VALLEE, 'matin'], 'monts-neige': [MONTS, 'matin*'], monts: [MONTS, 'couchant'] };
+  const LIEUX = { 'dunes-nuit': [LES_DUNES, 'nuit'], 'dunes-aurore': [LES_DUNES, 'aurore'], 'dunes-aube': [LES_DUNES, 'aube'], 'dunes-jour': [LES_DUNES, 'jour'], mer: [PLEINE_MER, 'matin'], 'mer-nuit': [PLEINE_MER, 'nuit'], 'mer-soir': [PLEINE_MER, 'couchant'], 'mer-aube': [PLEINE_MER, 'aube'], 'mer-jour': [PLEINE_MER, 'jour'], plage: [PLAGE, 'couchant'], 'plage-matin': [PLAGE, 'matin'], 'plage-nuit': [PLAGE, 'nuit'], 'plage-jour': [PLAGE, 'jour'], grandes: [GRANDES_DUNES, 'couchant'], 'grandes-nuit': [GRANDES_DUNES, 'nuit'], 'grandes-coran': [GRANDES_DUNES, 'nuithaut'], 'grandes-matin': [GRANDES_DUNES, 'matin'], 'grandes-aurore': [GRANDES_DUNES, 'aurore'], nuages: [NUAGES, 'couchant'], 'nuages-nuit': [NUAGES, 'nuit'], 'nuages-matin': [NUAGES, 'matin'], vallee: [VALLEE, 'matin'], 'monts-neige': [MONTS, 'matin*'], monts: [MONTS, 'couchant'] };
   let faits = {}, ici = null, motif = null, dernier = 0, tourne = false;
   const scenes = n => { if (faits[n]) return faits[n]; const l = Object.keys(faits); if (l.length > 5) delete faits[l.find(x => x !== ici)]; const [f, m] = LIEUX[n]; return faits[n] = f(m); };
-  const taille = () => { const b = toile.parentElement; if (!b) return false; const w = b.clientWidth, h = b.clientHeight; if (!w || !h) return false; const r = Math.min(1.5, devicePixelRatio || 1); const nw = Math.round(w * r), nh = Math.round(h * r); if (nw === W && nh === H) return true; R = r; W = toile.width = nw; H = toile.height = nh; u = Math.max(.6, Math.min(W, H * .62) / 390); motif = grain(); faits = {}; return true; };
+  /* net comme l'écran ; si le téléphone peine, on descend d'un cran, jamais sous 2 */
+  let fin = 2.2;
+  const taille = () => { const b = toile.parentElement; if (!b) return false; const w = b.clientWidth, h = b.clientHeight; if (!w || !h) return false; const r = Math.min(w > 500 ? 1.25 : fin, devicePixelRatio || 1); const nw = Math.round(w * r), nh = Math.round(h * r); if (nw === W && nh === H) return true; R = r; W = toile.width = nw; H = toile.height = nh; u = Math.max(.6, Math.min(W, H * .62) / 390); motif = grain(); faits = {}; return true; };
   const peint = ms => { const s = scenes(ici); if (!s.c) s.fais(); g.setTransform(1, 0, 0, 1, 0, 0); s.peins(ms / 1000 + 40); g.fillStyle = motif; g.fillRect(0, 0, W, H); };
-  const tour = ms => { if (!toile.isConnected || toile.hidden) { tourne = false; return; } requestAnimationFrame(tour); if (document.hidden || !ici || ms - dernier < pasMs || ms < repos) return; dernier = ms; const a = performance.now(); peint(ms); cout += (performance.now() - a - cout) * .2; pasMs = Math.max(40, Math.min(160, cout * 5)); };
+  const tour = ms => { if (!toile.isConnected || toile.hidden) { tourne = false; return; } requestAnimationFrame(tour); if (document.hidden || !ici || ms - dernier < pasMs || ms < repos) return; dernier = ms; const a = performance.now(); peint(ms); cout += (performance.now() - a - cout) * .2; if (cout > 26 && fin > 2 && ++lent > 12) { fin = 2; lent = 0; taille(); } pasMs = Math.max(40, Math.min(160, cout * 5)); };
   /* un téléphone lent peint moins souvent, jamais au prix du toucher ; rien ne bouge pendant qu'un écran arrive */
-  let cout = 4, pasMs = 40, repos = 0, attente = 0;
+  let cout = 4, pasMs = 40, repos = 0, attente = 0, lent = 0;
   const part = () => { if (!tourne) { tourne = true; requestAnimationFrame(tour); } };
   new ResizeObserver(() => { if (!toile.hidden && ici && taille()) { peint(performance.now()); } }).observe(toile);
   window.Paysages = { toile, noms: Object.keys(LIEUX),

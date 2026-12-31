@@ -10,39 +10,22 @@
   /* ---------- la famille : un village. Une maison par personne, toujours à la même place, dans sa couleur ---------- */
   const PLUS = { gmere: ['Grand-mère', 'Fleur', '#c2558f'], gpere: ['Grand-père', 'Palmier', '#4f8f3e'], soeur: ['Sœur', 'Goutte', '#2596a8'], petit: ['Petit frère', 'Boussole', '#c98a1e'], onc: ['Oncle', 'Lanterne', '#a34a2c'], tan: ['Tante', 'Heart', '#c23f52'], cou: ['Cousin', 'Montee', '#5c6bc0'], cousi: ['Cousine', 'Star', '#a05fc4'], neveu: ['Neveu', 'Vague', '#2f8a78'], niece: ['Nièce', 'Plume', '#8c7a2c'], beau: ['Beau-frère', 'Tasse', '#7b5744'] };
   Object.assign(GENS, PLUS);
-  const BASE = ['pere', 'mere', 'frere', 'moi'], GRANDE = ['gmere', 'gpere', 'pere', 'mere', 'moi', 'frere', 'soeur', 'petit', 'onc', 'tan', 'cou', 'cousi', 'neveu', 'niece', 'beau'];
-  const allume = k => GENS[k] === undefined ? false : k in PLUS ? !['petit', 'cousi', 'beau'].includes(k) : k === 'ami' || k === 'cousine' ? true : !!window.FAM24.allumee(k);
+  const BASE = ['pere', 'mere', 'moi', 'frere', 'soeur', 'petit', 'gmere', 'gpere', 'onc', 'tan'], GRANDE = ['gmere', 'gpere', 'pere', 'mere', 'moi', 'frere', 'soeur', 'petit', 'onc', 'tan', 'cou', 'cousi', 'neveu', 'niece', 'beau'];
+  const allume = k => GENS[k] === undefined ? false : S().tous25 ? true : k in window.FAM24.plus ? window.FAM24.plus[k] : k in PLUS ? !['petit', 'cousi', 'beau'].includes(k) : k === 'ami' || k === 'cousine' ? true : !!window.FAM24.allumee(k);
   const vil = () => S().vil ||= { ou: 'famille', devant: [] };
   const dansF = () => S().sansGroupe ? ['mere', 'ami', 'cousine', 'voisin'] : S().grande ? GRANDE : BASE;
   const lieux = () => { const p = S().proches; return S().sansGroupe ? [] : [['famille', 'Famille', 'Home'], ...(p ? [['amis', 'Amis', 'Leaf'], ['loin', 'Cousins', 'Montee']] : [])]; };
   const gensDe = () => { const v = vil(), l = v.ou === 'famille' ? dansF() : S().proches[v.ou]; return [...v.devant.filter(k => l.includes(k)), ...l.filter(k => !v.devant.includes(k))]; };
-  window.FAM24.horizon = () => dansF().filter(k => k !== 'moi').map(k => ({ c: GENS[k][2], on: allume(k) }));
+  
   /* la vidéo que quelqu'un t'a envoyée : la dernière, une par personne */
   const envoi = k => vil().ou !== 'famille' ? undefined : api.devant().find(i => [].concat(api.recue(i).de)[0] === k);
-  const FORMES = ['M6 72V38C6 20 20 13 32 2 44 13 58 20 58 38V72Z', 'M2 72V44C2 22 16 13 32 13S62 22 62 44V72Z', 'M7 72V32C7 13 19 5 32 5S57 13 57 32V72Z', 'M3 72V42C3 26 18 21 32 9 46 21 61 26 61 42V72Z'];
-  let nm = 0;
-  const maison = (k, i) => { const [, icone, c] = GENS[k], on = allume(k), id = 'm24' + (nm = (nm + 1) % 9999), f = FORMES[i % 4], r = envoi(k), film = r === undefined ? '' : img(api.recue(r).im);
-    return `<span class="m24 ${on ? 'lit' : ''} ${film ? 'film' : ''}" style="--c:${c}"><svg viewBox="0 0 64 74" aria-hidden="true"><defs><linearGradient id="${id}a" x1=".1" y1="0" x2=".5" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--c) 70%,#ffd9a0)"/><stop offset="1" style="stop-color:color-mix(in srgb,var(--c) 92%,#5a2f63)"/></linearGradient><linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--c) 66%,#241a4c)"/><stop offset="1" style="stop-color:color-mix(in srgb,var(--c) 46%,#1a1440)"/></linearGradient><linearGradient id="${id}c" x1="1" y1="0" x2=".2" y2=".9"><stop offset="0" stop-color="#fff0cf"/><stop offset=".6" stop-color="#ffd9a0" stop-opacity=".35"/><stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/></linearGradient><clipPath id="${id}"><path d="${f}"/></clipPath></defs><path d="${f}" fill="url(#${id}b)"/><g clip-path="url(#${id})"><path d="M32 0C25 17 45 23 41 40S33 60 41 76H70V0Z" fill="url(#${id}a)"/></g><path d="${f}" fill="none" stroke="url(#${id}c)" stroke-width="1.6"/></svg>${film ? `<i class="ec" ${film}>${ic('PlayFilled')}</i>` : ''}<i class="qui">${ic(icone)}</i>${api.S.nonLu[k] ? '<u></u>' : ''}</span>`; };
-  /* les rangs, du plus près au plus loin : trois ou quatre maisons par rang, les plus loin plus petites */
-  const rangs = n => n <= 3 ? [n] : n === 4 ? [2, 2] : n <= 6 ? [3, n - 3] : n <= 8 ? [4, n - 4] : n <= 9 ? [3, 3, 3] : n <= 12 ? (n === 10 ? [3, 3, 4] : n === 11 ? [3, 4, 4] : [4, 4, 4]) : [...(n <= 15 ? [3] : [4]), ...Array(Math.ceil((n - (n <= 15 ? 3 : 4)) / 4)).fill(4)];
-  const TAILLE = [[132], [126, 108], [92, 80, 70], [70, 60, 54, 48]];
-  const TEINTE = [['#f2956f', '#7d4676', '#3a2b61'], ['#e78a78', '#7b4b80', '#443268'], ['#d98a8c', '#7a568c', '#54407a'], ['#cf8f9c', '#806296', '#66508a']];
-  const crete = (x, k) => 26 + 9 * Math.sin(x / 58 + k * 1.9) + 5 * Math.sin(x / 31 + k);
-  const village = () => { const l = gensDe(), R = rangs(l.length), T = TAILLE[Math.min(R.length, 4) - 1]; let p = 0;
-    const blocs = R.map((n, k) => { const g = l.slice(p, p + n), i0 = p; p += n; const h = T[Math.min(k, T.length - 1)], c = TEINTE[Math.min(k, 3)], pt = Array.from({ length: 61 }, (_, i) => `${i * 6} ${crete(i * 6, k).toFixed(1)}`), om = pt.map(q => { const [x, y] = q.split(' '); return `${x} ${(+y + 14 + 11 * Math.sin(x / 47 + k * 2.3)).toFixed(1)}`; });
-      return `<div class="r24" style="--h:${h}px"><svg class="s24" viewBox="0 0 360 200" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="s24${k}" x1="0" y1="0" x2="0" y2="1"><stop offset=".06" stop-color="${c[0]}"/><stop offset=".6" stop-color="${c[1]}"/></linearGradient><linearGradient id="t24${k}" x1="0" y1="0" x2="0" y2="1"><stop offset=".1" stop-color="${c[1]}"/><stop offset=".7" stop-color="${c[2]}"/></linearGradient></defs><path d="M0 200L${pt.join('L')}L360 200Z" fill="url(#s24${k})"/><path d="M0 200L${om.join('L')}L360 200Z" fill="url(#t24${k})"/><path d="M${pt.join('L')}" fill="none" stroke="#ffe3b4" stroke-opacity=".55" stroke-width="1.4" vector-effect="non-scaling-stroke"/></svg>${g.map((q, i) => { const x = 360 * (i + .5) / n, r = envoi(q); return `<button class="h24" style="--dy:${(crete(x, k) - 26).toFixed(1)}px" data-a="${q === 'moi' ? 'feuille:icone' : 'va:conv:' + q}" aria-label="${q === 'moi' ? 'Ta maison' : 'Chez ' + GENS[q][0]}${r === undefined ? '' : ', t’a envoyé une vidéo'}${allume(q) ? ', leçon faite aujourd’hui' : ''}">${maison(q, i0 + i)}<b>${GENS[q][0]}</b></button>`; }).join('')}</div>`; });
-    return `<div class="v24 n${Math.min(R.length, 4)}">${blocs.reverse().join('')}</div>`; };
-  const famAvant = E.famille;
-  E.famille = v => { const s = S(); famAvant(v); for (const k of Object.keys(PLUS)) s.msgs[k] ||= []; const L = lieux(), w = vil(), fam = w.ou === 'famille' && !s.sansGroupe, gr = { amis: 'gamis', loin: 'gcousins' }[w.ou];
-    const rs = fam ? api.devant() : [], f = rs.length ? api.recue(rs[0]) : null;
-    const tuile = (a, im, i, t, n) => `<button data-a="${a}">${monde(im, i)}<b>${t}</b>${n ? `<u>${n}</u>` : ''}</button>`;
-    const bas = fam ? `<div class="e24">${tuile('va:conv:famille', 'maison', 'Chat', 'Tous ensemble', s.nonLu.famille)}${tuile('soir:ouvre', 'dunes-nuit', s.soir.fait ? 'Check' : 'Bulle', 'Question du soir')}${tuile('va:ens', 'lac-rose', 'Films', 'Vidéo de la semaine')}</div>` : gr ? `<div class="e24">${tuile('va:conv:' + gr, 'maison', 'Chat', GENS[gr][0])}</div>` : '';
-    const r = { scene: 'dunes', type: 'rien', cl: 'fam24', corps: `<header class="tete"><h1>${s.sansGroupe ? 'Mes proches' : L.length > 1 ? '' : 'Famille'}</h1>${L.length > 1 ? `<nav class="l24" aria-label="Quel village">${L.map(x => `<button data-a="lieu24:${x[0]}" class="${w.ou === x[0] ? 'on' : ''}" aria-pressed="${w.ou === x[0]}">${ic(x[2])}${x[1]}</button>`).join('')}</nav>` : ''}<span class="droite">${bt(w.ou === 'famille' && !s.sansGroupe ? 'feuille:inviter' : 'feuille:ajouter', 'Ajout', 'Ajouter quelqu’un', 'verre')}</span></header>${gensDe().length > 4 ? `<button class="dv24" data-a="feuille:devant24">${ic('Up')}Qui est devant ?</button>` : ''}${village()}${bas}` };
-    if (!f || s.son) return r; const q = [].concat(f.de)[0]; r.pied = `<button class="plein dore env24" data-a="recu:${rs[0]}">${moi(q, 'mini1')}<span>De ${GENS[q][0]}<small>${esc(f.t0)}</small></span>${ic('PlayFilled')}</button>`; return r; };
+  /* le village lui-même est dans lot-j.js (maquette 25) */
+  Object.assign(window.FAM24, { dansF, allume, vil, lieux, gensDe, envoi });
+  E.famille = v => window.FAM24.ecran(v);
   A.lieu24 = k => { vil().ou = k; api.dessine(); };
   /* qui est devant : un toucher, et sa maison vient au premier rang, en grand */
   F.devant24 = () => { const d = vil().devant, l = vil().ou === 'famille' ? dansF() : S().proches[vil().ou]; return `<h2>Qui veux-tu devant ?</h2><p>Leur maison vient au premier rang.</p><div class="d24">${l.map(k => `<button data-a="devant24:${k}" class="${d.includes(k) ? 'on' : ''}" aria-pressed="${d.includes(k)}">${moi(k, 'gd')}${d.includes(k) ? `<em>${ic('Check')}</em>` : ''}<b>${GENS[k][0]}</b></button>`).join('')}</div><button class="plein" data-a="feuille:">${ic('Check')}C’est bon</button>`; };
-  A.devant24 = k => { const d = vil().devant, i = d.indexOf(k); if (i >= 0) d.splice(i, 1); else if (d.length < 4) d.push(k); else return api.dire('Quatre au plus'); api.dessine(); };
+  A.devant24 = k => { const d = vil().devant, i = d.indexOf(k); if (i >= 0) d.splice(i, 1); else if (d.length < 3) d.push(k); else return api.dire('Trois au plus'); api.dessine(); };
   Object.assign(api.NOMF, { devant24: 'Qui est devant', sourates24: 'Trouver une sourate' });
   /* chez quelqu'un : ce qu'il t'a envoyé d'abord, en grand ; dessous, vos messages */
   const convAvant = E.conv;
@@ -70,8 +53,8 @@
   document.addEventListener('ecran', () => { if (S().feuille === 'sourates24') api.q$('#q24')?.focus({ preventScroll: true }); });
 
   /* ---------- explorer : tout sur un écran ---------- */
-  const SUJ = [['dunes', 'Mosquee'], ['eau', 'Goutte'], ['monts', 'Star'], ['plume', 'Arabic'], ['dattes', 'Palmier'], ['livres', 'Book']];
-  const TH = { PRAYER: ['Prière', 'dunes', 'Mosquee'], ARABIC: ['Arabe', 'plume', 'Arabic'], AQIDA: ['Croyance', 'monts', 'Star'], HEREAFTER: ['Croyance', 'monts', 'Star'], HADITH: ['Hadiths', 'livres', 'Book'], FASTING: ['Jeûne', 'dattes', 'Palmier'], HAJJ: ['Hajj', 'route', 'Boussole'], WOMEN: ['Femmes', 'lac-rose', 'Fleur'], FIQH: ['Vivre', 'the', 'Scale'], TAFSIR: ['Coran', 'dunes-nuit', 'OpenBook'] };
+  const SUJ = [['dunes', 'Mosquee'], ['eau', 'Goutte'], ['monts', 'Star'], ['plume', 'Arabic'], ['jeune25', 'Jeune'], ['livres', 'Book']];
+  const TH = { PRAYER: ['Prière', 'dunes', 'Mosquee'], ARABIC: ['Arabe', 'plume', 'Arabic'], AQIDA: ['Croyance', 'monts', 'Star'], HEREAFTER: ['Croyance', 'monts', 'Star'], HADITH: ['Hadiths', 'livres', 'Book'], FASTING: ['Jeûne', 'jeune25', 'Jeune'], HAJJ: ['Hajj', 'route', 'Boussole'], WOMEN: ['Femmes', 'lac-rose', 'Fleur'], FIQH: ['Vivre', 'the', 'Scale'], TAFSIR: ['Coran', 'dunes-nuit', 'OpenBook'] };
   const explAvant = E.explorer;
   E.explorer = v => { const r = explAvant(v); if (S().sujet !== null || S().q) return r; const t = tpl(r.corps), c = t.content;
     const e = c.querySelector('.c-entrees'); if (e) e.innerHTML = [...e.children].map((b, i) => `<button data-a="${b.dataset.a}">${monde(['eau', 'lac', 'route', 'dattes'][i], ['Shorts', 'Tasse', 'OpenBook', 'Mic'][i])}<b>${b.querySelector('b').textContent}</b><small>${['3 min max', 'Écouter', 'Jusqu’à 1 h', 'En arabe'][i]}</small></button>`).join('');
@@ -106,7 +89,7 @@
     return soirA(x, k); };
 
   /* ---------- un lieu vivant par écran ; l'écran d'avant s'efface pendant que le suivant naît ---------- */
-  const LIEU = { coran: 'dunes-nuit', explorer: 'mer-aube', famille: 'grandes', compils: 'mer', soir: 'dunes-aurore', recues: 'mer-soir', ens: 'mer-soir', conv: 'grandes-nuit', d_hifz: 'dunes-nuit', d_invoc: 'mer-aube', zikr: 'mer-soir', lecteurcoran: 'dunes-aurore', d_guide: 'mer-aube', d_ordre: 'grandes-nuit', d_pas: 'grandes-nuit' };
+  const LIEU = { coran: 'grandes-coran', explorer: 'mer-aube', famille: 'grandes', compils: 'mer', soir: 'dunes-aurore', recues: 'mer-soir', ens: 'mer-soir', conv: 'grandes-nuit', d_hifz: 'dunes-nuit', d_invoc: 'mer-aube', zikr: 'mer-soir', lecteurcoran: 'dunes-aurore', d_guide: 'mer-aube', d_ordre: 'grandes-nuit', d_pas: 'grandes-nuit' };
   let vuV = false;
   for (const [n, l] of Object.entries(LIEU)) if (E[n]) { const avant = E[n]; E[n] = v => { const r = avant(v), ap = r.apres; r.cl = (r.cl || '') + ' pay pay-' + n; r.apres = z => { const app = api.boite.querySelector('.app'), lieu = n === 'zikr' ? S().z?.q === 'matin' ? 'grandes-matin' : 'mer-nuit' : l; P.sur(app, lieu, vuV ? V.toile : null); vuV = false; ap?.(z); }; return r; }; }
   const jourAvant = E.jour;
