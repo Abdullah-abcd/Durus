@@ -102,3 +102,9 @@ tout orange « planète Mars », effet 3D.
 - Un arrière-plan de montagne est une vraie montagne (arêtes, neige), plus pâle, jamais une silhouette plate.
 - Entre deux massifs : une seule montagne entière, de l'eau à ses pieds, une seule ligne d'eau. Aucune petite forme ambiguë.
 - Petits traits de nuages : seulement par temps peu nuageux, 1 à 3 par groupe, groupes espacés.
+
+## Appris au tour 28
+- Réalisme en 2D : fines stries le long des pentes et coulées de neige qui suivent les creux (jamais de traits droits, qui font des éclats).
+- Aucun décor plat « en carton » : tout arrière-plan a des arêtes et des ombres comme le premier plan.
+- Nouveaux lieux sûrs : silhouettes simples à faces éclairées et ombrées, les pieds dans un miroir d'eau, brume entre les plans.
+- Falaises : des pans à arêtes cassées, pas des colonnes rondes.

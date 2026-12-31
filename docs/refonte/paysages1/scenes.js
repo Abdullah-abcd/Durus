@@ -357,11 +357,26 @@
       x.save(); forme(x); x.clip();
       const jour = P.ciel[0] === MOMENTS.jour.ciel[0], gl = nu ? '#b7a6f6' : melange(P.astre.halo, jour ? '#ffb884' : '#ff6f61', jour ? .45 : .55);
       const roche = [[[0, melange(roc, or, .82)], [.2, melange(roc, gl, .66)], [.46, melange(roc, gl, .26)], [.72, roc], [1, melange(rose, P.ciel[2], .4)]], [[0, melange(om, froid, .72)], [.3, melange(om, froid, .36)], [.58, melange(om, P.ciel[1], .32)], [.82, melange(om, rose, .5)], [1, melange(om, gl, .36)]]];
-      x.fillStyle = roc; x.fillRect(0, 0, W, H); peindre(roche); eperons(melange(om, froid, .5), melange(roc, or, .7));
+      /* le grain de la pierre : de fines stries qui suivent chaque pente, claires d'un côté, sombres de l'autre */
+      const stries = (sombre, clair, n, a) => { const r = de(g0 * 53 + 17); for (let i = 0; i < 6; i++) r();
+        for (let i = 0; i < n; i++) { const b = i % bandes.length, q = L[Math.min(L.length - 1, Math.max(0, b - (r() < .5 ? 0 : 1)))].p, j = Math.floor(r() * (q.length - 3)), p = q[j], p2 = q[Math.min(q.length - 1, j + 3)];
+          const dx = p2[0] - p[0], dy = p2[1] - p[1], d = Math.hypot(dx, dy) || 1, ecart = (r() - .5) * W * .13, X = p[0] + ecart, Y = p[1] + Math.abs(ecart) * .5 + r() * H * .02, l = (.02 + .06 * r()) * H, e = (.8 + 2.6 * r()) * u, clairIci = bandes[b].lum;
+          x.fillStyle = rgba(clairIci ? clair : sombre, a * (.35 + .65 * r())); x.beginPath(); x.moveTo(X, Y); x.quadraticCurveTo(X + dx / d * l * .5 + e, Y + dy / d * l * .5, X + dx / d * l, Y + dy / d * l); x.quadraticCurveTo(X + dx / d * l * .45 - e, Y + dy / d * l * .55, X, Y); x.fill(); } };
+      x.fillStyle = roc; x.fillRect(0, 0, W, H);
+      if (o.glace) { const n = (c, t) => nu ? melange(c, froid, t) : c;
+        peindre([[[0, n(melange('#ffffff', or, .2), .2)], [.3, n(melange('#eefaff', gl, .26), .34)], [.64, n(melange('#c4e8f6', gl, .3), .42)], [1, n(melange('#86d8e4', P.ciel[2], .25), .42)]], [[0, n(melange('#b4dcf6', P.ciel[1], .3), .34)], [.38, n(melange('#72b4e6', P.ciel[1], .4), .42)], [.72, n(melange('#4a98cc', P.ciel[2], .3), .44)], [1, n(melange('#3cbcc8', gl, .14), .4)]]]);
+        stries(n('#2f76ac', .4), n('#ffffff', .25), 90, .3); eperons(n('#3f86be', .4), n('#ffffff', .25)); }
+      else { peindre(roche); eperons(melange(om, froid, .5), melange(roc, or, .7)); stries(melange(om, froid, .65), melange(roc, or, .86), 240, .34); }
       /* la neige, avec ses propres dégradés versant par versant */
-      const nl = brise(XY(o.neige), g0 + 20, .36, 4), bas = sn ? H * .09 : 0; x.save(); x.beginPath(); x.moveTo(-9, -9); x.lineTo(W + 9, -9); for (let i = nl.length - 1; i >= 0; i--) x.lineTo(nl[i][0], nl[i][1] + bas); x.closePath(); x.clip();
+      const nl = brise(XY(o.neige || [[0, 0], [1, 0]]), g0 + 20, .36, 4), bas = sn ? H * .09 : 0; if (!o.glace) { x.save(); x.beginPath(); x.moveTo(-9, -9); x.lineTo(W + 9, -9); for (let i = nl.length - 1; i >= 0; i--) x.lineTo(nl[i][0], nl[i][1] + bas); x.closePath(); x.clip();
       const neige = [[[0, melange('#ffffff', or, .24)], [.22, melange(snow, gl, .28)], [.5, melange(snow, gl, sn ? .3 : .55)], [.76, melange(snow, rose, .55)], [1, melange(snow, P.ciel[2], .5)]], [[0, melange(snow, froid, sn ? .52 : .78)], [.32, melange(snow, P.ciel[1], sn ? .46 : .66)], [.62, melange(snow, om, sn ? .42 : .56)], [.84, melange(snow, rose, sn ? .3 : .52)], [1, melange(snow, P.ciel[2], .5)]]];
-      x.fillStyle = snow; x.fillRect(0, 0, W, H); peindre(neige); eperons(melange(snow, froid, .6), melange('#ffffff', or, .25)); x.restore();
+      x.fillStyle = snow; x.fillRect(0, 0, W, H); peindre(neige); eperons(melange(snow, froid, .6), melange('#ffffff', or, .25)); stries(melange(snow, froid, .62), '#ffffff', 190, .3); x.restore();
+      /* la neige reste dans les creux plus bas : des coulées fines qui descendent */
+      const enBas = X => { for (let i = 1; i < nl.length; i++) if (nl[i][0] >= X) return nl[i - 1][1] + (nl[i][1] - nl[i - 1][1]) * Math.max(0, Math.min(1, (X - nl[i - 1][0]) / (nl[i][0] - nl[i - 1][0] || 1))) + bas; return nl[nl.length - 1][1] + bas; };
+      for (let n = 0; n < L.length; n++) { const q = L[n].p, r = de(g0 * 71 + 3 + n * 13); for (let i = 0; i < 6; i++) r();
+        for (const [dec, part] of [[0, 1], [(r() < .5 ? -1 : 1) * (.012 + .016 * r()), .55]]) { const j0 = q.findIndex(p => p[1] > enBas(p[0] + dec * W) - H * .012); if (j0 < 0) continue; const lg = (.05 + .09 * r()) * H * part, e = (2 + 3.6 * r()) * u * part, fil = [];
+          for (let j = j0; j < q.length && q[j][1] - q[j0][1] < lg; j++) fil.push(q[j]); if (fil.length < 3) continue; const t = j => e * (1 - j / (fil.length - 1)) * (.75 + .25 * Math.sin(j * 2.1 + n));
+          x.fillStyle = rgba(melange(snow, n % 2 ? froid : or, n % 2 ? .4 : .18), .8); x.beginPath(); fil.forEach(([px, py], j) => x.lineTo(px + dec * W - t(j), py)); for (let j = fil.length - 1; j >= 0; j--) x.lineTo(fil[j][0] + dec * W + t(j), fil[j][1] + (j ? 0 : -e)); x.fill(); } } }
       /* la lumière du lieu passe sur toute la montagne : dorée en haut, le ciel dans le bas, plus chaude du côté du soleil */
       const voile = (x0, y0, x1, y1, stops) => { x.fillStyle = lin(x, x0, y0, x1, y1, stops); x.fillRect(0, 0, W, H); };
       voile(0, top, 0, base, [[0, rgba(gl, .34)], [.24, rgba(gl, .1)], [.45, rgba(froid, 0)], [.68, rgba(P.ciel[1], .24)], [.86, rgba(P.ciel[2], .2)], [1, rgba(P.ciel[2], .36)]]);
@@ -394,15 +409,15 @@
           ciel: [[-.24, .68], [-.08, .56], [.02, .495], [.08, .525], [.14, .555], [.22, .535], [.31, .62], [.46, .745]],
           lignes: [[2, [.0, .58], [-.07, .68], [-.1, .76]], [2, [.055, .575], [.05, .66], [.025, .76]], [5, [.215, .6], [.2, .67], [.22, .76]], [5, [.265, .62], [.31, .69], [.34, .76]]],
           neige: [[-.24, .7], [-.07, .59], [-.01, .61], [.04, .54], [.09, .59], [.14, .595], [.22, .575], [.3, .66], [.46, .76]] });
-        pic(c, { air: .46, graine: 43, pied: lac, soleil: 1,
-          ciel: [[.52, .745], [.64, .625], [.72, .545], [.78, .555], [.875, .455], [.93, .5], [.99, .49], [1.2, .61]],
-          lignes: [[2, [.7, .62], [.66, .69], [.65, .76]], [4, [.85, .54], [.8, .62], [.78, .76]], [4, [.9, .55], [.915, .65], [.9, .76]], [6, [1.01, .57], [1.08, .68], [1.1, .76]]],
-          neige: [[.52, .76], [.65, .66], [.72, .585], [.77, .61], [.83, .53], [.875, .575], [.92, .52], [.965, .56], [1.0, .535], [1.2, .65]] }); nappe(c, .66, .08, .5); };
+        pic(c, { air: .28, graine: 43, pied: lac, soleil: 1,
+          ciel: [[.6, .745], [.68, .65], [.74, .57], [.78, .58], [.84, .47], [.885, .425], [.93, .485], [.975, .465], [1.03, .52], [1.1, .5], [1.22, .6]],
+          lignes: [[3, [.77, .65], [.73, .76]], [5, [.855, .52], [.82, .6], [.815, .68], [.79, .76]], [5, [.9, .5], [.89, .58], [.92, .66], [.9, .76]], [7, [.95, .55], [.98, .63], [.96, .76]], [7, [1.0, .54], [1.05, .66], [1.04, .76]], [9, [1.12, .6], [1.14, .76]]],
+          neige: [[.6, .76], [.68, .67], [.75, .6], [.79, .64], [.83, .53], [.865, .585], [.9, .5], [.935, .575], [.975, .53], [1.02, .59], [1.1, .555], [1.22, .66]] }); nappe(c, .675, .05, .34); };
       const grande = c => { pic(c, { air: .02, graine: 7, pied: lac + .02, soleil: 1,
-          ciel: [[-.16, .7], [.0, .6], [.09, .535], [.17, .515], [.24, .41], [.3, .395], [.37, .3], [.43, .252], [.48, .31], [.54, .322], [.61, .42], [.69, .435], [.76, .52], [.88, .56], [1.16, .7]],
+          ciel: [[-.16, .7], [.0, .6], [.09, .535], [.17, .515], [.24, .41], [.3, .395], [.37, .3], [.43, .252], [.48, .31], [.54, .322], [.61, .42], [.69, .435], [.745, .525], [.8, .57], [.87, .66], [.93, .75]],
           lignes: [[4, [.17, .5], [.065, .57], [-.035, .66], [-.1, .78]], [5, [.265, .47], [.17, .565], [.11, .67], [.01, .78]], [7, [.4, .33], [.355, .425], [.27, .5], [.25, .6], [.175, .68], [.15, .78]], [7, [.438, .37], [.395, .46], [.37, .555], [.315, .66], [.3, .78]],
-            [7, [.465, .35], [.525, .43], [.495, .52], [.55, .61], [.52, .69], [.565, .78]], [9, [.58, .43], [.64, .53], [.7, .64], [.77, .78]], [11, [.73, .51], [.835, .585], [.9, .68], [1.01, .78]], [12, [.86, .6], [.99, .67], [1.14, .78]]],
-          neige: [[-.16, .72], [.0, .625], [.08, .65], [.15, .555], [.215, .6], [.27, .465], [.315, .545], [.37, .42], [.41, .53], [.455, .41], [.5, .52], [.55, .43], [.6, .55], [.665, .49], [.73, .61], [.8, .58], [1.16, .72]] }); nappe(c, .7, .05, .45); };
+            [7, [.465, .35], [.525, .43], [.495, .52], [.55, .61], [.52, .69], [.565, .78]], [9, [.58, .43], [.64, .53], [.7, .64], [.74, .78]], [11, [.73, .52], [.775, .61], [.8, .7], [.84, .78]]],
+          neige: [[-.16, .72], [.0, .625], [.08, .65], [.15, .555], [.215, .6], [.27, .465], [.315, .545], [.37, .42], [.41, .53], [.455, .41], [.5, .52], [.55, .43], [.6, .55], [.665, .49], [.71, .6], [.76, .565], [.82, .66], [.93, .76]] }); nappe(c, .7, .05, .45); };
       /* les sapins aussi ont leurs dégradés : cimes touchées par la lumière, pieds profonds et plus froids */
       const teinter = (peindre, haut) => c => { const [e, x] = toileN(); peindre(x); x.globalCompositeOperation = 'source-atop'; x.fillStyle = lin(x, 0, H * haut, 0, H * lac, [[0, rgba(sn ? '#ffffff' : lun ? '#9fb4f4' : melange(P.astre.halo, P.reflet, .35), lun ? .34 : .5)], [.45, rgba(P.ciel[2], .12)], [1, rgba(P.ciel[0], sn ? .14 : .42)]]); x.fillRect(0, 0, W, H); c.drawImage(e, 0, 0); };
       const bois1 = c => { foret(c, [[-.05, .665], [.12, .69], [.28, .722], [.46, .736], [.66, .72], [.84, .695], [1.05, .67]], .34, 7, 17, 3, .42); };
@@ -411,34 +426,129 @@
       miroir(lac, { etire: 1.05, amp: sn ? 0 : .7, f1: 4, f2: 7, fin: true, v: sn ? 0 : .8, force: .5, ride: P.reflet, teinte: [melange(P.ciel[2], om, .35), melange(P.ciel[1], s3, .45)], rides: false }),
       ...(sn ? [[0, glace], reflGel(lac), reflet(lac, x, P.reflet, sa ? 0 : .3)] : [{ vivant: fils(lac, P.reflet, x, { large: .8, force: P.force * .45, n: 110 }) }, reflet(lac, x, P.reflet, sa ? 0 : lun ? .75 : .8), houle(lac, melange(P.reflet, P.ciel[2], .4))]),
       ...(mouille(P) ? [ronds(lac)] : [])], 2, x, undefined, { eau: [.78, .99], arbres: true }), P.etoiles); };
-  const VALLEE = m => { const B = MOMENTS[m], lun = B.astre.lune, hz = .6, x = .57;
-    const P = { ...B, astre: { ...B.astre, x, dy: Math.max(B.astre.dy, .2) } };
-    const brume = melange(P.ciel[4], P.ciel[3], .35), [roc, om, snow, s1, s2, s3] = TEINTES[m], sn = P.meteo === 'neige', rive = .665;
-    const { air, lac, XY, pic, chaineLoin, nappe, glace } = versants(P, brume, roc, om, snow, sn, s3, rive), sa = P.astre.sans;
-      /* au fond, des chaînes continues, de plus en plus pâles */
-      /* entre les deux, une seule vraie montagne, entière, plus loin donc plus pâle et plus bleue, les pieds dans l'eau */
-      const loin = c => { pic(c, { air: .4, graine: 61, pied: lac, soleil: -1,
-          ciel: [[.14, .69], [.27, .645], [.36, .585], [.43, .5], [.51, .405], [.555, .445], [.595, .45], [.65, .53], [.72, .565], [.8, .635], [.9, .69]],
-          lignes: [[3, [.405, .57], [.36, .63], [.33, .69]], [4, [.485, .5], [.445, .58], [.45, .69]], [4, [.53, .49], [.54, .59], [.5, .69]], [6, [.62, .53], [.62, .6], [.6, .69]], [6, [.66, .57], [.72, .63], [.73, .69]]],
-          neige: [[.14, .7], [.3, .65], [.37, .6], [.41, .56], [.45, .575], [.48, .49], [.52, .545], [.555, .48], [.59, .54], [.62, .515], [.68, .6], [.73, .585], [.9, .7]] }); nappe(c, .665, .035, .32); };
-      /* à gauche le grand massif, à droite son voisin : chacun entier, descendant jusqu'à l'eau */
-      const gauche = c => pic(c, { air: .06, graine: 23, pied: lac, soleil: 1,
-          ciel: [[-.2, .55], [-.06, .5], [.02, .455], [.08, .465], [.16, .37], [.21, .345], [.255, .435], [.29, .465], [.33, .545], [.37, .595], [.41, .645], [.455, .668]],
-          lignes: [[2, [.01, .53], [-.05, .6], [-.07, .68]], [3, [.09, .53], [.06, .6], [.07, .68]], [5, [.18, .42], [.19, .49], [.13, .56], [.15, .61], [.12, .68]], [5, [.225, .43], [.215, .52], [.245, .6], [.235, .68]], [5, [.245, .39], [.3, .47], [.285, .54], [.34, .6], [.34, .68]], [7, [.315, .52], [.35, .6], [.355, .68]], [9, [.385, .61], [.4, .645], [.405, .68]]],
-          neige: [[-.2, .575], [-.04, .53], [.03, .545], [.08, .5], [.12, .52], [.17, .43], [.2, .5], [.24, .415], [.27, .49], [.3, .46], [.34, .57], [.38, .625], [.42, .66], [.455, .67]] });
-      const droit = c => pic(c, { air: .2, graine: 29, pied: lac, soleil: -1,
-          ciel: [[.62, .668], [.67, .635], [.72, .58], [.75, .58], [.8, .47], [.86, .43], [.91, .475], [.96, .47], [1.04, .53], [1.2, .57]],
-          lignes: [[3, [.72, .63], [.7, .68]], [4, [.79, .54], [.74, .6], [.76, .68]], [5, [.84, .51], [.85, .58], [.81, .68]], [5, [.88, .52], [.87, .6], [.9, .68]], [5, [.91, .485], [.96, .56], [.95, .62], [.99, .68]], [7, [1.01, .57], [1.06, .68]]],
-          neige: [[.62, .67], [.68, .645], [.74, .61], [.78, .555], [.81, .59], [.85, .5], [.89, .575], [.93, .52], [.98, .57], [1.05, .56], [1.2, .6]] });
-      /* une seule ligne de lumière : ici commence l'eau */
-      const bord = c => { const Y = H * lac;
-        c.fillStyle = lin(c, 0, 0, W, 0, [[0, rgba(P.reflet, .3)], [.55, rgba(sn ? '#ffffff' : P.reflet, .85)], [1, rgba(P.reflet, .3)]]); c.fillRect(0, Y, W, 1.3 * u); };
-      /* l'eau se distingue du ciel : un voile plus profond vers le bas */
-      const fondEau = { vivant: () => { g.fillStyle = lin(g, 0, H * lac, 0, H, [[0, rgba(P.ciel[2], 0)], [.3, rgba(P.ciel[1], sn ? .08 : .2)], [1, rgba(P.ciel[0], sn ? .2 : .55)]]); g.fillRect(0, H * lac + 1.2 * u, W, H * (1 - lac)); } };
-      const eau = miroir(lac, { etire: 1.3, amp: sn ? 0 : .75, f1: 4, f2: 7, fin: true, v: sn ? 0 : .8, force: .5, ride: P.reflet, teinte: [melange(P.ciel[2], om, .2), melange(P.ciel[1], s3, .35)], rides: false });
-    return scene('Le grand lac', '', 67, cielP(P, hz, x), ajoute(P, hz, [[.6, loin], [0, droit], [0, gauche], [0, bord], eau, fondEau,
-      ...(sn ? [[0, glace], reflGel(lac), reflet(lac, x, P.reflet, sa ? 0 : .3)] : [{ vivant: fils(lac, P.reflet, x, { large: 1, force: P.force * .6, n: 200 }) }, reflet(lac, x, P.reflet, sa ? 0 : lun ? .75 : .85), houle(lac, melange(P.reflet, P.ciel[2], .4))]),
+  /* ================= les paysages d'eau : une seule ligne d'eau, tout s'y reflète ================= */
+  const eaux = (m, o) => { const B = MOMENTS[m], lun = B.astre.lune, x = o.x, lac = o.lac || .665;
+    const P = { ...B, astre: { ...B.astre, x, dy: Math.max(B.astre.dy, o.dy || .2) } };
+    const brume = melange(P.ciel[4], P.ciel[3], .35), [roc, om, snow, s1, s2, s3] = TEINTES[m], sn = P.meteo === 'neige', sa = P.astre.sans;
+    const V = versants(P, brume, roc, om, snow, sn, s3, lac);
+    const nu = lun, or = nu ? '#c3d2ff' : melange(P.astre.halo, P.reflet, .3), froid = nu ? '#10163f' : melange(P.ciel[1], '#241048', .5);
+    const K = { P, lac, brume, roc, om, snow, sn, lun, or, froid, ...V };
+    const ligne = c => { const Y = H * lac; c.fillStyle = lin(c, 0, 0, W, 0, [[0, rgba(P.reflet, .3)], [.55, rgba(sn ? '#ffffff' : P.reflet, .85)], [1, rgba(P.reflet, .3)]]); c.fillRect(0, Y, W, 1.3 * u); };
+    const fondEau = { vivant: () => { g.fillStyle = lin(g, 0, H * lac, 0, H, [[0, rgba(P.ciel[2], 0)], [.3, rgba(P.ciel[1], sn ? .08 : .2)], [1, rgba(P.ciel[0], sn ? .2 : .55)]]); g.fillRect(0, H * lac + 1.2 * u, W, H * (1 - lac)); } };
+    const eau = miroir(lac, { etire: o.etire || 1.3, amp: sn ? 0 : .75, f1: 4, f2: 7, fin: true, v: sn ? 0 : .8, force: .5, ride: P.reflet, teinte: [melange(P.ciel[2], om, .2), melange(P.ciel[1], s3, .35)], rides: false });
+    return scene(o.nom, '', o.graine, cielP(P, .6, x), ajoute(P, .6, [...o.plans(K), [0, ligne], eau, fondEau, ...(o.sous && !sn ? o.sous(K) : []),
+      ...(sn ? [[0, V.glace], reflGel(lac), reflet(lac, x, P.reflet, sa ? 0 : .3)] : [{ vivant: fils(lac, P.reflet, x, { large: 1, force: P.force * .6, n: 200 }) }, reflet(lac, x, P.reflet, sa ? 0 : lun ? .75 : .85), houle(lac, melange(P.reflet, P.ciel[2], .4))]),
       ...(mouille(P) ? [ronds(lac)] : [])], 2, x, undefined, { eau: [.72, .98], arbres: true }), P.etoiles); };
+
+  /* les icebergs (ex grand lac) : des géants de glace à facettes, et sous l'eau leur lueur turquoise */
+  const BERGS = {
+    /* au loin, petits et pâles */
+    loin: [{ air: .55, graine: 81, ciel: [[.47, .667], [.49, .645], [.505, .622], [.525, .648], [.56, .667]], lignes: [[1, [.495, .655], [.49, .668]], [2, [.515, .65], [.525, .668]]] },
+      { air: .64, graine: 83, ciel: [[.555, .667], [.575, .65], [.595, .652], [.62, .667]], lignes: [[1, [.578, .658], [.575, .668]], [2, [.598, .66], [.6, .668]]] }],
+    /* le géant : deux flèches de glace sur un large socle */
+    geant: { air: .04, graine: 85, soleil: 1, ciel: [[-.09, .668], [-.04, .6], [.04, .545], [.085, .46], [.155, .345], [.2, .455], [.235, .475], [.3, .375], [.34, .45], [.375, .55], [.45, .59], [.5, .668]],
+      lignes: [[2, [.03, .6], [.02, .67]], [4, [.145, .44], [.115, .52], [.135, .59], [.11, .67]], [5, [.175, .47], [.19, .56], [.175, .67]], [7, [.285, .47], [.25, .55], [.265, .62], [.245, .67]], [8, [.335, .52], [.32, .6], [.345, .67]], [10, [.42, .625], [.425, .67]]] },
+    /* la table : un grand bloc penché, son plateau et ses falaises */
+    table: { air: .18, graine: 87, soleil: -1, ciel: [[.57, .668], [.6, .575], [.65, .53], [.71, .545], [.775, .47], [.815, .495], [.875, .48], [.93, .54], [1.02, .555], [1.07, .668]],
+      lignes: [[2, [.655, .59], [.63, .67]], [3, [.705, .59], [.715, .63], [.69, .67]], [4, [.765, .55], [.775, .61], [.755, .67]], [5, [.83, .56], [.845, .67]], [6, [.885, .56], [.9, .62], [.885, .67]], [7, [.945, .6], [.93, .67]], [8, [.99, .61], [1.01, .67]]] } };
+  const VALLEE = m => eaux(m, { nom: 'Les icebergs', graine: 67, x: .57, etire: 1.25,
+    plans: K => { const berg = o => c => K.pic(c, { pied: K.lac, soleil: -1, glace: true, rude: .06, ...o });
+      /* le bord de l'eau : un liseré clair et turquoise au pied de chaque glace */
+      const pied = c => { for (const o of [BERGS.geant, BERGS.table, ...BERGS.loin]) { const a = o.ciel[0][0] * W, b = o.ciel[o.ciel.length - 1][0] * W, Y = H * K.lac; c.fillStyle = lin(c, a, 0, b, 0, [[0, rgba('#bff6ff', 0)], [.3, rgba('#e6fdff', K.lun ? .25 : .4)], [.7, rgba('#e6fdff', K.lun ? .25 : .4)], [1, rgba('#bff6ff', 0)]]); lame(c, (a + b) / 2, Y - .4 * u, (b - a) * .42, 1.6 * u); } };
+      return [[.6, c => { for (const o of BERGS.loin) berg(o)(c); K.nappe(c, .665, .025, .35); }], [0, berg(BERGS.table)], [0, berg(BERGS.geant)], [0, pied]]; },
+    sous: K => [[0, c => { c.save(); c.globalCompositeOperation = 'screen'; c.filter = `blur(${3 * u}px)`; const Y = H * K.lac;
+      for (const [o, prof] of [[BERGS.geant, .25], [BERGS.table, .2]]) { const a0 = o.ciel[0][0], b0 = o.ciel[o.ciel.length - 1][0], a = a0 + (b0 - a0) * .13, b = b0 - (b0 - a0) * .13, l = b - a;
+        const q = [[a, 0], [a - l * .04, .25], [a + l * .08, .62], [a + l * .24, .55], [a + l * .38, 1], [a + l * .55, .72], [a + l * .7, .86], [a + l * .9, .42], [b + l * .03, .2], [b, 0]].map(([px, py]) => [W * px, Y + H * prof * py]);
+        c.fillStyle = lin(c, 0, Y, 0, Y + H * prof, [[0, rgba('#5ff0ee', K.lun ? .3 : .46)], [.45, rgba('#2fb0d0', K.lun ? .22 : .34)], [1, rgba('#1d5c9c', 0)]]); trace(c, q); c.closePath(); c.fill();
+        for (const [p1, p2] of [[1, 4], [3, 4], [6, 4], [8, 6]]) { c.strokeStyle = rgba('#aef8ff', .16); c.lineWidth = 2 * u; c.beginPath(); c.moveTo(q[p1][0], q[p1][1]); c.lineTo(q[p2][0], q[p2][1]); c.stroke(); } }
+      c.restore(); }]] });
+
+  /* la baie des rochers : de hauts piliers coiffés de vert, posés sur l'eau, de plus en plus pâles au loin */
+  const pilier = (c, K, { x, l, h, air: k, graine, soleil = 1, penche = 0 }) => { const { P, lac, brume, or, froid, sn, lun, snow } = K, base = H * lac, X = W * x, L = Math.min(W, H * .62) * l, Hh = H * h, r = de(graine * 41 + 9); for (let i = 0; i < 6; i++) r();
+    const a = v => melange(v, brume, k), roche = melange(K.roc, lun ? '#22306a' : '#6a5a86', .3);
+    const prof = [[-.62, 0], [-.5, .1], [-.42, .3], [-.47, .52], [-.4, .7], [-.43, .84], [-.3, .95], [-.08, 1], [.16, .97], [.34, .9], [.42, .76], [.37, .6], [.46, .4], [.43, .2], [.6, 0]].map(([px, py]) => [X + (px + (r() - .5) * .12 + penche * py) * L, base - py * Hh]);
+    const q = brise(prof, graine + 3, .09, 4), [e, y] = toileN(); trace(y, q); y.closePath(); y.save(); y.clip();
+    const g0 = soleil > 0 ? [X + L * .55, X - L * .5] : [X - L * .55, X + L * .5];
+    y.fillStyle = lin(y, g0[0], 0, g0[1], 0, [[0, a(melange(roche, or, .72))], [.28, a(melange(roche, or, .34))], [.52, a(roche)], [.72, a(melange(roche, froid, .45))], [1, a(melange(roche, froid, .68))]]); y.fillRect(0, 0, W, H);
+    /* les cannelures de la pierre : de longues coulées verticales */
+    for (let i = 0; i < 26; i++) { const px = X + (r() - .5) * L, py = base - (.12 + .85 * r()) * Hh, lg = (.14 + .4 * r()) * Hh, ep = (.02 + .055 * r()) * L, jour = (px - X) * soleil > 0;
+      y.fillStyle = rgba(a(melange(roche, i % 3 ? froid : or, i % 3 ? .6 : .65)), jour ? .5 : .42); y.beginPath(); y.moveTo(px, py); y.quadraticCurveTo(px + ep * 1.6, py + lg * .4, px + ep * .2, py + lg); y.quadraticCurveTo(px - ep * .5, py + lg * .5, px, py); y.fill(); }
+    y.restore();
+    /* la coiffe et quelques touffes : des boules serrées, sombres dessous, éclairées dessus */
+    const vert = sn ? melange(snow, K.om, .2) : lun ? '#14324a' : saison === 'automne' ? '#8a4a34' : saison === 'printemps' ? '#4f7a58' : '#2c5a5c';
+    const touffe = (tx, ty, R0, n) => { const bs = []; for (let i = 0; i < n * 7; i++) { const m = r() + r() - 1, h2 = r(); bs.push([tx + m * R0 * 1.25, ty + R0 * (.22 - h2 * (1 - m * m) * .62) + Math.abs(m) * R0 * .25, R0 * (.07 + .11 * r())]); }
+      bs.sort((p, q) => q[1] - p[1]);
+      for (const [bx, by, br] of bs) { y.fillStyle = a(melange(vert, froid, .4)); y.beginPath(); y.ellipse(bx, by + br * .35, br * 1.15, br, 0, 0, TAU); y.fill(); y.fillStyle = a((bx - tx) * soleil > -R0 * .25 && by < ty ? melange(vert, or, .42) : vert); y.beginPath(); y.ellipse(bx + soleil * br * .12, by - br * .12, br * .86, br * .7, 0, 0, TAU); y.fill(); } };
+    touffe(X + penche * L - L * .02, base - Hh * .97, L * .4, 15); touffe(X - L * .38 + penche * L * .8, base - Hh * .8, L * .15, 5); touffe(X + L * .36 + penche * L * .6, base - Hh * .62, L * .16, 6); touffe(X - L * .42, base - Hh * .34, L * .12, 4);
+    y.fillStyle = lin(y, 0, base - Hh, 0, base, [[0, rgba(brume, 0)], [.6, rgba(brume, k * .25)], [1, rgba(brume, Math.min(.9, k + .28))]]); y.globalCompositeOperation = 'source-atop'; y.fillRect(0, 0, W, H);
+    c.drawImage(e, 0, 0); };
+  const LA_BAIE = m => eaux(m, { nom: 'La baie des rochers', graine: 71, x: .56, dy: .22,
+    plans: K => [[.6, c => { for (const [x, l, h, gr] of [[.35, .09, .09, 1], [.43, .06, .055, 2], [.63, .075, .07, 3], [.71, .11, .11, 4]]) pilier(c, K, { x, l, h, air: .68, graine: gr }); K.nappe(c, .665, .03, .55); }],
+      [0, c => { pilier(c, K, { x: .27, l: .13, h: .19, air: .4, graine: 6 }); pilier(c, K, { x: .79, l: .15, h: .22, air: .42, graine: 7, soleil: -1 }); K.nappe(c, .66, .045, .5); }],
+      [0, c => { pilier(c, K, { x: .03, l: .26, h: .2, air: .14, graine: 9 }); pilier(c, K, { x: .15, l: .2, h: .34, air: .08, graine: 11, penche: .05 }); pilier(c, K, { x: .93, l: .24, h: .27, air: .1, graine: 13, soleil: -1, penche: -.06 }); pilier(c, K, { x: 1.04, l: .2, h: .16, air: .06, graine: 14, soleil: -1 }); K.nappe(c, .67, .022, .42); }]] });
+
+  /* le canyon noyé : des falaises à étages de chaque côté, l'eau au milieu jusqu'au soleil */
+  const falaise = (c, K, { pts, air: k, graine, soleil = 1 }) => { const { P, lac, brume, or, froid, sn, lun, snow } = K, base = H * lac, a = v => melange(v, brume, k);
+    const roche = sn ? melange(K.om, snow, .2) : lun ? '#3a3c7c' : melange(K.roc, '#c0603c', .42);
+    const q = brise(pts.map(([x, y]) => [W * x, H * y]), graine, .08, 4), top = Math.min(...q.map(p => p[1])), [e, y] = toileN(); trace(y, q); y.lineTo(q[q.length - 1][0], base); y.lineTo(q[0][0], base); y.closePath(); y.save(); y.clip();
+    y.fillStyle = lin(y, 0, top, 0, base, [[0, a(melange(roche, or, .62))], [.3, a(melange(roche, or, .2))], [.62, a(roche)], [1, a(melange(roche, froid, .45))]]); y.fillRect(0, 0, W, H);
+    /* les couches de la pierre : des bandes qui ondulent à peine */
+    const r = de(graine * 29 + 5); for (let i = 0; i < 6; i++) r();
+    for (let Y = top + 5 * u, i = 0; Y < base; i++) { const e1 = (3 + 13 * r()) * u, ph = r() * TAU; y.fillStyle = rgba(a(i % 2 ? melange(roche, '#ffe0c0', sn ? .7 : .5) : melange(roche, froid, .5)), i % 2 ? .24 : .2); y.beginPath(); y.moveTo(-9, Y);
+      for (let X = -9; X <= W + 30; X += 30) y.lineTo(X, Y + Math.sin(X / W * 7 + ph) * 2.4 * u); for (let X = W + 21; X >= -9; X -= 30) y.lineTo(X, Y + e1 + Math.sin(X / W * 9 + ph) * 2.4 * u); y.fill(); Y += e1 + (2 + 9 * r()) * u; }
+    /* les pans de la paroi, taillés comme les montagnes : arêtes cassées, une face au soleil, une face à l'ombre */
+    const x0 = q[0][0], x1 = q[q.length - 1][0], hautA = X => { let h = base; for (let i = 1; i < q.length; i++) { const [ax, ay] = q[i - 1], [bx, by] = q[i]; if ((X - ax) * (X - bx) <= 0 && ax !== bx) h = Math.min(h, ay + (by - ay) * (X - ax) / (bx - ax)); } return h; };
+    const clair = a(melange(roche, or, .66)), mi = a(melange(roche, or, .16)), noir = a(melange(roche, froid, .6)), bas = a(melange(roche, froid, .25));
+    for (let X = x0 - 6 * u, n = 0; X < x1; n++) { const l = (16 + 30 * r()) * u * (1 - k * .5), t = hautA(Math.max(x0 + 1, Math.min(x1 - 1, X + l / 2))) + (r() < .45 ? 0 : (14 + 90 * r()) * u * (1 - k)), pente = (r() - .5) * l * .9;
+      if (t < base - 24 * u) { const g1 = brise([[X + l * .45, t], [X + l * .5 + pente, base]], graine * 11 + n, .05, 4), bord = brise([[X, t + l * .5 * r()], [X - l * .15 + pente * .6, base]], graine * 13 + n, .06, 4), loinB = brise([[X + l, t + l * .7 * r()], [X + l * 1.2 + pente, base]], graine * 17 + n, .06, 4);
+        const face = (cote, haut, pied) => { trace(y, cote); for (let i = g1.length - 1; i >= 0; i--) y.lineTo(g1[i][0], g1[i][1]); y.closePath(); y.fillStyle = lin(y, 0, t, 0, base, [[0, haut], [1, pied]]); y.fill(); };
+        face(bord, soleil > 0 ? noir : clair, soleil > 0 ? bas : mi); face(loinB, soleil > 0 ? clair : noir, soleil > 0 ? mi : bas);
+        trace(y, g1); y.strokeStyle = rgba(a(or), .5 * (1 - k)); y.lineWidth = 1.2 * u; y.stroke(); }
+      X += l * (.85 + .5 * r()); }
+    /* les éboulis : des pointes de pierres tombées au pied */
+    for (let X = x0; X < x1; X += (44 + 60 * r()) * u) { const l = (30 + 40 * r()) * u * (1 - k * .5), h = (10 + 22 * r()) * u * (1 - k * .5);
+      for (const [dir, col] of [[-1, soleil > 0 ? a(melange(roche, froid, .42)) : a(melange(roche, or, .36))], [1, soleil > 0 ? a(melange(roche, or, .36)) : a(melange(roche, froid, .42))]]) { y.fillStyle = col; y.beginPath(); y.moveTo(X, base - h); y.quadraticCurveTo(X + dir * l * .3, base - h * .42, X + dir * l, base); y.lineTo(X + dir * l * .08, base); y.closePath(); y.fill(); } }
+    y.fillStyle = lin(y, 0, top, 0, base, [[0, rgba(brume, k * .3)], [.65, rgba(brume, k * .6)], [1, rgba(brume, Math.min(.9, k + .3))]]); y.fillRect(0, 0, W, H);
+    y.restore(); y.lineJoin = 'round'; trace(y, q); y.strokeStyle = rgba(sn ? '#ffffff' : or, .8 * (1 - k)); y.lineWidth = (sn ? 4 : 1.8) * u; y.stroke(); c.drawImage(e, 0, 0); };
+  const LE_CANYON = m => eaux(m, { nom: 'Le canyon', graine: 73, x: .52, dy: .17,
+    plans: K => [[.6, c => { falaise(c, K, { air: .7, graine: 21, pts: [[.3, .664], [.34, .635], [.37, .608], [.43, .606], [.45, .628], [.49, .666]] }); falaise(c, K, { air: .7, graine: 22, soleil: -1, pts: [[.54, .666], [.58, .632], [.6, .598], [.69, .596], [.72, .63], [.76, .664]] }); K.nappe(c, .665, .02, .5); }],
+      [0, c => { falaise(c, K, { air: .42, graine: 23, pts: [[-.05, .53], [.12, .527], [.135, .565], [.21, .562], [.225, .517], [.3, .515], [.33, .575], [.37, .6], [.39, .666]] }); falaise(c, K, { air: .42, graine: 24, soleil: -1, pts: [[.64, .666], [.67, .59], [.7, .56], [.73, .505], [.82, .502], [.84, .55], [.9, .545], [.92, .487], [1.05, .485]] }); K.nappe(c, .662, .025, .42); }],
+      [0, c => { falaise(c, K, { air: .06, graine: 25, pts: [[-.05, .4], [.07, .397], [.085, .46], [.13, .458], [.145, .52], [.2, .525], [.215, .605], [.27, .612], [.29, .668]] }); falaise(c, K, { air: .06, graine: 26, soleil: -1, pts: [[.74, .668], [.76, .6], [.82, .59], [.835, .46], [.9, .455], [.915, .385], [1.05, .38]] }); K.nappe(c, .672, .018, .3); }]] });
+
+  /* les bassins : des vasques blanches en escalier, pleines d'une eau qui tient le ciel */
+  const LES_BASSINS = m => { const B = MOMENTS[m], lun = B.astre.lune, x = .66, hz = .56;
+    const P = { ...B, astre: { ...B.astre, x, dy: Math.max(B.astre.dy, .12) } };
+    const brume = melange(P.ciel[4], P.ciel[3], .35), [roc, om, snow] = TEINTES[m], sn = P.meteo === 'neige', sa = P.astre.sans;
+    const or = lun ? '#c3d2ff' : melange(P.astre.halo, P.reflet, .3), froid = lun ? '#10163f' : melange(P.ciel[1], '#241048', .5);
+    const blanc = lun ? melange('#9fb0e8', P.ciel[2], .3) : melange('#fff6ee', P.ciel[3], .18), ombre = melange(blanc, lun ? '#141c4c' : P.ciel[1], .5), creux = melange(blanc, froid, .62);
+    /* chaque vasque : milieu, hauteur du bord arrière, demi-largeur, profondeur, chute de la paroi, air */
+    const V = [[.34, .582, .17, .012, .016, .66], [.62, .586, .2, .013, .018, .62], [.86, .604, .22, .017, .022, .5], [.14, .606, .25, .019, .025, .48], [.52, .628, .3, .023, .03, .36], [.95, .664, .34, .031, .04, .26], [.12, .678, .38, .036, .046, .2], [.62, .722, .44, .046, .056, .11], [.0, .782, .46, .054, .064, .06], [.9, .808, .5, .062, .072, .03], [.42, .878, .6, .078, .08, 0]];
+    const contour = (cx, cy, rx, ry, graine) => { const r = de(graine * 37 + 13); for (let i = 0; i < 6; i++) r(); const ph = r() * TAU, pts = []; for (let k = 0; k <= 72; k++) { const t = k / 72 * TAU, gonfle = 1 + .07 * Math.sin(t * 3 + ph) + .045 * Math.sin(t * 7 + ph * 2) + .02 * Math.sin(t * 13 + ph); pts.push([W * cx + Math.cos(t) * W * rx * gonfle, H * cy + H * ry * gonfle * (Math.sin(t) + 1)]); } return pts; };
+    const vasque = ([cx, cy, rx, ry, chute, k], i) => c => { const a = v => melange(v, brume, k), q = contour(cx, cy, rx, ry, i), devant = q.slice(0, 37), Y0 = H * cy, Y1 = H * (cy + ry * 2), h = H * chute, r = de(i * 91 + 7); for (let j = 0; j < 6; j++) r();
+      /* la paroi : des festons qui descendent, clairs en haut, bleus en bas */
+      const paroi = () => { c.beginPath(); devant.forEach(([px, py], j) => j ? c.lineTo(px, py) : c.moveTo(px, py)); for (let j = devant.length - 1; j >= 0; j--) c.lineTo(devant[j][0], devant[j][1] + h * (1 + .22 * Math.abs(Math.sin(j * .9 + i)) + .12 * Math.sin(j * 2.3 + i * 2))); c.closePath(); };
+      paroi(); c.fillStyle = lin(c, 0, H * (cy + ry), 0, Y1 + h, [[0, a(blanc)], [.42, a(melange(blanc, or, .28))], [.75, a(ombre)], [1, a(creux)]]); c.fill();
+      c.save(); paroi(); c.clip(); for (let j = 1; j < 36; j++) { const [px, py] = devant[j], lg = h * (.5 + .8 * r()), ep = (1 + 3.4 * r()) * u * (1 - k * .5); c.fillStyle = rgba(a(j % 2 ? ombre : '#ffffff'), j % 2 ? .6 : .62); lame(c, px, py + lg * .55, ep, lg * .55); }
+      c.fillStyle = lin(c, W * (cx - rx), 0, W * (cx + rx), 0, [[0, rgba(a(froid), .3)], [.55, rgba(a(froid), 0)], [1, rgba(a(or), .3)]]); c.fillRect(0, Y0, W, Y1 - Y0 + h * 2); c.restore();
+      /* l'eau : le ciel à l'envers, turquoise près de nous */
+      trace(c, q); c.closePath(); const teint = v => lun ? melange(v, '#0c1c48', .25) : v;
+      c.fillStyle = lin(c, 0, Y0, 0, Y1, [[0, a(teint(melange(P.ciel[4], P.ciel[3], .4)))], [.34, a(teint(melange(P.ciel[3], '#8fe0e0', .4)))], [.7, a(teint(melange(P.ciel[2], '#3fc0cc', .55)))], [1, a(teint(melange(P.ciel[1], '#1f8fb0', .6)))]]); c.fill();
+      c.save(); trace(c, q); c.clip(); if (!sa) { c.globalCompositeOperation = 'screen'; c.translate(W * x, (Y0 + Y1) / 2); c.scale(.5, 1); halo(c, 0, 0, W * .3, P.reflet, .3 * (1 - k)); } c.restore();
+      /* le rebord : épais, clair, ourlé de lumière */
+      c.lineJoin = c.lineCap = 'round'; trace(c, q); c.strokeStyle = a(melange(blanc, ombre, .25)); c.lineWidth = (1.5 + 5 * (1 - k)) * u; c.stroke();
+      c.beginPath(); devant.forEach(([px, py], j) => j ? c.lineTo(px, py - 1.4 * u) : c.moveTo(px, py - 1.4 * u)); c.strokeStyle = a(melange('#ffffff', or, .2)); c.lineWidth = (1 + 2.6 * (1 - k)) * u; c.stroke(); };
+    const V0 = versants(P, brume, roc, om, snow, sn, TEINTES[m][5], .6);
+    const monts = c => { V0.pic(c, { air: .46, graine: 91, pied: .6, soleil: 1, ciel: [[-.12, .6], [.02, .53], [.09, .5], [.14, .46], [.2, .505], [.25, .495], [.36, .555], [.46, .6]],
+        lignes: [[3, [.125, .52], [.09, .56], [.08, .61]], [3, [.165, .53], [.18, .61]], [5, [.265, .545], [.27, .61]]], neige: [[-.12, .62], [.03, .55], [.09, .545], [.13, .51], [.17, .545], [.22, .525], [.3, .565], [.46, .62]] });
+      V0.pic(c, { air: .6, graine: 93, pied: .6, soleil: 1, ciel: [[.3, .6], [.43, .545], [.5, .55], [.56, .522], [.63, .56], [.72, .6]], lignes: [[3, [.555, .56], [.53, .61]], [3, [.585, .57], [.61, .61]]], neige: [[.3, .62], [.44, .565], [.52, .575], [.56, .545], [.6, .575], [.72, .62]] });
+      V0.pic(c, { air: .4, graine: 95, pied: .6, soleil: -1, ciel: [[.66, .6], [.76, .54], [.82, .545], [.89, .48], [.94, .52], [.98, .515], [1.12, .6]], lignes: [[3, [.875, .53], [.83, .57], [.82, .61]], [3, [.915, .54], [.93, .61]], [5, [1.0, .555], [1.03, .61]]], neige: [[.66, .62], [.78, .565], [.83, .575], [.88, .52], [.92, .56], [.97, .545], [1.12, .62]] });
+      V0.nappe(c, .575, .022, .5); };
+    const fond = c => { c.fillStyle = lin(c, 0, H * .575, 0, H, [[0, melange(blanc, brume, .55)], [.4, ombre], [1, creux]]); c.fillRect(0, H * .577, W, H); };
+    /* de petits éclats qui bougent sur l'eau des vasques */
+    const eclatsEau = { vivant: t => { if (sn) return; g.save(); const r = de(977); for (let i = 0; i < 6; i++) r(); for (const [cx, cy, rx, ry] of V) for (let j = 0; j < 4; j++) { const px = W * (cx + (r() - .5) * rx * 1.1), py = H * (cy + ry * (.45 + 1.0 * r())), v = Math.sin(t * (.5 + r()) + r() * TAU); if (v > 0) { g.fillStyle = rgba(P.reflet, v * .55); lame(g, px + Math.sin(t * .4 + j) * 5 * u, py, W * rx * (.05 + .1 * r()), (.5 + ry * 14) * u); } } g.restore(); } };
+    /* les vasques sont peintes d'un bloc, du fond vers nous : une vasque de devant couvre la paroi de derrière */
+    return scene('Les bassins', '', 79, cielP(P, hz, x), ajoute(P, hz, [[.6, monts], [0, fond], [0, c => V.forEach((v, i) => vasque(v, i)(c))], eclatsEau,
+      ...(mouille(P) ? [ronds(.8)] : [])], 2, x), P.etoiles); };
   /* au-dessus des nuages : on est dans le ciel, des bancs qui glissent à des vitesses différentes */
   /* un banc de nuages qui se répète sans couture : des boules inégales réunies en une seule masse, éclairée par le haut */
   const defile = (y, taille, clair, ombre, graine, v, flou, sens) => { let img = null, cle = '';
