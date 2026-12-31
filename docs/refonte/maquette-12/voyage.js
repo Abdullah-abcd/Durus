@@ -88,13 +88,13 @@ window.Voyage = (() => {
     dernier = ms; peins(ms / 1000);
   }
   const taille = () => { const b = toile.parentElement; if (!b) return; const w = b.clientWidth, h = b.clientHeight; if (!w || !h) return; const r = Math.min(2, devicePixelRatio || 1) * (w > 500 ? .7 : 1); if (w === W && h === H && r === R) return; W = w; H = h; R = r; u = W / 360; for (const t of [toile, decor]) { t.width = W * R; t.height = H * R; } const a = de(41); etoiles = Array.from({ length: 90 }, () => [a(), a() ** 1.3, .5 + a() * .9, a() * TAU, .4 + a()]); sale = true; };
-  new ResizeObserver(() => { taille(); if (!toile.hidden && W) { peins(performance.now() / 1000); api.suivi?.(cam); } }).observe(toile);
+  new ResizeObserver(() => { taille(); if (!toile.hidden && W && performance.now() - dernier > 60) peins(performance.now() / 1000); if (!toile.hidden && W) api.suivi?.(cam); }).observe(toile);
   return api = {
     toile, lumieres: [], suivi: null, nue: false,
     /* l'étape en cours reste au-dessus du texte, quelle que soit la taille du téléphone */
     pose(y) { const n = borne(H ? y / H : .47, .33, .5); if (Math.abs(n - vise) > .002) { vise = n; sale = true; } },
     sur(boite) { if (toile.parentElement !== boite) boite.insertBefore(toile, boite.querySelector('.vue')); if (!tourne) { tourne = true; requestAnimationFrame(tour); } taille(); },
-    montre(x) { if (toile.hidden === !x) return; toile.hidden = !x; if (x) { taille(); sale = true; dernier = 0; if (W) peins(performance.now() / 1000); } },
+    montre(x) { if (toile.hidden === !x) return; toile.hidden = !x; if (x) { const [w, h] = [W, H]; taille(); if (w !== W || h !== H) sale = true; if (W) { dernier = performance.now(); peins(dernier / 1000); } } },
     va(k, saut, fin, ms) { if (saut || Math.abs(k - cam) < .01) { cam = lum = k; marche = null; sale = true; api.suivi?.(cam); fin?.(); return; } marche = { de: cam, a: k, t0: performance.now(), d: ms || 3200 * Math.abs(k - cam), fin }; },
     lieu: k => { const P = plan(1), [x, y] = pose(P, ...surA(RANG[k])); return { x, y, s: P.z }; }, refait() { sale = true; }, get cam() { return cam; }, get marche() { return !!marche; },
   };

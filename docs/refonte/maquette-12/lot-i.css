@@ -4,7 +4,7 @@
 /* un voile très léger, seulement là où il y a du texte à lire */
 .pay::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(#0a122e8c,#0a122e4d 22%,#0a122e80 48%,#0a122ec7)}
 .app.pay-famille::before{background:linear-gradient(#1f1846a6,#1f184600 24%)}.app.pay-coran::before{background:linear-gradient(#0a122e59,#0a122e33 30%,#0a122ea6 62%,#0a122ed9)}
-.app.pay .onglets{background:#0b1430b8;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-color:#ffffff1a}
+.app.pay .onglets{background:#0b1430db;backdrop-filter:none;-webkit-backdrop-filter:none;border-color:#ffffff1a}
 /* changer d'écran : net et bref */
 .app .entre>*{animation-duration:.2s!important;animation-timing-function:ease-out!important}
 /* ---------- la leçon : le mot s'allume avec la voix, rien ne monte ---------- */

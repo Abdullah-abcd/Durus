@@ -113,7 +113,7 @@
   E.jour = v => { const r = jourAvant(v), ap = r.apres, t = tpl(r.corps), s = t.content.querySelector('.siens');
     if (s) { const l = ['moi', ...dansF().filter(k => k !== 'moi')], m = l.length > 6 ? 5 : l.length; s.innerHTML = l.slice(0, m).map(g => { const on = g === 'moi' || allume(g); return `<button class="${on ? 'lit' : ''}" data-a="${g === 'moi' ? 'feuille:profil' : 'va:conv:' + g}" aria-label="${GENS[g][0]}${on ? ', leçon faite' : ''}">${moi(g)}</button>`; }).join('') + (l.length > m ? `<button data-a="onglet:famille" class="lit" aria-label="Et ${l.length - m} autres"><span class="moi" style="--c:#ffffff2e">+${l.length - m}</span></button>` : ''); r.corps = t.innerHTML; }
     r.apres = z => { const app = api.boite.querySelector('.app'), de = !P.toile.hidden && P.toile.isConnected; ap?.(z); vuV = true; if (de) { P.fondu(app, P.toile); P.montre(false); } }; return r; };
-  document.addEventListener('ecran', e => { if (!api.boite?.contains(e.target)) return; const n = api.vue().n; if (!LIEU[n]) P.montre(false); if (n !== 'jour' && !LIEU[n]) vuV = false; });
+  document.addEventListener('ecran', e => { if (!api.boite?.contains(e.target)) return; const n = api.vue().n; if (!LIEU[n]) P.montre(false); P.prepare(() => api.boite?.querySelector('.app'), [LIEU.coran, LIEU.explorer, LIEU.famille]); if (n !== 'jour' && !LIEU[n]) vuV = false; });
 
   /* ---------- démonstrations ---------- */
   const D = api.DEMO, ouvre = (n, f) => ['', () => { f?.(S()); S().pile = [{ n }]; }];
