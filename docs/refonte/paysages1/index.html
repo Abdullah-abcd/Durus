@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0e1c"><title>Paysages et ciels, tour 16 (essai)</title>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0e1c"><title>Paysages et ciels, tour 17 (essai)</title>
 <style>
 @font-face{font-family:Figtree;src:url(figtree.woff2) format('woff2');font-weight:300 900}@font-face{font-family:Naskh;src:url(naskh.woff2) format('woff2');font-weight:400 700}
 *{box-sizing:border-box;margin:0;padding:0}html,body{height:100%;overflow:hidden;background:#0a0e1c;color:#fff;font:15px Figtree,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -16,9 +16,14 @@
 #nom{position:fixed;left:12px;bottom:14px;padding:9px 15px;border-radius:20px;background:#0a1020a6;font-weight:700;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:opacity .4s}#nom small{display:block;font-weight:500;font-size:12px;opacity:.75}
 #heures{position:fixed;left:12px;bottom:74px;display:flex;gap:6px;padding:5px;border-radius:30px;background:#0a1020a6;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:opacity .4s}
 #heures button{width:42px;height:42px;border-radius:50%;border:0;background:none;color:#fff;display:grid;place-items:center;cursor:pointer}#heures button.on{background:#f0b95a;color:#241403}#heures svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.seul #ecran,.seul #cote,.seul #nom,.seul #heures{opacity:0;pointer-events:none}
+#ancien{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}#ancien[hidden]{display:none}
+#bascule{position:fixed;left:10px;top:max(10px,env(safe-area-inset-top));display:flex;padding:3px;border-radius:20px;background:#0a1020b3;z-index:5;transition:opacity .4s}
+#bascule button{border:0;background:none;color:#fff;font:700 13px Figtree,sans-serif;padding:7px 12px;border-radius:16px;cursor:pointer}#bascule button.on{background:#f0b95a;color:#241403}
+.seul #ecran,.seul #cote,.seul #nom,.seul #heures,.seul #bascule{opacity:0;pointer-events:none}
 </style></head><body>
 <canvas id="f" aria-label="Fond animé"></canvas>
+<img id="ancien" alt="Version d’avant" hidden>
+<div id="bascule"><button data-v="1">Avant</button><button data-v="0">Après</button></div>
 <div id="ecran"><div id="savant"><canvas></canvas><i></i></div><div id="st"><p id="ar" lang="ar"></p><p id="fr">L’élève est allé le matin à l’école, avec un livre.</p></div></div>
 <div id="cote">
 <button data-a="avant" aria-label="Style d’avant"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -36,6 +41,6 @@
 <div id="nom"></div>
 <script src="styles.js"></script>
 <script src="micro.js"></script>
-<script src="suivante.js" data-n="16"></script>
+<script src="suivante.js" data-n="17"></script>
 <script>RetourMicro.init({ maquette: 'durus-paysages', projet: 'Durus', bas: 12 });</script>
 </body></html>

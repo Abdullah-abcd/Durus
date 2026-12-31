@@ -18,7 +18,13 @@ tout orange « planète Mars », effet 3D.
 
 ## Appris au tour 14-16
 - Des formes simples partout, riches en nuances : dégradé, face éclairée et face à l'ombre. Les nuages aussi (traits fins ou grandes formes rondes).
-- Un seul astre : disque au bord un peu fondu, grand halo. La lune est jaune, sans cratères, et brille.
+- Un seul astre : disque au bord un peu fondu, grand halo. La lune est jaune, brille, avec des mers pâles pour la reconnaître (sans cratères).
 - Le reflet du soleil ou de la lune se reconnaît dans l'eau, léger et mouvant.
 - De vraies montagnes (sommets, ombre), l'astre haut et visible. La nuit, pas de lueur à l'horizon sans astre.
 - Composer d'abord pour le téléphone debout ; couché, l'image s'étend.
+
+## Appris au tour 17
+- Une seule version à la fois, avec tous les avis reçus.
+- Le même soleil (taille, halo) dans tous les lieux et moments.
+- Dans l'eau, on reconnaît le rond de l'astre.
+- Un bouton Avant / Après compare avec la version d'avant (images avant-<lieu>-<moment>.jpg, captures du fond seul de l'ancienne version, non gardées dans git).
