@@ -47,5 +47,6 @@
 @media (max-width:345px){.vpr .ph{padding-left:13px}.vpr .ph>i{display:none}.vjour{padding:0 9px 0 7px;gap:5px}}
 .accueil.enroute .mini{display:none}
 .fferme{position:sticky;top:-12px;align-self:flex-end;flex:none;width:44px;height:44px;margin:-12px -8px -40px 0;border-radius:50%;display:grid;place-items:center;background:#ffffff1f;color:var(--txt);z-index:5}.fferme .ic{width:20px;height:20px}
-.mhaut{background:linear-gradient(#101a2cf2 70%,#101a2c00)}
+/* sentier : les étapes s'effacent avant d'arriver sous le titre */
+.app .mhaut{background:none}.mhaut::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:-30px;height:176px;pointer-events:none;background:linear-gradient(#141b36 72%,#141b3600)}.beau .cap{width:min(210px,58%)}.beau .cap b{white-space:nowrap}
 @container (max-height:580px){.arret{--d:76px}}
