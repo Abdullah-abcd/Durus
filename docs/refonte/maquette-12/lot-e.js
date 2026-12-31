@@ -47,7 +47,7 @@
     /* « Il redit » : la première fois avec le français, la deuxième l'arabe seul. Le français s'efface doucement, après qu'on a pu le finir */
     return { i, s, v, p: v.p, k, T, avant, bis: !!v.bis, seul: !!v.bis && T >= v.v - .7, parle: T >= s.v && T < s.f, x: k < 0 ? 0 : (T - s.D[k]) / duree(PAGES[s.p].m[k]) };
   }
-  const modeIci = () => ici() === 'avance' ? S().av.m : S().aide || '';
+  const modeIci = () => ici() === 'avance' ? S().av.m : S().aide ?? 'phrase';
   const temps0 = () => { const s = S(); return ici() === 'avance' ? s.av.t : s.l ? s.l.t + (s.decal || 0) : 0; };
   const ou = () => pos(temps0(), modeIci());
   const debut = (mode, p) => temps(mode).l.find(s => s.p === p).t + .01;
@@ -78,7 +78,7 @@
   BLOC.st = () => { const o = ou(); requestAnimationFrame(() => { taille(); allume(ou()); }); return dansSt(o); };
   /* une page tient toujours en deux lignes : sinon l'écriture baisse un peu */
   /* « Texte plus grand » : ses lignes grandissent ensemble, trois lignes au plus quand le téléphone est debout */
-  const TX = [.9, 1, 1.12, 1.25, 1.4], PX = [26, 30, 33, 36, 40], txi = () => S().tx ?? 1;
+  const TX = [.8, .9, 1, 1.12, 1.2], PX = [18, 22, 26, 30, 33], txi = () => S().tx ?? 2;
   /* la même taille pour toutes les phrases : la plus grande qui fait tenir chacune en deux lignes (tailles 1 et 2) */
   const deux = (l, px) => { const e = l.cloneNode(false); e.removeAttribute('data-p'); e.style.cssText = `position:absolute;visibility:hidden;left:0;right:0;height:auto;font-size:${px}px!important`; l.parentNode.append(e); let ok = true;
     for (const P of PAGES) { e.innerHTML = P.m.map(m => `<button>${m.ar}</button>`).join(' '); if (new Set([...e.children].map(b => b.offsetTop)).size > 2) { ok = false; break; } } e.remove(); return ok; };
@@ -86,10 +86,10 @@
     const c = q('#sta .stc'), l = q('#sta .stl'), f = q('#sta .strad');
     /* Pause avec sous-titres : le savant prend seulement la place qui reste */
     if (ici() === 'ecoute') { const a = c?.closest('.app'), z = a?.querySelector('.zone'), r = a?.querySelector('.vsav.rondv'); if (!z || !r) return; r.style.width = r.style.height = r.style.display = ''; for (let i = 0; i < 3; i++) { const o = z.scrollHeight - z.clientHeight; if (o <= 1) break; const t = r.offsetHeight - o; if (t < 44) { r.style.display = 'none'; break; } r.style.width = r.style.height = t + 'px'; } return; }
-    if (!c?.clientHeight) return; const n = ici() === 'avance' ? 1 : txi(), z = TX[n], large = c.closest('.app').offsetWidth > c.closest('.app').offsetHeight * 1.25, glose = c.classList.contains('glose');
-    c.closest('.app').dataset.tx = Math.max(0, n - 2); f.classList.toggle('vide', n > 3 && !S().trad && !modeIci() && ici() !== 'avance'); for (const e of [c, l, f]) e.style.cssText = '';
+    if (!c?.clientHeight) return; const n = ici() === 'avance' ? 2 : txi(), z = TX[n], large = c.closest('.app').offsetWidth > c.closest('.app').offsetHeight * 1.25, glose = c.classList.contains('glose');
+    c.closest('.app').dataset.tx = Math.max(0, n - 3); for (const e of [c, l, f]) e.style.cssText = '';
     const app = c.closest('.app'), zone = app.querySelector('.zone'), rond = app.querySelector('.vsav.rondv'), bas = app.querySelector('.facons');
-    const pose = y => { f.style.cssText = c.style.cssText = l.style.cssText = ''; f.style.setProperty('--z', y); if (!glose) { let px = Math.round(PX[n] * (innerHeight < 700 || large ? .86 : 1)); if (n <= 1) while (px > 20 && !deux(l, px)) px--; l.style.setProperty('font-size', px + 'px', 'important'); c.style.setProperty('--l', Math.round(px * 1.65) + 'px'); return; } if (y === 1) return; const h = parseFloat(getComputedStyle(c).getPropertyValue('--l')), u = parseFloat(getComputedStyle(l).fontSize); c.style.setProperty('--l', h * y + 'px'); if (n && !large && !glose && app.clientHeight >= 480) c.style.height = `calc(var(--l)*3)`; l.style.setProperty('font-size', u * y + 'px', 'important'); f.style.setProperty('--z', 1 + (y - 1) * .75); };
+    const pose = y => { f.style.cssText = c.style.cssText = l.style.cssText = ''; f.style.setProperty('--z', y); if (!glose) { let px = Math.round(PX[n] * (innerHeight < 700 || large ? .86 : 1)); if (n <= 2) while (px > 18 && !deux(l, px)) px--; l.style.setProperty('font-size', px + 'px', 'important'); c.style.setProperty('--l', Math.round(px * 1.65) + 'px'); return; } if (y === 1) return; const h = parseFloat(getComputedStyle(c).getPropertyValue('--l')), u = parseFloat(getComputedStyle(l).fontSize); c.style.setProperty('--l', h * y + 'px'); if (n && !large && !glose && app.clientHeight >= 480) c.style.height = `calc(var(--l)*3)`; l.style.setProperty('font-size', u * y + 'px', 'important'); f.style.setProperty('--z', 1 + (y - 1) * .75); };
     /* jamais au point de pousser les boutons hors de l'écran : le savant se fait petit d'abord, puis le texte cède un peu */
     const trop = () => Math.max(app.classList.contains('enshort') ? [...app.querySelector('.vivant').children].reduce((a, e) => a + e.offsetHeight, 0) - zone.clientHeight : zone ? zone.scrollHeight - zone.clientHeight : 0, bas ? Math.ceil(f.getBoundingClientRect().bottom - bas.getBoundingClientRect().top) : 0);
     let y = z; pose(y); if (rond) { rond.style.width = rond.style.height = rond.style.display = ''; const mini = bas ? 76 : 92; for (let i = 0, o; i < 16 && (o = trop()) > 1 && rond.offsetHeight > mini; i++) rond.style.width = rond.style.height = Math.max(mini, rond.offsetHeight - Math.max(4, o)) + 'px'; }
@@ -136,7 +136,7 @@
     return `<h2>D’où vient le texte</h2><div class="partt" role="img" aria-label="${100 - a} % du texte du site du savant"><i style="flex:${100 - a}"></i><i class="m" style="flex:${a}"></i></div><div class="legt">${a < 100 ? `<p><u></u><span><strong>${100 - a} % : texte du site du savant</strong><small>Rédigé, pas toujours mot pour mot.</small></span></p>` : ''}${a ? `<p><u class="m"></u><span><strong>${a} % : écrit en écoutant</strong><small>Il peut y avoir quelques erreurs.</small></span></p>` : ''}</div><p class="petitt">Maquette : exemple.</p>`; };
   A.taille = n => { S().tx = +n; api.dessine(); };
   const plusAvant = F.plus;
-  F.plus = a => { const n = pris().size, tx = txi(), h = plusAvant(a), x = `<div class="taillet"><span>Taille</span><small>A</small><input type="range" min="0" max="4" step="1" value="${tx}" aria-label="Taille des sous-titres" oninput="this.dispatchEvent(new CustomEvent('taille', { bubbles: true, detail: this.value }))"><b>A</b></div><button class="maliste ${S().amb ? 'on' : ''}" data-a="ambiance" aria-pressed="${!!S().amb}">${ic('Leaf')}Son d’ambiance : ${S().amb ? 'oui' : 'non'}</button>${n ? `<button class="maliste" data-a="feuille:maliste">${ic('Words')}Ta liste<b>${n}</b></button>` : ''}`, dou = `<div class="options2"><button data-a="floute" class="${S().floute ? 'on' : ''}" role="switch" aria-checked="${!!S().floute}">${ic('Eye')}Flouter le savant</button><button data-a="feuille:transc">${ic('Text')}D’où vient le texte</button></div>`, son = window.Fonds?.actif ? `<button data-a="feuille:sons">${ic('Leaf')}Sons de la nature</button>` : '', g = h.replace('<div class="petits3">', y => y + son), i = g.indexOf('</section>'); return i < 0 ? g + x + dou : g.slice(0, i) + x + g.slice(i) + dou; };
+  F.plus = a => { const n = pris().size, tx = txi(), h = plusAvant(a), x = `<div class="taillet"><span>Taille</span><small>A</small><u class="crans"><s></s><s></s><s></s><s></s><s></s><input type="range" min="0" max="4" step="1" value="${tx}" aria-label="Taille des sous-titres" oninput="this.dispatchEvent(new CustomEvent('taille', { bubbles: true, detail: this.value }))"></u><b>A</b></div><button class="maliste ${S().amb ? 'on' : ''}" data-a="ambiance" aria-pressed="${!!S().amb}">${ic('Leaf')}Son d’ambiance : ${S().amb ? 'oui' : 'non'}</button>${n ? `<button class="maliste" data-a="feuille:maliste">${ic('Words')}Ta liste<b>${n}</b></button>` : ''}`, dou = `<div class="options2"><button data-a="floute" class="${S().floute ? 'on' : ''}" role="switch" aria-checked="${!!S().floute}">${ic('Eye')}Flouter le savant</button><button data-a="feuille:transc">${ic('Text')}D’où vient le texte</button></div>`, son = window.Fonds?.actif ? `<button data-a="feuille:sons">${ic('Leaf')}Sons de la nature</button>` : '', g = h.replace('<div class="petits3">', y => y + son), i = g.indexOf('</section>'); return i < 0 ? g + x + dou : g.slice(0, i) + x + g.slice(i) + dou; };
   document.addEventListener('taille', e => { S().tx = +e.detail; refait(); });
   /* un vent très léger, fabriqué dans le téléphone : éteint tant qu'on ne le demande pas */
   let vent = null;
@@ -326,7 +326,7 @@
   DEMO.liquide = ['', () => { lance(0, 0); S().l.im = 'mer'; }];
   DEMO.maliste = ['', () => { S().trad = true; lance(4, 3); S().l.im = 'lac'; plusTard(() => A.motp('4', '3'), 900); }];
   DEMO.transc = ['', () => { lance(2, 0); S().l.tr = 'melange'; plusTard(() => { S().feuille = 'transc'; api.dessine(); }, 1800); }];
-  DEMO.grandtexte = ['', () => { S().tx = 2; lance(3, 0); }];
+  DEMO.grandtexte = ['', () => { S().tx = 4; lance(3, 0); }];
   DEMO.deuxlignes = DEMO.calmelecon = ['', () => lance(0, 0)];
   DEMO.nue = ['', () => { lance(4, 0); plusTard(() => peutNu() && nu(true), 1400); }];
   DEMO.tourne = ['', () => { lance(2, 0); plusTard(propose, 900); }];

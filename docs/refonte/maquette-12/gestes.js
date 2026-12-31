@@ -18,7 +18,7 @@ window.GESTES = (() => {
   const P = (t, h, n, k, a, s, e, w, f, pied) => ({ t, h, n, k, a, s, e, w, f, pied });
   const POSES = {
     debout:    P([103,33,0],  [100,108],[101,57], [101,143],[99,171], [99,67],  [101,93], [103,115],[104,128], [100,176,0]),
-    takbir:    P([101,33,0],  [100,108],[100,57], [101,143],[99,171], [101,68], [123,78], [115,53], [112,35],  [100,176,0]),
+    takbir:    P([101,33,0],  [100,108],[100,57], [101,143],[99,171], [101,68], [120,85], [129,57], [131,36],  [100,176,0]),
     fatiha:    P([103,34,4],  [100,108],[101,57], [101,143],[99,171], [99,67],  [94,94],  [115,89], [128,86],  [100,176,0]),
     mi:        P([152,56,40], [88,105], [137,75], [96,141], [91,171], [132,81], [121,104],[109,124],[101,134], [92,176,0]),
     incline:   P([150,99,72], [76,101], [134,99], [88,139], [83,171], [128,101],[108,118],[92,134], [87,148],  [84,176,0]),
@@ -48,10 +48,10 @@ window.GESTES = (() => {
   const LOUPE = {
     takbir: ['Paume en avant', () => `<path d="M-11 24L-8 6h17l3 18z" fill="${PEAU}"/>${trait('M-8 4C-14 0-16-5-17-9', 6)}<rect x="-10" y="-6" width="20" height="18" rx="8" fill="#dba279"/>${[-7, -2, 3, 8].map((x, i) => trait(`M${x}-3V${[-19, -23, -22, -17][i]}`, 4.6)).join('')}`],
     fatiha: ['Droite sur gauche', () => `<path d="M-32 6h50v15h-50z" fill="#f4f7fb"/><path d="M14 8c10-2 18 1 20 5s-4 8-20 7z" fill="#dba279"/><path d="M32-20L6-6l8 12 22-14z" fill="#f4f7fb"/><rect x="-10" y="-4" width="24" height="15" rx="7" fill="#dba279" transform="rotate(-14)"/>${[0, 4.6, 9.2].map(y => trait(`M-6 ${y - 1}L-20 ${y + 6}`, 3.8)).join('')}`],
-    incline: ['Doigts écartés', () => `<path d="M-19 32V6C-19-8-10-16 1-16s19 9 19 23v25z" fill="#eef2f7" stroke="#8fa2ba"/><path d="M-10-32L8-33 7-14-9-13z" fill="#f4f7fb" stroke="#8fa2ba"/><ellipse cx="-1" cy="-9" rx="10" ry="9" fill="#dba279"/>${['M-7-5C-13 1-16 8-17 15', 'M-3-2C-5 6-6 13-6 21', 'M2-2C4 6 5 13 6 21', 'M6-5C12 1 15 8 17 15'].map(d => trait(d, 4.4)).join('')}`],
+    incline: ['Doigts écartés', () => `<path d="M-19 40V9C-19-4-11-11 0-11S19-4 19 9v31z" fill="#eef2f7" stroke="#8fa2ba" stroke-width="1.500"/><g transform="translate(0 -15) rotate(180) scale(.55)">${mainDos}<path d="${manche}" fill="#dfe6ee" stroke="#8fa2ba" stroke-width="2.500"/></g>`],
     tashahhud: ['L’index levé', () => `<path d="M-32 8h64v20h-64z" fill="#eef2f7"/><path d="M-33-12l14-4 6 18-18 6z" fill="#f4f7fb" stroke="#8fa2ba"/><rect x="-18" y="-7" width="23" height="17" rx="8" fill="#dba279"/>${trait('M1-3C10-6 17-9 25-13', 4.6)}${[2, 6.6].map(y => trait(`M2 ${y}c6 0 7 4 2 5`, 4.2)).join('')}${trait('M-7 8c4 4 8 3 11 0', 4)}`],
     assis: ['Main à plat', () => `<path d="M-32 6h54c6 0 10 5 10 11v13h-64z" fill="#eef2f7" stroke="#8fa2ba"/><path d="M-33-10l14-4 6 17-18 5z" fill="#f4f7fb" stroke="#8fa2ba"/><rect x="-18" y="-5" width="24" height="13" rx="6" fill="#dba279"/>${[-2.5, 1.6, 5.7].map(y => trait(`M3 ${y}C11 ${y} 17 ${y + 2} 23 ${y + 5}`, 3.8)).join('')}`],
-    prosterne: ['Doigts serrés', () => `<path d="M-33 20h66" stroke="#e7bd6c" stroke-width="3"/><path d="M-30 2l18 1v15l-18 2z" fill="#f4f7fb"/><rect x="-14" y="2" width="22" height="16" rx="7" fill="#dba279"/>${[5, 9.4, 13.8].map((y, i) => trait(`M5 ${y}H${22 - i}`, 3.8)).join('')}${trait('M-6 4C-2-4 3-6 8-6', 4.4)}`],
+    prosterne: ['Doigts sur le sol', () => `<rect x="-34" y="13" width="68" height="24" fill="#8d3341"/><path d="M-34 13h68" stroke="#e7bd6c" stroke-width="2.500"/><path d="M-32-20l13-5 12 24-13 8z" fill="#f4f7fb" stroke="#8fa2ba"/><path d="M-19-3L-7-6C2-3 6 3 6 9c0 2-1 3-3 3h-12c-5 0-9-8-10-15z" fill="#dba279"/>${trait('M-2 9.500L23 10', 6)}${trait('M-4 3C2 2 6 5 12 9', 4.6)}<path d="M9 8.500h12" stroke="#8a5c3d" stroke-width=".8" stroke-linecap="round"/>`],
   };
   const loupe = (k, v) => { const [mot, art] = LOUPE[k]; return v < .02 ? '' : `<g opacity="${n1(v)}" transform="translate(46 40)"><circle r="33" fill="#0d2135" stroke="#f0b95a" stroke-width="2"/><clipPath id="ps-rond-${k}"><circle r="33"/></clipPath><g clip-path="url(#ps-rond-${k})">${art()}</g><text y="46" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f8e3b6">${mot}</text></g>`; };
   const tapis = '<ellipse cx="100" cy="184" rx="86" ry="9" fill="#02070d" opacity=".45"/><path d="M22 178h156l12 11H10z" fill="url(#ps-tapis)"/><path d="M27 180.500h146M17 186.500h166" stroke="#e7bd6c" stroke-width="1.200" opacity=".75"/><path d="M10 189h180v2.500H10z" fill="#5d1f2b"/>';
@@ -94,7 +94,7 @@ window.GESTES = (() => {
         <g transform="translate(${n1(82 + x)} ${n1(104 - x * .42)}) rotate(-24)"><path d="M-26-120h60L22-26h-38z" fill="url(#ps-manteau)" stroke="#8fa2ba" stroke-width="1.200"/><path d="M-19-34c14 5 30 5 43 0l-2 10c-12 4-28 4-40 0z" fill="#fff"/><path d="M-13-26h32l4 24h-38z" fill="${PEAU}"/>${doigt('M-17 0C-27 6-31 14-32 21', 11)}<path d="M-18-8c8-7 34-7 42 0 2 8 2 14 0 20h-42c-3-6-3-13 0-20z" fill="${PEAU}"/>${doigt('M-13 8C-15 19-15 26-13 33', 11)}${doigt('M-2 10C-3 22-3 30-2 37', 11)}${doigt('M9 10C9 22 9 29 9 36', 11)}${doigt('M20 8C21 18 21 24 20 30', 10)}</g>
         <path d="M89 54c26 8 54 8 80 0l1 11c-28 9-56 9-82 0z" fill="#fff"/>
         <circle cx="140" cy="132" r="13" fill="none" stroke="#f0b95a" stroke-width="3" stroke-dasharray="5 4"/><text x="174" y="128" text-anchor="middle" font-size="11" font-weight="800" fill="#f8e3b6">cheville</text><text x="160" y="178" text-anchor="middle" font-size="11" font-weight="800" fill="#f8e3b6">talon</text>
-        <g transform="translate(36 42)"><circle r="33" fill="#0d2135" stroke="#f0b95a" stroke-width="2"/><path d="M-4-25c10-1 15 7 13 17-2 8 0 13 0 21 0 8-6 13-12 12-8-1-10-9-8-18 1-7-3-12-3-19 0-8 4-13 10-13z" fill="#dba279"/>${[[-9, -28, 4], [-1, -30, 3.4], [5, -28, 3], [10, -24, 2.6]].map(([a, b, r]) => `<circle cx="${a}" cy="${b + 2}" r="${r}" fill="#dba279"/>`).join('')}<g transform="translate(0 ${n1(Math.sin(t * Math.PI * 4) * 14)})">${doigt('M32 2L6 4', 6)}${doigt('M32 10L8 12', 6)}</g><text y="45" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f8e3b6">dessous aussi</text></g>
+        <g transform="translate(36 42)"><circle r="33" fill="#0d2135" stroke="#f0b95a" stroke-width="2"/><path d="M-4-25c10-1 15 7 13 17-2 8 0 13 0 21 0 8-6 13-12 12-8-1-10-9-8-18 1-7-3-12-3-19 0-8 4-13 10-13z" fill="#dba279"/>${[[-9, -28, 4], [-1, -30, 3.4], [5, -28, 3], [10, -24, 2.6]].map(([a, b, r]) => `<circle cx="${a}" cy="${b + 2}" r="${r}" fill="#dba279"/>`).join('')}<text y="45" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f8e3b6">dessous aussi</text></g>
         ${pluie([[40, 154, 1], [66, 158, 1.100], [94, 158, 1], [124, 158, 1.200], [150, 152, .9]], t * 2, 32)}`; },
   };
 
@@ -157,7 +157,7 @@ window.GESTES = (() => {
     const peint = () => { g.innerHTML = image(k, s); let q = 0; v.forEach((x, i) => { if (ETAPES[k].e ? true : s >= x - .25) q = i; }); if (ETAPES[k].e) q = v.reduce((a, x, i) => Math.abs(x - s % (d / (k === 'visage' ? 1 : 2))) < Math.abs(v[a] - s % (d / (k === 'visage' ? 1 : 2))) ? i : a, 0); l.forEach((b, i) => b.classList.toggle('on', i === q)); z.classList.toggle('arret', arret); };
     if (arret) g.innerHTML = image(k, 0, true);
     z.addEventListener('click', e => { const b = e.target.closest('[data-gv]'); if (b) { s = +b.dataset.gv; arret = true; peint(); } else if (e.target.closest('[data-gpause]')) { arret = !arret; peint(); } });
-    const tour = t => { if (!z.isConnected) return; if (!arret && av && t - av >= 30) { s = (s + Math.min(.1, (t - av) / 1000)) % d; peint(); } if (!av || t - av >= 30) av = t; requestAnimationFrame(tour); };
+    const tour = t => { if (!z.isConnected) return; if (!arret && av && t - av >= 30) { s = (s + Math.min(.1, (t - av) / 1000) * (s < pause && !ETAPES[k].e ? 1 : .5)) % d; peint(); } if (!av || t - av >= 30) av = t; requestAnimationFrame(tour); };
     requestAnimationFrame(tour);
   }); };
   return { dessin, film, voir: VOIR, vit, duree, vues, cles: Object.keys(ETAPES) };

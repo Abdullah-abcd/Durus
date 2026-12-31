@@ -192,3 +192,19 @@
 #tel .enshort .vbas .temps{height:auto;min-height:18px}
 .reacs .rc.mis .ic{fill:currentColor!important;color:#ff8f86!important}.reacs .rc.bk.mis .ic{fill:none!important;color:var(--or)!important}
 .taillet input{flex:1;min-width:0;accent-color:var(--or);height:44px}.taillet span{flex:none!important;margin-right:8px}.taillet small{font-size:13px}.taillet b{font-size:24px}
+
+/* ---------- v20 ---------- */
+/* le halo des mots arabes, plus léger ; aucun halo sur les traductions */
+#tel .vivant .stl .lu1{text-shadow:0 0 4px #ffe9bd55,0 0 13px #ffd88a38,0 1px 3px #000a}#tel .vivant .stl .ici1{text-shadow:0 0 5px #fff3d688,0 0 16px #ffd88a77,0 1px 3px #000a}
+#tel .vivant .stl .foc.lu1{text-shadow:0 0 4px #b8ffd966,0 0 13px #5fe0a040,0 1px 3px #000a}
+#tel .strad i.la1,#tel .strad i.dit1{text-shadow:0 1px 3px #000c}
+/* cinq tailles, cinq traits */
+.taillet .crans{flex:1;min-width:0;position:relative;display:flex;text-decoration:none}.taillet .crans input{position:relative;width:100%;margin:0}
+.crans s{position:absolute;top:50%;width:3px;height:18px;margin:-9px 0 0 -1.5px;border-radius:2px;background:#ffffffa6;pointer-events:none;left:8px}.crans s:nth-of-type(2){left:calc(25% + 4px)}.crans s:nth-of-type(3){left:50%}.crans s:nth-of-type(4){left:calc(75% - 4px)}.crans s:nth-of-type(5){left:calc(100% - 8px)}
+/* leçon : rien au milieu ; redire et le français rejoignent la colonne de droite */
+#tel .enshort #sta .sthaut button{display:none}
+.reacs .gg{display:none}#tel .enshort .vbas .reacs .gg{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;color:#e9e1d2;font:800 14px/1 Figtree,sans-serif}.reacs .gg .ic{width:23px;height:23px}#tel .enshort .vbas .reacs .gg.on{background:var(--or);color:var(--suror)}
+/* deux colonnes basses : redire et français à gauche, cœur et merci au bord */
+#tel .enshort .vbas .reacs{display:grid;grid-template-rows:42px 42px;grid-auto-flow:column;grid-auto-columns:42px;column-gap:4px}
+#tel .enshort .vbas .vtitre{padding-right:96px}
+#tel .app.enshort .vbas .reacs{bottom:50px}
