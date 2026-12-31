@@ -86,7 +86,7 @@ kotlin {
 
 dependencies {
     // YouTube engine (same as NewPipe). Version kept up to date by the GitHub workflow.
-    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.27.2")
+    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.27.3")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.4")
 
     implementation("androidx.core:core-ktx:1.15.0")
