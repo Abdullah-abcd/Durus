@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.durus.app.R
 import com.durus.app.core.AppGraph
+import com.durus.app.data.islamic.SurahPick
 import com.durus.app.data.islamic.Surahs
 import com.durus.app.data.model.Video
 import com.durus.app.ui.components.TopBar
@@ -214,13 +215,29 @@ fun ReciterScreen(name: String, nav: Navigator, play: PlayActions) {
 
 private fun findSurah(row: com.durus.app.data.repo.CatalogRepository.Row?, n: Int): Video? {
     row ?: return null
+    // His name in Arabic: it is how his recitations are titled, and what YouTube finds.
+    fun arabic(name: String) = AppGraph.scholars.get(name)?.nameAr?.trim()
+    val reciter = if (AppGraph.catalog.isGroup(row.title)) null else arabic(row.title)
+    val all = AppGraph.catalog.rows.value.filter { it.haram }.mapNotNull { arabic(it.title) }
+    val surahs = Surahs.names.map { it.first }
     // His recent videos first (already on the phone).
     val local = (row.videos + row.channels.flatMap { ch -> ch.id?.let { AppGraph.catalog.channelLatest(it, 400) }.orEmpty() })
-        .distinctBy { it.id }.filter { !it.isShort && Surahs.matches(it.title, n) }
-    // A whole surah rather than a short passage: the longest.
-    local.maxByOrNull { it.durationSec }?.let { return it }
+        .distinctBy { it.id }.filter { !it.isShort }
+    SurahPick.longest(local, n, reciter, all, { it.title }, { it.channelName }, { it.durationSec })?.let { return it }
     val ids = row.channels.mapNotNull { it.id }.toSet()
-    val found = runCatching { AppGraph.newPipe.searchVideos("سورة " + Surahs.names[n - 1].first + " " + row.title, ids) }.getOrDefault(emptyList())
-        .filter { Surahs.matches(it.title, n) }.maxByOrNull { it.durationSec } ?: return null
-    return Video(found.videoId, found.title, found.channelId, found.channelName, found.publishedAt, found.durationSec)
+    val voice = reciter ?: row.title
+    var results = 0
+    var error: Throwable? = null
+    for (query in listOf("سورة ${surahs[n - 1]} $voice", "$voice سورة ${surahs[n - 1]} كاملة")) {
+        val found = runCatching { AppGraph.newPipe.searchVideos(query, ids) }.onFailure { error = it }.getOrDefault(emptyList())
+        results += found.size
+        SurahPick.longest(found, n, reciter, all, { it.title }, { it.channelName }, { it.durationSec })?.let {
+            return Video(it.videoId, it.title, it.channelId, it.channelName, it.publishedAt, it.durationSec)
+        }
+    }
+    // The person sees "not found": tell us, with what tells a real gap from YouTube not answering.
+    com.durus.app.core.Telemetry.problem("surah not found: $n, ${row.title}",
+        error?.let { com.durus.app.core.Problem.SearchFailed(it) }
+            ?: com.durus.app.core.Problem.NoSureVideo(results, ids.size))
+    return null
 }

@@ -378,6 +378,10 @@ object Playback {
 
     private fun fail(message: String) {
         _state.update { it.copy(loading = false, waitingNetwork = false, error = message) }
+        _state.value.context?.current?.let {
+            // The code before « : » only: an error message can name the phone's address.
+            com.durus.app.core.Telemetry.problem("playback failed: ${it.videoId}", com.durus.app.core.Problem.PlaybackBlocked(message.substringBefore(':')))
+        }
         onLoadFailed?.invoke()
     }
 
