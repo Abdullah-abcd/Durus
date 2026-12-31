@@ -67,3 +67,13 @@ tout orange « planète Mars », effet 3D.
 - Feuilles et pétales : images détaillées (nervures), balancement de pendule, retournement, trois profondeurs, certaines posées au sol ou sur l'eau.
 - Ne pas remettre les palmiers ni l'île : jugés « cheap », ils cachaient le soleil.
 - Sons : de vrais enregistrements libres, joués par morceaux au hasard (jamais de boucle audible).
+
+## Appris au tour 23
+- Pas de petits détails de la vraie vie (fissures, nervures, brins d'herbe, glaçons) : de grandes formes, des dégradés, un peu de flou.
+- Jamais d'arc-en-ciel.
+- Neige sur les arbres : la même forêt fondue, seulement pâlie ; pas de traits blancs arbre par arbre.
+- Eau en hiver : une eau de glace claire, sans objets dessus.
+- Prairie : collines en dégradés comme les dunes, un peu de terre ; pas d'herbe.
+- Très nuageux : nappes floues fabriquées par bruit, jamais des traits.
+- Au-dessus des nuages : aucune météo ni feuilles ; la saison teinte les nuages.
+- Chaque saison doit être belle à regarder, jamais triste.
