@@ -348,7 +348,8 @@ const enfant = () => S.sexe === 'f' ? 'ta fille' : 'ton fils';
 const deQui = k => k === 'frere' ? (S.sexe === 'f' ? 'ta sœur' : 'ton frère') : k === 'pere' || k === 'mere' ? enfant() : 'ta famille';
 /* ses phrases à lui, créées une fois : un appui les pose sur la seconde */
 const mesMots = () => S.phrases.length ? `<div class="mots">${S.phrases.map((x, i) => `<button data-a="phrase:${i}">${ic('Chat')}${esc(x)}</button>`).join('')}</div>` : '';
-const reacs = (mot = false, voix = true) => [['coeur', 'reac:coeur', 'Heart', 'Un cœur', 'Un cœur à ce moment'], ['bk', 'reac:baraka', 'Dua', 'BarakAllahu fik', 'Dire BarakAllahu fik à ce moment'], ...(voix ? [['', 'parler:moment', 'Mic', 'Ma voix', mot ? 'Laisser un mot après ce passage' : 'Laisser ta voix à ce moment']] : [])].map(x => `<button class="rc ${x[0]}" data-a="${x[1]}" aria-label="${x[4]}">${ic(x[2])}${mot ? `<span>${x[3]}</span>` : ''}</button>`).join('');
+const mienne = t => { try { const r = regard(); return S.marques.some(m => m.cle === r.cle && m.type === t && m.cote === coteIci()); } catch { return false; } };
+const reacs = (mot = false, voix = true) => [['coeur', 'reac:coeur', 'Heart', 'Un cœur', 'Un cœur à ce moment'], ['bk', 'reac:baraka', 'Dua', 'BarakAllahu fik', 'Dire BarakAllahu fik à ce moment'], ...(voix ? [['', 'parler:moment', 'Mic', 'Ma voix', mot ? 'Laisser un mot après ce passage' : 'Laisser ta voix à ce moment']] : [])].map(x => `<button class="rc ${x[0]}${mienne(x[1].split(':')[1]) ? ' mis' : ''}" data-a="${x[1]}" aria-label="${x[4]}">${ic(x[2])}${mot ? `<span>${x[3]}</span>` : ''}</button>`).join('');
 /* la vidéo regardée : {cle, t (seconde de la vidéo), début et longueur de la barre affichée} */
 const regard = () => vue().n === 'clip' ? { cle: S.cl.src.t0, t: S.cl.a + S.cl.t, a: S.cl.a, d: dClip() } : { cle: S.l.t0, t: S.l.t, a: 0, d: S.l.d };
 const marques = r => S.marques.filter(m => (!m.k || !S.duo) && m.cle === r.cle && m.t >= r.a && m.t <= r.a + r.d);
@@ -711,7 +712,7 @@ const A = {
   vocal(_, b) { boite.querySelectorAll('.vocal').forEach(x => x.classList.toggle('va', x === b && !x.classList.contains('va'))); dire('Maquette, sans son'); },
   lire(_, b) { b.classList.remove('bat'); void b.offsetWidth; b.classList.add('bat'); dire('Lu à voix haute. Maquette, sans son'); },
   reac(type, x) {
-    const r = regard(); S.marques.push({ cle: r.cle, t: r.t, type, x, cote: coteIci() }); if (type === 'coeur' && S.l?.recu !== undefined && vue().n === 'lecteur') { vue1(S.l.recu); if (!S.recu.aime.includes(S.l.recu)) S.recu.aime.unshift(S.l.recu); }
+    const r = regard(), deja = S.marques.findIndex(m => m.cle === r.cle && m.type === type && type !== 'mot' && m.cote === coteIci()); if (deja >= 0) { S.marques.splice(deja, 1); return dessine(); } S.marques.push({ cle: r.cle, t: r.t, type, x, cote: coteIci() }); if (type === 'coeur' && S.l?.recu !== undefined && vue().n === 'lecteur') { vue1(S.l.recu); if (!S.recu.aime.includes(S.l.recu)) S.recu.aime.unshift(S.l.recu); }
     dessine();
     const e = document.createElement('i'); e.className = 'vole ' + type; e.innerHTML = ic(ICM[type]); q$('.app').append(e); setTimeout(() => e.remove(), 1100);
     if (vue().n !== 'lecteur') dire('Posé à ce moment'); // dans la leçon, le dessin qui s'envole et la marque sur la barre suffisent

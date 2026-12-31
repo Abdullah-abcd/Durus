@@ -179,3 +179,16 @@
 @media (prefers-reduced-motion:reduce){.beau .noeud.ici .r{animation:none}}
 #tel .enshort .vivant .stl{padding:0 10px}
 .feuille h2.ar{text-align:center;width:100%}
+
+/* ---------- v19 ---------- */
+/* le halo doux sur les mots dits */
+#tel .vivant .stl .lu1{text-shadow:0 0 5px #ffe9bd80,0 0 18px #ffd88a66,0 1px 3px #000a;transition:color .5s,text-shadow .8s}#tel .vivant .stl .ici1{text-shadow:0 0 6px #fff3d6cc,0 0 22px #ffd88acc,0 1px 3px #000a}
+#tel .vivant .stl .foc.lu1{text-shadow:0 0 6px #b8ffd999,0 0 20px #5fe0a066,0 1px 3px #000a}
+#tel .strad i.la1,#tel .strad i.dit1{text-shadow:0 0 14px #ffe0a877,0 1px 3px #000a}
+/* le résumé : tout en or, sauf les mots verts */
+#tel .strad .stf.davance i{color:#ffdc97}#tel .strad .stf.davance i.v{color:#8fe8bd}
+/* le texte plus haut ; la pause ne déplace rien */
+#tel .app.enshort .vivant .vmil>.st{margin-bottom:16%}
+#tel .enshort .vbas .temps{height:auto;min-height:18px}
+.reacs .rc.mis .ic{fill:currentColor!important;color:#ff8f86!important}.reacs .rc.bk.mis .ic{fill:none!important;color:var(--or)!important}
+.taillet input{flex:1;min-width:0;accent-color:var(--or);height:44px}.taillet span{flex:none!important;margin-right:8px}.taillet small{font-size:13px}.taillet b{font-size:24px}
