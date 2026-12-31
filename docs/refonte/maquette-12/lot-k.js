@@ -14,16 +14,17 @@
   const vert26 = () => S().vert26 ?? .74;
   let tic = 0; api.TICK.push(dt => { const s = S(); if (!s?.la || (tic += dt) < 1) return; tic = 0; for (const x of Object.values(s.la)) x[1] = Math.min(.97, x[1] + .004); api.boite?.querySelectorAll('[data-la]').forEach(e => { const x = s.la[e.dataset.la]; if (x) e.style.setProperty('--p', x[1]); }); });
   const rond = (k, cl = '') => `<i class="rond26 ${cl}" data-la="${k}" style="--p:${la(k)?.[1] ?? 1};--c:${GENS[k][2]}">${ic(GENS[k][1])}</i>`;
+  Object.assign(X, { la, rond, etapes });
   const noms = l => l.length === 1 ? GENS[l[0]][0] : l.length === 2 ? `${GENS[l[0]][0]} et ${GENS[l[1]][0]}` : `${GENS[l[0]][0]} et ${l.length - 1} autres`;
 
   /* ================= LE VILLAGE ================= */
   const peins = b => {
     const s = S(), { l, acquis } = etat(), R = X.outils.rangs(l.length), W = b.clientWidth, Hv = b.parentElement.clientHeight, bas = b.parentElement.querySelector('.e24')?.offsetHeight || 0;
-    const o = O.peins({ W, H: Hv, rangs: R, bas: bas + 6, petit: Hv < 560, acquis: s.bati26 ?? acquis, gens: l.map(k => ({ cle: k, pas: etapes(k), on: X.allume(k), la: !!la(k), plan: plan(k, { film: film(k) }) })) });
+    const o = O.peins({ W, H: Hv, rangs: R, bas: bas + 6, petit: Hv < 560, masjid: s.v27?.niv ?? 2, acquis: s.bati26 ?? acquis, gens: l.map(k => ({ cle: k, pas: etapes(k), on: X.allume(k), la: !!la(k), plan: plan(k, { film: film(k) }) })) });
     b.style.height = o.H + 'px';
-    b.innerHTML = o.svg + '<canvas class="pluie26" hidden></canvas>' + o.places.map(p => { const k = p.cle, on = X.allume(k), a = la(k); return `<button class="h26 ${k === 'moi' ? 'moi26' : ''}" style="left:${(p.x - p.w / 2).toFixed(1)}px;top:${(p.y - p.h * .86).toFixed(1)}px;width:${p.w.toFixed(1)}px;height:${(p.h * .86 + 25).toFixed(1)}px" data-a="${k === 'moi' ? 'feuille:maison25' : 'feuille:chez26/' + k}" aria-label="${k === 'moi' ? 'Ta maison' : 'Chez ' + GENS[k][0]}${a ? ', apprend en ce moment' : on ? ', a appris aujourd’hui' : ''}">${a ? rond(k, 'ici') : ''}${s.nonLu[k] ? '<u></u>' : ''}<b>${GENS[k][0]}</b></button>`; }).join('');
-    O.vert(b, vert26()); return o; };
-  const pleut = (b, de, a, ms = 5200) => { const c = b.querySelector('.pluie26'), H = b.offsetHeight; c.hidden = false; O.vert(b, de); O.pluie(c, b.clientWidth, H, ms, () => { c.hidden = true; }); setTimeout(() => b.isConnected && O.vert(b, a, 2600), 900); try { navigator.vibrate?.([8, 90, 8, 90, 14]); } catch { /* sans vibration */ } };
+    b.innerHTML = o.svg + '<canvas class="pluie26" hidden></canvas>' + o.places.map(p => { const k = p.cle, on = X.allume(k), a = la(k); return `<button class="h26 ${k === 'moi' ? 'moi26' : ''}" style="left:${(p.x - p.w / 2).toFixed(1)}px;top:${(p.y - p.h * .86).toFixed(1)}px;width:${p.w.toFixed(1)}px;height:${(p.h * .86 + 25).toFixed(1)}px" data-a="${'jardin27:' + k}" aria-label="${k === 'moi' ? 'Ton jardin' : 'Chez ' + GENS[k][0]}${a ? ', apprend en ce moment' : on ? ', a appris aujourd’hui' : ''}">${s.nonLu[k] ? '<u></u>' : ''}<b>${GENS[k][0]}</b></button>`; }).join('');
+    b._m = o.mas; b._eau = o.eau; X.porte?.(b.parentElement); O.vert(b, vert26()); return o; };
+  const pleut = (b, de, a, ms = 5200) => { const c = b.querySelector('.pluie26'), H = b.offsetHeight; c.hidden = false; O.vert(b, de); O.pluie(c, b.clientWidth, H, ms, () => { c.hidden = true; }, b._eau); setTimeout(() => b.isConnected && O.vert(b, a, 2600), 900); try { navigator.vibrate?.([8, 90, 8, 90, 14]); } catch { /* sans vibration */ } };
   X.ecran = () => { const s = S(); s.proches ||= { amis: X.outils.AMIS, loin: X.outils.COUSINS, groupes: [{ k: 'gamis', g: 'amis', m: X.outils.AMIS }, { k: 'gcousins', g: 'loin', m: X.outils.COUSINS }], neuf: { nom: 0, m: new Set() } };
     for (const k of Object.keys(GENS)) s.msgs[k] ||= []; const L = X.lieux(), w = X.vil(), fam = w.ou === 'famille' && !s.sansGroupe, gr = { amis: 'gamis', loin: 'gcousins' }[w.ou], e = etat(), pluie = s.pluie26;
     const tuile = (a, i, t, n) => `<button data-a="${a}"><i>${ic(i)}</i><b>${t}</b>${n ? `<u>${n}</u>` : ''}</button>`;
@@ -123,7 +124,7 @@
   { v: 26, k: 'v26b', demo: 'v26ablutions', nom: 'Les ablutions, d’ici à là', i: 'd_eau', im: 'eau', d: 'L’eau montre d’où à où laver.' },
   { v: 26, k: 'v26c', demo: 'v26libre', nom: 'Mains libres', i: 'Main', im: 'tapis', d: 'Lève-toi et suis : la suite vient toute seule.' },
   { v: 26, k: 'v26d', demo: 'v26pluie', nom: 'Le village est une oasis', i: 'Palmier', im: 'dunes', d: 'Chaque leçon fait pleuvoir. Tout reverdit.' },
-  { v: 26, k: 'v26e', demo: 'v26avec', nom: 'Qui apprend en ce moment', i: 'People', im: 'village', d: 'Vois-les avancer, assieds-toi à côté.' },
+  { v: 26, k: 'v26e', demo: 'v26avec', nom: 'Qui apprend en ce moment', i: 'Gens', im: 'village', d: 'Vois-les avancer, assieds-toi à côté.' },
   { v: 26, k: 'v26f', demo: 'v26cote', nom: 'Apprendre à côté de Père', i: 'PlayFilled', im: 'maison', d: 'Deux lumières avancent ensemble.' },
   { v: 26, k: 'v26g', demo: 'v26trois', nom: 'Parmi les trois derniers', i: 'Bell', im: 'dunes', d: 'Un mot doux : ta leçon peut faire pleuvoir.' },
   { v: 26, k: 'v26h', demo: 'v25sentier', nom: 'La dune du sentier', i: 'Path', im: 'dunes', d: 'Une vraie dune, qui se déplace avec toi.' },

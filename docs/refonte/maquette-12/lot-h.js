@@ -57,7 +57,7 @@
     V.va(s.cam, true); const b = z.querySelector(`.arret.a${k - 1}`); suit();
     const part = () => { if (S() !== s || s.cam >= k || api.vue().n !== 'jour') return; const app = api.boite.querySelector('.app'); app.classList.add('avance'); place.vers = k; V.va(k, false, () => { place.vers = null; if (S() !== s) return; s.cam = k; if (k === 2) { s.arrive = true; try { navigator.vibrate?.(18); } catch { /* sans vibration */ } } api.boite.querySelector('.app').classList.remove('marche', 'avance', 'vfaitv'); api.q$('.vfait')?.replaceChildren(); suit(); }); };
     { const f = z.querySelector('.vfait'), q = V.lieu(k - 1), b = V.toile.getBoundingClientRect(); f.style.top = q.y + 74 - z.getBoundingClientRect().top + b.top + 'px'; }
-    clearTimeout(place.t); requestAnimationFrame(() => { b?.classList.add('fait', 'ok'); app.classList.add('vfaitv'); }); place.t = setTimeout(part, 1500);
+    clearTimeout(place.t); requestAnimationFrame(() => { b?.classList.add('fait', 'ok'); app.classList.add('vfaitv'); }); place.t = setTimeout(part, k === 2 ? 700 : 1500);
   };
   A.voyplus = i => { api.dire(+i < pas() ? FINI[i] : 'D’abord ta leçon'); };
 
