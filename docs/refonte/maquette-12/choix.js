@@ -31,7 +31,7 @@ const NEUFS = [
   { k: 'aide', nom: 'Coup de main', i: 'Main', im: 'lampe', d: 'Envoie le passage exact. On te répond dessus.' },
 ];
 /* les lots (lot-*.js) ajoutent leurs nouveautés en tête ; celles d'avant passent sous « Avant » */
-if (window.NEUFS_LOTS?.length) { NEUFS.forEach(x => delete x.n); const l = window.NEUFS_LOTS; NEUFS.unshift(...l.filter(x => x.v === 22).map(x => ({ ...x, n: 1 })), ...l.filter(x => x.v !== 22)); }
+if (window.NEUFS_LOTS?.length) { NEUFS.forEach(x => delete x.n); const l = window.NEUFS_LOTS; NEUFS.unshift(...l.filter(x => x.v === 23).map(x => ({ ...x, n: 1 })), ...l.filter(x => x.v !== 23)); }
 let num = 0; for (const x of NEUFS) if (x.n) x.n = ++num;
 const Q = [
   { k: 'liste', nom: 'Longues listes', q: 'Une longue liste ?', i: 'Layers', c: 'A', demo: 'liste', v: { A: ['Ligne par ligne', 'plume'], B: ['Tout d’un coup', 'livres'] } },

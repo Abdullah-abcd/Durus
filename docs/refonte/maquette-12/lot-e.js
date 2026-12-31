@@ -52,14 +52,13 @@
   const ou = () => pos(temps0(), modeIci());
   const debut = (mode, p) => temps(mode).l.find(s => s.p === p).t + .01;
 
-  const mot0 = (p, k) => mot(p, k);
   const mot = (p, k) => { const c = S().corr?.[p + ':' + k]; return c ? { ...PAGES[p].m[k], ar: c[0], fr: c[1], c: c[1] } : PAGES[p].m[k]; };
   /* vert en français seulement si le mot est vert en arabe */
   const vert = (p, k) => { const m = mot(p, k); return nouveaux().some(x => x.ar === m.ar) || a1(modeIci(), 'mots') && !su(m) || pris().has(m.ar); };
   /* le français d'une page : chaque morceau s'allume avec son mot arabe */
   const segs = (p, t) => t.split(/(\[[^\]]*\])/).map(x => { const m = x.match(/^\[(.*)\|(\d+)\]$/); return m ? `<i data-k="${m[2]}" class="${vert(p, +m[2]) ? 'v' : ''}">${esc(m[1])}</i>` : esc(x); }).join('');
   const dessous = o => {
-    const mode = modeIci(), p = PAGES[o.p], tout = S().trad || o.v.deux || S().fr1 === o.p && ici() === 'lecteur', res = !tout && a1(mode, 'phrase') && inconnus(o.p);
+    const mode = modeIci(), p = PAGES[o.p], tout = S().trad || o.v.deux, res = !tout && a1(mode, 'phrase') && inconnus(o.p);
     if (tout || res) return `<p class="stf ${res ? 'davance' : ''}">${segs(o.p, res ? p.res : p.fr)}</p>${o.v.deux ? `<p class="seulm">${ic('Repeat')}Il redit, en arabe seul</p>` : ''}`;
     return ici() === 'avance' && a1(mode, 'phrase') ? `<p class="stf tutsais">${ic('Check')}Tu connais tous ces mots</p>` : '';
   };
@@ -81,19 +80,20 @@
   /* « Texte plus grand » : ses lignes grandissent ensemble, trois lignes au plus quand le téléphone est debout */
   const TX = [.8, .9, 1, 1.12, 1.2], PX = [18, 22, 26, 30, 33], txi = () => S().tx ?? 2;
   /* la même taille pour toutes les phrases : la plus grande qui fait tenir chacune en deux lignes (tailles 1 et 2) */
-  const deux = (l, px) => { const e = l.cloneNode(false); e.removeAttribute('data-p'); e.style.cssText = `position:absolute;visibility:hidden;left:0;right:0;height:auto;font-size:${px}px!important`; l.parentNode.append(e); let ok = true;
-    for (const P of PAGES) { e.innerHTML = P.m.map(m => `<button>${m.ar}</button>`).join(' '); if (new Set([...e.children].map(b => b.offsetTop)).size > 2) { ok = false; break; } } e.remove(); return ok; };
+  /* mesuré avec les petits sens dessous, qu'ils soient montrés ou non : l'écriture a donc la même taille avec ou sans « Tes mots » */
+  const deux = (l, px) => { const e = l.cloneNode(false), b = l.parentElement; e.removeAttribute('data-p'); e.style.cssText = `position:absolute;visibility:hidden;left:0;right:0;height:auto;font-size:${px}px!important`; const g = b.classList.contains('glose'); b.classList.add('glose'); b.append(e); let ok = true;
+    for (const P of PAGES) { e.innerHTML = P.m.map(m => `<button>${m.ar}${m.n > 1 ? `<small>${esc(m.c)}</small>` : ''}</button>`).join(' '); if (new Set([...e.children].map(b => b.offsetTop)).size > 2) { ok = false; break; } } e.remove(); b.classList.toggle('glose', g); return ok; };
   function taille() {
     const c = q('#sta .stc'), l = q('#sta .stl'), f = q('#sta .strad');
     /* Pause avec sous-titres : le savant prend seulement la place qui reste */
     if (ici() === 'ecoute') { const a = c?.closest('.app'), z = a?.querySelector('.zone'), r = a?.querySelector('.vsav.rondv'); if (!z || !r) return; r.style.width = r.style.height = r.style.display = ''; for (let i = 0; i < 3; i++) { const o = z.scrollHeight - z.clientHeight; if (o <= 1) break; const t = r.offsetHeight - o; if (t < 44) { r.style.display = 'none'; break; } r.style.width = r.style.height = t + 'px'; } return; }
     if (!c?.clientHeight) return; const n = ici() === 'avance' ? 2 : txi(), z = TX[n], large = c.closest('.app').offsetWidth > c.closest('.app').offsetHeight * 1.25, glose = c.classList.contains('glose');
-    c.closest('.app').dataset.tx = Math.max(0, n - 3); for (const e of [c, l, f]) e.style.cssText = '';
-    const app = c.closest('.app'), zone = app.querySelector('.zone'), rond = app.querySelector('.vsav.rondv'), bas = app.querySelector('.facons');
-    const pose = y => { f.style.cssText = c.style.cssText = l.style.cssText = ''; f.style.setProperty('--z', y); if (!glose) { let px = Math.round(PX[n] * (innerHeight < 700 || large ? .86 : 1)); if (n <= 2) while (px > 18 && !deux(l, px)) px--; l.style.setProperty('font-size', px + 'px', 'important'); c.style.setProperty('--l', Math.round(px * 1.65) + 'px'); return; } if (y === 1) return; const h = parseFloat(getComputedStyle(c).getPropertyValue('--l')), u = parseFloat(getComputedStyle(l).fontSize); c.style.setProperty('--l', h * y + 'px'); if (n && !large && !glose && app.clientHeight >= 480) c.style.height = `calc(var(--l)*3)`; l.style.setProperty('font-size', u * y + 'px', 'important'); f.style.setProperty('--z', 1 + (y - 1) * .75); };
-    /* jamais au point de pousser les boutons hors de l'écran : le savant se fait petit d'abord, puis le texte cède un peu */
+    for (const e of [c, l, f]) e.style.cssText = '';
+    const app = c.closest('.app'), zone = app.querySelector('.zone'), bas = app.querySelector('.facons');
+    const pose = px => { l.style.setProperty('font-size', px + 'px', 'important'); c.style.setProperty('--l', Math.round(px * 1.65) + (glose ? 14 : 0) + 'px'); c.style.setProperty('--lm', Math.round(px * 1.5) + 'px'); f.style.setProperty('--z', z); };
+    /* la photo du savant garde toujours la même place : seul le texte change, et il cède un peu s'il manque de la place */
     const trop = () => Math.max(app.classList.contains('enshort') ? [...app.querySelector('.vivant').children].reduce((a, e) => a + e.offsetHeight, 0) - zone.clientHeight : zone ? zone.scrollHeight - zone.clientHeight : 0, bas ? Math.ceil(f.getBoundingClientRect().bottom - bas.getBoundingClientRect().top) : 0);
-    let y = z; pose(y); if (rond) { rond.style.width = rond.style.height = rond.style.display = ''; const mini = bas ? 76 : 92; for (let i = 0, o; i < 16 && (o = trop()) > 1 && rond.offsetHeight > mini; i++) rond.style.width = rond.style.height = Math.max(mini, rond.offsetHeight - Math.max(4, o)) + 'px'; }
+    let px = Math.round(PX[n] * (innerHeight < 700 || large ? .86 : 1)); if (n <= 2) while (px > 18 && !deux(l, px)) px--; pose(px); for (let i = 0; i < 12 && px > 17 && trop() > 1; i++) pose(--px);
   }
   const refait = () => { const e = q('#sta'); if (e) { e.innerHTML = dansSt(ou()); taille(); allume(ou()); } };
   function vient(e, h) { e.innerHTML = h; e.classList.remove('vient'); void e.offsetWidth; e.classList.add('vient'); }
@@ -106,7 +106,7 @@
   }
   BLOC.suit = () => {
     const e = q('#sta'), l = e?.querySelector('.stl'); if (!l) return; const o = ou();
-    if (l.dataset.p !== clePage(o)) { if (S().fr1 !== o.p) S().fr1 = null; ferme(); l.dataset.p = clePage(o); e.classList.remove('arseul'); vient(l, motsDe(o)); taille(); vient(e.querySelector('.strad'), dessous(o)); }
+    if (l.dataset.p !== clePage(o)) { ferme(); l.dataset.p = clePage(o); e.classList.remove('arseul'); vient(l, motsDe(o)); taille(); vient(e.querySelector('.strad'), dessous(o)); }
     allume(o);
     if (ici() === 'lecteur') fete(o);
   };
@@ -148,11 +148,8 @@
       const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), o = a.createOscillator(), og = a.createGain(); src.buffer = b; src.loop = true; f.type = 'lowpass'; f.frequency.value = 500; o.frequency.value = .09; og.gain.value = 220; o.connect(og).connect(f.frequency); g.gain.value = .07; src.connect(f).connect(g).connect(a.destination); src.start(); o.start(); return a; } catch { return null; } };
   A.ambiance = () => { const s = S(); s.amb = !s.amb; if (s.amb) vent ||= souffle(); vent?.[s.amb ? 'resume' : 'suspend'](); api.dessine(); };
   document.addEventListener('visibilitychange', () => vent?.[document.hidden || !S()?.amb ? 'suspend' : 'resume']());
-  A.redis = () => { const s = S(), p = ou().p, n = s.redit?.p === p && Date.now() - s.redit.t < 30000 ? s.redit.n + 1 : 1; s.redit = { p, n, t: Date.now() };
-    if (n === 3 && (s.l.s || s.l.vs)) { s.redit = null; return A.demander(); }
-    recale(p); s.mt = null; let mot = 'Je redis';
-    if (n === 2) { s.fr1 = p; PAGES[p].m.forEach((_, k) => { const m = mot0(p, k); if (m.n && !su(m)) veut(m, true); }); mot = 'En français. Ses mots vont dans tes cartes'; }
-    if (!s.l.joue) { api.joueFilm(); api.dessine(); } else refait(); api.dire(mot); };
+  /* un seul effet, toujours le même : la phrase est redite. Être aidé a son propre bouton */
+  A.redis = () => { const s = S(); recale(ou().p); s.mt = null; if (!s.l.joue) { api.joueFilm(); api.dessine(); } else refait(); };
   A.floute = () => { const s = S(); s.floute = !s.floute; api.dessine(); };
 
   /* ---------- 3. l'écran « D'avance » : trois cases, gardées jusqu'à ce qu'on les décoche ---------- */

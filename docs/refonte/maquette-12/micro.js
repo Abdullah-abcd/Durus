@@ -950,7 +950,7 @@
     async function versBase({ id: cle, ...retour }) {
       const db = await base();
       if (!db) return false;
-      await db.doc('retours/' + cle).set(retour);
+      await db.doc('retours/' + cle).set({ ...retour, animReduites: matchMedia('(prefers-reduced-motion: reduce)').matches });
       return await verifier(db, cle, retour.texte) ? true : 'pas sûr';
     }
     /* la réponse est arrivée après 30 secondes : si la case n'a pas changé, c'est fini */

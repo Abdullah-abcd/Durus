@@ -211,3 +211,18 @@
 
 /* v21 : « Le reste » montre une famille à la fois */
 .rang3 h3 button{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0;background:none;color:inherit;font:inherit;text-align:left}.rang3 h3 button span{flex:1}.rang3 h3 small{display:block;font-size:13px;font-weight:600;color:var(--txt2)}.rang3.clos>:not(h3){display:none!important}.rang3 h3{margin:0}
+
+/* ---------- v23 ---------- */
+/* le mot naît doucement : il se lève, s'éclaire, puis garde une lueur. Rien ne claque */
+#tel .vivant .stl button{color:#ffffff5c;opacity:1;transform:translateY(1.5px);transition:color 1.15s cubic-bezier(.25,.1,.25,1),text-shadow 1.9s ease-out,transform 1.3s cubic-bezier(.2,.7,.2,1);text-shadow:0 0 0 #ffe9bd00,0 0 0 #ffd88a00,0 0 0 #ffc86a00,0 1px 3px #0008}
+#tel .vivant .stl .lu1{color:#fff;transform:none;text-shadow:0 0 3px #fff6e066,0 0 14px #ffdf9f73,0 0 34px #ffc86a59,0 1px 3px #0008}
+#tel .vivant .stl .ici1{color:#fffdf6;text-shadow:0 0 4px #fffaf0a6,0 0 18px #ffe2a6bf,0 0 46px #ffc86a99,0 1px 3px #0008}
+#tel .vivant .stl .foc:not(.lu1){color:color-mix(in srgb,var(--vert) 58%,transparent)}
+#tel .vivant .stl .foc.lu1{color:#8ff0c0;text-shadow:0 0 4px #d9ffeb66,0 0 16px #7ff0b266,0 0 38px #4fcb8f59,0 1px 3px #0008}
+#tel #sta .vient{animation:naitp 1.25s cubic-bezier(.2,.6,.2,1) both}@keyframes naitp{from{opacity:0;filter:blur(7px);transform:translateY(5px)}}
+#tel .strad i{transition:color 1.1s,text-shadow 1.4s}
+/* une seule taille : avec ou sans « Tes mots » ; la photo du savant ne bouge plus */
+#tel .vivant .stc.glose .stl button{line-height:var(--lm,42px);padding:0 4px}#tel .stc.glose .stl small{font:500 12px/14px Figtree,sans-serif}
+#tel .app.enshort .vivant .vsav.rondv{width:176px;height:176px;margin:-14px 0 -10px}
+@media (max-height:700px){#tel .app.enshort .vivant .vsav.rondv{width:132px;height:132px;margin:-10px 0 -8px}}
+@container (max-height:480px){#tel .app.enshort .vivant .vsav.rondv{width:84px;height:84px}}
