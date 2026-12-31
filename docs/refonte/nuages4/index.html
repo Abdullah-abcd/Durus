@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0e1c"><title>Nuages, tour 4 (essai)</title>
+<style>
+@font-face{font-family:Figtree;src:url(figtree.woff2) format('woff2');font-weight:300 900}@font-face{font-family:Naskh;src:url(naskh.woff2) format('woff2');font-weight:400 700}
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%;overflow:hidden;background:#0a0e1c;color:#fff;font:15px Figtree,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+#f{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ecran{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:6vh 62px 0;pointer-events:none;transition:opacity .5s}
+#savant{position:relative;width:min(200px,26vh);aspect-ratio:1;flex:none}#savant canvas{position:absolute;inset:0;width:100%;height:100%}
+#savant i{position:absolute;inset:23%;border-radius:50%;background:url(fawzan.jpeg) center/cover;border:2.5px solid #f3c476;box-shadow:0 0 26px #f0b95a70,0 8px 26px #0007}
+#st{margin-top:3vh;width:100%;max-width:520px;text-align:center;padding:14px 6px;text-shadow:0 1px 3px #000c,0 0 18px #000a}
+#ar{font:400 clamp(24px,6.6vw,34px)/1.9 Naskh,serif;direction:rtl;text-wrap:balance}#ar span{color:#ffffff80;transition:color .3s}#ar span.lu{color:#fff}
+#fr{margin-top:6px;font-size:16px;line-height:1.4;text-shadow:0 1px 8px #000a;text-wrap:balance}
+#cote{position:fixed;right:max(9px,env(safe-area-inset-right));bottom:86px;display:flex;flex-direction:column;gap:10px;transition:opacity .4s}
+#cote button{width:46px;height:46px;border-radius:50%;border:0;background:#0a1020a6;color:#fff;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#cote button.on{background:#f0b95a;color:#241403}#cote svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#cote button.on svg{fill:currentColor}
+#nom{position:fixed;left:12px;bottom:14px;padding:9px 15px;border-radius:20px;background:#0a1020a6;font-weight:700;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:opacity .4s}#nom small{display:block;font-weight:500;font-size:12px;opacity:.75}
+.seul #ecran,.seul #cote,.seul #nom{opacity:0;pointer-events:none}
+</style></head><body>
+<canvas id="f" aria-label="Fond animé"></canvas>
+<div id="ecran"><div id="savant"><canvas></canvas><i></i></div><div id="st"><p id="ar" lang="ar"></p><p id="fr">L’élève est allé le matin à l’école, avec un livre.</p></div></div>
+<div id="cote">
+<button data-a="avant" aria-label="Style d’avant"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+<button data-a="apres" aria-label="Style suivant"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+<button data-a="aime" aria-label="J’aime ce style" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 20s-7.500-4.600-7.500-10.200A4.300 4.300 0 0 1 12 7.200a4.300 4.300 0 0 1 7.500 2.600C19.500 15.400 12 20 12 20z"/></svg></button>
+<button data-a="voir" aria-label="Voir le fond seul"><svg viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+</div>
+<div id="nom"></div>
+<script src="styles.js"></script>
+<script src="micro.js"></script>
+<script>RetourMicro.init({ maquette: 'durus-fonds-n4', projet: 'Durus', bas: 12 });</script>
+</body></html>
