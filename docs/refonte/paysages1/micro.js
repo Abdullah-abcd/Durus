@@ -474,7 +474,7 @@
         const db = await base();
         if (!db) return;
         /* le tour d'avant aussi : son texte non envoyé suit la nouvelle version */
-        const noms = [maquette, maquette.replace(/\d+$/, n => n - 1)].map(n => n.replace(/[^\w-]+/g, '-'));
+        const noms = [maquette, maquette + '-7'].map(n => n.replace(/[^\w-]+/g, '-'));
         for (const nom of noms) {
           const s = await auPlus(db.doc('brouillons/' + nom).get(), 8000, null), v = s?.exists && s.data();
           if (!v?.texte?.trim()) continue;
