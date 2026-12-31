@@ -4,7 +4,7 @@
 .app .d-ordre button{overflow:hidden;padding:0 0 9px!important;background:#ffffff14!important}
 .app .d-vignettes .ps-des{border-radius:16px}
 #tel .app.d-pasv .d-cadre:not(.d-vidc){background:#25235f!important;border-radius:26px;box-shadow:0 10px 30px #0b0a3355;flex:none;display:block;overflow:hidden}
-#tel .app .gf{--b:92px;--v:42px;--l:92px;position:relative;display:block;padding:0!important;width:100%;height:calc(min(100cqw - 24px,37cqh) + var(--b))}
+#tel .app .gf{--b:92px;--v:42px;--l:92px;position:relative;display:block;padding:0!important;width:100%;height:calc(min(100cqw - 24px,34cqh) + var(--b))}
 #tel .app .gf[data-n="0"]{--b:30px}
 .gf-s{position:absolute;inset:0 0 var(--b);width:100%!important;height:auto!important;max-height:none!important;min-height:0!important;max-width:none!important;padding:0;overflow:hidden}
 .gf-i{position:absolute;inset:0 auto 0 50%;height:100%;aspect-ratio:1;transform:translateX(-50%);opacity:0;transition:opacity .6s ease}.gf-i.on{opacity:1}
@@ -35,10 +35,10 @@
 @keyframes gf-eau{0%,8%{stroke-dashoffset:100}62%,92%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
 @keyframes gf-ar{0%,5%{stroke-dashoffset:100}45%,52%{stroke-dashoffset:0;opacity:1}92%{stroke-dashoffset:100;opacity:1}100%{stroke-dashoffset:100}}
 .gf-pt circle{fill:#fff;stroke:#3fa9dc;stroke-width:9}.gf-pt.la circle{fill:#f6d79a;stroke:#fff}.gf-pt rect{fill:#14123fd9}.gf-pt text{fill:#fff;font-weight:750;font-size:38px;text-anchor:middle}.gf-pt.la text{fill:#f6d79a}
-@container (max-height:660px){#tel .app .gf{--b:80px;--v:34px;--l:70px;height:calc(33cqh + var(--b))}.gf-z b{font-size:11px}.gf-b{bottom:23px}}
-@container (max-height:540px){#tel .app .gf{--b:70px;--v:28px;--l:56px;height:calc(26cqh + var(--b))}.gf-z b{font-size:10.5px}.gf-b b{font-size:10.5px}.gf-b{bottom:21px}.gf-ou button{min-height:28px!important;height:28px}}
-@container (max-height:480px){#tel .app .gf{--b:64px;--v:25px;--l:48px;height:calc(21cqh + var(--b))}.gf-z b{font-size:9.5px}.gf-b b{font-size:10px}.gf-b{bottom:19px}}
-#tel .app .gf.gf-2{padding-bottom:42px!important;height:calc(min(100cqw - 24px,37cqh) + var(--b) + 42px)}.gf-2 .gf-s{bottom:calc(var(--b) + 42px)}
-@container (max-height:660px){#tel .app .gf.gf-2{height:calc(31cqh + var(--b) + 42px)}}@container (max-height:540px){#tel .app .gf.gf-2{height:calc(24cqh + var(--b) + 36px)}.gf-2 .gf-s{bottom:calc(var(--b) + 36px)}}@container (max-height:480px){#tel .app .gf.gf-2{height:calc(19cqh + var(--b) + 36px)}}
+@container (max-height:660px){#tel .app .gf{--b:80px;--v:34px;--l:70px;height:calc(31cqh + var(--b))}.gf-z b{font-size:11px}.gf-b{bottom:23px}}
+@container (max-height:540px){#tel .app .gf{--b:70px;--v:28px;--l:56px;height:calc(23cqh + var(--b))}.gf-z b{font-size:10.5px}.gf-b b{font-size:10.5px}.gf-b{bottom:21px}.gf-ou button{min-height:28px!important;height:28px}}
+@container (max-height:480px){#tel .app .gf{--b:64px;--v:25px;--l:48px;height:calc(18cqh + var(--b))}.gf-z b{font-size:9.5px}.gf-b b{font-size:10px}.gf-b{bottom:19px}}
+#tel .app .gf.gf-2{padding-bottom:42px!important;height:calc(min(100cqw - 24px,27.5cqh) + var(--b) + 40px)}.gf-2 .gf-s{bottom:calc(var(--b) + 42px)}
+@container (max-height:660px){#tel .app .gf.gf-2{height:calc(26cqh + var(--b) + 40px)}}@container (max-height:540px){#tel .app .gf.gf-2{height:calc(20cqh + var(--b) + 34px)}.gf-2 .gf-s{bottom:calc(var(--b) + 36px)}}@container (max-height:480px){#tel .app .gf.gf-2{height:calc(14cqh + var(--b) + 34px)}}
 #tel .app .d-ordre{counter-reset:pas}#tel .app .d-ordre li{counter-increment:pas;position:relative}#tel .app .d-ordre button>i{display:none!important}#tel .app .d-ordre li::before{content:counter(pas);position:absolute;z-index:2;left:7px;top:7px;width:26px;height:26px;border-radius:50%;background:#f6d79a;color:#2a1c46;font-size:14px;font-weight:800;line-height:26px;text-align:center;pointer-events:none}#tel .app .d-ordre li:has(.ok)::before{background:#4fd08a}
 @container (max-width:340px){#tel .app.d-pasv .d-avoir{font-size:10.5px}#tel .gf-b button{width:78px}.gf-b button+button::before{width:calc(78px - var(--v) - 10px)}}

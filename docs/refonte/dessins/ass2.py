@@ -5,10 +5,11 @@ im=bas(src,186)
 # plus de pied à plat dessous : la hanche descend jusqu'au tapis, derrière le pied droit
 im2=Image.fromarray(lignes(src,132,[(138,570),(140,540),(152,516),(186,508),(203,498),(214,512),(221,530),(221,566)])).convert('RGBA')
 from gomme import lisse
-k=4;c=Image.new('RGBA',(640*k,640*k));d=ImageDraw.Draw(c)
-h=lisse([(197,470),(196,500),(199,530),(207,553),(222,565),(262,566),(290,540),(280,500),(240,470)])
-d.polygon([(x*k,y*k) for x,y in h],fill=(172,140,195,255)); g=lisse([(196,470),(196,500),(199,530),(207,553),(222,565),(222,565)])[:14*4]
-d.line([(x*k,y*k) for x,y in g],fill=(28,16,40,255),width=7,joint='curve'); im2.alpha_composite(c.resize((640,640),Image.LANCZOS))
+h=lisse([(195,462),(195,496),(198,528),(207,553),(224,565.5),(262,567),(300,560),(285,505),(245,462)])
+yy,xx=np.mgrid[:640,:640]; m=np.array(masque(im2.size,h,.5))/255.; fade=np.clip((yy-478)/40.,0,1)*np.clip((292-xx)/60.,0,1)
+u=np.exp(-((xx-206-(yy-500)*.12)/7.)**2)*.5; c=np.array([176,146,200.])*(1-u[...,None])+np.array([150,118,182.])*u[...,None]
+im2.alpha_composite(Image.fromarray(np.dstack([c,255*m*fade]).clip(0,255).astype('uint8'),'RGBA'))
+k=4;c=Image.new('RGBA',(640*k,640*k));d=ImageDraw.Draw(c); g=[q for q in h[:14*4] if q[1]>488]; d.line([(x*k,y*k) for x,y in g],fill=(28,16,40,255),width=6,joint='curve'); im2.alpha_composite(c.resize((640,640),Image.LANCZOS))
 tmp=np.array(im2.convert('RGB')); 
 # pied droit dressé + habit par-dessus
 import ass1; sv=ass1.lignes; ass1.lignes=lambda a,x,p,flou=.7:a

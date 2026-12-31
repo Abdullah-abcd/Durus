@@ -22,12 +22,12 @@ window.GESTES = (() => {
     pieds: { e: 1, y: 88, i: ['pieds'], m: ['Pieds'], dit: 'Il lave le pied, des orteils jusqu’à la cheville comprise' },
   };
   /* gros plans : une image à part [mot, image], ou un morceau d'image [mot, image, x, y, taille] */
-  const LOUPE = { paumes: ['Paumes devant', 'takbir', .625, .215, .22], mains: ['Droite sur gauche', 'l-mains'], genou: ['Doigts écartés', 'l-genou'], pied: ['Orteils pliés', 'l-pied'], doigts: ['Doigts serrés', 'prosterne', .71, .86, .24], index: ['Index levé', 'l-index'], dessous: ['Gauche dessous', 'dernier', .36, .855, .26] };
+  const LOUPE = { paumes: ['Paumes devant', 'takbir', .625, .215, .22], mains: ['Droite sur gauche', 'l-mains'], genou: ['Doigts écartés', 'l-genou'], pied: ['Orteils pliés', 'l-pied'], doigts: ['Doigts serrés', 'prosterne', .71, .86, .24], index: ['Index levé', 'l-index'], dessous: ['Pied gauche dessous', 'dernier', .345, .845, .24] };
   /* le trajet de l'eau : d'ici à là, en parts de 1000 de l'image */
   const TRAJET = {
     visage: ['M575 262 C625 320 610 430 520 525', [575, 262, 'Front', 1], [520, 525, 'Menton', 0]],
     bras: ['M850 690 C800 660 720 660 640 668 S540 672 490 668', [850, 690, 'Doigts', 1], [490, 668, 'Coude', 0]],
-    coude: ['M885 330 C780 400 700 450 640 540 S560 690 500 745', [885, 330, 'Doigts', 1], [500, 745, 'Coude', 0]],
+    coude: ['M880 330 C760 390 690 450 620 540 S560 700 470 765', [880, 330, 'Doigts', 1], [470, 765, 'Coude', 0]],
     tete: ['M640 175 C560 60 370 50 300 190 C270 270 270 330 290 390', [640, 175, 'Front', 1], [290, 390, 'Nuque', 0], 1],
     pieds: ['M850 850 C760 820 640 760 560 700 S470 690 430 700', [850, 850, 'Orteils', 1], [430, 700, 'Cheville', 0]],
   };
@@ -44,7 +44,7 @@ window.GESTES = (() => {
   const vit = boite => boite?.querySelectorAll('.gf:not([data-vit])').forEach(z => {
     z.dataset.vit = 1; const l = [...z.querySelectorAll('.gf-i')], b = [...z.querySelectorAll('[data-gv]')], n = l.length, fin = +z.dataset.n, suite = z.dataset.suite; let i = 0, arret = false, t = 0;
     const pose = () => { l.forEach((x, j) => x.classList.toggle('on', j === i)); b.forEach((x, j) => { x.classList.toggle('on', j === i); x.classList.toggle('vu', j < i); }); z.classList.toggle('fin', i === fin); z.classList.toggle('arret', arret); z.dataset.i = i; clearTimeout(t); if (!arret && n > 1) t = setTimeout(() => { if (z.isConnected) { i = (i + 1) % n; pose(); } }, suite ? (i === fin ? 2600 : 1500) : z.classList.contains('gf-eau') ? 3800 : i === fin ? 4200 : 1500); };
-    z.addEventListener('click', e => { const v = e.target.closest('[data-gv]'), o = e.target.closest('[data-gou]'); if (o) { clearTimeout(t); const p = z.parentElement; z.outerHTML = film(o.dataset.gou); const a = p.querySelector('.d-avoir'); if (a) a.lastChild.textContent = VOIR(o.dataset.gou); return vit(p); } if (v) { i = +v.dataset.gv; arret = true; pose(); } else if (e.target.closest('[data-gpause]')) { arret = !arret; pose(); } });
+    z.addEventListener('click', e => { const v = e.target.closest('[data-gv]'), o = e.target.closest('[data-gou]'); if (o) { clearTimeout(t); const p = z.parentElement; z.outerHTML = film(o.dataset.gou); return vit(p); } if (v) { i = +v.dataset.gv; arret = true; pose(); } else if (e.target.closest('[data-gpause]')) { arret = !arret; pose(); } });
     pose();
   });
   return { dessin, film, voir: VOIR, vit, cles: Object.keys(ETAPES), LOUPE };
