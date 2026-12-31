@@ -33,4 +33,12 @@
 .aime26 i{color:#ff9f93!important}.aime26>i::after{content:"♥";font-size:.55em;margin-inline-start:3px;vertical-align:.4em}
 .g-sur .g-texte .g-v{transition:background .7s ease}.g-w{transition:color .35s ease,text-shadow .35s ease}.g-sur .g-v.lu .dit26{color:#ffe3a6;text-shadow:0 0 14px #f0b95a80}.g-sur .g-texte .g-v.lu{background:#f0b95a1c!important}
 .ou26{display:grid;gap:8px}.ou26 button{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 16px 12px 12px;border-radius:22px;background:#8882}.ou26 i{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--or);color:var(--suror)}.ou26 span{flex:1;display:grid;line-height:1.25}.ou26 small{opacity:.8}.ou26>button>.ic{color:#ff8f8f}
-.iv24 .iv25.iv26{background:url(img/doua26.webp) center 60%/cover}
+.iv24 .iv25.iv26{background:url(img/doua26.webp) center 45%/cover}
+/* la pluie qui donne envie */
+.evi26{position:absolute;inset:0;z-index:0;overflow:hidden}.evi26 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.evi26 .ve{opacity:0}.evi26 canvas{position:absolute;inset:0}.evi26::after{content:"";position:absolute;inset:0;background:linear-gradient(#1d123f99,#1d123f22 45%,#1d123f00 60%,#1d123f99)}
+.evt26{display:block!important;position:absolute;left:0;right:0;top:0;padding:64px 26px 0;text-align:center;opacity:0;transition:opacity 1.6s ease!important;color:#fff}.evt26.la{opacity:1}.evt26 p{font-size:21px;line-height:1.42;font-weight:650;text-shadow:0 2px 14px #1d123f,0 0 3px #1d123f;text-wrap:balance}.evt26 small{display:block;margin-top:12px;font-size:14px;color:#ffe3a6;text-shadow:0 1px 8px #1d123f}
+/* mains libres, doigt */
+.lib26{position:relative;overflow:hidden}.lib26::after{content:"";position:absolute;inset:0;background:#ffffff59;transform-origin:left;transform:scaleX(var(--li,0));pointer-events:none}
+.doigt26{position:absolute;right:16px;bottom:-14px;width:46px;height:46px;border-radius:50%;background:#fff;color:#2a1c46;display:grid;place-items:center;box-shadow:0 6px 20px #0008;pointer-events:none;animation:doigt26 1.5s ease-in-out infinite!important;animation-duration:1.5s!important;animation-iteration-count:infinite!important}.doigt26 .ic{width:28px;height:28px}
+@keyframes doigt26{0%,100%{transform:translateY(7px)}45%{transform:translateY(-9px) scale(.93)}}
+

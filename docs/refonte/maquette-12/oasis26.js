@@ -28,7 +28,7 @@ window.OASIS = (() => {
     /* k = 0 : le premier rang, tout devant */
     const ys = []; { let y = y1 + Math.min(reste * .3, 30); for (let k = N - 1; k >= 0; k--) { ys[k] = y; if (k) y += Math.min(h, hmax(k - 1)) * .9 + 26 + plus; } }
     /* le canal serpente entre les maisons : à chaque rang, il passe entre deux d'entre elles */
-    const trou = rangs.map((n, k) => n >= 4 ? 2 : n === 3 ? k % 2 ? 1 : 2 : n === 2 ? 1 : k % 2), cx = rangs.map((n, k) => { const l = largeur(ys[k], yS, H, W) + 14; return 4 + trou[k] * cw[k] + l / 2 + (n === 1 ? (trou[k] ? -cw[k] * .28 : cw[k] * .16) : 0); });
+    const trou = rangs.map((n, k) => n >= 4 ? (N > 2 ? [2, 1, 2, 3][k % 4] : 2) : n === 3 ? k % 2 ? 1 : 2 : n === 2 ? 1 : k % 2), cx = rangs.map((n, k) => { const l = largeur(ys[k], yS, H, W) + 14; return 4 + trou[k] * cw[k] + l / 2 + (n === 1 ? (trou[k] ? -cw[k] * .28 : cw[k] * .16) : 0); });
     const yB = ys[0] + 26 + source * .55, P = [[W * .48, yS + 2], ...rangs.map((_, k) => [cx[N - 1 - k], ys[N - 1 - k] - 6]), [W * .5, yB]];
     const bord = (s, dl = 0) => { const q = P.map(([x, y]) => [x + s * (largeur(y, yS, H, W) / 2 + dl), y]); let o = `${n1(q[0][0])} ${n1(q[0][1])}`; for (let i = 1; i < q.length; i++) { const m = (q[i][1] - q[i - 1][1]) * .5; o += `C${n1(q[i - 1][0])} ${n1(q[i - 1][1] + m)} ${n1(q[i][0])} ${n1(q[i][1] - m)} ${n1(q[i][0])} ${n1(q[i][1])}`; } return [o, q]; };
     const envers = q => { let o = `L${n1(q.at(-1)[0])} ${n1(q.at(-1)[1])}`; for (let i = q.length - 2; i >= 0; i--) { const m = (q[i + 1][1] - q[i][1]) * .5; o += `C${n1(q[i + 1][0])} ${n1(q[i + 1][1] - m)} ${n1(q[i][0])} ${n1(q[i][1] + m)} ${n1(q[i][0])} ${n1(q[i][1])}`; } return o + 'Z'; };

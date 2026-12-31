@@ -2,6 +2,7 @@
 (window.LOTS = window.LOTS || []).push(api => {
   const { E, F, A, ic, esc, img, nb, moi, anneau, bt, GENS, sen } = api, X = window.FAM24, M = window.MAISONS, O = window.OASIS, V = window.Voyage, S = () => api.S, { plan, film, deF } = X.outils;
   ICONES.HeartFilled = `<g fill="currentColor">${ICONES.Heart}</g>`;
+  ICONES.Doigt = '<path d="M9 12.500V4.500a1.750 1.750 0 0 1 3.500 0V10M12.500 10.500V9a1.600 1.600 0 0 1 3.200 0v2M15.700 11v-.6a1.600 1.600 0 0 1 3.200 0V15c0 4-2.600 6.500-6.200 6.500-2.900 0-4.400-1.200-5.900-3.800l-2.300-3.500c-.9-1.600 1.200-3 2.500-1.700L9 14.500"/>';
   const tpl = h => { const t = document.createElement('template'); t.innerHTML = h; return t; }, pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
 
   /* ================= QUI APPREND EN CE MOMENT =================
@@ -41,7 +42,7 @@
   F.chez26 = k => { const a = la(k), v = X.envoi(k), n = etapes(k), on = X.allume(k);
     return `<div class="ch26"><svg viewBox="0 0 300 150" aria-hidden="true">${O.BATI.jarre(70, 143, .9)}${O.BATI.jarre(88, 146, .62, '#e0a06f')}<image href="img/o-palmB-v.webp" x="${206 - (56 + n * 3.500) / 2}" y="${146 - (56 + n * 3.500) * 1.378}" width="${56 + n * 3.500}" height="${(56 + n * 3.500) * 1.378}"/><image href="img/o-touffe-v.webp" x="98" y="128" width="44" height="17"/>${Array.from({ length: Math.min(9, n) }, (_, i) => O.fleur(100 + i * 5, 134 + i * 5 % 9, 3.800, ['#e8674f', '#f3a0a8', '#fff3dc', '#f2b84b'][i % 4], 0)).join('')}</svg>${M.svg(plan(k, { on: true, gros: 1 }))}${a ? rond(k, 'gd') : ''}</div>
       <h2>${GENS[k][0]}</h2><p class="mt26">${a ? `<b class="viv26">Apprend en ce moment</b> ${esc(a[0])}` : on ? 'A appris aujourd’hui' : 'Son palmier a grandi avec lui'.replace('avec lui', 'à chaque étape')}</p><div class="st26"><span>${ic('Palmier')}<b>${n}</b> étapes</span><span>${ic('Words')}<b>${n * 9}</b> mots</span></div>
-      ${v !== undefined ? `<button class="plein" data-a="recu:${v}">${ic('PlayFilled')}Voir la vidéo reçue</button>` : `<button class="plein" data-a="cote26:${k}">${ic('PlayFilled')}${a ? 'Apprendre à côté' : 'Lui faire de la compagnie'}</button>`}<div class="deux"><button class="pale" data-a="goutte26:${k}">${ic('Goutte')}Encourager</button><button class="pale" data-a="va:conv:${k}">${ic('Chat')}Écrire</button></div>`; };
+      ${v !== undefined && !a ? `<button class="plein" data-a="recu:${v}">${ic('PlayFilled')}Voir la vidéo reçue</button>` : `<button class="plein" data-a="cote26:${k}">${ic('PlayFilled')}${a ? 'Apprendre à côté' : 'Lui faire de la compagnie'}</button>`}<div class="deux"><button class="pale" data-a="goutte26:${k}">${ic('Goutte')}Encourager</button><button class="pale" data-a="va:conv:${k}">${ic('Chat')}Écrire</button></div>`; };
   /* tous ceux qui apprennent maintenant : on s'assoit avec eux */
   F.ensemble26 = () => { const e = etat(); return `<h2>Ils apprennent maintenant</h2><div class="en26">${e.act.map(k => `<button data-a="feuille:chez26/${k}">${M.svg(plan(k, { on: true, gros: 1 }))}${rond(k)}<b>${GENS[k][0]}</b><small>${esc(la(k)[0])}</small></button>`).join('')}</div><p>Commence ta leçon : ils verront ta lumière à côté de la leur.</p><button class="plein" data-a="cote26:${e.act[0]}">${ic('PlayFilled')}M’installer avec eux</button>`; };
   Object.assign(api.NOMF, { chez26: 'Chez quelqu’un', ensemble26: 'Ils apprennent maintenant' });
@@ -83,6 +84,26 @@
   const corA = E.coran; E.coran = v => { const r = corA(v), t = tpl(r.corps), f = t.content.querySelector('.fv25'); if (f) f.innerHTML = `<h2>${ic('HeartFilled')}Ce que tu aimes</h2><div>${S().favs.map((x, k) => { const [i, n, c] = SORTE(x); return `<button data-a="fav:${k}" class="s26${c}"><i>${ic(i)}</i><span><b>${esc(x.nom)}</b><small>${n}</small></span></button>`; }).join('')}<button class="aj" data-a="feuille:coeur26"><i>${ic('Heart')}</i><span><b>Ajouter</b><small>avec le cœur</small></span></button></div>`; const iv = t.content.querySelector('.iv25'); iv?.classList.add('iv26'); r.corps = t.innerHTML; return r; };
   F.coeur26 = () => `<h2>Touche le cœur</h2><div class="ou26">${[['Sound', 'Tu écoutes', 'Le passage est gardé, à la seconde', 'sourate:' + S().c.n], ['OpenBook', 'Tu lis', 'Touche un verset, puis le cœur', 'g_malecture'], ['Dua', 'Tu invoques', 'Le cœur est en haut', 'd_invoc']].map(([i, t, d, a]) => `<button data-a="${a}"><i>${ic(i)}</i><span><b>${t}</b><small>${d}</small></span>${ic('HeartFilled')}</button>`).join('')}</div>`; api.NOMF.coeur26 = 'Ce que tu aimes';
 
+  /* ================= LA PLUIE, POUR DONNER ENVIE =================
+     la place de la scène : au tout premier lancement, et avant un sentier. Le tableau définitif vient de la page « visuel de l'audio » */
+  E.eveil26 = v => ({ scene: 'dunes', type: 'rien', seul: 1, cl: 'ev26', corps: `<div class="evi26" aria-hidden="true"><img src="img/o-sec.webp" alt=""><img class="ve" src="img/o-vert.webp" alt=""><canvas class="pluie26"></canvas></div><div class="evt26"><p>« La guidance et la science avec lesquelles Dieu m’a envoyé sont comparables à une pluie abondante qui arrose le sol. »</p><small>Le Prophète ﷺ · al-Bukhari, n° 79</small></div>`,
+    pied: `<button class="plein" data-a="eveil26">${v.de === 'sentier' ? ic('PlayFilled') + 'Commencer mon sentier' : 'Commencer' + ic('Right')}</button>`,
+    apres: z => { const ve = z.querySelector('.ve'), c = z.querySelector('.evi26 .pluie26'); if (!ve || ve._va) return; ve._va = 1; if (v.vu) { ve.style.opacity = 1; z.querySelector('.evt26').classList.add('la'); return c.remove(); } v.vu = 1; const t0 = performance.now(); O.pluie(c, z.clientWidth, z.clientHeight, 8200, () => c.remove());
+      const pas = t => { if (!ve.isConnected) return; const q = Math.max(0, Math.min(1, (t - t0 - 1600) / 5200)); ve.style.opacity = q * q * (3 - 2 * q); if (t - t0 > 1200) z.querySelector('.evt26')?.classList.add('la'); if (q < 1) requestAnimationFrame(pas); }; requestAnimationFrame(pas); } });
+  A.eveil26 = () => { const de = api.vue().de; A.retour(); if (de === 'sentier') A.reprendre(); };
+  const motA = A.d_motive; A.d_motive = t => t === 'sentier' ? (S().pile.push({ n: 'eveil26', de: 'sentier' }), api.dessine()) : motA(t);
+
+  /* ================= GUIDÉ : LES MAINS LIBRES, ET LE DOIGT QUI MONTRE ================= */
+  /* prière et ablutions : on se met debout, on suit ; la suite vient toute seule */
+  const TOUR = 11; const pasA = E.d_pas; E.d_pas = v => { const r = pasA(v); r.pied = r.pied.replace('<div class="d-cmd">', `<div class="d-cmd"><button data-a="libre26" class="li26 ${S().libre26 ? 'on' : ''}" aria-pressed="${!!S().libre26}">${ic('Main')}<b>Mains libres</b></button>`); return r; };
+  A.libre26 = () => { const s = S(); s.libre26 = !s.libre26; s.tl26 = 0; api.dessine(); api.dire(s.libre26 ? 'La suite vient toute seule' : 'Tu avances toi-même'); };
+  const vaA = A.d_va; A.d_va = i => { S().tl26 = 0; vaA(i); };
+  api.TICK.push((dt, n) => { const s = S(); if (n !== 'd_pas' || !s?.libre26 || s.feuille || !api.q$('.li26')) return; if (api.q$('.gf.arret')) return; s.tl26 = (s.tl26 || 0) + dt; const b = api.q$('.pied .plein, .bas .plein, .deux .plein'); if (b) b.style.setProperty('--li', Math.min(1, s.tl26 / TOUR)); b?.classList.add('lib26'); if (s.tl26 >= TOUR) A.d_va(api.vue().i + 1); });
+  /* personne ne touche depuis un moment : un doigt montre le bouton, une fois par écran, et s'en va dès qu'on touche */
+  let calme = 0, montre = ''; const oust = () => { calme = 0; document.querySelectorAll('.doigt26').forEach(e => e.remove()); };
+  addEventListener('pointerdown', oust, true); addEventListener('scroll', () => { calme = 0; }, true);
+  api.TICK.push((dt, n) => { if (!['jour', 'sentier', 'd_ordre', 'd_pas'].includes(n) || S().feuille || S().libre26 || S().notif) { calme = 0; return; } if (n !== montre) { montre = n; calme = 0; } if (calme < 0) return; calme += dt; if (calme < 7) return; calme = -1e9; const b = [...api.boite.querySelectorAll('.plein')].at(-1); if (b) { if (getComputedStyle(b).position === 'static') b.style.position = 'relative'; b.insertAdjacentHTML('beforeend', `<span class="doigt26" aria-hidden="true">${ic('Doigt')}</span>`); } });
+
   /* ================= démonstrations ================= */
   const D = api.DEMO, ouvre = (n, f) => ['', () => { f?.(S()); S().pile = [{ n }]; }];
   D.v26famille = ouvre('famille'); D.v26sec = ouvre('famille', s => { s.vert26 = .02; s.bati26 = 0; s.seul26 = 1; });
@@ -90,5 +111,23 @@
   D.v26chez = ouvre('famille', s => { s.feuille = 'chez26/pere'; }); D.v26avec = ouvre('famille', s => { s.feuille = 'ensemble26'; });
   D.v26coran = ouvre('coran', s => { s.favs = [{ v: 7 + 254, nom: 'Al-Baqara 255' }, { n: 67, t: .3, nom: 'Al-Mulk', im: 'lac' }, { dua: 'p0.0.0', nom: 'Sommeil, courte' }]; }); D.v26verset = ouvre('coran', s => { s.favs.unshift({ v: 7 + 254, nom: 'Al-Baqara 255' }); setTimeout(() => { if (S() !== s) return; A.fav(0); A.g_v(261); }, 60); }); D.v26lire = ouvre('coran', s => { setTimeout(() => S() === s && A.fav(s.favs.length - 1), 60); });
   D.v26dua = ouvre('jour', () => setTimeout(() => A.d_sit('p0', 0), 60));
-  D.v26jour = ouvre("jour"); D.v26cote = ouvre('jour', s => { setTimeout(() => S() === s && A.cote26('pere'), 60); }); D.v26amis = ouvre('famille', s => { X.vil().ou = 'amis'; });
+  D.v26jour = ouvre('jour'); D.v26eveil = ouvre('jour', s => { setTimeout(() => S() === s && A.d_motive('sentier'), 60); });
+  D.v26trois = ouvre('jour', s => { setTimeout(() => { if (S() !== s || api.vue().n !== 'jour') return; s.notif = { i: 'Goutte', nom: 'Plus que trois lumières', t: 'Ta leçon peut faire tomber la pluie', a: 'reprendre' }; api.dessine(); }, 900); });
+  D.v26priere = ['', () => { S().pile = [{ n: 'jour' }, { n: 'd_guide' }, { n: 'd_ordre', g: 'priere' }]; }]; D.v26ablutions = ['', () => { S().pile = [{ n: 'jour' }, { n: 'd_guide' }, { n: 'd_ordre', g: 'ablutions' }]; }];
+  D.v26libre = ['', () => { S().libre26 = true; S().pile = [{ n: 'jour' }, { n: 'd_guide' }, { n: 'd_ordre', g: 'priere' }, { n: 'd_pas', g: 'priere', i: 0 }]; }];
+  const preA = D.premier; if (preA) D.premier = [preA[0], () => { preA[1](); S().pile.push({ n: 'eveil26' }); }];
+  D.v26cote = ouvre('jour', s => { setTimeout(() => S() === s && A.cote26('pere'), 60); }); D.v26amis = ouvre('famille', s => { X.vil().ou = 'amis'; });
 });
+(window.NEUFS_LOTS = window.NEUFS_LOTS || []).unshift(
+  { v: 26, k: 'v26a', demo: 'v26priere', nom: 'La prière, corrigée', i: 'Mosquee', im: 'tapis', d: 'Genoux, pieds, mains, index, salut. Étapes 1, 2, 3.' },
+  { v: 26, k: 'v26b', demo: 'v26ablutions', nom: 'Les ablutions, d’ici à là', i: 'd_eau', im: 'eau', d: 'L’eau montre d’où à où laver.' },
+  { v: 26, k: 'v26c', demo: 'v26libre', nom: 'Mains libres', i: 'Main', im: 'tapis', d: 'Lève-toi et suis : la suite vient toute seule.' },
+  { v: 26, k: 'v26d', demo: 'v26pluie', nom: 'Le village est une oasis', i: 'Palmier', im: 'dunes', d: 'Chaque leçon fait pleuvoir. Tout reverdit.' },
+  { v: 26, k: 'v26e', demo: 'v26avec', nom: 'Qui apprend en ce moment', i: 'People', im: 'village', d: 'Vois-les avancer, assieds-toi à côté.' },
+  { v: 26, k: 'v26f', demo: 'v26cote', nom: 'Apprendre à côté de Père', i: 'PlayFilled', im: 'maison', d: 'Deux lumières avancent ensemble.' },
+  { v: 26, k: 'v26g', demo: 'v26trois', nom: 'Parmi les trois derniers', i: 'Bell', im: 'dunes', d: 'Un mot doux : ta leçon peut faire pleuvoir.' },
+  { v: 26, k: 'v26h', demo: 'v25sentier', nom: 'La dune du sentier', i: 'Path', im: 'dunes', d: 'Une vraie dune, qui se déplace avec toi.' },
+  { v: 26, k: 'v26i', demo: 'v26jour', nom: 'Ta maison s’allume', i: 'Sun', im: 'dunes', d: 'Doucement, sans saut d’image.' },
+  { v: 26, k: 'v26j', demo: 'v26coran', nom: 'Un cœur partout', i: 'Heart', im: 'dunes-nuit', d: 'À écouter, à lire, à invoquer : un toucher.' },
+  { v: 26, k: 'v26k', demo: 'v26eveil', nom: 'La pluie te donne envie', i: 'Goutte', im: 'dunes', d: 'Au premier lancement et avant un sentier.' },
+);
