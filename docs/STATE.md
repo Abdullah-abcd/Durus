@@ -552,3 +552,4 @@ Tour 18 des paysages à juger : 6 lieux à 5 moments (matin, jour, couchant, nui
 - Tour 20 des paysages à juger (31 déc.) : voiles de nuages animés, effet objectif le jour, neige et pluie au choix à toute heure, lac avec rive, île et palmiers redessinés, aurores nettes. Jamais vu sur un vrai téléphone.
 
 - Tour 21 des paysages à juger (31 déc.) : montagnes refaites (crête cassée, sapins lointains), septième lieu « La vallée » avec rivière, saisons, aube, arc-en-ciel, brume, nuages réglables, son au choix. Jamais vu sur un vrai téléphone.
+- 31 Déc : paysages tour 22 (avis du tour 21 traité : vallée, arbres, feuilles, arc-en-ciel, nuages, glace, plage sans palmiers, vrais sons, saison « comme dehors »). Artifact e0099cd9. Attend l'avis ; rien dans l'appli.

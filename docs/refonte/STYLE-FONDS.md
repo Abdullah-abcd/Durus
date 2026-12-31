@@ -57,3 +57,13 @@ tout orange « planète Mars », effet 3D.
 - Deux compositions gardées : le massif au bord du lac, et la vallée vue de haut avec sa rivière.
 - Sous la neige, la roche reste visible, sinon la montagne disparaît dans le ciel.
 
+
+## Appris au tour 22
+- Arbres : des étages dentelés avec un côté éclairé, dessinés une fois puis posés en groupes inégaux ; jamais des triangles en rangée.
+- Une plaine n'est jamais vide : ondulations à crête claire, herbe (plus grande devant), fleurs selon la saison, bouquets d'arbres avec leur ombre.
+- Reflets sur une rivière : les mêmes petits traits effilés que la mer, jamais des taches. Glace : reflet flou, étiré, immobile.
+- Ciel chargé : grandes masses de rubans fondus, lentes. Beaucoup de traits fins rapides font « vitesse de dessin animé ».
+- Arc-en-ciel : demi-cercle entier au milieu du ciel, bien franc.
+- Feuilles et pétales : images détaillées (nervures), balancement de pendule, retournement, trois profondeurs, certaines posées au sol ou sur l'eau.
+- Ne pas remettre les palmiers ni l'île : jugés « cheap », ils cachaient le soleil.
+- Sons : de vrais enregistrements libres, joués par morceaux au hasard (jamais de boucle audible).
