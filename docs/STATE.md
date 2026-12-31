@@ -682,4 +682,4 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - Non expliqué : un plantage natif de la scène `petit-ecran` sur b38a3b9. Rejoué 36 fois (c78ceba) et 36 fois (sources c7046eb, la famille) le 29/12 : 0 plantage (PR 22, branche claude/project-thread-2310mj). Depuis c78ceba le journal entier est gardé (`plantage.log`).
 
 ## Fonds « pays musulmans » (style 2)
-- Version 10 (31/12) : `docs/refonte/pays10/` (maquette seule, PR 25, rien dans l’application). Attend son avis. Jamais essayée sur un téléphone.
+- Version 11 (31/12) : `docs/refonte/pays11/` (maquette seule, PR 25, rien dans l’application) : plantes entières qui bougent, fenêtres et contours nettoyés, moments sans saut. Attend son avis. Jamais essayée sur un téléphone.
