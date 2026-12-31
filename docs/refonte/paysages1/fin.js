@@ -1,5 +1,5 @@
   /* ====================== la page ====================== */
-  const LISTE = [MONTS, LAC, MER, DUNES, MATIN, FENETRE, COUCHANT, FENDUNES], cle = ['monts', 'couchant', 'mer', 'dunes5', 'matin', 'fenetre', 'soleil', 'fendunes'];
+  const LISTE = [MONTS, LAC, MER, FENETRE, COUCHANT, FENDUNES], cle = ['monts', 'couchant', 'mer', 'fenetre', 'soleil', 'fendunes'];
   let i = 0, motif = null, t = 0, avant = 0, dernier = 0;
   const taille = () => { R = Math.min(1.6, devicePixelRatio || 1); W = toile.width = Math.round(innerWidth * R); H = toile.height = Math.round(innerHeight * R); u = Math.max(.6, Math.min(W, H * .62) / 390); motif = grain(); LISTE.forEach(s => (s.c = null)); };
   const nom = document.getElementById('nom'), aimeB = document.querySelector('[data-a="aime"]'), aimes = new Set();
