@@ -31,7 +31,7 @@ const NEUFS = [
   { k: 'aide', nom: 'Coup de main', i: 'Main', im: 'lampe', d: 'Envoie le passage exact. On te répond dessus.' },
 ];
 /* les lots (lot-*.js) ajoutent leurs nouveautés en tête ; celles d'avant passent sous « Avant » */
-if (window.NEUFS_LOTS?.length) { NEUFS.forEach(x => delete x.n); const l = window.NEUFS_LOTS; NEUFS.unshift(...l.filter(x => x.v === 17).map(x => ({ ...x, n: 1 })), ...l.filter(x => x.v !== 17)); }
+if (window.NEUFS_LOTS?.length) { NEUFS.forEach(x => delete x.n); const l = window.NEUFS_LOTS; NEUFS.unshift(...l.filter(x => x.v === 18).map(x => ({ ...x, n: 1 })), ...l.filter(x => x.v !== 18)); }
 let num = 0; for (const x of NEUFS) if (x.n) x.n = ++num;
 const Q = [
   { k: 'liste', nom: 'Longues listes', q: 'Une longue liste ?', i: 'Layers', c: 'A', demo: 'liste', v: { A: ['Ligne par ligne', 'plume'], B: ['Tout d’un coup', 'livres'] } },
@@ -268,7 +268,7 @@ pas(E.pas);
   if (recu && Object.keys(recu).length) document.body.classList.add('embarque'); // la page qui montre la maquette a son propre micro
   let dernier = '', t = 0;
   const dire = () => { const ecran = lieu(); if (ecran === dernier) return; dernier = ecran; try { embed.emit({ ecran }); } catch (e) { /* page seule */ } };
-  const bientot = () => { clearTimeout(t); t = setTimeout(dire, 150); };
+  const bientot = () => { t ||= setTimeout(() => { t = 0; dire(); }, 150); }; /* les dessins animés changent sans arrêt : on n’attend pas le calme */
   new MutationObserver(bientot).observe(document.getElementById('page'), { childList: true, subtree: true });
   document.addEventListener('ecran', bientot);
   dire();

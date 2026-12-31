@@ -151,3 +151,31 @@
 .mdoute{font-size:12.5px;color:#ffffff8c;text-align:center}
 .legt u{flex:none;width:14px;height:14px;border-radius:7px;background:var(--or)}.legt u.m{background:#ffffff59}
 #tel #sta .motz .motd .ar{font-size:26px;color:#fff}.metat b{white-space:nowrap}#tel #sta .motz .motd .crayon{background:none}
+
+/* ---------- v18 ---------- */
+/* aucune forme derrière les mots : seulement une ombre portée par les lettres */
+#tel .vivant .st{background:none;text-shadow:0 1px 3px #000c,0 0 18px #000b}#tel .vivant .st::before{display:none}
+/* l'arabe d'avant le halo : grand, net, toujours la même taille */
+#tel .vivant .stc{--l:58px;height:auto;min-height:calc(var(--l)*2)}#tel .vivant .stl{font-size:36px}.stl button.ici1{text-shadow:none}
+#tel .vivant .strad{height:auto;min-height:calc(76px*var(--z,1))}#tel .strad .stf{font-size:calc(18px*var(--z,1))}
+/* le résumé se reconnaît : or doux et son nom */
+#tel .strad .stf.davance{color:#ffdc97;font-size:calc(18px*var(--z,1))}#tel .strad .stf.davance::before{content:"Résumé";display:block;width:max-content;margin:0 auto 3px;padding:0 10px;border-radius:9px;background:#f0b95a2b;color:#ffd17c;font:750 12px/18px Figtree,sans-serif;text-shadow:none}
+#tel .strad .davance i.v{color:#8fe8bd}
+/* la bulle d'un mot */
+.motz{right:auto;width:0}#tel #sta .motz .motd.motb{position:absolute;display:flex;flex-direction:row;align-items:center;gap:2px;width:max-content;max-width:300px;min-width:0;min-height:44px;margin:0;padding:0 3px 0 14px;border-radius:22px;background:#0d1a27f2;box-shadow:0 6px 18px #000a;text-shadow:none}
+#tel .motb span{font-size:16px;font-weight:650;color:#fff;padding-right:4px}#tel #sta .motz .motb button{display:grid;place-items:center;width:40px;height:44px;background:none;color:#ffffffb8}#tel #sta .motz .motb button.on{color:#8fe8bd}.motb .ic{width:18px;height:18px}.motb.arrive{animation:vient .2s both}
+.dsens{text-align:center;font-weight:650;margin:0 0 10px}.dico{background:#ffffff10;border-radius:18px;padding:14px 16px;text-align:left}.dico small{display:block;color:var(--txt2);font-size:13px;font-weight:650;margin-top:6px}.dico p{margin:4px 0}.dico p.ar{font-size:23px;text-align:right}.dico em{font-style:normal;font-size:12.5px;color:var(--txt2)}
+/* la leçon comme un short : titre en bas, gestes à droite, la barre tout en bas */
+#tel .enshort .vivant .vbas{display:flex;flex-direction:column;align-items:stretch;padding:0 16px 6px;position:relative}
+#tel .enshort .vbas .cmd{display:none}#tel .enshort .vbas .vtitre{display:block;padding-right:62px}#tel .enshort .vbas .pistel{order:5;margin-top:4px}
+#tel .enshort .vbas .temps{order:6;opacity:0;height:0}#tel .enshort.enpause .vbas .temps{opacity:1;height:auto}
+#tel .enshort .vbas .reacs{position:absolute;right:8px;bottom:42px;display:flex;flex-direction:column;gap:8px}
+#tel .enshort .vbas .pts{position:absolute;right:8px;bottom:154px}#tel .enshort .vbas .pts button{background:#0a142066;border-radius:50%}
+#tel .enshort .vmil{position:relative}.gplay{position:absolute;z-index:3;left:50%;top:34%;transform:translate(-50%,-50%);width:74px;height:74px;border-radius:50%;background:#0a1420a6;display:grid;place-items:center;pointer-events:none}.gplay .ic{width:34px;height:34px}
+/* le sentier : où j'en suis */
+.cap{position:sticky;top:58px;z-index:5;margin:0 auto 4px;width:min(300px,80%);text-align:center}.cap div{display:flex;gap:4px}.cap i{flex:1;height:6px;border-radius:3px;background:#ffffff33}.cap i.ok{background:var(--or)}.cap i.ici{background:linear-gradient(90deg,var(--or) 50%,#ffffff33 50%)}.cap b{display:block;margin-top:6px;font-size:14px;text-shadow:0 1px 8px #000}
+.beau .montee path.or{filter:drop-shadow(0 0 7px #f0b95acc)}.beau .noeud.ici .r{animation:phare 2.4s ease-in-out infinite}@keyframes phare{50%{box-shadow:0 0 0 12px #f0b95a26,0 0 34px #f0b95ab3}}.beau .noeud.clos .r{opacity:.75}
+@media (max-height:700px){#tel .vivant .stc{--l:48px}#tel .vivant .stl{font-size:30px}#tel .vivant .strad{min-height:62px}#tel .strad .stf,#tel .strad .stf.davance{font-size:calc(16px*var(--z,1))}}
+@media (prefers-reduced-motion:reduce){.beau .noeud.ici .r{animation:none}}
+#tel .enshort .vivant .stl{padding:0 10px}
+.feuille h2.ar{text-align:center;width:100%}

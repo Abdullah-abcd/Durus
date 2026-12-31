@@ -90,3 +90,6 @@
 .g-reprendre{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:22px;background:var(--or);color:var(--suror);font-weight:750;font-size:14.5px}.g-reprendre .ic{width:19px;height:19px}
 .g-mots{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:6px 0}.g-mots button{min-height:54px;padding:0 14px;border-radius:18px;background:var(--pale);font-size:26px;font-family:'Hafs',serif}.g-mots .on{color:#0b1420;background:#8fe8bd}
 .g-reprendre.g-haut{width:100%;justify-content:center;margin:4px 0 12px}.g-reprendre{justify-content:center}
+
+/* v18 : « Aujourd'hui » sans pastille ni ombre */
+#tel .g-menu{background:none;color:var(--or);padding:0;text-shadow:none;box-shadow:none}

@@ -53,8 +53,10 @@
   const debut = (mode, p) => temps(mode).l.find(s => s.p === p).t + .01;
 
   const mot = (p, k) => { const c = S().corr?.[p + ':' + k]; return c ? { ...PAGES[p].m[k], ar: c[0], fr: c[1], c: c[1] } : PAGES[p].m[k]; };
+  /* vert en français seulement si le mot est vert en arabe */
+  const vert = (p, k) => { const m = mot(p, k); return nouveaux().some(x => x.ar === m.ar) || a1(modeIci(), 'mots') && !su(m) || pris().has(m.ar); };
   /* le français d'une page : chaque morceau s'allume avec son mot arabe */
-  const segs = (p, t) => t.split(/(\[[^\]]*\])/).map(x => { const m = x.match(/^\[(.*)\|(\d+)\]$/); return m ? `<i data-k="${m[2]}" class="${su(mot(p, +m[2])) ? '' : 'v'}">${esc(m[1])}</i>` : esc(x); }).join('');
+  const segs = (p, t) => t.split(/(\[[^\]]*\])/).map(x => { const m = x.match(/^\[(.*)\|(\d+)\]$/); return m ? `<i data-k="${m[2]}" class="${vert(p, +m[2]) ? 'v' : ''}">${esc(m[1])}</i>` : esc(x); }).join('');
   const dessous = o => {
     const mode = modeIci(), p = PAGES[o.p], tout = S().trad || o.v.deux, res = !tout && a1(mode, 'phrase') && inconnus(o.p);
     if (tout || res) return `<p class="stf ${res ? 'davance' : ''}">${segs(o.p, res ? p.res : p.fr)}</p>${o.v.deux ? `<p class="seulm">${ic('Repeat')}Il redit, en arabe seul</p>` : ''}`;
@@ -67,8 +69,10 @@
   const motsDe = o => { const n = nouveaux(), g = a1(modeIci(), 'mots'); return PAGES[o.p].m.map((_, k) => { const m = mot(o.p, k), c = o.p + ':' + k, s = S(); return `<button data-a="motp:${c}" class="${n.some(x => x.ar === m.ar) || g && !su(m) || pris().has(m.ar) ? 'foc' : ''} ${s.flou === c ? 'flou' : ''} ${s.mt?.p === o.p && s.mt.k === k ? 'choisi' : ''} ${k <= o.k ? 'lu1' : ''} ${k === o.k ? 'ici1' : ''}">${m.ar}${g && !su(m) ? `<small>${esc(m.c)}</small>` : ''}</button>`; }).join(' '); };
   const clePage = o => modeIci() + '/' + o.p;
   /* le mot touché : sa carte se pose au-dessus, le français reste à sa place */
-  const carteMot = () => { const x = S().mt; if (!x) return ''; const m = mot(x.p, x.k), a = pris().has(m.ar), dur = S().flou === x.p + ':' + x.k, doute = machine(x.p, x.k) && !S().corr?.[x.p + ':' + x.k];
-    return `<div class="motd motc"><div class="mtete"><b class="ar" lang="ar">${m.ar}</b><span>${esc(m.fr)}</span><button class="crayon ${dur ? 'dur' : ''}" data-a="corr:${x.p}:${x.k}" aria-label="Ce n’est pas le bon mot">${ic('Pen')}</button></div>${a ? `<div class="metat"><b role="status">${ic('Check')}Ajouté à ta liste</b><button class="oter" data-a="motl:${x.p}:${x.k}">Enlever</button></div>` : `<button class="plis" data-a="motl:${x.p}:${x.k}">${ic('Ajout')}Ajouter à ma liste</button>`}${dur || doute ? `<small class="mdoute">${dur ? 'Pas sûr d’avoir bien entendu. Touche le crayon.' : 'Mot écrit en écoutant'}</small>` : ''}</div>`; };
+  const carteMot = () => { const x = S().mt; if (!x) return ''; const m = mot(x.p, x.k), a = pris().has(m.ar), c = x.p + ':' + x.k;
+    return `<div class="motd motb" style="left:${x.x || 0}px;top:${x.y || 0}px"><span>${esc(m.fr)}</span><button class="${a ? 'on' : ''}" data-a="motl:${c}" aria-label="${a ? 'Enlever de ta liste' : 'Ajouter à ta liste'}">${ic(a ? 'Check' : 'Plus')}</button><button data-a="dico:${c}" aria-label="Dictionnaire">${ic('OpenBook')}</button></div>`; };
+  const place = () => { const s = S(), x = s.mt, st = q('#sta'), b = st?.querySelector('.stl .choisi'), c = st?.querySelector('.motb'); if (!x || !b || !c) return; const R = st.getBoundingClientRect(), r = b.getBoundingClientRect(), k = R.width / st.offsetWidth || 1, z = st.querySelector('.motz').getBoundingClientRect();
+    x.x = Math.round(Math.max(0, Math.min(R.width - c.getBoundingClientRect().width, r.left + r.width / 2 - c.getBoundingClientRect().width / 2 - R.left)) / k + (R.left - z.left) / k); x.y = Math.round((r.bottom - z.top) / k - 2); c.style.left = x.x + 'px'; c.style.top = x.y + 'px'; };
   const enTete = () => { const s = S(), n = ici(); return `<div class="sthaut"><small class="exlab">Exemple</small>${n === 'avance' ? '' : `<button class="tradb ${s.trad ? 'on' : ''}" data-a="trad" aria-pressed="${!!s.trad}">${s.trad ? ic('Check') : ''}Français</button>`}</div>`; };
   const dansSt = o => `${enTete()}<div class="stc ${a1(modeIci(), 'mots') ? 'glose' : ''}"><p class="ar stl" lang="ar" data-p="${clePage(o)}">${motsDe(o)}</p></div><div class="strad">${dessous(o)}</div><div class="motz" role="status">${carteMot()}</div>`;
   BLOC.st = () => { const o = ou(); requestAnimationFrame(() => { taille(); allume(ou()); }); return dansSt(o); };
@@ -84,10 +88,8 @@
     const app = c.closest('.app'), zone = app.querySelector('.zone'), rond = app.querySelector('.vsav.rondv'), bas = app.querySelector('.facons');
     const pose = y => { f.style.cssText = c.style.cssText = l.style.cssText = ''; if (y === 1) return; const h = parseFloat(getComputedStyle(c).getPropertyValue('--l')), u = parseFloat(getComputedStyle(l).fontSize); c.style.setProperty('--l', h * y + 'px'); if (n && !large && !glose && app.clientHeight >= 480) c.style.height = `calc(var(--l)*3)`; l.style.setProperty('font-size', u * y + 'px', 'important'); f.style.setProperty('--z', 1 + (y - 1) * .75); };
     /* jamais au point de pousser les boutons hors de l'écran : le savant se fait petit d'abord, puis le texte cède un peu */
-    const trop = () => Math.max(zone ? zone.scrollHeight - zone.clientHeight : 0, bas ? Math.ceil(f.getBoundingClientRect().bottom - bas.getBoundingClientRect().top) : 0);
+    const trop = () => Math.max(app.classList.contains('enshort') ? [...app.querySelector('.vivant').children].reduce((a, e) => a + e.offsetHeight, 0) - zone.clientHeight : zone ? zone.scrollHeight - zone.clientHeight : 0, bas ? Math.ceil(f.getBoundingClientRect().bottom - bas.getBoundingClientRect().top) : 0);
     let y = z; pose(y); if (rond) { rond.style.width = rond.style.height = rond.style.display = ''; const mini = bas ? 76 : 92; for (let i = 0, o; i < 16 && (o = trop()) > 1 && rond.offsetHeight > mini; i++) rond.style.width = rond.style.height = Math.max(mini, rond.offsetHeight - Math.max(4, o)) + 'px'; }
-    while (y > (bas ? .7 : .84) && trop() > 1) pose(y -= .05);
-    let g = parseFloat(getComputedStyle(l).fontSize); for (let i = 0; i < 12 && l.offsetHeight > c.clientHeight + 3; i++) l.style.setProperty('font-size', (g *= .94) + 'px', 'important');
   }
   const refait = () => { const e = q('#sta'); if (e) { e.innerHTML = dansSt(ou()); taille(); allume(ou()); } };
   function vient(e, h) { e.innerHTML = h; e.classList.remove('vient'); void e.offsetWidth; e.classList.add('vient'); }
@@ -100,7 +102,7 @@
   }
   BLOC.suit = () => {
     const e = q('#sta'), l = e?.querySelector('.stl'); if (!l) return; const o = ou();
-    if (l.dataset.p !== clePage(o)) { l.dataset.p = clePage(o); e.classList.remove('arseul'); vient(l, motsDe(o)); taille(); vient(e.querySelector('.strad'), dessous(o)); }
+    if (l.dataset.p !== clePage(o)) { ferme(); l.dataset.p = clePage(o); e.classList.remove('arseul'); vient(l, motsDe(o)); taille(); vient(e.querySelector('.strad'), dessous(o)); }
     allume(o);
     if (ici() === 'lecteur') fete(o);
   };
@@ -110,18 +112,23 @@
     const m = PAGES[o.p].m; if (o.k < 0 || !m.every(su) || !m.some(appris) || f.has(c + '/' + o.p)) return; f.add(c + '/' + o.p); q('#sta .stc')?.classList.add('sue'); passe('bravop', `${ic('Check')}Toute la phrase`, 2000); };
   const passe = (cl, h, ms) => { const e = document.createElement('div'); e.className = cl; e.setAttribute('role', 'status'); e.innerHTML = h; (cl === 'bravop' ? q('#sta') : q('.vue')).append(e); setTimeout(() => { e.remove(); q('#sta .sue')?.classList.remove('sue'); }, ms); };
   /* toucher un mot = le vouloir dans sa liste. Le retirer ou le corriger : un toucher de plus, sur sa carte */
+  let tMot = 0;
   const ferme = () => { const s = S(); if (!s.mt) return; s.mt = null; const z = q('#sta .motz'); if (z) z.innerHTML = ''; q('#sta .choisi')?.classList.remove('choisi');
     if (s.motPause) { s.motPause = false; if (ici() === 'avance') { if (s.av) s.av.joue = true; api.dessine(); } else api.joueFilm(); } };
   /* toucher ailleurs ferme la carte, et la vidéo repart */
   document.addEventListener('click', ev => { const s = S(); if (!s?.mt || s.feuille || !['lecteur', 'ecoute', 'avance'].includes(ici()) || ev.target.closest('.stl button,.motd,.feuille')) return; if (!ev.target.closest('button,a,input')) { ev.stopPropagation(); ev.preventDefault(); } ferme(); }, true);
   const veut = (m, oui) => { const s = S(); if (oui) { if (su(m) && m.n) { s.connus.delete(m.ar); if (carteSue(m.ar)) s.sus.delete(CARTES.findIndex(c => c.ar === m.ar)); oublis().add(m.ar); } pris().set(m.ar, m.fr); } else { pris().delete(m.ar); oublis().delete(m.ar); } };
-  A.motp = (p, k) => { const s = S(), m = mot(+p, +k); s.mt = { p: +p, k: +k }; if (s.flou !== p + ':' + k) veut(m, true);
-    if (ici() === 'avance') { if (s.av?.joue) { s.av.joue = false; s.motPause = true; tais(); s.av.dit = -1; api.dessine(); return; } } else if (s.l?.joue) { s.motPause = true; api.pauseFilm(); }
-    refait(); q('#sta .motc')?.classList.add('arrive'); };
-  A.motl = (p, k) => { const m = mot(+p, +k); veut(m, !pris().has(m.ar)); refait(); };
+  /* toucher un mot : son sens dessous, sans arrêter la leçon ; il s'efface seul */
+  A.motp = (p, k) => { const s = S(), m = mot(+p, +k); if (s.mt && s.mt.p === +p && s.mt.k === +k) return ferme(); s.mt = { p: +p, k: +k }; if (s.flou !== p + ':' + k) veut(m, true); refait(); place(); q('#sta .motb')?.classList.add('arrive'); clearTimeout(tMot); tMot = setTimeout(ferme, 6000); };
+  A.motl = (p, k) => { const m = mot(+p, +k); veut(m, !pris().has(m.ar)); refait(); place(); clearTimeout(tMot); tMot = setTimeout(ferme, 6000); };
   A.trad = () => { const s = S(); s.trad = !s.trad; s.feuille = null; api.dessine(); };
   F.maliste = () => { const l = [...pris()]; return `<h2>Ta liste</h2>${l.length ? `<div class="mlist">${l.map(([ar, fr], i) => `<div><b class="ar" lang="ar">${ar}</b><span>${esc(fr)}</span><button data-a="motoff:${i}" aria-label="Enlever ce mot">${ic('Close')}</button></div>`).join('')}</div><p>Ils reviendront dans tes cartes.</p>` : `<p>Touche un mot pendant la leçon : il vient ici.</p>`}`; };
   A.motoff = i => { const ar = [...pris().keys()][+i]; pris().delete(ar); oublis().delete(ar); api.dessine(); };
+  /* une définition réelle, citée ; les autres attendent le dictionnaire que le propriétaire choisira */
+  const DICO = { 'السُّوقِ': ['الْموضع الَّذِي يجلب إِلَيْهِ الْمَتَاع والسلع للْبيع والابتياع', 'Le lieu où l’on apporte les biens et les marchandises, pour vendre et acheter.', 'al-Mu‘jam al-Wasît, 1/464'] };
+  A.dico = (p, k) => { const s = S(); s.mt = null; clearTimeout(tMot); if (s.l?.joue) api.pauseFilm(); if (s.av) s.av.joue = false; s.feuille = `dico/${p}:${k}`; api.dessine(); };
+  F.dico = a => { const [p, k] = a.split(':'), m = mot(+p, +k), d = DICO[m.ar];
+    return `<h2 class="ar" lang="ar">${m.ar}</h2><p class="dsens">${esc(m.fr)}</p>${d ? `<div class="dico"><small>En arabe</small><p class="ar" lang="ar">${d[0]}</p><small>Ce que ça veut dire (ma traduction)</small><p>${d[1]}</p><em>${d[2]}</em></div>` : '<p class="dico">Pas encore de dictionnaire pour ce mot. Essaie « marché ».</p>'}<button class="discret" data-a="corr:${p}:${k}">Ce n’est pas le bon mot</button>`; };
   F.transc = () => { const t = sorteT(), n = PAGES.flatMap((P, p) => P.m.map((_, k) => machine(p, k))), a = Math.round(100 * n.filter(Boolean).length / n.length);
     return `<h2>D’où vient le texte</h2><div class="partt" role="img" aria-label="${100 - a} % du texte du site du savant"><i style="flex:${100 - a}"></i><i class="m" style="flex:${a}"></i></div><div class="legt">${a < 100 ? `<p><u></u><span><strong>${100 - a} % : texte du site du savant</strong><small>Rédigé, pas toujours mot pour mot.</small></span></p>` : ''}${a ? `<p><u class="m"></u><span><strong>${a} % : écrit en écoutant</strong><small>Il peut y avoir quelques erreurs.</small></span></p>` : ''}</div><p class="petitt">Maquette : exemple.</p>`; };
   A.taille = n => { S().tx = +n; api.dessine(); };
@@ -238,7 +245,11 @@
   const saute = d => { const s = S(), l = s.l; saut = Math.sign(saut) === d ? saut + d * 15 : d * 15; l.t = Math.max(0, Math.min(l.d - 1, l.t + d * 15)); if (l.seg) api.dessine(); q('.sautm')?.remove(); const e = document.createElement('div'); e.className = 'sautm ' + (d < 0 ? 'g' : 'd'); e.setAttribute('role', 'status'); e.innerHTML = `${ic(d < 0 ? 'Prev' : 'Next')}<b>${saut > 0 ? '+' : '−'}${Math.abs(saut)} s</b>`; q('.vue').append(e); setTimeout(() => e.remove(), 750); };
   function touche(ev) {
     if (ici() !== 'lecteur' || S().feuille || S().maj || S().mots || !S().l) return;
-    const s = S(), t = ev.target; if (t.closest('.stl button,.motd,.sthaut button,.notif,.bulles,.propl,.duo,.expl,.visu')) return void attend();
+    const s = S(), t = ev.target;
+    if (!s.large) { if (t.closest('button,a,input,.motd,.pistel,.feuille,.bulles,.propl,.duo,.expl,.visu')) return; ev.stopPropagation(); ev.preventDefault(); if (s.mt) return ferme();
+      const R = api.boite.getBoundingClientRect(), c = (ev.clientX - R.left) / R.width < .5 ? -1 : 1, n = performance.now(), deux = n - tapA < 300 && c === coteA;
+      tapA = deux ? 0 : n; coteA = c; if (!deux) saut = 0; s.l.joue ? api.pauseFilm() : api.joueFilm(); api.dessine(); if (deux) saute(c); return; }
+    if (t.closest('.stl button,.motd,.sthaut button,.notif,.bulles,.propl,.duo,.expl,.visu')) return void attend();
     const cache = s.nu; if (!cache && t.closest('button,a,input')) return void attend();
     ev.stopPropagation(); ev.preventDefault();
     const r = api.boite.getBoundingClientRect(), l = q('.app.large'), x = l ? (ev.clientY - r.top) / r.height : (ev.clientX - r.left) / r.width, cote = x < .5 ? -1 : 1, m = performance.now();
@@ -249,7 +260,7 @@
   A.large = (...x) => { const s = S(); if (!s.large && ici() === 'lecteur' && s.l?.joue) { s.feuille = null; s.nu = true; clearTimeout(tNu); } return grandAvant(...x); };
   const lecteurNu = E.lecteur;
   E.lecteur = v => { const b = api.boite, s = S(); b.classList.toggle('floute', !!s.floute); if (!b.dataset.nu) { b.dataset.nu = 1; b.addEventListener('click', touche, true); b.addEventListener('focusin', ev => { if (S()?.nu && ev.target.matches?.(':focus-visible')) montre(); }); }
-    const r = lecteurNu(v); if (s.nu && !peutNu()) s.nu = false; if (!s.nu) attend(); r.cl += s.nu ? ' nu' : ''; return r; };
+    const r = lecteurNu(v); if (!s.large || s.nu && !peutNu()) s.nu = false; if (!s.large) r.cl += ' enshort' + (s.l.joue ? '' : ' enpause'); else if (!s.nu) attend(); r.cl += s.nu ? ' nu' : ''; return r; };
 
   /* le téléphone tourne : « Grand écran » est proposé quelques secondes, puis s'en va */
   A.grand = () => { q('.propl')?.remove(); if (!S().large) A.large(); };
@@ -262,6 +273,7 @@
   A.visuel = x => { const s = S(); s.l.base = x === 'base'; s.feuille = null; api.dessine(); };
   const lecteurVu = E.lecteur;
   E.lecteur = v => { const r = lecteurVu(v), l = S().l, seul = l.ch !== undefined;
+    if (!S().large) { const pts = r.corps.match(/<button[^>]*data-a="feuille:plus"[^>]*>[^]*?<\/button>/)?.[0]; if (pts) r.corps = r.corps.replace(pts, '').replace('<div class="vbas">', `<div class="vbas"><span class="pts">${pts}</span>`); if (!l.joue) r.corps = r.corps.replace('<div class="vmil">', `<div class="vmil"><i class="gplay">${ic('PlayFilled')}</i>`); }
     if (l.base) { r.cl += ' base'; r.corps = r.corps.replace(/<div class="vsav rondv">[^]*?<\/i><\/div>/, `<div class="origine"><i ${img('livres')}></i><small>La vidéo reste visible : permis</small></div>`); }
     if (l.fixe || l.base) r.corps = r.corps.replace('<div class="vbas">', `<div class="visu" role="group" aria-label="Quel visuel">${[['nous', 'Notre visuel'], ['base', 'Image d’origine']].map(([k, t]) => `<button data-a="visuel:${k}" class="${(k === 'base') === !!l.base ? 'on' : ''}" aria-pressed="${(k === 'base') === !!l.base}">${t}</button>`).join('')}</div><div class="vbas">`);
     if (!l.base && (l.fixe || seul)) r.corps = r.corps.replace('</header>', '</header>' + PASYT);
@@ -288,7 +300,11 @@
   const cartesAvant = E.cartes;
   E.cartes = v => { const r = cartesAvant(v), s = S(), k = s.file?.[0], c = CARTES[k]; if (!s.file?.length || c.t !== 'mot') return r; if (s.dos && r.pied) r.pied = r.pied.replace('</span></div>', `${bt('corrcarte:' + k, 'Pen', 'Ce n’est pas le bon mot', 'corrb')}</span></div>`); const w = s.corrC?.[k]; if (w) r.corps = r.corps.replaceAll(c.ar, w).replace(/(<p class="sens[^>]*>)[^<]*/, '$1sens à venir'); return r; };
 
-  Object.assign(NOMV, { avance: 'D’avance' }); Object.assign(NOMF, { corr: 'Corriger un mot', maliste: 'Ta liste', transc: 'D’où vient le texte' });
+  Object.assign(NOMV, { avance: 'D’avance' }); Object.assign(NOMF, { corr: 'Corriger un mot', dico: 'Dictionnaire', maliste: 'Ta liste', transc: 'D’où vient le texte' });
+
+  const montee = E.sentier;
+  E.sentier = v => { const r = montee(v), s = api.sen(S().mon), f = S().faits[s.id] || 0, n = s.pas.length, reste = n - f;
+    r.corps = r.corps.replace('<div class="montee"', `<div class="cap"><div>${s.pas.map((_, j) => `<i class="${j < f ? 'ok' : j === f ? 'ici' : ''}"></i>`).join('')}</div><b>${reste ? `Encore ${reste} ${reste > 1 ? 'étapes' : 'étape'} jusqu’au sommet` : 'Tu es au sommet'}</b></div><div class="montee"`); r.cl += ' beau'; return r; };
 
   /* ---------- démonstrations ---------- */
   const lance = (p = 0, k = 0, joue = true) => { const s = S(); s.lignes = null; const L = temps(s.aide || ''), x = L.l.find(z => z.p === p); s.l = { joue, ...leconFilm('fond', 2) }; s.l.t = 8 * L.tot + x.D[k] + .02; s.son = 'film'; s.pile.push({ n: 'lecteur' }); };
@@ -312,11 +328,11 @@
   DEMO.bravoc = ['', () => { TOUS.forEach(m => S().connus.add(m.ar)); lance(1, 0); }];
 });
 (window.NEUFS_LOTS = window.NEUFS_LOTS || []).push(
-  { v: 17, k: 'davance', nom: 'Trois cases à cocher', i: 'Next', im: 'mer', d: 'Coche ce qui t’aide, une ou plusieurs. C’est gardé jusqu’à ce que tu décoches.' },
+  { v: 18, k: 'davance', nom: 'Le résumé, en or', i: 'Next', im: 'mer', d: 'On voit tout de suite qu’on est dans le résumé.' },
   { v: 16, k: 'lecaides', nom: 'Le résumé et tes mots', i: 'Text', im: 'lac', d: 'Le résumé pendant qu’il respire, tes mots dessous. Les deux s’allument ensemble.' },
   { v: 16, k: 'redit', nom: 'Il redit, en arabe seul', i: 'Repeat', im: 'monts', d: 'D’abord avec le français. Puis il s’efface : tu ne lis que l’arabe.' },
-  { v: 17, k: 'liquide', nom: 'La voix, en ondes', i: 'Wave', im: 'mer', d: 'Autour du savant, sa voix monte et descend.' },
-  { v: 17, k: 'maliste', nom: 'Un mot dans ta liste', i: 'Words', im: 'lac', d: 'Touche un mot : il est à toi. Le français reste là.' },
+  { v: 18, k: 'liquide', nom: 'La leçon comme un short', i: 'Wave', im: 'mer', d: 'Touche : pause. Deux fois à gauche ou à droite : 15 s.' },
+  { v: 18, k: 'maliste', nom: 'Un mot, d’un toucher', i: 'Words', im: 'lac', d: 'Le sens juste dessous. La leçon continue.' },
   { v: 17, k: 'stpause', nom: 'Pause, avec − 15', i: 'Tasse', im: 'eau', d: 'Reculer de 15 secondes est revenu. Le cœur est près du titre.' },
   { v: 16, k: 'grandtexte', nom: 'Texte plus grand', i: 'Text', im: 'monts', d: 'Trois tailles, dans « … ». Marche aussi à l’horizontal.' },
   { v: 17, k: 'transc', nom: 'Qui a écrit ce texte ?', i: 'Verified', im: 'plume', d: 'Dans « Le reste », quand tu veux le savoir.' },

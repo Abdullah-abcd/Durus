@@ -41,7 +41,7 @@ window.GESTES = (() => {
   const teteP = ([x, y, r]) => `<g transform="translate(${n1(x)} ${n1(y)}) rotate(${n1(r)})"><path d="M-6 1.500C-6.500 8-3 14 3 18c3 2 7 1 8-2 1-4 1.500-8 .5-11.500-2 1.500-5 1.500-7.500.5C1 4-1 1-2-1.500-4-2-5.700-1-6 1.500z" fill="url(#ps-barbe)"/><path d="M-9-6C-9 4-5 7 0 7c7 0 11-4 11-12z" fill="${PEAU}" opacity=".9"/><path d="M-6 1.500C-6.500 8-3 14 3 18c3 2 7 1 8-2 1-4 1.500-8 .5-11.500-3 2-8 2-11-1C-1 1-3-1-6 1.500z" fill="url(#ps-barbe)"/><path d="M-11.500-4.500C-12.500-12-9-17 0-17.200S12.200-12.500 11.800-5.500C4-3.300-4-3-11.500-4.500z" fill="url(#ps-bonnet)"/><path class="ps-brode" d="M-11.500-7.300C-4-5.800 4-6 11.800-8.200"/></g>`;
   const perso = p => {
     const loin = v => [v[0] - 6, v[1] - 2], L = { ...p, h: loin(p.h), n: loin(p.n), k: loin(p.k), a: loin(p.a), s: loin(p.s), e: loin(p.e), w: loin(p.w), f: loin(p.f) };
-    return `<g>${brasP(L, 1)}${pied(loin(p.pied).concat(p.pied[2]), 'ps-loin')}${forme([cap(L.h, 17, L.k, 11.5), cap(L.k, 11.5, L.a, 8)], '#aebccf')}${pied(p.pied, '')}${forme(jambes(p), 'url(#ps-manteau)')}${teteP(p.t)}${brasP(p)}</g>`;
+    return `<g>${brasP(L, 1)}${pied(loin(p.pied).concat(p.pied[2]), 'ps-loin')}${forme([cap(L.h, 17, L.k, 11.5), cap(L.k, 11.5, L.a, 8)], '#aebccf')}${pied(p.pied, '')}${forme(jambes(p), 'url(#ps-manteau)')}${brasP(p)}</g>`;
   };
   /* la loupe : la main en grand, là où sa place compte */
   const trait = (d, w, c = PEAU) => `<path d="${d}" fill="none" stroke="#8a5c3d" stroke-width="${w + 1.6}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${c === PEAU ? '#dba279' : c}" stroke-width="${w}" stroke-linecap="round"/>`;
@@ -63,7 +63,7 @@ window.GESTES = (() => {
   const goutte = (x, y, s = 1, o = 1) => `<path transform="translate(${n1(x)} ${n1(y)}) scale(${s})" opacity="${n1(o)}" d="M0-7C3-2 5 0 5 3.500a5 5 0 0 1-10 0C-5 0-3-2 0-7z" fill="url(#ps-eau)"/>`;
   const pluie = (l, t, h) => l.map(([x, y, s], i) => { const u = (t * 1.6 + i * .37) % 1; return goutte(x, y + u * h, s, Math.min(1, (1 - u) * 2.2) * Math.min(1, u * 6)); }).join('');
   const buste = (cap = 1) => `<path d="M100 97c-10 0-16 3-24 8-24 7-42 16-47 38l-7 48h156l-7-48c-5-22-23-31-47-38-8-5-14-8-24-8z" fill="url(#ps-manteau)"/><path d="M86 101c3 9 9 13 14 14 5-1 11-5 14-14" fill="none" stroke="#a9b7c8" stroke-width="2.200" stroke-linecap="round"/><path d="M100 115v52" stroke="#b9c5d3" stroke-width="2"/><path d="M50 142c5 16 6 32 4 48M150 142c-5 16-6 32-4 48" class="ps-plis1"/>
-    <path d="M69 62c0 26 10 45 31 47 21-2 31-21 31-47-5 8-10 13-17 14-5-3-9-4-14-4s-9 1-14 4c-7-1-12-6-17-14z" fill="url(#ps-barbe)"/><path class="ps-poil ps-gros" d="M77 78c2 11 7 19 15 24M86 82c1 9 4 15 9 20M100 82v21M114 82c-1 9-4 15-9 20M123 78c-2 11-7 19-15 24"/>${cap ? '<path d="M67 36c-1-19 11-30 33-30s34 11 33 30c-20-5-46-5-66 0z" fill="url(#ps-bonnet)"/><path class="ps-brode" d="M67 30c20-5 46-5 66 0"/>' : ''}`;
+    <ellipse cx="100" cy="66" rx="31" ry="38" fill="#ffffff12" stroke="#cfe0f2" stroke-width="1.500" stroke-dasharray="3 6" stroke-linecap="round"/>`;
   /* une main vue de dos, doigts vers le haut, poignet en 0,0 ; le pouce à gauche */
   const mainDos = `<path d="M-13 34L-10 4h21l4 30z" fill="${PEAU}"/>${doigt('M-12-8C-20-14-23-20-24-27', 10)}<path d="M-14-2c-2-10-3-20-1-27h27c3 8 3 18 0 28-3 6-9 9-13 9s-10-3-13-10z" fill="${PEAU}"/>${doigt('M-10-26C-11-38-12-46-12-52', 9.500)}${doigt('M-2-28C-2-42-3-50-3-58', 9.500)}${doigt('M6-27C7-40 7-47 7-54', 9.500)}${doigt('M13-24C15-33 16-39 16-44', 8.500)}`;
   const manche = 'M-24 130L-17 26c9-5 24-5 33 0l8 104z';
@@ -75,13 +75,13 @@ window.GESTES = (() => {
     visage: t => { const monte = lisse(clamp(t / .3)), desc = lisse(clamp((t - .4) / .48)), y = mix(mix(180, 92, monte), 164, desc);
       return `${buste()}${desc > .05 ? `<g class="ps-filet" opacity="${n1(desc)}"><path d="M68 58c-3 16 0 32 8 44M132 58c3 16 0 32-8 44M88 104c0 8 1 12 0 20M112 104c0 8-1 12 0 20"/></g>` : ''}${bras(74, y, 7, 1)}${bras(126, y, 7, -1)}<path class="ps-fleche" d="M22 28v80m-8-10l8 11 8-11"/><text x="22" y="20" text-anchor="middle" font-size="11" font-weight="800" fill="#f8e3b6">front</text><text x="22" y="126" text-anchor="middle" font-size="11" font-weight="800" fill="#f8e3b6">menton</text>${pluie([[64, 110, 1], [100, 120, 1.100], [136, 110, 1]], t * 2, 46)}`; },
     /* le bras : l'autre main frotte, jusqu'au coude */
-    bras: t => { const x = 112 - Math.cos(t * Math.PI * 4) * 58;
-      return `${doigt('M66 88C56 79 50 70 45 62', 12)}${doigt('M50 92C36 88 24 87 12 88', 11.500)}${doigt('M50 101C34 99 20 99 7 101', 11.500)}${doigt('M52 110C38 110 24 112 12 115', 11)}${doigt('M56 117C46 120 35 124 26 129', 10)}<path d="M46 88c8-9 26-9 42-7 24 0 50-4 84-9v50c-34-3-62-2-86-1-14 6-32 8-41 1-6-9-6-24 1-34z" fill="${PEAU}"/>
-        <path class="ps-filet" d="M20 84C46 80 60 84 88 79 110 78 130 76 146 73M30 134C50 128 66 128 88 124c24-1 40-1 58-1"/>
-        <g transform="translate(24 0)"><path d="M152 58c22-8 40-8 58-6v92c-20 0-40-4-56-14-8-22-9-48-2-72z" fill="url(#ps-manteau)"/><path d="M151 57c9 22 10 50 3 74 7 5 11 6 15 7 9-26 9-58 0-86-7 1-13 2-18 5z" fill="#fff"/><path d="M180 58c8 26 8 54 0 80M196 56c5 26 5 58 0 84" class="ps-plis1"/></g>
-        <circle cx="166" cy="118" r="17" fill="none" stroke="#f0b95a" stroke-width="3" stroke-dasharray="5 4"/><text x="166" y="160" text-anchor="middle" font-size="12" font-weight="800" fill="#f8e3b6">coude</text><path class="ps-fleche" d="M30 160h104m-9-7l10 7-10 7M39 153l-10 7 10 7"/>
-        <g transform="translate(${n1(x)} 78)"><path d="M-28-84L32-84 22-22h-40z" fill="url(#ps-manteau)"/><path d="M-20-30c14 5 30 5 44 0l-2 10c-12 4-28 4-40 0z" fill="#fff"/><path d="M-14-24h33l3 24h-39z" fill="${PEAU}"/>${doigt('M-18 6C-28 12-31 20-32 28', 11)}<path d="M-18-4c8-7 34-7 42 0 2 8 2 14 0 20h-42c-3-6-3-13 0-20z" fill="${PEAU}"/>${doigt('M-13 12C-15 24-15 32-13 40', 11)}${doigt('M-2 14C-3 27-3 36-2 44', 11)}${doigt('M9 14C9 27 9 35 9 43', 11)}${doigt('M20 12C21 23 21 30 20 37', 10)}</g>
-        ${pluie([[34, 128, 1], [62, 122, 1.200], [92, 122, 1], [122, 122, 1.200], [146, 124, .9]], t * 2, 52)}`; },
+    bras: t => { const u = (1 - Math.cos(t * Math.PI * 4)) / 2, x = mix(58, 140, u);
+      const corps = [cap([22, 122], 11, [58, 120], 14), cap([58, 120], 14, [150, 124], 24), cap([150, 126], 24, [166, 58], 21), cap([154, 134], 20, [158, 136], 18)];
+      return `${[[30, 112, 4, 100], [28, 122, 2, 120], [32, 131, 8, 139]].map(([a, b, c, d]) => doigt(`M${a} ${b}L${c} ${d}`, 10)).join('')}${doigt('M50 108C44 96 36 92 28 92', 10)}${forme(corps, PEAU, '#9a6a48')}
+        ${forme([cap([163, 66], 28, [178, 14], 31)], 'url(#ps-manteau)', '#8fa2ba')}<path d="M135 62c16 12 40 14 56 6l-2 14c-16 8-38 6-52-4z" fill="#fff" stroke="#8fa2ba"/>
+        <circle cx="156" cy="130" r="25" fill="none" stroke="#f0b95a" stroke-width="3" stroke-dasharray="5 4"/><text x="156" y="178" text-anchor="middle" font-size="13" font-weight="800" fill="#f8e3b6">coude</text><path class="ps-fleche" d="M28 166h92m-9-7l10 7-10 7M37 159l-10 7 10 7"/>
+        <g transform="translate(${n1(x)} 100) scale(.78)"><path d="M-30-112L30-104 24-30h-40z" fill="url(#ps-manteau)" stroke="#8fa2ba"/><path d="M-20-36c14 5 30 5 46 0l-2 11c-12 4-30 4-42 0z" fill="#fff"/><path d="M-14-28h34l3 26h-40z" fill="${PEAU}"/><path d="M-20-6c10-9 38-9 46 0 3 10 2 20-2 28h-42c-5-9-5-19-2-28z" fill="${PEAU}" stroke="#9a6a48" stroke-width="1.500"/>${[-13, -1, 11].map(a => doigt(`M${a} 18C${a - 2} 30 ${a - 2} 40 ${a} 50`, 11)).join('')}${doigt('M22 16C23 26 23 34 22 42', 10)}</g>
+        ${pluie([[48, 142, 1], [78, 146, 1.200], [108, 150, 1], [136, 156, .9]], t * 2, 34)}`; },
     /* la tête, vue de dessus, sans visage : du devant jusqu'à la nuque, puis retour ; les oreilles avec */
     tete: t => { const u = (1 - Math.cos(t * Math.PI * 4)) / 2, y = mix(166, 62, u), retour = (t * 2) % 1 > .5;
       const main = (sx) => `<g transform="translate(${100 + sx * 24} ${n1(y)}) scale(${-sx * .82} .82) rotate(14)">${mainDos}<path d="${manche}" fill="url(#ps-manteau)" stroke="#8fa2ba"/></g>`;
@@ -123,7 +123,7 @@ window.GESTES = (() => {
     const e = ETAPES[k]; if (e.e) return EAU[k](fin ? e.im[1] : s / duree(k) % 1);
     const n = e.v.length, but = e.but || e.v[n - 1]; let corps;
     if (fin) corps = perso(POSES[but]);
-    else if (n === 1) { const r = Math.sin(s * 1.57) * .5, p = POSES[but]; corps = perso({ ...p, t: [p.t[0], p.t[1] + r * .5, p.t[2]] }); }
+    else if (n === 1) { const r = Math.sin(s * 1.57) * .5, p = POSES[but]; corps = perso({ ...p, n: [p.n[0], p.n[1] + r * 1.4], s: [p.s[0], p.s[1] + r * 1.4] }); }
     else if (e.fondu) { const u = lisse(clamp(s - pause)); corps = `<g opacity="${n1(1 - u)}">${perso(POSES[e.v[0]])}</g><g opacity="${n1(u)}">${perso(POSES[but])}</g>`; }
     else { let x = (s - pause) / (pas / 2); if (k === 'entre' && x > 2) x = Math.max(2, x - 1.6); x = Math.max(0, Math.min(n - 1, x)); if (n === 3) x = lisse(x / 2) * 2; const i = Math.min(n - 2, Math.floor(x)); corps = perso(entre(POSES[e.v[i]], POSES[e.v[i + 1]], x - i)); }
     const [bx, by] = pBulle(but);

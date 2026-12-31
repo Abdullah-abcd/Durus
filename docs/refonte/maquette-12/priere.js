@@ -2,7 +2,7 @@
    Une glissière de -30 à +30 min, trois sons (aucun, doux, adhan). Heures d'exemple ; rien ne sonne vraiment, sauf les sons doux fabriqués ici. */
 (window.NEUFS_LOTS = window.NEUFS_LOTS || []).push(
   { v: 16, k: 'p-alertes', nom: 'Chaque prière te prévient', i: 'Bell', im: 'village', d: 'Touche une prière, puis glisse.' },
-  { v: 17, k: 'p-gestes', nom: 'La prière en mouvement', i: 'Mosquee', im: 'eau', d: 'Les mains, aussi en grand. Touche une image.' },
+  { v: 18, k: 'p-gestes', nom: 'La prière en mouvement', i: 'Mosquee', im: 'eau', d: 'Les mains, aussi en grand. Touche une image.' },
 );
 (window.LOTS = window.LOTS || []).push(api => {
   const { E, F, A, DEMO, TICK, NOMF, PLUS, PRIERES, prochaine, reste, hm, ic, lie } = api;
