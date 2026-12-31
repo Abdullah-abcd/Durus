@@ -25,17 +25,18 @@ nuages("nuages-pres",[(60,300,G),(440,330,D),(820,345,G)],(250,235,210),(249,222
 P=[(-50,0,32),(0,-18,45),(50,0,30)]
 nuages("nuages-loin",[(200,225,P),(600,180,P),(930,250,P)],(251,221,200),(250,212,192))
 a=sky.astype(float)
-# plantes : tout ce qui est vert ou tronc, dans la zone des palmiers et des feuilles
-green=(g>r*0.92)&(g>b*0.9)&(r<170)
-trunk=(r>100)&(r<190)&(g<105)&(b<80)
-zone=np.zeros((H,W),bool); zone[420:720,:215]=True; zone[420:720,310:]=True; zone[760:,:]=True
-water=Image.new("L",(W,H),0); ImageDraw.Draw(water).polygon([(222,608),(296,608),(402,912),(96,912)],fill=255); water=np.array(water)>0
-plant=green&zone&~water
-# poids : fort au bout des feuilles, nul au pied
+# vent : seulement les palmes (vert foncé, autour du haut de chaque tronc) et les feuilles du premier plan. Ni sol, ni buissons, ni murs.
+water=Image.new("L",(W,H),0); ImageDraw.Draw(water).polygon([(222,608),(296,608),(402,912),(96,912)],fill=255); water=np.array(water.filter(ImageFilter.MinFilter(7)))>0
+yy,xx=np.mgrid[0:H,0:W]
+feuille=(g>r*0.95)&(g>b*0.85)&(r<135)&(g<165)
 w=np.zeros((H,W))
-yy=np.arange(H)[:,None]*np.ones((1,W))
-w[plant]=np.where(yy[plant]<720, np.clip((660-yy[plant])/170,0.15,1), np.clip((912-yy[plant])/120,0,1))
-w=ndimage.grey_dilation(w,size=5); w=ndimage.gaussian_filter(w,3)
+for cx,cy,rx,ry in [(48,548,105,115),(146,540,62,52),(362,540,62,52),(468,552,100,115)]:
+    e=np.sqrt(((xx-cx)/rx)**2+((yy-cy)/ry)**2)
+    z=feuille&(e<1)&(yy<cy+38)
+    w[z]=np.maximum(w[z],np.clip((e[z]-.12)/.6,0,1))
+devant=feuille&(yy>765)&((xx<130)|(xx>385))&(r<90)
+w[devant]=np.clip((900-yy[devant])/110,0,1)
+w=ndimage.grey_dilation(w,size=3); w=ndimage.gaussian_filter(w,1.6)
 m=np.dstack([w*255, ndimage.gaussian_filter(sky.astype(float),0.6)*255, water*255]).astype(np.uint8)
 Image.fromarray(m,"RGB").save("page/masque.png")
 Image.fromarray(np.repeat(top_grad[:,None,:],4,axis=1).astype(np.uint8)).save("page/ciel.png")
