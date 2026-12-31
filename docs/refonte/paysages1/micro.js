@@ -444,17 +444,30 @@
     }
     /* Le brouillon est aussi gardé dans la base de la page : une nouvelle version de la maquette ne l'efface pas.
        On ne l'écrit qu'après l'avoir relu, pour ne jamais effacer par une case vide. */
-    let relu = false, tDouble = 0, doublure = '';
+    let relu = false, tDouble = 0, doublure = '', aDoubler = null;
     function doubler(b) {
+      /* sessionStorage : immédiat, et il reste quand la page se recharge toute seule */
+      try { if (b.texte.trim()) sessionStorage.setItem(CLE, JSON.stringify(b)); else if (relu) sessionStorage.removeItem(CLE); } catch { /* fermé */ }
       if (envoyer || !relu) return;
-      clearTimeout(tDouble);
+      aDoubler = b;
+      if (tDouble) return; // une écriture est prévue : elle prendra le dernier texte, sans jamais être repoussée
       tDouble = setTimeout(async () => {
-        const t = b.texte.trim() ? b.texte : '';
+        const v = aDoubler, t = v.texte.trim() ? v.texte : '';
+        tDouble = 0;
         if (t === doublure) return;
         const db = await base();
-        if (db) try { await db.doc('brouillons/' + maquette.replace(/[^\w-]+/g, '-')).set({ texte: t, ecran: b.ecran || '', at: b.at || Date.now() }); doublure = t; } catch { /* le brouillon local reste */ }
-      }, 500);
+        if (db) try { await db.doc('brouillons/' + NOM).set({ texte: t, ecran: v.ecran || '', at: v.at || Date.now() }); doublure = t; } catch { /* le brouillon local reste */ }
+      }, 700);
     }
+    const NOM = maquette.replace(/[^\w-]+/g, '-');
+    /* micro ouvert : un signe de vie, lu avant de mettre la page à jour */
+    setInterval(async () => {
+      if (envoyer || !ouvert && !texte().trim()) return;
+      const db = await base();
+      db?.doc('brouillons/signe').set({ vu: Date.now(), maquette }).catch(() => {});
+    }, 10000);
+    /* des mots retrouvés : la case s'ouvre, pour qu'il les voie */
+    const ouvrirCase = () => { if (texte().trim()) { ouvert = true; petit = false; dessiner(); ecrire(); } };
     async function relireDoublure() {
       if (envoyer) return;
       try {
@@ -466,11 +479,12 @@
           const s = await auPlus(db.doc('brouillons/' + nom).get(), 8000, null), v = s?.exists && s.data();
           if (!v?.texte?.trim()) continue;
           doublure = nom === noms[0] ? v.texte : '';
-          if (!texte().trim() && !lot && !envois.some(e => e.texte === v.texte.trim())) { remettre(v.texte, v.ecran, v.at); ecrire(); dessiner(); }
+          if (!texte().trim() && !lot && !envois.some(e => e.texte === v.texte.trim())) { remettre(v.texte, v.ecran, v.at); ecrire(); ouvrirCase(); }
           if (nom !== noms[0]) db.doc('brouillons/' + nom).set({ texte: '', ecran: '', at: Date.now() }).catch(() => {});
           break;
         }
-        relu = true; garder();
+        try { const b = JSON.parse(sessionStorage.getItem(CLE)); if (b?.texte?.trim() && !texte().trim() && !lot && !envois.some(e => e.texte === b.texte.trim())) remettre(b.texte, b.ecran, b.at); } catch { /* rien */ }
+        relu = true; garder(); ouvrirCase();
       } catch { /* la page marche sans */ }
     }
     /* Chaque onglet tient un verrou à son nom, que le navigateur rend quand l'onglet se ferme.

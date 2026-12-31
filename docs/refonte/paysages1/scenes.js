@@ -17,7 +17,7 @@
     [[1.6, c => loin(c)],
      [.5, c => grandMont(c)],
      [.4, c => bords(c)],
-     miroir(.668, { etire: 1.05, amp: 4, f1: 8, f2: 15, v: .8, force: .4, ride: '#ffd0c4', teinte: ['#6a3888', '#241650'], eclats: [.82, '#ffe0b0', 40] }),
+     miroir(.668, { etire: 1.05, amp: 4, f1: 8, f2: 15, v: .8, force: .4, ride: '#ffd0c4', teinte: ['#6a3888', '#241650'], eclats: [.82, '#ffe0b0', 16], chemin: [.82, .045] }),
      [1.2, c => voile(c, W * .28, H * .672, W * .8, '#ffc8c0', .5)],
      [.5, c => { c.beginPath(); c.moveTo(-9, H * .79); c.bezierCurveTo(W * .35, H * .8, W * .1, H * .845, W * .5, H * .875); c.bezierCurveTo(W * .9, H * .9, W * .6, H * .935, W + 9, H * .95); c.lineTo(W + 9, H + 9); c.lineTo(-9, H + 9); c.closePath(); c.fillStyle = degr(c, H * .79, H, '#3c2060', '#140c30'); c.fill(); }]], .16);
 
@@ -71,12 +71,12 @@
       const r = de(29); for (const [sx, sy, sens] of [[.24, .5, 1], [.73, .575, 1], [.84, .7, -1]]) for (let i = 0; i < 46; i++) { const q = (r() + t * (.12 + .1 * r())) % 1, v = r(); g.fillStyle = `rgba(255,214,170,${.55 * (1 - q) * Math.min(1, q * 8)})`; g.beginPath(); g.ellipse(W * sx + sens * q * W * .16, H * sy + (q * q * 26 + (v - .5) * 14 * q - 3 * Math.sin(q * 3)) * u, (1 + 4 * q * v) * u, .7 * u, sens * .15, 0, TAU); g.fill(); } });
 
   /* venu de la page des nuages : le matin qu'il aime, avec le vrai reflet */
-  const MATIN = scene('Le matin sur la mer', 'Comme au tour 6 ; seul le reflet a moins de traits', 9,
+  const MATIN = scene('Le matin sur la mer', 'Nouveau : le soleil se reflète comme sur une vraie eau', 9,
     c => { ciel(c, [[0, '#2d4a86'], [.34, '#5c74ae'], [.56, '#d795a4'], [.7, '#ffd4a2'], [1, '#ffd4a2']]); halo(c, W * .2, H * .7, W * .9, '#ffe0a8', .7); },
     [[.6, c => soleil(c, W * .22, H * .625, W * .075)],
      [.8, c => nuee(c, W * .82, H * .66, W * .95, H * .169, '#f4a0a4', .98, 5, ['#ffdcc0', -9]), .004, 10],
      [.8, c => nuee(c, W * .06, H * .69, W * .7, H * .098, '#d99ab4', .88, 41, ['#ffdcc0', -9]), .003, 14],
      [.8, c => nuee(c, W * .98, H * .7, W * .6, H * .085, '#a983ac', .93, 9, ['#ffdcc0', -9]), .005, 8],
      [.8, c => voile(c, W * .34, H * .48, W * .55, '#ffc9c0', .35), .003, 16],
-     miroir(.7, { etire: 1.15, amp: 5, f1: 7, f2: 13, v: 1, force: .5, ride: '#ffd9c0', teinte: ['#5a4a84', '#1c2250'], eclats: [.22, '#ffe6b0', 70] })], .3);
+     miroir(.7, { etire: 1.15, amp: 5, f1: 7, f2: 13, v: 1, force: .5, ride: '#ffd9c0', teinte: ['#5a4a84', '#1c2250'], eclats: [.22, '#ffe6b0', 18], chemin: [.22, .075] })], .3);
 
