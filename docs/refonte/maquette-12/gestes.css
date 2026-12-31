@@ -18,3 +18,9 @@
 #tel .app.d-pasv .d-avoir{bottom:9px;text-shadow:0 1px 5px #14123f}
 @container (max-height:540px){.gf-z i{width:58px;height:58px}.gf-z b{font-size:10.5px}#tel .app .gf{height:calc(27cqh + 46px)}.gf-s img{object-fit:contain}}
 @container (max-height:660px){#tel .app .gf{height:calc(35cqh + 48px)}.gf-s img{object-fit:contain}.gf-z i{width:70px;height:70px}.gf-z b{font-size:11px}.gf-s{inset:0 0 48px}}
+.gf:not(.gf-eau) .gf-s img{object-fit:contain;-webkit-mask:linear-gradient(90deg,#0000 0,#000 14%,#000 88%,#0000);mask:linear-gradient(90deg,#0000 0,#000 14%,#000 88%,#0000)}
+.gf-eau .gf-s img{object-fit:cover!important;object-position:50% 35%}
+@container (max-height:480px){#tel .app .gf{height:calc(25cqh + 42px)}.gf-s{inset:0 0 42px}.gf-z i{width:50px;height:50px}.gf-z b{font-size:9.5px}.gf-b{bottom:12px}}
+@container (max-height:480px){#tel .app .gf{height:calc(22cqh + 38px)}}
+.gf:not(.gf-eau) .gf-s img{inset:0 auto 0 50%;width:auto;aspect-ratio:1;transform:translateX(-50%)}
+.gf-eau .gf-s img{-webkit-mask:linear-gradient(#000 82%,#0000);mask:linear-gradient(#000 82%,#0000)}

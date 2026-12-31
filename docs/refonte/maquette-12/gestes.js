@@ -20,7 +20,7 @@ window.GESTES = (() => {
     tete: { e: 1, i: ['tete'], dit: 'Ses mains mouillées passent sur toute la tête' },
     pieds: { e: 1, i: ['pieds'], dit: 'Une main lave le pied jusqu’à la cheville' },
   };
-  const LOUPE = { takbir: ['Paume en avant', .6, .25, .22], fatiha: ['Droite sur gauche', .55, .36, .22], incline: ['Doigts écartés', .5, .5, .22], prosterne: ['Doigts serrés', .75, .85, .22], assis: ['Main à plat', .6, .7, .22], tashahhud: ['L’index levé', .6, .7, .22] };
+  const LOUPE = { takbir: ['Paumes en avant', .625, .215, .22], fatiha: ['Droite sur gauche', .575, .355, .2], incline: ['Mains aux genoux', .46, .68, .22], prosterne: ['Doigts serrés', .71, .86, .24], assis: ['Mains à plat', .6, .755, .22], tashahhud: ['L’index levé', .6, .735, .2] };
   const VOIR = k => ({ takbir: 'Mains aux épaules ou aux oreilles : les deux sont rapportés', releve: 'Mains levées : Ibn ʿUmar (Bukhari, Muslim)', fatiha: 'Sahl ibn Saʿd (Bukhari 740). La hauteur : à vérifier', incline: 'Abu Humayd (Bukhari), Waʾil : doigts écartés', prosterne: 'Waʾil : doigts serrés. La descente : à vérifier', tashahhud: 'Ibn ʿUmar (Muslim 580)', entre: 'Ibn ʿUmar (Muslim 580)', salut: 'Ibn ʿUmar (Muslim 580)', redresse: 'Ibn ʿUmar (Muslim 580)', tete: 'ʿAbdullah ibn Zayd (Bukhari, Tirmidhi)' })[k] || (ETAPES[k].e ? 'Dessin à vérifier' : 'Pieds : à vérifier');
   const src = n => `img/g-${n}.webp`, but = e => e.but ?? e.i.length - 1;
   const dessin = (k, cl = '') => { const e = ETAPES[k]; return `<img class="ps-des ${cl}" src="${src(e.i[but(e)])}" alt="${e.dit}" decoding="async">`; };
