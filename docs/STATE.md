@@ -579,4 +579,6 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 ## Essai messages chiffrés (T-009, 30 déc., branche claude/project-thread-2os25w)
 Application à part dans `essais/messages/` (rien dans l'appli de la famille). Carte QG `durus--D-messages-prives` : « Oui, essaie ».
 Essayé : tests du coffre et du serveur, puis 2 téléphones virtuels (`essai-messages.yml`, lecture seule, captures jointes) avec une
-fausse clé d'accès. Pas essayé : vraie clé d'accès Google (PRF), caméra, mise en ligne. Détails et limites : `essais/messages/README.md`.
+fausse clé d'accès. Détails et limites : `essais/messages/README.md`.
+En ligne depuis le 30 déc. ; sur ses 2 téléphones : clé d'accès, messages et retour marchent. 31 déc. : cartes perdues au secours
+(ancienne version restée installée) ; version 3 (affichée à l'écran, nouveau nom de fichier) livrée, résultat attendu.

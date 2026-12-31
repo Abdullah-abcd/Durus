@@ -346,10 +346,10 @@
    "id": "T-009",
    "title": "Essai : messages chiffrés, changement de téléphone, secours par un proche (application à part, essais/messages)",
    "status": "blocked",
-   "note": "Construit et essayé sur 2 téléphones virtuels (fausse clé d'accès). Attend un accès Cloudflare (secret réseau, pas dans le dépôt) pour la mise en ligne.",
+   "note": "Version 3 livrée le 31 déc. (cartes rendues par un proche). Attend son essai sur 2 vrais téléphones (QG durus--D-messages-essai).",
    "agent": "",
    "createdAt": "2026-12-30T18:14:44+00:00",
-   "updatedAt": "2026-12-30T18:21:45+00:00",
+   "updatedAt": "2026-12-31T23:56:30+00:00",
    "history": [
     [
      "2026-12-30T18:14:44+00:00",
