@@ -96,3 +96,9 @@ tout orange « planète Mars », effet 3D.
 - Jamais de massif posé sur un autre qui laisse une « coupure ». Au fond, des silhouettes continues et pâles.
 - Sapins : chaque étage reçoit la lumière en haut et l'ombre dessous.
 - Reflet : rides larges et lentes (amp ≤ 0,8, pas fin), sinon bord en escalier.
+
+## Appris au tour 27
+- Couleur des montagnes : sommets à la lueur rose orangé du soleil bas, ombres bleues du ciel, reflet chaud au pied.
+- Un arrière-plan de montagne est une vraie montagne (arêtes, neige), plus pâle, jamais une silhouette plate.
+- Entre deux massifs : une seule montagne entière, de l'eau à ses pieds, une seule ligne d'eau. Aucune petite forme ambiguë.
+- Petits traits de nuages : seulement par temps peu nuageux, 1 à 3 par groupe, groupes espacés.

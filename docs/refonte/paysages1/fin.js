@@ -40,7 +40,7 @@
   const bascule = document.getElementById('bascule'); let voirAvant = false;
   const compare = () => { [...bascule.children].forEach(b => { const on = (b.dataset.v === '1') === voirAvant; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); };
   bascule.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { e.stopPropagation(); voirAvant = b.dataset.v === '1'; compare(); dernier = 0; } });
-  const va = n => { i = (n + LIEUX.length) % LIEUX.length; try { localStorage.setItem('paysages26', i); } catch { /* rien */ } dis(); dernier = 0; };
+  const va = n => { i = (n + LIEUX.length) % LIEUX.length; try { localStorage.setItem('paysages27', i); } catch { /* rien */ } dis(); dernier = 0; };
   let base = null; (async () => { try { base = await window.claude?.use?.('db') || null; if (!base) return; const r = await base.collection('choix').get(); for (const d of r.docs) { const x = d.data(); if (x.aime) aimes.add(x.style); } dis(); } catch { /* la page marche sans */ } })();
   const actes = { avant: () => va(i - 1), apres: () => va(i + 1), voir: () => document.body.classList.add('seul'),
     aime: () => { const k = cleDe(), on = !aimes.has(k); on ? aimes.add(k) : aimes.delete(k); dis(); base?.doc('choix/' + k).set({ style: k, nom: courant2().nom, aime: on, le: new Date().toISOString() }).catch(() => {}); } };
@@ -60,5 +60,5 @@
   const tour = ms => { requestAnimationFrame(tour); if (document.hidden || ms - avant < 30) return; const d = Math.min(.1, (ms - avant) / 1000); avant = ms; if (!calme) t += d;
     voix(t); if (calme && dernier) return; dernier = ms; if (voirAvant && window.AVANT) { AVANT.peins(i, choisi[i], t, W, H, u, saison, temps === 'pluiebrume' ? 'pluie' : temps, nuees); return; }
     const s = courant2(); if (!s.c) s.fais(); s.peins(t); g.fillStyle = motif; g.fillRect(0, 0, W, H); };
-  taille(); try { i = +localStorage.getItem('paysages26') || 0; } catch { /* rien */ } const [h, m] = location.hash.slice(1).split('.'); if (+h) i = +h - 1; if (!LIEUX[i]) i = 0; if (m) { const [mm, sa, te, nu] = m.split('+'); choisi[i] = mm; if (sa) { choixSaison = sa; saison = sa === 'auto' ? deSaison() : sa; } if (te && te !== 'arc') temps = te; if (nu) nuees = Math.min(2, +nu); } va(i); requestAnimationFrame(tour);
+  taille(); try { i = +localStorage.getItem('paysages27') || 0; } catch { /* rien */ } const [h, m] = location.hash.slice(1).split('.'); if (+h) i = +h - 1; if (!LIEUX[i]) i = 0; if (m) { const [mm, sa, te, nu] = m.split('+'); choisi[i] = mm; if (sa) { choixSaison = sa; saison = sa === 'auto' ? deSaison() : sa; } if (te && te !== 'arc') temps = te; if (nu) nuees = Math.min(2, +nu); } va(i); requestAnimationFrame(tour);
 })();
