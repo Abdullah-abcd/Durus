@@ -90,3 +90,9 @@ tout orange « planète Mars », effet 3D.
 - Brume : aucune bande ni trait. La brume n'est gardée que si elle embellit (lumière, halos ronds).
 - Grand lac : montagne, rive lointaine et eau, sans arbres alignés ; l'eau doit se distinguer du ciel (rive, reflet tassé, profondeur).
 - Nuages : des formes différentes, une hauteur chacun, jamais l'un sur l'autre ; « Très nuageux » retiré.
+
+## Appris au tour 26
+- Une montagne se peint comme les dunes : arêtes et couloirs en éventail, un dégradé par versant (roche ET neige, lumière et ombre), la lumière du lieu par-dessus, liseré sur les arêtes, petits éperons en biais (fonction `pic`).
+- Jamais de massif posé sur un autre qui laisse une « coupure ». Au fond, des silhouettes continues et pâles.
+- Sapins : chaque étage reçoit la lumière en haut et l'ombre dessous.
+- Reflet : rides larges et lentes (amp ≤ 0,8, pas fin), sinon bord en escalier.
