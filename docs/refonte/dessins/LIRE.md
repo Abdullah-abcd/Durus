@@ -5,3 +5,5 @@
 4. Visage et cou : `gr.py image x0 y0 x1 y1` montre une grille, on écrit les contours dans zones/*.json, `gomme.py` les efface et refait le fond. On garde barbe, bonnet, oreille.
 5. `sers.py` écrit img/g-*.webp de la maquette. L'écran est gestes.js.
 Juger la posture avec la source citée (VOIR dans gestes.js), jamais de mémoire.
+
+Mains ratées : découper la zone (128 px), l'agrandir 4 fois, faire repeindre « seulement les mains », puis la recoller au même endroit avec un bord adouci (31 déc., Al-Fatiha : bien meilleur que de les dessiner à la main).
