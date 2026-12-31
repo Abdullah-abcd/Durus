@@ -91,6 +91,11 @@ class BoutEnBoutTest {
         assertTrue(carim.liste(bilal.compte).isEmpty(), "Carim ne voit pas le privé Ali-Bilal")
         assertEquals(listOf("secret pour Carim"), carim.liste(ali.compte).map { it.texte })
 
+        // L'ancien téléphone, resté ouvert avec 42, ne doit pas renvoyer ce vieux nombre.
+        neuf.garderProgres(JSONObject().put("cartes", 57))
+        tel(secret()).rejoindre(carim.inviter(), "Dina$suffixe")
+        neuf.actualiser(); ali.actualiser()
+
         // Clé d'accès perdue : Ali demande, Bilal le voit et scanne.
         val s2 = secret(); val apres = tel(s2)
         val demande = apres.demanderSecours("Ali$suffixe")
@@ -102,7 +107,7 @@ class BoutEnBoutTest {
         assertTrue(apres.secoursAccepte(demande))
         apres.entrer()
         assertEquals("Ali$suffixe", apres.nom)
-        assertEquals(42, apres.progres.getInt("cartes"), "les progrès reviennent aussi avec l'aide d'un proche")
+        assertEquals(57, apres.progres.getInt("cartes"), "les progrès reviennent aussi avec l'aide d'un proche")
         assertEquals(232, apres.liste(bilal.compte).size, "le privé avec Bilal revient ($rendus rendus)")
         assertEquals("salam en privé", apres.liste(bilal.compte).first().texte)
         assertEquals(apres.compte, apres.liste(bilal.compte).first().de)
@@ -139,6 +144,12 @@ class BoutEnBoutTest {
         val encore = tel(s2); encore.entrer()
         assertEquals(232, encore.liste(bilal.compte).size)
         assertEquals(0, encore.illisibles)
-        assertEquals(42, encore.progres.getInt("cartes"))
+        assertEquals(57, encore.progres.getInt("cartes"))
+        // Bilal perd aussi son accès ; une fois secouru, il peut à son tour rendre les cartes d'Ali.
+        val bilal2 = tel(secret()); val d2 = bilal2.demanderSecours("Bilal$suffixe")
+        carim.secourir(d2.code, bilal.compte); bilal2.entrer()
+        val dernier = tel(secret()); val d3 = dernier.demanderSecours("Ali$suffixe")
+        bilal2.secourir(d3.code, encore.compte); dernier.entrer()
+        assertEquals(57, dernier.progres.getInt("cartes"))
     }
 }

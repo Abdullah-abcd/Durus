@@ -89,6 +89,11 @@ class Famille(private val serveur: String, private val racine: Racine, private v
         val pour = autres().map { it.compte }.sorted() + compte
         val etat = "$progres|$pour"
         if (memoire.lire("progres/$compte") == etat) return
+        // Un ancien téléphone resté ouvert ne doit pas renvoyer un vieux nombre : le serveur fait foi.
+        val j = JSONObject(http("GET", "/moi"))
+        if (!j.isNull("progres")) JSONObject(racine.ouvrir(j.getString("progres"), "progres")).let {
+            if (it.toString() != progres.toString()) { progres = it; return partagerProgres() }
+        }
         poster(pour, PROGRES + compte, progres.toString(), UUID.randomUUID().toString())
         memoire.ecrire("progres/$compte", etat)
     }
@@ -208,7 +213,9 @@ class Famille(private val serveur: String, private val racine: Racine, private v
         }
         memoire.ecrire("pub/$nouveau", pub)  // la clé vérifiée en vrai est celle qu'on gardera
         val partages = messages.values.filter { val c = conversationActuelle(it.conversation); c == "famille" || c == conversation(cible) }
-        val progresRendu = listOfNotNull(dernierProgres(cible))
+        // La dernière copie de chacun, pas seulement la sienne : la personne secourue peut à son tour aider.
+        val progresRendu = messages.values.map { conversationActuelle(it.conversation) }.toSet()
+            .filter { it.startsWith(PROGRES) }.mapNotNull { dernierProgres(it.removePrefix(PROGRES)) }
         val envoyes = transmettre(partages + progresRendu, cible, nouveau, pub) { a ->
             http("POST", "/secours/$id/messages", JSONObject().put("ancien", cible).put("messages", a))
         }
