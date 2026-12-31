@@ -50,3 +50,10 @@ tout orange « planète Mars », effet 3D.
 - Neige et pluie = un choix en plus sur chaque moment (la neige blanchit le sol dans la lumière du moment ; la pluie ne change aucune couleur). Un lieu de plus les obtient sans rien dessiner.
 - Aurores : calculées par la puce graphique (WebGL), jamais en bandes d'images.
 - Lac : une rive d'en face qui finit net dans l'eau.
+
+## Appris au tour 21 (montagnes)
+- Une montagne : silhouette en crête cassée (jamais de courbes lisses), une grande masse très haute, contreforts à l'ombre, neige en coulées, brume au pied.
+- L'échelle vient de sapins minuscules et lointains : sans eux, c'est une colline.
+- Deux compositions gardées : le massif au bord du lac, et la vallée vue de haut avec sa rivière.
+- Sous la neige, la roche reste visible, sinon la montagne disparaît dans le ciel.
+

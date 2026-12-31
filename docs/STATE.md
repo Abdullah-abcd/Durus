@@ -550,3 +550,5 @@ Tour 18 des paysages à juger : 6 lieux à 5 moments (matin, jour, couchant, nui
 - Tour 19 des paysages à juger (31 déc.) : soleil net, reflet doux, aurores animées, montagnes et lac, île aux palmiers, neige, pluie, cinq ciels de nuages. Jamais vu sur un vrai téléphone.
 
 - Tour 20 des paysages à juger (31 déc.) : voiles de nuages animés, effet objectif le jour, neige et pluie au choix à toute heure, lac avec rive, île et palmiers redessinés, aurores nettes. Jamais vu sur un vrai téléphone.
+
+- Tour 21 des paysages à juger (31 déc.) : montagnes refaites (crête cassée, sapins lointains), septième lieu « La vallée » avec rivière, saisons, aube, arc-en-ciel, brume, nuages réglables, son au choix. Jamais vu sur un vrai téléphone.
