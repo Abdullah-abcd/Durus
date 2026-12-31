@@ -22,7 +22,7 @@
   /* ================= LE VILLAGE : la masjid au milieu, ceux qui apprennent sont à sa porte ================= */
   const ecrA = X.ecran;
   X.ecran = () => { const s = S(), v = st(), r = ecrA(), t = tpl(r.corps), b = but(), act = b.l.filter(la), [p1, p2] = phrase(b), pil = t.content.querySelector('.la26');
-    pil?.remove(); if (!s.pluie26) t.content.querySelector('.tete').insertAdjacentHTML('afterend', `<button class="but27" data-a="feuille:cadeau25"><span><b>${p1}</b> ${p2}</span>${jauge(b)}</button>`);
+    pil?.remove(); if (!s.pluie26) t.content.querySelector('.tete').insertAdjacentHTML('afterend', `<button class="but27" data-a="feuille:cadeau25"><b>${p1}</b>${b.eau ? '' : `<small>${p2}</small>`}${jauge(b)}</button>`);
     if (s.pluie26 === 'moitie') { const e = t.content.querySelector('.bravo26'); e.innerHTML = '<b>La moitié a appris</b><span>L’eau revient au village</span>'; } else if (s.pluie26 === 'moi') t.content.querySelector('.bravo26').innerHTML = '<b>Ta leçon fait fleurir le village</b>';
     r.corps = t.innerHTML; const ap = r.apres; r.apres = z => { ap?.(z); porte(z); };
     X.porte = z => { const e = z.querySelector('.v26'), q = e?._m; if (!q) return; e.querySelector('.mas27')?.remove(); e.insertAdjacentHTML('beforeend', `<div class="mas27" style="left:${q.x - q.w / 2}px;top:${q.y - q.h}px;width:${q.w}px;height:${q.h}px"><button data-a="va:masjid27" aria-label="Entrer dans la masjid${act.length ? `, ${act.length} y apprennent` : ''}"></button>${act.length ? `<span>${act.slice(0, 3).map(k => `<button data-a="feuille:joindre27/${k}" aria-label="Apprendre avec ${GENS[k][0]}">${rond(k)}</button>`).join('')}</span>` : ''}</div>`); };
