@@ -84,3 +84,9 @@ tout orange « planète Mars », effet 3D.
 - Montagne : une grande masse, de larges faces, aucune petite rayure sombre (« cicatrices »).
 - Vallée : des pentes de forêt les unes derrière les autres et de l'eau devant ; ni plaine vide, ni rivière qui s'arrête, ni arbres minuscules isolés.
 - Feuilles et pétales : seulement là où il y a des arbres.
+
+## Appris au tour 25
+- Montagnes : des dégradés comme sur les dunes (lumière près des arêtes, ombres profondes qui changent de couleur vers le bas), jamais deux aplats.
+- Brume : aucune bande ni trait. La brume n'est gardée que si elle embellit (lumière, halos ronds).
+- Grand lac : montagne, rive lointaine et eau, sans arbres alignés ; l'eau doit se distinguer du ciel (rive, reflet tassé, profondeur).
+- Nuages : des formes différentes, une hauteur chacun, jamais l'un sur l'autre ; « Très nuageux » retiré.
