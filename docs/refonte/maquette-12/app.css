@@ -605,3 +605,9 @@ button{transition:transform .18s cubic-bezier(.2,.8,.3,1)}#tel button:active{tra
   .engrand.dicte #haut #bande{left:calc(50% + min(240px,25dvh) + 80px);right:12px;top:50%}
   .engrand #liste{padding-right:10px}
 }
+/* une version plus récente est prête (version.js) */
+#suivante{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 8px 0;padding:6px 6px 6px 16px;border-radius:22px;background:#f7cf86;color:#17233a;font-weight:650;font-size:15px;line-height:19px}
+#suivante[hidden]{display:none}#suivante small{display:block;font-weight:450;font-size:13px}
+#suivante a{flex:none;display:grid;place-items:center;min-height:44px;padding:0 16px;border-radius:18px;background:#17233a;color:#fff;text-decoration:none}
+.engrand.dicte #haut #bande{top:calc(8px + var(--hs,0px))}
+@media (orientation:landscape) and (max-height:520px){#suivante{position:fixed;z-index:70;left:8px;top:0;max-width:300px}}
