@@ -43,3 +43,10 @@ tout orange « planète Mars », effet 3D.
 - Reflet de l'astre : presque rond, ondulé très légèrement.
 - Temps qu'il fait = une palette de plus (`neige`, `pluie` dans MOMENTS) + un voile de flocons ou de pluie : chaque lieu l'obtient sans rien dessiner.
 - Nuages nets : cinq ciels (`nuages5`) qui changent selon le lieu et le moment ; aucun la nuit ni sous les aurores.
+
+## Appris au tour 20
+- Refusé : petits nuages en bloc (« collés »), montagnes toutes pareilles à pics blancs, bande de brume au bord du lac, traits droits dans la neige.
+- Nuages = voiles effilés d'un seul tenant, teintés par le ciel et allumés côté astre, qui glissent. Aucun la nuit ni sous la neige.
+- Neige et pluie = un choix en plus sur chaque moment (la neige blanchit le sol dans la lumière du moment ; la pluie ne change aucune couleur). Un lieu de plus les obtient sans rien dessiner.
+- Aurores : calculées par la puce graphique (WebGL), jamais en bandes d'images.
+- Lac : une rive d'en face qui finit net dans l'eau.
