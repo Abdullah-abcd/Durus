@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Trois leçons en paysages</title>
+<meta name="claude:search" content="Essai d'image animée derrière un cours audio : trois leçons très différentes (la pluie et la terre, le chemin de la science, les trois sortes de mots en arabe).">
+<style>
+@font-face{font-family:Serif;src:url(serif.woff2) format('woff2')}@font-face{font-family:Ar;src:url(ar.woff2) format('woff2')}@font-face{font-family:Ar;font-weight:700;src:url(arb.woff2) format('woff2')}@font-face{font-family:UI;src:url(ui.woff2) format('woff2');font-weight:500 800}
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%;overflow:hidden;background:#1d2b36;color:#fff;font:14px UI,system-ui,sans-serif}
+#app{position:fixed;inset:0;max-width:520px;margin:0 auto;display:flex;flex-direction:column}
+#scene{position:relative;flex:1;min-height:0;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.txt{position:absolute;left:0;right:0;top:0;padding:14px 16px 44px;text-align:center;opacity:0;transition:opacity 1.3s ease;pointer-events:none;text-shadow:0 1px 2px #04101c;
+background:linear-gradient(#0a1826e6,#0a1826d4 62%,#0a182600)}
+.txt.on{opacity:1}
+.ar{font:700 clamp(21px,6.2vw,29px)/1.75 Ar,serif;direction:rtl;color:#ffe9bd}
+.fr{font:500 clamp(16px,4.7vw,21px)/1.38 UI,system-ui,sans-serif;margin-top:6px;color:#fff}
+.titre{font:400 clamp(30px,9vw,44px)/1.15 Serif,serif;padding-top:12px}
+.src{font:500 11px UI,sans-serif;letter-spacing:.03em;margin-top:9px;color:#e6edf2}
+#quiz{position:absolute;left:0;right:0;bottom:0;padding:40px 16px 14px;text-align:center;font:700 clamp(16px,4.8vw,20px)/1.35 UI,sans-serif;background:linear-gradient(#0a182600,#0a1826e6 45%);text-shadow:0 1px 2px #04101c;pointer-events:none;display:none}
+#prog{position:absolute;left:0;bottom:0;height:3px;background:#fdf1dacc;width:0}
+#bas{flex:none;display:flex;gap:8px;padding:8px 72px calc(10px + env(safe-area-inset-bottom)) 8px}
+#bas button#son{flex:.7}button{flex:1;height:42px;border:0;border-radius:21px;background:#ffffff1c;color:#fff;font:700 13px UI,sans-serif;cursor:pointer}button.on{background:#fdf1da;color:#2f4858}
+</style></head><body>
+<div id="app">
+<div id="scene" aria-label="Une oasis sèche qui revit sous la pluie"><canvas id="g" width="941" height="1672"></canvas><canvas id="p" width="941" height="1672"></canvas><div id="textes"></div><div id="quiz" aria-live="polite"></div><div id="prog"></div></div>
+<div id="bas"><button data-l="pluie" class="on">Pluie</button><button data-l="chemin">Chemin</button><button data-l="portes">3 mots</button><button id="son">Son</button></div>
+</div>
+<script src="images.js"></script><script src="images2.js"></script><script src="sons.js"></script><script src="page.js"></script><script src="micro.js"></script>
+<script>RetourMicro.init({ maquette: 'durus-lecons', projet: 'Durus', bas: 8, qg: false });</script>
+</body></html>
