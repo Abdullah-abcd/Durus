@@ -111,8 +111,8 @@
       /* une colonne de lumière continue et douce, puis des rides fines : des rangs serrés au loin, espacés près de nous */
       g.save(); g.beginPath(); g.rect(0, hz, W, fond); g.clip(); g.translate(X, hz); g.scale(R0 * 2.6 / (fond * .9), 1); halo(g, 0, 0, fond * .9, lueur, .42 * force, 'screen'); g.restore(); g.globalCompositeOperation = 'screen';
       for (let y = hz + 2 * u, n = 0; y < H; n++) { const d = (y - hz) / fond, large = R0 * (.9 + 3.2 * d);
-        for (let k = 0; k < 4; k++) { const ph = r() * TAU, v = .4 + r() * .9, a = (r() - .5) * 2, x = X + a * large * .8 + Math.sin(t * v * .7 + ph) * (3 + 9 * d) * u, vif = .5 + .5 * Math.sin(t * v + ph);
-          g.fillStyle = rgba(teinte, .85 * force * (.35 + .65 * vif) * (1 - d * .7) * (1 - Math.abs(a) * .7)); lame(g, x, y + (r() - .5) * 3 * u, large * (.18 + .42 * r()) * (.7 + .3 * vif), (.45 + .75 * d) * u); }
+        for (let k = 0; k < 3; k++) { const ph = r() * TAU, v = .4 + r() * .9, a = (r() - .5) * 2, x = X + a * large * .8 + Math.sin(t * v * .7 + ph) * (3 + 9 * d) * u, vif = .5 + .5 * Math.sin(t * v + ph);
+          g.fillStyle = rgba(teinte, .6 * force * (.35 + .65 * vif) * (1 - d * .7) * (1 - Math.abs(a) * .7)); const yy = y + (r() - .5) * 3 * u, ll = large * (.18 + .42 * r()) * (.7 + .3 * vif), ee = (.45 + .75 * d) * u; lame(g, x, yy, ll, ee); g.fillStyle = rgba(lueur, .09 * force * vif * (1 - d * .6)); lame(g, x, yy, ll * 1.3, ee * 4.5); }
         y += (2.6 + 9 * d) * u; }
       g.globalCompositeOperation = 'source-over';
       /* la ligne d'horizon, doucement lumineuse sous le soleil */
@@ -145,7 +145,7 @@
   const mont = (c, { pts, pied, clair, ombre, brume, neige, cote = 1 }) => { const Q = pts.map(([x, y, s]) => [W * x, H * y, s]), B = H * pied, top = Math.min(...Q.map(q => q[1])), r = de(1 + Math.abs(Math.round(pts.reduce((m, [x, y]) => m * 31 + x * 977 + y * 613, 7))) % 2147483000);
     for (let i = 0; i < 6; i++) r();
     const crete = [Q[0].slice(0, 2)], ou = [0];
-    for (let i = 1; i < Q.length; i++) { const [ax, ay] = Q[i - 1], [bx, by] = Q[i], l = casse([ax, ay], [bx, by], r, .1), creux = Math.abs(by - ay) * .13; l.forEach((q, k) => { if (k) crete.push([q[0], q[1] + Math.sin(Math.PI * k / (l.length - 1)) * creux]); }); ou.push(crete.length - 1); }
+    for (let i = 1; i < Q.length; i++) { const [ax, ay] = Q[i - 1], [bx, by] = Q[i], l = casse([ax, ay], [bx, by], r, .08), creux = Math.abs(by - ay) * .2; l.forEach((q, k) => { if (k) crete.push([q[0], q[1] + Math.sin(Math.PI * k / (l.length - 1)) * creux]); }); ou.push(crete.length - 1); }
     const forme = () => { c.beginPath(); c.moveTo(crete[0][0], H); suivre(c, crete); c.lineTo(crete[crete.length - 1][0], H); c.closePath(); };
     forme(); c.fillStyle = lin(c, 0, top, 0, B, [[0, clair[0]], [1, clair[1]]]); c.fill(); c.save(); forme(); c.clip();
     const d = cote, faces = [];
