@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>L'enluminure du cours</title>
+<meta name="claude:search" content="Maquette de l'image affichée pendant un cours audio : une page enluminée bleu et or qui se dessine au rythme de la voix, faite de blocs réutilisables. On peut essayer son propre audio.">
+<meta name="theme-color" content="#0a1233">
+<style>
+@font-face{font-family:Serif;src:url(serif.woff2) format('woff2')}@font-face{font-family:Ar;src:url(ar.woff2) format('woff2')}@font-face{font-family:UI;src:url(ui.woff2) format('woff2');font-weight:500 800}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#070c24;color:#f7eed8;font:14px UI,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button,label{font:700 12px UI,system-ui,sans-serif;color:inherit;border:0;background:#ffffff14;cursor:pointer;border-radius:20px;height:40px;padding:0 11px;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+#app{position:fixed;inset:0;max-width:520px;margin:0 auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#page{flex:1;min-height:0;width:100%;display:block}
+#leg{height:58px;flex:none;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 14px;font:700 17px/1.3 Serif,serif;text-wrap:balance}
+#leg span{opacity:.4}#leg span.lu{opacity:1}
+#temps{height:3px;flex:none;margin:0 104px 10px 14px;border-radius:2px;background:#ffffff1c}#temps b{display:block;height:100%;width:0;background:#e9bd63;border-radius:2px}
+#bas{flex:none;display:flex;gap:5px;padding:0 66px 10px 8px}
+#jouer{width:46px;flex:none;background:#e9bd63;color:#231603}#jouer svg{width:20px;height:20px;fill:currentColor}
+#bas label,#bas button:not(#jouer){flex:1;padding:0 4px}
+input[type=file]{display:none}
+text{font-family:Serif,serif;text-anchor:middle;fill:#f7eed8}
+.or{fill:url(#or)}.pale{fill:#c9d3f5}.ar{font-family:Ar,serif;fill:url(#or)}
+.trait{fill:none;stroke:url(#or);stroke-linecap:round;stroke-linejoin:round;stroke-width:2.2}
+.fin{stroke-width:1}.gros{stroke-width:3}
+.fond{fill:url(#lapis);stroke:none}
+#plume{fill:#fff7dc}
+#blocs{display:none;position:absolute;inset:0;background:#070c24f7;overflow:auto;padding:18px 14px 90px;z-index:3;max-width:520px;margin:0 auto;text-align:center}
+#blocs h2{font:700 24px Serif,serif;margin-bottom:4px}#blocs p{opacity:.7;margin-bottom:14px}
+#blocs div{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#blocs figure{background:#ffffff0d;border-radius:14px;padding:8px 2px}#blocs figcaption{font-size:11px;opacity:.8}
+#blocs svg{width:52px;height:52px}#blocs button{margin:16px auto 0;padding:0 22px}
+@media(max-width:340px){button,label{font-size:11px}#bas{gap:4px}}
+</style></head><body>
+<div id="app">
+<svg id="page" viewBox="0 0 390 690" preserveAspectRatio="xMidYMid meet" aria-label="L'image du cours"></svg>
+<div id="leg"></div>
+<div id="temps"><b></b></div>
+<div id="bas">
+  <button id="jouer" aria-label="Lecture ou pause"></button>
+  <button id="autre">Autre</button>
+  <button id="voir">Finie</button>
+  <button id="boite">Blocs</button>
+  <label>Mon audio<input type="file" id="fichier" accept="audio/*"></label>
+</div>
+</div>
+<div id="blocs"><h2>La boîte de blocs</h2><p>Chaque leçon pioche ici. Dessinés une fois.</p><div></div><button id="fermer">Fermer</button></div>
+<script src="page.js"></script>
+<script src="micro.js"></script>
+<script>RetourMicro.init({ maquette: 'durus-enluminure', projet: 'Durus', bas: 8, qg: false });</script>
+</body></html>
