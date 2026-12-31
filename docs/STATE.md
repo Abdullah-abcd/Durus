@@ -543,3 +543,6 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
   chosen tab unreadable (Material3 now uses `secondary`), version on 4 lines with large text, name cut in the small medallion;
   in the trial: launcher error window over every capture, "landscape" never turned.
 - Checked without a phone: the comparison against the real importer (Robolectric), the whole script against a fake adb.
+
+## Fonds animés (essais), 31/12
+Tour 14 des paysages à juger (6 images, sans les portes, montagnes neuves). Sources : docs/refonte/paysages1, recette docs/refonte/STYLE-FONDS.md. Pas dans l’application, jamais essayé sur un vrai téléphone.
