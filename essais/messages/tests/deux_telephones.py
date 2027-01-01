@@ -47,6 +47,8 @@ def chercher(t, motif, delai=90):
         if tour % 3 == 0:
             adb(t, "shell", "input", "swipe", "500", "1600", "500", "900" if tour % 12 < 9 else "2200", "300")
         time.sleep(1)
+    if os.path.exists("/tmp/relais.log"):
+        print("relais :", "".join(open("/tmp/relais.log", errors="replace").readlines()[-40:]))
     for autre in (A, B):  # la cause est parfois sur l'autre téléphone
         photo(autre, f"echec-{autre}")
         print(autre, "écran :", [n[0] for n in noeuds(autre) if n[0]])

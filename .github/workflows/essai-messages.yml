@@ -32,7 +32,7 @@ jobs:
         run: |
           (cd server && npx wrangler dev --port 8797 > /tmp/serveur0.log 2>&1 & echo $! > /tmp/wr.pid)
           sleep 15
-          (cd android && SERVEUR=http://127.0.0.1:8797 gradle --console=plain :core:test :app:assembleDebug -PcleEssai=true -Prelais=turn:10.0.2.2:3478)
+          (cd android && SERVEUR=http://127.0.0.1:8797 gradle --console=plain :core:test :app:assembleDebug -PcleEssai=true "-Prelais=turn:10.0.2.2:3478?transport=tcp")
           kill $(cat /tmp/wr.pid); pkill -f workerd || true
       - name: Relais local pour les appels entre telephones virtuels
         run: sudo apt-get update -q && sudo apt-get install -y -q coturn
@@ -56,3 +56,4 @@ jobs:
           path: |
             /tmp/essai
             /tmp/serveur.log
+            /tmp/relais.log

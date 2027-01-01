@@ -94,6 +94,7 @@ class Appel(private val context: Context, val video: Boolean, private val groupe
         lien.pc = usine.createPeerConnection(PeerConnection.RTCConfiguration(serveurs).apply { sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN },
             object : PeerConnection.Observer {
                 override fun onConnectionChange(s: PeerConnection.PeerConnectionState) {
+                    trace("lien $s")
                     ui.post { if (actuel()) { if (s == PeerConnection.PeerConnectionState.CONNECTED) lien.relie = true; surEtat(qui, s) } }
                 }
                 override fun onIceGatheringChange(s: PeerConnection.IceGatheringState) {
@@ -103,7 +104,8 @@ class Appel(private val context: Context, val video: Boolean, private val groupe
                     (t.receiver.track() as? VideoTrack)?.let { v -> ui.post { if (actuel()) lien.image?.let(v::addSink) } }
                 }
                 override fun onSignalingChange(s: PeerConnection.SignalingState) {}
-                override fun onIceConnectionChange(s: PeerConnection.IceConnectionState) {}
+                override fun onIceConnectionChange(s: PeerConnection.IceConnectionState) { trace("glace $s") }
+                override fun onIceCandidateError(e: IceCandidateErrorEvent) { trace("adresse refusée ${e.url} ${e.errorCode} ${e.errorText}") }
                 override fun onIceConnectionReceivingChange(b: Boolean) {}
                 override fun onIceCandidate(c: IceCandidate) {}
                 override fun onIceCandidatesRemoved(c: Array<out IceCandidate>) {}
@@ -133,7 +135,9 @@ class Appel(private val context: Context, val video: Boolean, private val groupe
     private fun livrer(lien: Lien) {
         val pret = lien.pret ?: return
         lien.pret = null
-        pret(lien.pc.localDescription.description)
+        val moitie = lien.pc.localDescription.description
+        trace("adresses " + Regex("typ (\\w+)").findAll(moitie).map { it.groupValues[1] }.groupingBy { it }.eachCount())
+        pret(moitie)
     }
 
     /** Crée notre moitié, puis attend les adresses (3 s au plus) pour tout envoyer en un seul message. */
@@ -176,6 +180,8 @@ class Appel(private val context: Context, val video: Boolean, private val groupe
         lien.pc.dispose()
         lien.image?.release()
     }
+
+    private fun trace(m: String) { if (BuildConfig.CLE_ESSAI) android.util.Log.i("essai-appel", m) }
 
     // Essais sur téléphones virtuels : nombre de paquets de son réellement partis.
     private fun compter() {
