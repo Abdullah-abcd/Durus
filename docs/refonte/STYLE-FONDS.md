@@ -142,3 +142,9 @@ tout orange « planète Mars », effet 3D.
 - Étoile filante : un fuseau très fin, nul à la queue, une tête minuscule, la traînée qui reste puis s'efface. Pas de gros halo rond.
 - Voilier : voiles en dégradé avec ventre, coutures et ombre ; coque éclairée ; reflet de la silhouette en bandes qui ondulent.
 - Les animations tournent même si le téléphone demande moins d'animations : avant, tout le paysage était figé.
+
+## Appris au tour 35
+- Une forme donnée en photo se trace d'après la photo (l'iceberg), puis se peint comme la montagne 5.
+- Le reflet rond du soleil ne doit jamais être une tache pleine : tranches glissantes.
+- La vague : peinte à demi-définition dans sa bande, rafraîchie à 30 images/s (sinon la page rame).
+- Un élément qui balance est un petit calque cadré, jamais un calque plein écran.
