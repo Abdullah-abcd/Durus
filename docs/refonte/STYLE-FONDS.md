@@ -123,3 +123,10 @@ tout orange « planète Mars », effet 3D.
 - Avant de livrer une scène : un lecteur neuf voit l’image seule, sans savoir ce qu’elle doit montrer. Non reconnue = non livrée.
 - Partir de vraies photos de référence (iceberg : au-dessus et sous l’eau ; volcan : roche sombre, lave, panache).
 - Un ajout qui va partout (montgolfières, lueur) est un mode, pas un lieu.
+
+## Appris au tour 32
+- Un iceberg se reconnaît à sa forme connue : vu en coupe, sommet blanc, masse bien plus grande sous l'eau, grandes cannelures douces. Des facettes plates font un caillou.
+- Le panache et les étincelles à la taille de la montagne ; boules de fumée éclairées une à une, sans copie au bord dur.
+- Nuages en tour : étages de boules inégales, jamais une boule seule en haut ni un flanc droit.
+- Un ajout (montgolfières, voiliers) ne va que là où il est crédible, et prend la couleur du ciel du lieu.
+- Vérifier que tous les boutons tiennent sur un écran de 360 px de large.
