@@ -1,8 +1,59 @@
-/* lot h : une chose à la fois */
-.fil{display:flex;flex-direction:row!important;align-items:center;justify-content:center;gap:6px;width:100%;padding:4px 14px 0;flex:none}.fil u{flex:1;max-width:34px;height:3px;border-radius:2px;background:#ffffff38;margin-bottom:18px}
-.fil button{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:64px;font-size:12.5px;font-weight:700;color:#ffffffa6;text-shadow:0 1px 6px #000a}.fil i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#0a142080}.fil i .ic{width:19px;height:19px}
-.fil .ok{color:#fff}.fil .ok i{background:var(--vert);color:#06210f}.fil .ici{color:#ffd17c}.fil .ici i{background:var(--or);color:var(--suror);box-shadow:0 0 18px #f0b95a80}
-.jsem{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;margin-left:auto;border-radius:20px;background:#0a142066;font-size:13.5px;font-weight:700}.jsem .ic{width:17px;height:17px;color:var(--or)}
-.jplusb{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;font-size:14.5px;font-weight:700;color:var(--txt2)}.jplusb .ic{width:18px;height:18px}.jplusb[aria-expanded=true] .ic{transform:rotate(180deg)}
-.jreste[hidden]{display:none}.jreste{display:flex;flex-direction:column;gap:10px}
-.jmots{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin:6px 0 0;font-size:22px}.jmots small{width:100%;font-size:12.5px;color:#ffffffb8;text-align:center}
+/* lot h (maquette 22) : le voyage du jour */
+.voy{position:absolute;inset:0;width:100%;height:100%;z-index:1}.voy[hidden]{display:none}
+.voyon .fond,.voyon .brume{display:none}.voyon .vue{z-index:2}.voyon .etat{color:#fff}
+.voyon .zone{-webkit-mask:none;mask:none}.app.voyon.accueil .zone{overflow:visible}
+.zone>.voyage{overflow-x:clip;position:relative;display:block;flex:1!important;min-height:0;color:#fff}
+.voyage .tete{gap:8px;position:relative;z-index:4}
+.vjour{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 12px 0 10px;border-radius:22px;background:#0a142059;color:#fff;font-size:14.5px;font-weight:700;position:relative}
+.vjour .ic{width:19px;height:19px;color:var(--ortxt)}.vjour span{display:flex;flex-direction:column;line-height:1.1;text-align:left}.vjour small{font-size:11.5px;font-weight:600;opacity:.85}.vjour u{position:absolute;right:8px;top:7px;width:8px;height:8px;border-radius:50%;background:var(--or)}
+.vpr{margin-left:auto;min-width:0}.vpr .priere,.vpr .priere .p-haut{all:unset;display:block;cursor:pointer}.vpr .priere{border-radius:22px;background:#0a142059;overflow:hidden}.vpr .p-cinq,.vpr .priere .c-ex,.vpr .priere>u,.vpr .p-haut>u,.vpr .priere u{display:none!important}
+.vpr .ph{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 13px 0 8px;margin:0}.vpr .ph>i{width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:50%;background:#4fcb8f2e;color:#7fe0b0}.vpr .ph>i .ic{width:17px;height:17px}.vpr .ph>span{display:flex;flex-direction:column;line-height:1.12}.vpr .ph small{font-size:11.5px;font-weight:600;color:#ffffffd9}.vpr .ph b{font-size:14.5px;font-weight:700;white-space:nowrap;color:#fff}.vpr .bientot{background:var(--or)}.vpr .bientot .ph *{color:#241403}
+.voyt{position:absolute;left:20px;right:20px;bottom:4px;text-align:center;z-index:3;transition:opacity .6s,transform .6s}.voyt small{font-size:14px;color:#ffe0ad;font-weight:600}.voyt h1{font-size:27px;line-height:1.14;margin:4px 0 0;text-wrap:balance;text-shadow:0 2px 18px #0009}.voyt p{margin:6px 0 0;font-size:15.5px;color:#fffffFd9;text-wrap:balance}
+.vmots{display:flex;justify-content:center;gap:22px;font-size:25px!important;line-height:1.5}.vmots .ar{color:#7fe0b0}
+.voyon .onglets{background:#0b1420b3;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-color:#ffffff1a}
+.respire{animation:respire 2.6s ease-in-out infinite}@keyframes respire{50%{box-shadow:0 0 0 9px #f0b95a3d,0 0 40px #f0b95a99}}
+.fsem{display:flex;flex-direction:column;gap:12px}.fsem .semaine{margin:2px 0}
+/* un seul doré par onglet */
+.dore{box-shadow:0 8px 26px -8px #f0b95a80}
+.app.expl22 .c-entrees{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:8px}.expl22 .c-entrees button{min-width:0;padding-left:2px;padding-right:2px}.expl22 .c-entrees b{font-size:13.5px}.expl22 .c-entrees small{font-size:11.5px}.expl22 .micg.micx{display:none}
+@media (prefers-reduced-motion:reduce){.respire{animation:none;box-shadow:0 0 0 5px #f0b95a59}}
+.coran23 .zone,.expl22 .zone,.app.vfamv .zone{-webkit-mask:linear-gradient(#000 calc(100% - 30px),transparent);mask:linear-gradient(#000 calc(100% - 30px),transparent)}
+@media (max-width:345px){.vpr .ph{padding-left:13px}.vpr .ph>i{display:none}.vjour{padding:0 9px 0 7px;gap:5px}}
+.accueil.enroute .mini{display:none}
+.fferme{position:sticky;top:-12px;align-self:flex-end;flex:none;width:44px;height:44px;margin:-12px -8px -40px 0;border-radius:50%;display:grid;place-items:center;background:#ffffff1f;color:var(--txt);z-index:5}.fferme .ic{width:20px;height:20px}
+/* sentier : les étapes s'effacent avant d'arriver sous le titre */
+.app .mhaut{background:none}.mhaut::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:-30px;height:176px;pointer-events:none;background:linear-gradient(#141b36 72%,#141b3600)}.beau .cap{width:min(210px,58%)}.beau .cap b{white-space:nowrap}
+
+/* ---------- maquette 23 ---------- */
+.accueil .pied{min-height:114px;justify-content:flex-start;transition:opacity .8s}.accueil .discret{display:flex;align-items:center;justify-content:center;gap:7px;color:#f1e4d3;min-height:44px}.accueil .discret .ic{width:18px;height:18px}
+/* une étape, posée sur l'arête : à venir, un petit rond de verre ; en cours, en pleine lumière */
+.arret{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;color:#fff;--t:44px}.arret.pres{--t:84px}.arret.a0.pres{--t:108px}
+.arret .rond{position:absolute;left:calc(var(--t)/-2);top:calc(var(--t)/-2);width:var(--t);height:var(--t);border-radius:50%;pointer-events:auto;display:grid;place-items:center;background:#2c2354e0;box-shadow:inset 0 0 0 1.5px #ffe0ad8c,0 6px 16px -6px #0009;transition:width .8s cubic-bezier(.3,1.2,.5,1),height .8s cubic-bezier(.3,1.2,.5,1),left .8s cubic-bezier(.3,1.2,.5,1),top .8s cubic-bezier(.3,1.2,.5,1),box-shadow .8s}
+.arret .rond>span{grid-area:1/1;display:grid;place-items:center;width:100%;height:100%;border-radius:50%;transition:opacity .5s,transform .7s cubic-bezier(.3,1.5,.5,1)}.arret .rond .ic{width:45%;height:45%;stroke-width:1.8;color:#ffe6bd}
+.arret.pres .rond{background:radial-gradient(circle at 62% 22%,#ffdf9e,#f0b95a 65%,#dc9d49);box-shadow:0 0 0 8px #ffd28a26,0 0 60px #ffca7a99}.arret.pres .rond .ic{color:var(--suror)}.arret.a0.pres .rond{background:#2a2145}
+.arret .vsa{position:absolute;inset:7%;border-radius:50%;background:center 18%/cover}.arret .ann{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.arret em{position:absolute;right:-4px;bottom:-2px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--or);color:var(--suror);box-shadow:0 4px 14px #0007}.arret .rond em .ic{width:22px;height:22px;color:var(--suror)}.arret:not(.pres) em{display:none}
+.arret .r2{opacity:0;transform:scale(.4)}.arret.ok .r1{opacity:0}.arret.ok .r2{opacity:1;transform:none}.arret.ok .rond,.arret.ok.pres .rond{background:radial-gradient(circle at 62% 22%,#fff0c8,#ffce7d 65%,#f0b95a);box-shadow:0 0 0 10px #ffd28a33,0 0 80px #ffd38acc}.arret.ok .rond .ic{color:#4a2c05;stroke-width:2.6}
+.arret>b{position:absolute;right:32px;top:-11px;white-space:nowrap;font-size:15px;line-height:22px;font-weight:650;color:#fff2dc;text-shadow:0 1px 6px #1a1026,0 0 18px #1a1026;transition:opacity .5s}.arret.pres>b{opacity:0}
+.vfait{position:absolute;left:0;right:0;margin:0;z-index:3;text-align:center;font-size:23px;font-weight:700;opacity:0;transform:translateY(8px);transition:opacity .8s,transform .8s;text-shadow:0 2px 18px #000a}.vfaitv .vfait{opacity:1;transform:none}.app.avance .vfait{opacity:0}
+.marche .voyt,.marche .pied{opacity:0;pointer-events:none}.marche .voyt{transform:translateY(10px)}
+.siens{display:flex;justify-content:center;gap:14px;margin:12px 0 4px}.siens .moi{width:42px;height:42px;opacity:.55;filter:saturate(.55)}.siens .moi .ic{width:21px;height:21px}.siens .lit .moi{opacity:1;filter:none;box-shadow:0 0 0 2.5px #ffdf9e,0 0 26px #ffc56eb3}
+/* la carte, plus haut, l'écriture légère */
+.app.carteh .zone>.serre{margin-top:-22px}.carteh .serre .neuf,.carteh .serre :is(.s2,.quest,.rep) em{font-weight:500}.carteh .serre .ar .neuf{font-weight:400}.carteh .sens{font-weight:500}
+/* la famille : une petite rue sur la dune */
+.vfam{position:relative;color:#fff;background:radial-gradient(70% 46% at 92% 70%,#ffdca6a6,transparent),linear-gradient(#3f376e,#7c5689 40%,#cf6f88 62%,#f39a78 76%,#1c203600 92%)}.vfam .tete{position:relative;z-index:2}
+.app.vfamv{background:linear-gradient(#3f376e 60px,var(--fond) 200px)}.app.vfamv .zone{overflow-x:hidden}
+.rue{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;margin-top:-4px}.rue::-webkit-scrollbar{display:none}.rue>div{position:relative;height:170px}.sable{z-index:1;pointer-events:none;position:absolute;left:0;top:0;height:190px}
+.toit{position:absolute;width:74px;height:104px;margin:-68px 0 0 -37px;display:flex;flex-direction:column;align-items:center;gap:3px;color:#fff}.toit b{position:relative;z-index:2;font-size:14px;font-weight:650;white-space:nowrap;text-shadow:0 1px 6px #2a1a3acc}
+.mais{position:relative;width:64px;height:70px;flex:none;display:block}.mais svg:not(.ic){position:absolute;inset:0;width:100%;height:100%;overflow:visible}.mais i{position:absolute;left:50%;bottom:17px;width:30px;height:30px;margin-left:-15px;border-radius:50%;display:grid;place-items:center;background:#1b153a8c;color:#ffffffd9}.mais i .ic{width:18px;height:18px}
+.mais.lit::before{content:"";position:absolute;inset:-6px -14px -18px;background:radial-gradient(closest-side,#ffc46e80,#ffb45a26 60%,transparent)}.mais.lit i{background:radial-gradient(circle,#fff6da,#ffd68a);color:#4a2c05;box-shadow:0 0 16px #ffd38ae6,0 0 34px #ffb95a99}
+.plus1 .mais i{width:42px;height:42px;margin-left:-21px;background:#ffffff26;box-shadow:inset 0 0 0 1.5px #ffffff80;color:#fff}
+.vfamv .corps{padding-top:4px}.vensemble{display:flex;flex-direction:column;gap:10px;margin-top:8px}.vh2{font-size:17px;margin:4px 0 0}
+.vensemble .t{min-width:0}.vensemble .t small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+@container (max-height:680px){.voyt h1{font-size:22px}.voyt small{font-size:13px}.accueil .pied{min-height:98px}.accueil .discret{min-height:40px}.vmots{font-size:21px!important;margin:0!important}.vfait{font-size:20px}.arret.a0.pres{--t:86px}.arret.pres{--t:72px}.siens{margin-top:8px}.siens .moi{width:36px;height:36px}}
+@container (max-height:720px){.app.carteh .zone>.serre{margin-top:4px}}
+@container (max-height:580px){.k1 .vmots{display:none}}
+@container (min-height:721px){.carteh .zone .sorte{visibility:hidden}}
+/* la photo du savant ne bouge pas quand on change d'aide */
+#tel .app.enshort .vivant .vmil{justify-content:flex-start;padding-top:11cqh}#tel .app.enshort .vivant .vmil>.st{margin-bottom:0}
+@container (max-height:440px){.arrets{display:none}.siens{display:none}}

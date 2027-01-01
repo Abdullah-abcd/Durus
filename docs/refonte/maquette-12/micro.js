@@ -435,12 +435,61 @@
       // tant que l'envoi n'a pas réussi, ce qui part reste dans le brouillon, devant la suite
       const b = !lot ? { texte: t, ecran, at: debut, essai }
         : { texte: entier(lot.d) + (t.trim() ? '\n' + t : ''), ecran: unir(lot.ecran, ecran), at: lot.debut, essai: lot.essai };
+      b.parlait = ouvert && voulu ? Date.now() : 0; // rechargée pendant qu'il parle : la page se rouvrira toute seule
+      doubler(b);
       try {
         if (b.texte.trim()) localStorage.setItem(MIENNE, JSON.stringify(b));
         else localStorage.removeItem(MIENNE);
         return true;
       } catch { return false; /* stockage fermé : les mots restent en mémoire */ }
     }
+    /* Le brouillon est aussi dans la base de la page : il survit à une nouvelle version, et Claude voit qu'il est
+       en train de parler avant de mettre la page à jour. Au plus une écriture toutes les 2 s, même s'il parle sans s'arrêter.
+       Rien n'est écrit avant d'avoir relu : une case vide n'efface jamais ses mots. */
+    const DOUBLE = 'brouillons/' + maquette.replace(/[^\w-]+/g, '-');
+    let relu = false, tDouble = 0, doublure = '', aDoubler = null;
+    function doubler(b) {
+      if (envoyer) return;
+      aDoubler = b;
+      if (!relu || tDouble) return;
+      tDouble = setTimeout(async () => {
+        const v = aDoubler, t = v.texte.trim() ? v.texte : '';
+        if (t !== doublure) try {
+          const db = await base();
+          if (db) { await auPlus(Promise.resolve(db.doc(DOUBLE).set({ texte: t, ecran: v.ecran || '', at: v.at || Date.now(), parlait: v.parlait || 0 })), 8000); doublure = t; }
+        } catch { /* le brouillon du navigateur reste */ }
+        tDouble = 0;
+        if (aDoubler !== v) doubler(aDoubler);
+      }, 2000);
+    }
+    /* signe de vie : barre ouverte = ne pas mettre la page à jour maintenant (même s'il n'a encore rien dit) */
+    async function signe() {
+      if (envoyer || !ouvert || document.hidden) return;
+      const db = await base();
+      if (db) Promise.resolve(db.doc('brouillons/signe').set({ vu: Date.now() })).catch(() => {});
+    }
+    setInterval(signe, 10000);
+    async function relireDoublure() {
+      if (envoyer) return;
+      const db = await base();
+      if (!db) return;
+      for (const ms of [0, 3000, 10000]) {
+        await pause(ms);
+        const s = await auPlus(Promise.resolve().then(() => db.doc(DOUBLE).get()).catch(() => null), 8000, null);
+        if (!s) continue;
+        const v = s.exists ? s.data() : null;
+        doublure = v?.texte || '';
+        // rien ici, et pas déjà envoyé : on remet ses mots
+        if (doublure.trim() && !texte().trim() && !lot && !compose && !envois.some(e => e.texte === doublure.trim())) {
+          remettre(doublure, v.ecran, v.at); ecrire(); dessiner(); rouvrir(v.parlait);
+        }
+        relu = true; garder();
+        return;
+      }
+    }
+    /* la page s'est rechargée pendant qu'il parlait : la barre revient avec ses mots, et le micro repart ou le dit */
+    function rouvrir(quand) { if (!ouvert && quand && Date.now() - quand < 90000) ouvrir(); }
+
     /* Chaque onglet tient un verrou à son nom, que le navigateur rend quand l'onglet se ferme.
        Verrou libre = brouillon abandonné : le premier onglet qui s'ouvre le reprend, et lui seul.
        Sans verrous (vieux navigateur), on reprend tout : un double vaut mieux qu'une perte. */
@@ -468,7 +517,7 @@
       const decale = remettre(b.texte, b.ecran, b.at, b.essai || (b.id ? { id: b.id, texte: b.texte.trim() } : null));
       if (garder()) try { localStorage.removeItem(k); } catch { /* idem */ } // écrit ici d'abord, retiré là-bas ensuite
       ecrire(decale); dessiner();
-      dejaArrive();
+      dejaArrive(); rouvrir(b.parlait);
     }
     /* page rechargée avant la réponse : son texte est peut-être déjà dans la base */
     async function dejaArrive() {
@@ -934,6 +983,7 @@
       dessiner(); ecrire();
       if (!reduit() && !(TEL && dict)) champ.focus({ preventScroll: true }); // téléphone : le clavier ne s'ouvre que s'il touche la case
       if (TEL && enGrand() && navNon && dict && !refuse) return grand(true); // ici le plein écran coupe le micro : il veut parler
+      signe();
       if (!refuse || toutLEcran()) reprendre();
     }
     function fermer() {
@@ -950,7 +1000,7 @@
     async function versBase({ id: cle, ...retour }) {
       const db = await base();
       if (!db) return false;
-      await db.doc('retours/' + cle).set(retour);
+      await db.doc('retours/' + cle).set({ ...retour, animReduites: matchMedia('(prefers-reduced-motion: reduce)').matches });
       return await verifier(db, cle, retour.texte) ? true : 'pas sûr';
     }
     /* la réponse est arrivée après 30 secondes : si la case n'a pas changé, c'est fini */
@@ -1341,7 +1391,7 @@
     if (vv) { vv.addEventListener('resize', hauteur); vv.addEventListener('scroll', hauteur); }
     addEventListener('resize', () => { clavier(); ranger(true); rangerMini(true); taille(); hauteur(); if (etat === 'grand' && !toutLEcran()) { voulu = false; montrer('pause'); } });
 
-    theme(); placer(); ranger(); dessiner(); reprendreBrouillons(); suivre();
+    theme(); placer(); ranger(); dessiner(); reprendreBrouillons().then(() => setTimeout(relireDoublure, 300)); suivre();
   }
 
   window.RetourMicro = { init, contexte: t => contexte(t) };

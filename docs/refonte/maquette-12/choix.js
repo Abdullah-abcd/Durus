@@ -31,7 +31,7 @@ const NEUFS = [
   { k: 'aide', nom: 'Coup de main', i: 'Main', im: 'lampe', d: 'Envoie le passage exact. On te répond dessus.' },
 ];
 /* les lots (lot-*.js) ajoutent leurs nouveautés en tête ; celles d'avant passent sous « Avant » */
-if (window.NEUFS_LOTS?.length) { NEUFS.forEach(x => delete x.n); const l = window.NEUFS_LOTS; NEUFS.unshift(...l.filter(x => x.v === 18).map(x => ({ ...x, n: 1 })), ...l.filter(x => x.v !== 18)); }
+if (window.NEUFS_LOTS?.length) { NEUFS.forEach(x => delete x.n); const l = window.NEUFS_LOTS; NEUFS.unshift(...l.filter(x => x.v === window.VERSION).map(x => ({ ...x, n: 1 })), ...l.filter(x => x.v !== window.VERSION)); }
 let num = 0; for (const x of NEUFS) if (x.n) x.n = ++num;
 const Q = [
   { k: 'liste', nom: 'Longues listes', q: 'Une longue liste ?', i: 'Layers', c: 'A', demo: 'liste', v: { A: ['Ligne par ligne', 'plume'], B: ['Tout d’un coup', 'livres'] } },
@@ -161,7 +161,7 @@ const micro = () => `<button class="hic mic ${ouvert() ? 'on ' : ''}${ombre()?.q
 function question() {
   const l = E.pas === NOUV && nid < 0;
   document.body.classList.toggle('enliste', l);
-  $('#question').innerHTML = `<h1>${E.pas === NOUV ? l ? 'Ce qui a changé' : NEUFS[nid].nom : quest()?.q || 'Mon appli'}</h1>${l ? '' : `<button data-c="plein">${ic('SmallWindow')}En grand</button>`}`;
+  $('#question').innerHTML = `<h1>${E.pas === NOUV ? l ? 'Version ' + window.VERSION : NEUFS[nid].nom : quest()?.q || 'Mon appli'}</h1>${l ? '' : `<button data-c="plein">${ic('SmallWindow')}En grand</button>`}`;
   $('#liste').innerHTML = l ? NEUFS.map((x, i) => `${!i ? '<h2>Nouveau</h2>' : !x.n && NEUFS[i - 1].n ? '<h2>Avant</h2>' : ''}<button data-c="neuf:${i}" class="${E.vus.includes(x.k) ? 'vu1' : ''} ${x.n ? 'neuf1' : ''}" style="background-image:${MiniApp.img(x.im)}"><i>${ic(E.vus.includes(x.k) ? 'Check' : x.i)}</i>${x.nom}${x.n ? `<em>Nouveau ${x.n}</em>` : ''}</button>`).join('') : '';
 }
 function basEcran() {

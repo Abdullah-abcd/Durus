@@ -1,12 +1,44 @@
-/* dessins de la prière et des ablutions */
-.ps-des{display:block;overflow:visible}
-.ps-des .ps-loin{filter:brightness(.72)}
-.ps-plis path,.ps-plis1{fill:none;stroke:#8fa2ba;stroke-width:1.5;stroke-linecap:round;opacity:.55}.ps-plis1{stroke-width:2.4}
-.ps-galon{fill:none;stroke:#e7bd6c;stroke-width:2.2;stroke-linecap:round}
-.ps-brode{fill:none;stroke:#9fb0c4;stroke-width:1.2;stroke-dasharray:2 1.6}
-.ps-dt{fill:none;stroke:#d79f76;stroke-linecap:round}.ps-dt1{fill:none;stroke:#a8704c;stroke-linecap:round}
-.ps-fleche{fill:none;stroke:#f0b95a;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
-.ps-poil{fill:none;stroke:#9a765c;stroke-width:.9;stroke-linecap:round;opacity:.6}.ps-gros{stroke-width:1.8}
-.ps-filet{fill:none;stroke:#8fd6fb;stroke-width:3;opacity:.9;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px #55b6ea)}
-.ps-trajet{fill:none;stroke:#f0b95a;stroke-width:3.5;stroke-linecap:round;stroke-dasharray:1 9}
-.ps-des.ps-eau{overflow:hidden;border-radius:16px}
+/* prière et ablutions : images peintes. --b : la bande des étapes, sous l'image */
+.ps-des{display:block;object-fit:cover}
+#tel .app .d-ordre .ps-des{z-index:0!important;position:relative;width:100%!important;height:auto!important;aspect-ratio:1;margin:0!important;border-radius:0}
+.app .d-ordre button{overflow:hidden;padding:0 0 9px!important;background:#ffffff14!important}
+.app .d-vignettes .ps-des{border-radius:16px}
+#tel .app.d-pasv .d-cadre:not(.d-vidc){background:#25235f!important;border-radius:26px;box-shadow:0 10px 30px #0b0a3355;flex:none;display:block;overflow:hidden}
+#tel .app .gf{--b:92px;--v:42px;--l:92px;position:relative;display:block;padding:0!important;width:100%;height:calc(min(100cqw - 24px,34cqh) + var(--b))}
+#tel .app .gf[data-n="0"]{--b:30px}
+.gf-s{position:absolute;inset:0 0 var(--b);width:100%!important;height:auto!important;max-height:none!important;min-height:0!important;max-width:none!important;padding:0;overflow:hidden}
+.gf-i{position:absolute;inset:0 auto 0 50%;height:100%;aspect-ratio:1;transform:translateX(-50%);opacity:0;transition:opacity .6s ease}.gf-i.on{opacity:1}
+.gf-i img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.gf:not(.gf-eau) .gf-i img{-webkit-mask:linear-gradient(90deg,#0000 0,#000 14%,#000 88%,#0000);mask:linear-gradient(90deg,#0000 0,#000 14%,#000 88%,#0000)}
+.gf-eau .gf-i{inset:var(--y,35%) auto auto 0;width:100%;height:auto;transform:translateY(calc(-1*var(--y,35%)))}
+/* gros plans */
+.gf-z{position:absolute;left:12px;top:12px;display:grid;justify-items:center;gap:5px;opacity:0;transform:scale(.8);transition:opacity .5s .3s,transform .6s .3s cubic-bezier(.2,1.4,.4,1);pointer-events:none}.gf-z.z1{left:auto;right:12px}.gf.fin .gf-z{opacity:1;transform:none}
+.gf-z i{width:var(--l);height:var(--l);border-radius:50%;box-shadow:0 0 0 2.5px #f6d79a,0 8px 22px #0b0a3388}.gf-z b{font-size:12.5px;font-weight:750;color:#fff3d6;text-shadow:0 1px 6px #14123f,0 0 3px #14123f}
+.gf-p{position:absolute;right:14px;top:14px;opacity:0;transition:opacity .5s;pointer-events:none}.gf.fin .gf-p{opacity:1}.gf-z.z1~.gf-p{right:50%;transform:translateX(50%)}
+.gf-p>i{min-width:46px;height:36px;padding:0 13px;border-radius:18px 18px 18px 5px;background:#f6d79a;display:flex;align-items:center;justify-content:center;gap:3px}
+.gf-p u{width:3.5px;height:16px;border-radius:2px;background:#3a2657;animation:gf-voix 1.1s ease-in-out infinite!important;animation-duration:1.1s!important}.gf-p u:nth-child(2){animation-delay:-.7s!important}.gf-p u:nth-child(3){animation-delay:-.35s!important}.gf-p u:nth-child(4){animation-delay:-.9s!important}
+@keyframes gf-voix{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+/* premier ou dernier tashahhud */
+.gf-ou{position:absolute;left:50%;bottom:calc(var(--b) + 3px);transform:translateX(-50%);display:flex;padding:3px;border-radius:20px;background:#14123fcc}.gf-ou button{min-height:34px!important;height:34px;padding:0 15px!important;border-radius:17px!important;background:none!important;color:#fff!important;font-size:13.5px;font-weight:700}.gf-ou [aria-pressed]{background:#f6d79a!important;color:#2a1c46!important}
+/* la bande : 1, 2, 3, reliés, l'étape en cours en or */
+.gf-b{position:absolute;left:0;right:0;bottom:26px;display:flex;justify-content:center;gap:0}
+#tel .gf-b button{position:relative;width:88px;padding:0!important;min-height:0;background:none!important;display:grid;justify-items:center;gap:3px;color:#cfcbef;transition:color .3s}
+.gf-b button+button::before{content:"";position:absolute;right:calc(50% + var(--v)/2 + 5px);width:calc(88px - var(--v) - 10px);top:calc(var(--v)/2 - 1.5px);height:3px;border-radius:2px;background:#ffffff40;transition:background .3s}
+.gf-b button.on::before,.gf-b button.vu::before{background:#f6d79a}
+.gf-b i{width:var(--v);height:var(--v);border-radius:50%;background-size:cover;background-position:50% 50%;box-shadow:0 0 0 2px #ffffff40;opacity:.72;transition:.3s}.gf-b .on i{opacity:1;box-shadow:0 0 0 3px #f6d79a;transform:scale(1.08)}.gf-b .vu i{opacity:.9;box-shadow:0 0 0 2px #f6d79a}
+.gf-b u{position:absolute;left:calc(50% - var(--v)/2 - 5px);top:-5px;width:19px;height:19px;border-radius:50%;background:#4b478f;color:#fff;font:800 11.5px/19px inherit;font-family:inherit;text-decoration:none;text-align:center}.gf-b .on u,.gf-b .vu u{background:#f6d79a;color:#2a1c46}
+.gf-b b{font-size:11.5px;font-weight:700;white-space:nowrap}.gf-b .on b{color:#fff3d6}
+#tel .app.d-pasv .d-avoir{bottom:6px;white-space:nowrap;text-shadow:0 1px 5px #14123f}
+/* l'eau : elle part du premier point et arrive au second */
+.gf-t{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.gf-t path{fill:none;stroke-linecap:round;stroke-linejoin:round}.gf-t .f{stroke:#bfe9ff59;stroke-width:22}.gf-t .c{stroke:#8fdcffd9;stroke-width:22;stroke-dasharray:100 100;stroke-dashoffset:100;filter:drop-shadow(0 0 14px #6fd0ff)}
+.gf-i.on .gf-t .c{animation:gf-eau 3.8s ease-in-out infinite!important;animation-duration:3.8s!important;animation-iteration-count:infinite!important}.gf-i.on .gf-t.ar .c{animation-name:gf-ar!important;animation-duration:5s!important}.gf.arret .gf-t .c{animation-play-state:paused!important}
+@keyframes gf-eau{0%,8%{stroke-dashoffset:100}62%,92%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes gf-ar{0%,5%{stroke-dashoffset:100}45%,52%{stroke-dashoffset:0;opacity:1}92%{stroke-dashoffset:100;opacity:1}100%{stroke-dashoffset:100}}
+.gf-pt circle{fill:#fff;stroke:#3fa9dc;stroke-width:9}.gf-pt.la circle{fill:#f6d79a;stroke:#fff}.gf-pt rect{fill:#14123fd9}.gf-pt text{fill:#fff;font-weight:750;font-size:38px;text-anchor:middle}.gf-pt.la text{fill:#f6d79a}
+@container (max-height:660px){#tel .app .gf{--b:80px;--v:34px;--l:70px;height:calc(31cqh + var(--b))}.gf-z b{font-size:11px}.gf-b{bottom:23px}}
+@container (max-height:540px){#tel .app .gf{--b:70px;--v:28px;--l:56px;height:calc(23cqh + var(--b))}.gf-z b{font-size:10.5px}.gf-b b{font-size:10.5px}.gf-b{bottom:21px}.gf-ou button{min-height:28px!important;height:28px}}
+@container (max-height:480px){#tel .app .gf{--b:64px;--v:25px;--l:48px;height:calc(18cqh + var(--b))}.gf-z b{font-size:9.5px}.gf-b b{font-size:10px}.gf-b{bottom:19px}}
+#tel .app .gf.gf-2{padding-bottom:42px!important;height:calc(min(100cqw - 24px,27.5cqh) + var(--b) + 40px)}.gf-2 .gf-s{bottom:calc(var(--b) + 42px)}
+@container (max-height:660px){#tel .app .gf.gf-2{height:calc(26cqh + var(--b) + 40px)}}@container (max-height:540px){#tel .app .gf.gf-2{height:calc(20cqh + var(--b) + 34px)}.gf-2 .gf-s{bottom:calc(var(--b) + 36px)}}@container (max-height:480px){#tel .app .gf.gf-2{height:calc(14cqh + var(--b) + 34px)}}
+#tel .app .d-ordre{counter-reset:pas}#tel .app .d-ordre li{counter-increment:pas;position:relative}#tel .app .d-ordre button>i{display:none!important}#tel .app .d-ordre li::before{content:counter(pas);position:absolute;z-index:2;left:7px;top:7px;width:26px;height:26px;border-radius:50%;background:#f6d79a;color:#2a1c46;font-size:14px;font-weight:800;line-height:26px;text-align:center;pointer-events:none}#tel .app .d-ordre li:has(.ok)::before{background:#4fd08a}
+@container (max-width:340px){#tel .app.d-pasv .d-avoir{font-size:10.5px}#tel .gf-b button{width:78px}.gf-b button+button::before{width:calc(78px - var(--v) - 10px)}}

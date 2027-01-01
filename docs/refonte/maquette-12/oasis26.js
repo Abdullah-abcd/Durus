@@ -1,0 +1,91 @@
+/* L'oasis du village (maquette 26). Un seul tableau : ciel et vieille ville (peinture de l'oasis choisie par la famille), puis des terrasses de sable, un canal, et une maison par personne.
+   Tout existe en deux états, sec et vert : plus la famille apprend, plus l'eau monte et plus c'est vert et fleuri. Rien d'autre ne pousse au hasard.
+   OASIS.peins({W, H, gens, vert, acquis}) rend { svg, H, places } ; chaque chose verte porte data-t (le moment où elle verdit) ; OASIS.vert(boite, v, ms) fait verdir ; OASIS.pluie(toile, ms) fait pleuvoir */
+window.OASIS = (() => {
+  'use strict';
+  const I = n => `img/o-${n}.webp`, n1 = x => +x.toFixed(1), de = s => { let n = 7; for (const c of s) n = (n * 31 + c.charCodeAt(0)) % 2147483647; return () => (n = (n * 16807) % 2147483647) / 2147483647; };
+  const SABLE = ['#ffd8b5', '#f7cda3'], OMBRE = '#b7a1ad', TAILLE = { palmA: [241, 332], palmB: [286, 394], touffe: [164, 60] };
+  /* une chose verte : la même image, sèche puis verte par-dessus */
+  const vert = (nom, x, y, w, t, miroir = 0) => { const [a, b] = TAILLE[nom], h = w * b / a, im = s => `<image href="${I(nom + '-' + s)}" x="${n1(-w / 2)}" y="${n1(-h)}" width="${n1(w)}" height="${n1(h)}" ${s === 'v' ? `class="v26v" data-t="${t.toFixed(2)}"` : ''}/>`; return `<g transform="translate(${n1(x)} ${n1(y)})${miroir ? ' scale(-1 1)' : ''}">${im('s')}${im('v')}</g>`; };
+  const ombrePalme = (x, y, w) => `<path d="M${n1(x)} ${n1(y - 1)}C${n1(x + w * .3)} ${n1(y + w * .02)} ${n1(x + w * .42)} ${n1(y - w * .1)} ${n1(x + w * .7)} ${n1(y - w * .03)}C${n1(x + w * .9)} ${n1(y + w * .02)} ${n1(x + w * .72)} ${n1(y + w * .07)} ${n1(x + w * .95)} ${n1(y + w * .1)}C${n1(x + w * .7)} ${n1(y + w * .15)} ${n1(x + w * .62)} ${n1(y + w * .1)} ${n1(x + w * .46)} ${n1(y + w * .15)}C${n1(x + w * .3)} ${n1(y + w * .12)} ${n1(x + w * .2)} ${n1(y + w * .06)} ${n1(x)} ${n1(y + 1)}Z" fill="${OMBRE}" opacity=".55"/>`;
+  const FL = ['#e8674f', '#f3a0a8', '#fff3dc', '#f2b84b', '#c9629a'];
+  const fleur = (x, y, r, c, t) => `<g transform="translate(${n1(x)} ${n1(y)})"><g class="f26" data-t="${t.toFixed(2)}">${[0, 1, 2, 3, 4].map(i => `<circle cx="${n1(Math.sin(i * 1.2566) * r * .62)}" cy="${n1(-Math.cos(i * 1.2566) * r * .62)}" r="${n1(r * .52)}" fill="${c}"/>`).join('')}<circle r="${n1(r * .34)}" fill="${c === '#f2b84b' ? '#8a4b2a' : '#ffd36b'}"/></g></g>`;
+  /* ce que la famille gagne : posé là où ça sert, dans la même matière que le reste */
+  const BATI = {
+    lanterne: (x, y, e = 1) => `<g transform="translate(${n1(x)} ${n1(y)}) scale(${e})"><path d="M0 0l22 5 5-2-20-4z" fill="${OMBRE}" opacity=".5"/><path d="M-1.600 0V-27H1.600V0Z" fill="#8a5548"/><path d="M-5 0h10l-2-4h-6z" fill="#c07a5e"/><circle cy="-33" r="15" fill="url(#o26h)"/><path d="M-5.500-27h11l1.500-10h-14z" fill="#ffdf8f"/><path d="M0-27h5.500l1.500-10H0z" fill="#ffc45e"/><path d="M-8.500-37h17L3-44H-3zM-1-47h2v4h-2zM-6.500-27h13v2.600h-13z" fill="#8a5548"/></g>`,
+    jarre: (x, y, e = 1, c = '#cf7f5c') => `<g transform="translate(${n1(x)} ${n1(y)}) scale(${e})"><path d="M0 0l15 3 3-2-14-3z" fill="${OMBRE}" opacity=".5"/><path d="M-4.500 0C-10-6-8-14-3.500-17V-20H3.500V-17C8-14 10-6 4.500 0Z" fill="${c}"/><path d="M1-17C4-12 4-5 0 0H4.500C10-6 8-14 3.500-17V-20H1Z" fill="#9c604f"/><rect x="-5" y="-22" width="10" height="3" rx="1.500" fill="#ecab83"/><path d="M-7.800-9.500C-3-7.500 3-7.500 7.800-9.500" fill="none" stroke="#ffe0bd" stroke-width="1.600"/></g>`,
+    /* le pont de pierre : large, avec ses piles, posé d'une rive à l'autre */
+    pont: (x, y, w) => `<image href="img/v-pont.webp" x="${n1(x - w * .62)}" y="${n1(y - w * .3)}" width="${n1(w * 1.24)}" height="${n1(w * .496)}"/>`,
+    fontaine: (x, y, e = 1) => `<g transform="translate(${n1(x)} ${n1(y)}) scale(${e})"><path d="M-3 2V-16H3V2Z" fill="#d79a7c"/><path d="M0 2V-16H3V2Z" fill="#a06a62"/><path d="M-17-19H17C15-11 7-9 0-9S-15-11-17-19Z" fill="#eab48e"/><path d="M4-19H17C15-11 7-9 0-9 5-11 6-15 4-19Z" fill="#b27a6e"/><ellipse cy="-19" rx="17" ry="3.600" fill="#ffe4c6"/><ellipse cy="-19" rx="14" ry="2.500" fill="#8fc3c9"/><path d="M-1.800-19V-28H1.800V-19Z" fill="#d79a7c"/><g class="eau26" data-t=".2" fill="none" stroke="#e3f6f5" stroke-width="2" stroke-linecap="round"><path d="M0-29V-37M0-37C-7-41-12-32-12-21M0-37C7-41 12-32 12-21M-16-18C-21-17-22-8-22 0M16-18C21-17 22-8 22 0"/></g></g>`,
+    pergola: (x, y, e = 1) => `<g transform="translate(${n1(x)} ${n1(y)}) scale(${e})"><path d="M-22 0V-30H-18V0M18 0V-30H22V0" fill="#a86a55"/><path d="M-27-30H27V-34H-27ZM-20-34v-4h4v4zM-8-34v-4h4v4zM4-34v-4h4v4zM16-34v-4h4v4z" fill="#c98a6b"/>${[[-20, -34, 8], [-8, -38, 9], [6, -37, 9], [19, -34, 8], [-23, -24, 5], [22, -22, 5]].map(([a, b, r], i) => `<circle class="v26v" data-t=".4" cx="${a}" cy="${b}" r="${r}" fill="${i % 2 ? '#4c8070' : '#7f9f62'}"/>`).join('')}${Array.from({ length: 13 }, (_, i) => fleur(-25 + i * 4.200, -38 + (i * 7 % 11), 3.400, i % 3 ? '#d9558c' : '#f3a0c0', .55)).join('')}</g>`,
+  };
+  const largeur = (y, yS, H, W) => W / 360 * (22 + 34 * Math.min(1, (y - yS) / (H - yS)));
+  const peins = ({ W, H: Hv, gens, rangs, hMaison, acquis = 6, bas = 96, petit = 0, masjid = 0 }) => {
+    const e = W / 360, N = rangs.length, yS = Math.round(((petit ? 168 : 226) + (masjid ? 30 : 0)) * Math.min(1.25, e)), source = petit ? 66 : 104; let H = Hv;
+    /* la taille des maisons : la plus grande qui laisse lire chaque nom ; s'il n'y a pas la place, le village défile */
+    const cw = rangs.map(n => (W - 46 * e - 8) / n), hmax = k => Math.min(150 * e, cw[k] * (rangs[k] > 3 ? 1.22 : 1.12)), som = h => rangs.reduce((a, _, k) => a + (k === N - 1 ? 0 : Math.min(h, hmax(k)) * .9 + 26), 0);
+    const y1 = yS + (petit ? 30 : 38) * e; let h = 150 * e; while (h > 84 && y1 + som(h) + source + bas > H) h -= 2; H = Math.max(H, Math.ceil(y1 + som(h) + source + bas));
+    const reste = H - (y1 + som(h) + source + bas), plus = N > 1 ? Math.min(26, reste / N) : 0;
+    /* k = 0 : le premier rang, tout devant */
+    const ys = []; { let y = y1 + Math.min(reste * .3, 30); for (let k = N - 1; k >= 0; k--) { ys[k] = y; if (k) y += Math.min(h, hmax(k - 1)) * .9 + 26 + plus; } }
+    /* le canal serpente entre les maisons : à chaque rang, il passe entre deux d'entre elles */
+    const trou = rangs.map((n, k) => n >= 4 ? (N > 2 ? [2, 1, 2, 3][k % 4] : 2) : n === 3 ? k % 2 ? 1 : 2 : n === 2 ? 1 : k % 2), cx = rangs.map((n, k) => { const l = largeur(ys[k], yS, H, W) + 14; return 4 + trou[k] * cw[k] + l / 2 + (n === 1 ? (trou[k] ? -cw[k] * .28 : cw[k] * .16) : 0); });
+    const yB = ys[0] + 26 + source * .55, P = [[W * .48, yS + 2], ...rangs.map((_, k) => [cx[N - 1 - k], ys[N - 1 - k] - 6]), [W * .5, yB]];
+    const bord = (s, dl = 0) => { const q = P.map(([x, y]) => [x + s * (largeur(y, yS, H, W) / 2 + dl), y]); let o = `${n1(q[0][0])} ${n1(q[0][1])}`; for (let i = 1; i < q.length; i++) { const m = (q[i][1] - q[i - 1][1]) * .5; o += `C${n1(q[i - 1][0])} ${n1(q[i - 1][1] + m)} ${n1(q[i][0])} ${n1(q[i][1] - m)} ${n1(q[i][0])} ${n1(q[i][1])}`; } return [o, q]; };
+    const envers = q => { let o = `L${n1(q.at(-1)[0])} ${n1(q.at(-1)[1])}`; for (let i = q.length - 2; i >= 0; i--) { const m = (q[i + 1][1] - q[i][1]) * .5; o += `C${n1(q[i + 1][0])} ${n1(q[i + 1][1] - m)} ${n1(q[i][0])} ${n1(q[i][1] + m)} ${n1(q[i][0])} ${n1(q[i][1])}`; } return o + 'Z'; };
+    const [g0] = bord(-1, 7 * e), [, d0] = bord(1, 7 * e), [g1] = bord(-1, 0), [, d1] = bord(1, 0), [gm, gq] = bord(1, 7 * e), canal = 'M' + g1 + envers(d1), rive = 'M' + g0 + envers(d0);
+    const xAt = y => { for (let i = 1; i < P.length; i++) if (y <= P[i][1]) { const t = Math.max(0, (y - P[i - 1][1]) / (P[i][1] - P[i - 1][1])), s = t * t * (3 - 2 * t); return P[i - 1][0] + (P[i][0] - P[i - 1][0]) * s; } return P.at(-1)[0]; };
+    const alea = de('oasis' + gens.length), rx = 92 * e, ry = 24 * e, bassin = (a, b) => `<ellipse cx="${W / 2}" cy="${n1(yB + b)}" rx="${n1(rx + a)}" ry="${n1(ry + a * .5)}"`;
+    const rides = Array.from({ length: Math.round((yB - yS) / 26) }, (_, i) => { const y = yS + 14 + i * 26, l = largeur(y, yS, H, W), x = xAt(y) + (i % 2 ? -1 : 1) * l * .2, w = l * .5; return `<path d="M${n1(x - w / 2)} ${n1(y)}c${n1(w * .2)}-4 ${n1(w * .35)} 0 ${n1(w * .5)}-1.500s${n1(w * .3)} 1 ${n1(w * .5)} 0c-${n1(w * .1)} 4-${n1(w * .3)} 2-${n1(w * .45)} 4.500s-${n1(w * .4)} 0-${n1(w * .55)}-3Z"/>`; }).join('');
+    /* derrière tout : la peinture ; son bord bas est le début du sable */
+    const k = W / 941, fond = s => `<image href="${I('fond-' + s)}" x="0" y="${n1(yS - 879 * k)}" width="${W}" height="${n1(879 * k)}" preserveAspectRatio="none" ${s === 'v' ? 'class="v26v" data-t=".22"' : ''}/>`, pied = s => `<image href="${I('pied-' + s)}" x="0" y="${n1(yS - 9 * k)}" width="${W}" height="${n1(232 * k)}" preserveAspectRatio="none" ${s === 'v' ? 'class="v26v" data-t=".22"' : ''}/>`;
+    let s = `<rect y="${yS - 1}" width="${W}" height="${H - yS + 9}" fill="url(#o26s)"/>`;
+    for (let i = 0; i < 9; i++) { const y = yS + 20 + (H - yS) * i / 9, x = alea() * W, w = 60 + alea() * 90; s += `<path d="M${n1(x - w)} ${n1(y)}c${n1(w * .6)}-7 ${n1(w * 1.300)}-5 ${n1(w * 2)} 0c-${n1(w * .6)} 5-${n1(w * 1.300)} 6-${n1(w * 2)} 0Z" fill="${i % 2 ? '#fbc99f' : '#ffe3c6'}" opacity=".7"/>`; }
+    const eau = `<path d="${rive}" fill="#e2b295"/><path d="M${gm}L${n1(d1.at(-1)[0])} ${n1(d1.at(-1)[1])}${envers(d1).slice(1).replace(/^[^C]*/, '')}" fill="#b7a1ad"/>${bassin(9 * e, 2)} fill="#b7a1ad"/>${bassin(8 * e, -2)} fill="#ffe4c6"/>${bassin(2 * e, 1)} fill="#c79a90"/>
+      <path d="${canal}" fill="url(#o26d)"/>${bassin(0, 3)} fill="url(#o26d)"/><g class="v26v" data-t=".08"><path d="${canal}" fill="url(#o26e)"/>${bassin(0, 3)} fill="url(#o26e)"/><g clip-path="url(#o26c)"><g fill="#6f9ca4" opacity=".75" class="ride26">${rides}</g></g><g fill="none" stroke="#d3ebe8" stroke-width="1.600" opacity=".7" class="onde26">${[.4, .66, .9].map(t => `<ellipse cx="${W / 2}" cy="${n1(yB + 3)}" rx="${n1(rx * t)}" ry="${n1(ry * t)}"/>`).join('')}</g></g>`;
+    s += eau;
+    const places = [], C = window.MAISONS; let mas = null;
+    /* la masjid, au milieu, devant la vieille ville : elle grandit avec les leçons de tous */
+    if (masjid) { const w = [0, 112, 138, 160][masjid] * e * (petit ? .8 : 1); mas = { x: W * .5, y: yS - 2, w, h: w }; s += `<ellipse cx="${n1(mas.x)}" cy="${n1(mas.y - w * .4)}" rx="${n1(w * .95)}" ry="${n1(w * .72)}" fill="url(#o26h)" class="bat26"/><image href="img/v-m${masjid}.webp" x="${n1(mas.x - w / 2)}" y="${n1(mas.y - w)}" width="${n1(w)}" height="${n1(w)}" preserveAspectRatio="xMidYMax meet"/>`; }
+    /* du fond vers le devant : palmiers, maison, plantes de chaque rang */
+    for (let r = N - 1; r >= 0; r--) {
+      const n = rangs[r], y = ys[r], hk = Math.min(h, hmax(r)), l = largeur(y, yS, H, W) + 14; let debut = rangs.slice(0, r).reduce((a, x) => a + x, 0), av = '', de1 = '', ma = '';
+      if (r === N - 1) s += pied('s') + pied('v');
+      for (let i = 0; i < n; i++) {
+        const q = gens[debut + i], al = de(q.cle), x = 4 + cw[r] * (i + .5) + (i >= trou[r] ? l : 0) + (n === 1 ? (trou[r] ? -1 : 1) * cw[r] * .06 : 0), yy = y + (i % 2 ? 5 : -3) * e, cote = i < trou[r] ? -1 : 1, niv = q.pas ?? 6;
+        /* son palmier grandit avec ses étapes ; ses fleurs aussi */
+        const w = Math.min(cw[r] * .82, hk * (.42 + .036 * Math.min(12, niv))), px = x + cote * hk * .3, t0 = .12 + al() * .5;
+        de1 += ombrePalme(px, yy, w * .7) + vert(al() > .5 ? 'palmA' : 'palmB', px, yy - 2, w, t0, al() > .5);
+        const wm = hk * .75; if (q.on) ma += `<ellipse cx="${n1(x)}" cy="${n1(yy - hk * .3)}" rx="${n1(hk * .56)}" ry="${n1(hk * .5)}" fill="url(#o26h)" class="${q.la ? 'bat26' : ''}"/>`;
+        ma += `<path d="M${n1(x - wm * .3)} ${n1(yy)}H${n1(x + wm * .3)}L${n1(x + wm * .86)} ${n1(yy + hk * .07)}L${n1(x + wm * .5)} ${n1(yy + hk * .09)}L${n1(x - wm * .16)} ${n1(yy + hk * .035)}Z" fill="${OMBRE}" opacity=".6"/>` + C.svg({ ...q.plan, gros: hk < 104 }).replace('<svg ', `<svg x="${n1(x - hk * .375)}" y="${n1(yy - hk * .9375)}" width="${n1(wm)}" height="${n1(hk)}" `).replace(/viewBox="0 0 120 160"/, 'viewBox="0 0 120 151" preserveAspectRatio="xMidYMin meet"').replace(`height="${n1(hk)}"`, `height="${n1(hk * 151 / 160)}"`);
+        const tw = hk * .34, bx = x - cote * hk * .36, bx2 = x + cote * hk * .34; av += vert('touffe', bx, yy + 3, tw, .1 + al() * .4, cote > 0); if (niv > 4) av += vert('touffe', bx2, yy + 4, tw * .84, .3 + al() * .4);
+        const nf = Math.min(9, Math.max(2, Math.round(niv * .7))); for (let j = 0; j < nf; j++) { const g = j % 2 && niv > 4, X = (g ? bx2 : bx) + (al() - .5) * tw * .8, Y = yy + 3 - hk * (.03 + al() * .1); av += fleur(X, Y, hk * (.026 + al() * .012), FL[(j + Math.floor(al() * 5)) % 5], .45 + .5 * j / nf); }
+        places.push({ cle: q.cle, x, y: yy, h: hk, w: cw[r] }); }
+      s += de1;
+      /* le bâti gagné ensemble, au bord de l'eau */
+      if (acquis > 0) { const xl = xAt(y - hk * .55); s += BATI.lanterne(xl + (r % 2 ? 1 : -1) * (l / 2 + 2), y - hk * .42, .72 * e); }
+      s += ma + av;
+      if (acquis > 1 && r > 0) { const yp = y + hk * .12 + 16, w = largeur(yp, yS, H, W) + 26 * e; s += BATI.pont(xAt(yp), yp, w); }
+      if (acquis > 2) { const xl = xAt(y); s += BATI.jarre(xl + (r % 2 ? -1 : 1) * (l / 2 + 3), y + 8, .62 * e) + BATI.jarre(xl + (r % 2 ? -1 : 1) * (l / 2 + 12 * e), y + 11, .46 * e, '#e0a06f'); }
+    }
+    /* quand tout le monde a appris : les deux rives fleurissent, du fond vers la source */
+    { const m = Math.round((yB - yS) / 5); for (let i = 0; i < m; i++) { const y = yS + 16 + (yB - yS - 34) * i / m, g = alea() > .5 ? 1 : -1, x = xAt(y) + g * (largeur(y, yS, H, W) / 2 + 12 * e + alea() ** 2 * 34 * e), z = .7 + .5 * (y - yS) / (H - yS); if (x < 6 || x > W - 6) continue; if (i % 4 === 0) s += `<g class="v26v" data-t="${(.8 + .12 * i / m).toFixed(2)}"><ellipse cx="${n1(x)}" cy="${n1(y + 2)}" rx="${n1(11 * z * e)}" ry="${n1(3.600 * z * e)}" fill="#7f9f62"/></g>`; s += fleur(x, y, (2.600 + alea() * 1.700) * z * e, FL[Math.floor(alea() * 5)], .84 + .2 * i / m); } }
+    /* la source, tout devant */
+    const dv = [[-.86, -.5, 40], [.9, -.4, 44], [-.98, .4, 50], [1, .55, 46]].map(([a, b, w], i) => vert('touffe', W / 2 + rx * a * 1.16, yB + ry * b * 1.5 + 9, w * e, .1 + i * .12, i % 2)).join('') + Array.from({ length: 22 }, (_, i) => { const g = i % 2 ? 1 : -1; return fleur(W / 2 + g * (rx * (1.02 + alea() * .32)), yB - ry * .9 + alea() * ry * 2.1, (3.400 + alea() * 1.800) * e, FL[i % 5], .5 + .5 * i / 22); }).join('');
+    s += (acquis > 3 ? BATI.fontaine(W / 2, yB + 5, 1.25 * e) : '') + (acquis > 4 ? BATI.pergola(W * .13, yB + 4, 1.1 * e) + BATI.pergola(W * .87, yB + 8, 1.1 * e) : '') + dv;
+    const coin = (n, w, hh, x) => ['s', 'v'].map(q => `<image href="${I(n + '-' + q)}" x="${n1(x)}" y="${n1(H - hh * k * 1.05)}" width="${n1(w * k * 1.05)}" height="${n1(hh * k * 1.05)}" ${q === 'v' ? 'class="v26v" data-t=".3"' : ''}/>`).join('');
+    s += coin('coinG', 206, 272, 0) + coin('coinD', 353, 327, W - 353 * k * 1.05);
+    const g = (id, a, y0, y1) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${y0}" x2="0" y2="${y1}">${a.map((c, i) => `<stop offset="${i / (a.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+    return { H, places, yS, mas, eau: (x, y) => y > yS + 6 && (y < yB && Math.abs(x - xAt(y)) < largeur(y, yS, H, W) / 2 - 3 || ((x - W / 2) / rx) ** 2 + ((y - yB - 3) / ry) ** 2 < .8), svg: `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs>${g('o26s', SABLE, yS, H)}${g('o26e', ['#7fa9b0', '#8fb8bd'], yS, H)}${g('o26d', ['#d49a72', '#dda37b'], yS, H)}<radialGradient id="o26h"><stop offset="0" stop-color="#fff0b8" stop-opacity=".95"/><stop offset=".45" stop-color="#ffd27a" stop-opacity=".5"/><stop offset="1" stop-color="#ffc25e" stop-opacity="0"/></radialGradient><clipPath id="o26c"><path d="${canal}"/></clipPath></defs><rect width="${W}" height="${yS}" fill="#79cfd2"/>${fond('s')}${fond('v')}${s}</svg>` };
+  };
+  /* verdir : chaque chose à son tour, en commençant par le bord de l'eau */
+  const verdir = (b, v, ms = 0) => { b.querySelectorAll('[data-t]').forEach(x => { const t = +x.dataset.t, a = Math.max(0, Math.min(1, (v - t) / .16 + (v >= 1 ? 1 : 0))); x.style.setProperty('transition', ms ? `opacity 1.6s ${(t * ms).toFixed(0)}ms ease,transform 1.1s ${(t * ms).toFixed(0)}ms cubic-bezier(.3,1.5,.5,1)` : 'none', 'important'); if (x.classList.contains('f26')) x.style.transform = `scale(${a > .5 ? 1 : 0})`; else x.style.opacity = a; }); };
+  /* la pluie : fine, claire, légèrement penchée ; des ronds là où elle touche le sable et l'eau */
+  const pluie = (c, W, H, ms, fin, eau) => { const R = Math.min(1.25, devicePixelRatio || 1), g = c.getContext('2d'); c.width = W * R; c.height = H * R; c.style.cssText = `width:${W}px;height:${H}px`; const al = de('pluie'), G = Array.from({ length: Math.round(W * H / 800) }, () => [al() * 1.2, al(), .55 + al() * .7, al()]), t0 = performance.now(), ronds = [];
+    const tour = t => { if (!c.isConnected) return; const q = (t - t0) / ms, f = Math.min(1, q * 5) * Math.min(1, (1 - q) * 3.500); g.setTransform(R, 0, 0, R, 0, 0); g.clearRect(0, 0, W, H); if (q >= 1) return fin?.(); g.fillStyle = `rgba(74,86,122,${.26 * f})`; g.fillRect(0, 0, W, H); g.lineCap = 'round';
+      for (const p of G) { if (p[3] > f) continue; const y = ((p[1] + (t - t0) / 1000 * p[2] * .95) % 1.1) * H, x = p[0] * W - y * .1, l = 19 * p[2]; g.strokeStyle = `rgba(244,251,255,${.62 * p[2]})`; g.lineWidth = 1.3 * p[2]; g.beginPath(); g.moveTo(x, y); g.lineTo(x - l * .1, y + l); g.stroke(); if (!eau && al() < .012 && y > H * .72) ronds.push([x, y, t]); }
+      if (eau) for (let j = 0; j < 14; j++) { const x = al() * W, y = al() * H; if (al() < f && eau(x, y)) ronds.push([x, y, t]); }
+      for (let i = ronds.length - 1; i >= 0; i--) { const [x, y, a] = ronds[i], k = (t - a) / 620; if (k > 1) { ronds.splice(i, 1); continue; } g.strokeStyle = `rgba(245,252,255,${.6 * (1 - k)})`; g.lineWidth = 1.2; g.beginPath(); g.ellipse(x, y, 2 + 9 * k, 1 + 3.500 * k, 0, 0, 7); g.stroke(); }
+      requestAnimationFrame(tour); }; requestAnimationFrame(tour); };
+  return { peins, vert: verdir, pluie, BATI, fleur };
+})();
