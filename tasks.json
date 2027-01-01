@@ -368,15 +368,19 @@
   {
    "id": "T-020",
    "title": "Essai : appels audio et vidéo chiffrés à deux (application à part, essais/messages)",
-   "status": "doing",
-   "note": "",
+   "status": "blocked",
+   "note": "Version 6 envoyée le 1 janvier (appels audio/vidéo, à deux et en groupe, micro maintenu), essai à 2 téléphones virtuels vert sur c72b657. Attend son essai sur vrais téléphones.",
    "agent": "",
    "createdAt": "2027-01-01T00:33:06+00:00",
-   "updatedAt": "2027-01-01T00:33:06+00:00",
+   "updatedAt": "2027-01-01T03:01:05+00:00",
    "history": [
     [
      "2027-01-01T00:33:06+00:00",
      "doing"
+    ],
+    [
+     "2027-01-01T03:01:05+00:00",
+     "blocked"
     ]
    ]
   }

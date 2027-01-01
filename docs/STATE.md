@@ -584,3 +584,5 @@ En ligne depuis le 30 déc. ; sur ses 2 téléphones : clé d'accès, messages e
 (ancienne version restée installée). 1er janv. : version 4 (quitter le compte, coller un lien), Play Protect demande
 un contrôle à l'installation. RÉUSSI sur ses 2 téléphones (scan compris). Mettre les messages dans l'appli de la famille
 demande un nouveau oui.
+
+- Essai messages (T-020), version 6 (c72b657) : appels audio et vidéo, à deux et en groupe, micro coupé en groupe tant qu'on n'appuie pas. Essai à 2 téléphones virtuels vert ; jamais essayé sur de vrais téléphones. Plus tard, avec son oui : sonnerie application fermée (FCM), relais pour réseau mobile (TURN), serveur pour grands groupes.
