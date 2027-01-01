@@ -684,3 +684,4 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 ## Fonds « pays musulmans » (style 2)
 - Version 12 (31/12) : `docs/refonte/pays12/` (maquette seule, PR 25, rien dans l’application) : sable, pétales teintés par l’heure et la pluie, reflet du lac, fleurs seules, nuages peints. Attend son avis. Jamais essayée sur un téléphone.
 - Version 13 (01/01) : `docs/refonte/pays13/` (maquette seule, PR 25, rien dans l’application) : vent naturel, fleurs entières seules, pétales qui tombent, sable, fonds et pots redessinés derrière les plantes. Attend son avis. Jamais essayée sur un téléphone.
+- Version 14 (01/01) : `docs/refonte/pays14/` (maquette seule, PR 25) : découpes refaites et contrôlées (`controle.py`), pots, pétales, sable. Attend son avis. Jamais essayée sur un téléphone.
