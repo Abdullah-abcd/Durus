@@ -4,7 +4,7 @@
   const tpl = h => { const t = document.createElement('template'); t.innerHTML = h; return t; }, NOM = api.NOMF, pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
   const I = n => `img/v-${n}.webp`, vib = p => { try { navigator.vibrate?.(p); } catch { /* sans vibration */ } };
   const la = k => X.la(k), rond = (k, cl = '') => X.rond(k, 'net27 ' + cl), vivant = s => S() === s, borne = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
-  const st = () => S().v28 ||= { soir: null, soirs: 1, semaine: [1, 1, 0, 1], projet: 41, choix: null };
+  const st = () => S().v28 ||= { soir: null, soirs: 0, semaine: [1, 1, 0, 1], projet: 41, choix: null };
 
   /* ================= LA PLUIE ET LA TERRE : la première étape du sentier ================= */
   const HADITH = [
@@ -107,7 +107,7 @@
   const FEMMES = ['mere', 'soeur', 'gmere', 'tan', 'cousine', 'cousi', 'niece', 'c1', 'c3', 'c5', 'c7', 'c9', 'f1', 'f3'];
   /* ceux qui suivent la même leçon sont côte à côte */
   const assis = l => { const g = {}; for (const k of l) (g[la(k)[0]] ||= []).push(k); return Object.values(g).sort((a, b) => b.length - a.length); };
-  const RANG28 = { h: [.53, .84], f: [.735, 1] };
+  const RANG28 = { h: [.625, .86], f: [.835, 1.04] };
   E.masjid27 = v => { const s = S(), d = s.v27 || {}, ou = v.ou === 'foyer' ? 'foyer' : 'famille', tous = (ou === 'foyer' ? FOYER : X.dansF()).filter(k => k !== 'moi' && la(k)), plein = v.plein, gens = plein ? (ou === 'foyer' ? FOYER : X.dansF()).filter(k => k !== 'moi').slice(0, 7) : tous;
     const range = (l, c) => { const [y, e] = RANG28[c], g = plein ? [l] : assis(l), n = l.length + (c === 'h' ? 1 : 0), pas = Math.min(.25, .86 / Math.max(1, n)), x0 = .5 - pas * (n - 1) / 2; let i = 0, h = ''; const mil = c === 'h' ? Math.ceil((n - 1) / 2) : -1, pl = [];
       for (const q of g) for (const k of q) { if (i === mil) pl.push([null, i++]); pl.push([k, i++, q]); } if (mil >= i) pl.push([null, i]);
@@ -156,13 +156,13 @@
 
   /* ================= LE JARDIN : un cadeau par jour, arroser chez les autres ================= */
   A.cadeau28 = () => { const s = S(); s.feuille = 'cadeau28'; api.dessine(); vib([8, 40, 8]); };
-  F.cadeau28 = () => `<div class="of27 pop28"><img src="${I('oranger')}" alt=""></div><h2>Mère t’offre un oranger</h2><div class="let28">${rond('mere')}<p>« Barak Allahou fik pour ta leçon d’hier »</p></div><button class="plein" data-a="pose28">${ic('Heart')}Le planter dans mon jardin</button>`; NOM.cadeau28 = 'Un cadeau pour toi';
+  F.cadeau28 = () => `<div class="of27 pop28"><img src="${I('oranger')}" alt=""></div><h2>Mère t’offre un oranger</h2><div class="let28">${rond('mere')}<p>« Barak Allahou fik pour ta leçon d’hier »</p></div><button class="plein" data-a="pose28">${ic('Heart')}Le planter chez moi</button>`; NOM.cadeau28 = 'Un cadeau pour toi';
   A.pose28 = () => { const s = S(), d = s.v27; s.feuille = null; d.cadeau = 1; d.objs.push({ o: 'oranger', x: .68, y: .86, neuf: 1 }); api.dessine(); vib([8, 60, 14]); api.dire('Fais-le glisser où tu veux'); };
   A.arrose28 = k => { const s = S(), q = st(), sol = api.q$('.sol27'); if (!sol || (q.eau ||= {})[k]) return api.dire('Déjà arrosé aujourd’hui'); q.eau[k] = 1; vib([6, 50, 6, 50, 6]); sol.insertAdjacentHTML('beforeend', `<div class="arr28" aria-hidden="true">${Array.from({ length: 34 }, (_, i) => `<u style="left:${(i * 37 + 5) % 98}%;--y:${56 + i * 23 % 40}%;--d:${(i * .057).toFixed(2)}s"></u>`).join('')}${Array.from({ length: 12 }, (_, i) => `<i style="left:${(i * 29 + 8) % 92}%;top:${58 + i * 17 % 38}%;--d:${(1.1 + i * .12).toFixed(2)}s"><svg viewBox="-12 -12 24 24">${[0, 1, 2, 3, 4].map(k => `<ellipse cy="-6.300" rx="4.600" ry="5.600" transform="rotate(${k * 72})" fill="${TEINT[i % 5]}"/>`).join('')}<circle r="2.800" fill="#fff3dc"/></svg></i>`).join('')}</div>`); api.dire(`Le jardin de ${GENS[k][0]} fleurit grâce à toi`); };
 
   /* ================= L'ENTRAIDE : quelqu'un qui l'a déjà apprise répond ================= */
-  F.aide28 = () => { const s = S(), q = st().aide; return q ? `<div class="att27">${rond(q, 'gd')}</div><h2>${GENS[q][0]} a ta question</h2><p>La réponse arrive ici, avec sa voix. Continue ta leçon.</p><button class="plein" data-a="feuille:">${ic('Check')}D’accord</button>` : `<h2>Demande à quelqu’un qui sait</h2><p>Ils ont déjà appris cette leçon.</p><div class="ad28">${['gpere', 'mere', 'onc'].map(k => `<button data-a="aide28:${k}">${rond(k, 'gd')}<b>${GENS[k][0]}</b></button>`).join('')}</div>`; }; NOM.aide28 = 'Demander de l’aide';
-  A.aide28 = k => { const s = S(), q = st(); q.aide = k; api.dessine(); vib(12); setTimeout(() => { if (!vivant(s)) return; q.aide = null; if (s.feuille === 'aide28') s.feuille = null; s.notif = { qui: k, t: 'a répondu à ta question · 0:14', a: 'rep28:' + k }; api.dessine(); }, 5200); };
+  F.aide28 = () => { const s = S(), q = st().aide; return q ? `<div class="att27">${rond(q, 'gd')}</div><h2>${GENS[q][0]} a ta question</h2><p>La réponse arrive ici, avec sa voix. Continue ta leçon.</p><button class="plein" data-a="feuille:">${ic('Check')}D’accord</button>` : `<h2>Demande à qui sait déjà</h2><p>Ils ont déjà appris cette leçon.</p><div class="ad28">${['gpere', 'mere', 'onc'].map(k => `<button data-a="aide28:${k}">${rond(k, 'gd')}<b>${GENS[k][0]}</b></button>`).join('')}</div>`; }; NOM.aide28 = 'Demander de l’aide';
+  A.aide28 = k => { const s = S(), q = st(); q.aide = k; api.dessine(); vib(12); setTimeout(() => { if (!vivant(s)) return; q.aide = null; if (s.feuille === 'aide28') s.feuille = null; s.notif = { qui: k, nom: 'Ta question', t: `${GENS[k][0]} a répondu · 0:14`, a: 'rep28:' + k }; api.dessine(); }, 5200); };
   A.rep28 = k => { const s = S(); s.notif = null; api.dessine(); api.dire(`${GENS[k][0]} t’explique. Maquette, sans son`); };
   const ditA = A.dit27; A.dit27 = t => { if (!/question/.test(t)) return ditA(t); S().feuille = 'aide28'; api.dessine(); };
 
@@ -173,8 +173,28 @@
   for (const [k, id] of [['jhadiths', 'nawawi-1'], ['jpriere', 'priere'], ['jwudu', 'wudu'], ['jarabe', 'arabe'], ['jruelle', 'nawawi-2']]) D['v28' + k] = ouvre('jour', s => { s.mon = id; });
   for (const [k, id] of [['hadiths', 'nawawi-1'], ['hadiths2', 'nawawi-2'], ['hadiths3', 'nawawi-3'], ['priere', 'priere'], ['wudu', 'wudu'], ['arabe', 'arabe']]) D['v28' + k] = ouvre('jour', s => { setTimeout(() => vivant(s) && A.mon(id), 60); });
   D.v28fini = ouvre('jour', s => { s.faits.fond = 3; s.leconJour = true; s.arrive = true; s.cam = 2; api.CARTES.forEach((_, i) => s.sus.add(i)); });
+  D.v28index = ['', () => { S().pile = [{ n: 'jour' }, { n: 'd_guide' }, { n: 'd_ordre', g: 'priere' }, { n: 'd_pas', g: 'priere', i: 8 }]; }]; D.v28dua = ouvre('coran');
   D.v28soir = ouvre('soir28'); D.v28viens = ouvre('soir28', s => { st().soir = 1; }); D.v28heure = ouvre('jour', s => { setTimeout(() => { if (!vivant(s)) return; s.notif = { i: 'Lanterne', nom: 'C’est l’heure', t: 'Mère et 5 autres t’attendent', a: 'heure28' }; api.dessine(); }, 700); });
   D.v28masjid = ['', () => { S().pile = [{ n: 'famille' }, { n: 'masjid27' }]; }]; D.v28foyer = ouvre('famille', s => { X.vil().ou = 'foyer'; }); D.v28groupes = ouvre('famille', s => { s.feuille = 'groupes28'; });
   D.v28puits = ouvre('famille', s => { s.feuille = 'projet28'; }); D.v28jour = ouvre('famille', s => { s.tous25 = true; s.pluie26 = 'tous'; });
   D.v28jardin = ['', () => { S().pile = [{ n: 'famille' }, { n: 'jardin27', k: 'moi' }]; }]; D.v28chez = ['', () => { S().pile = [{ n: 'famille' }, { n: 'jardin27', k: 'mere' }]; }]; D.v28aide = ouvre('jour', s => { setTimeout(() => { if (!vivant(s)) return; A.joint27('la', 'pere'); s.feuille = 'aide28'; api.dessine(); }, 60); });
 });
+(window.NEUFS_LOTS = window.NEUFS_LOTS || []).unshift(
+  { v: 28, k: 'v28a', demo: 'v28pluie', nom: 'La pluie, puis ton sentier', i: 'Goutte', im: 'dunes', d: 'Touche pour avancer, garde le doigt pour faire pause.' },
+  { v: 28, k: 'v28b', demo: 'v28hadiths', nom: 'Un nouveau sentier, un nouveau paysage', i: 'Montee', im: 'p-colline', d: 'Les 40 hadiths mènent à la masjid sur la colline.' },
+  { v: 28, k: 'v28c', demo: 'v28hadiths2', nom: 'Chapitre 2, un autre village', i: 'Path', im: 'p-village', d: 'Chaque chapitre a le sien.' },
+  { v: 28, k: 'v28d', demo: 'v28jhadiths', nom: 'Aujourd’hui change aussi', i: 'Sun', im: 'p-riviere', d: 'Le paysage suit ton sentier.' },
+  { v: 28, k: 'v28e', demo: 'v28fini', nom: 'C’est fini pour aujourd’hui', i: 'Check', im: 'dunes-nuit', d: 'Une leçon par jour. Tu peux t’arrêter là.' },
+  { v: 28, k: 'v28f', demo: 'v28soir', nom: 'Ce soir, tous ensemble', i: 'Lanterne', im: 'p-soir', d: 'Une heure, une leçon. Allume ta lanterne.' },
+  { v: 28, k: 'v28g', demo: 'v28heure', nom: 'C’est l’heure', i: 'Bell', im: 'p-salle', d: 'La masjid se remplit, la leçon part chez tous.' },
+  { v: 28, k: 'v28h', demo: 'v28masjid', nom: 'La masjid, pleine de monde', i: 'Mosquee', im: 'p-salle', d: 'La même pour toute la famille. Ta place t’attend.' },
+  { v: 28, k: 'v28i', demo: 'v28foyer', nom: 'Deux familles, puis les groupes', i: 'Home', im: 'dunes', d: 'Tes parents et ton foyer, chacun son village.' },
+  { v: 28, k: 'v28j', demo: 'v28puits', nom: 'Construire ensemble', i: 'Star', im: 'village', d: 'Chacun donne un peu de lumière. Un puits apparaît.' },
+  { v: 28, k: 'v28k', demo: 'v28jour', nom: 'Le grand jour', i: 'Fleur', im: 'dunes', d: 'On voit chaque fleur s’ouvrir, puis ce qu’on a gagné.' },
+  { v: 28, k: 'v28l', demo: 'v28jardin', nom: 'Ton jardin, repeint', i: 'Palmier', im: 'p-jardin', d: 'Un cadeau t’attend. Glisse, pose, range.' },
+  { v: 28, k: 'v28m', demo: 'v28chez', nom: 'Chez Mère : arroser', i: 'Goutte', im: 'p-jardin', d: 'Et la flèche retour répond.' },
+  { v: 28, k: 'v28n', demo: 'v27vote', nom: 'Le vote lance la leçon', i: 'PlayFilled', im: 'maison', d: 'Tout le monde a choisi : ça part tout seul.' },
+  { v: 28, k: 'v28o', demo: 'v28aide', nom: 'Une question ? Quelqu’un sait', i: 'Chat', im: 'the', d: 'Celui qui l’a déjà apprise te répond.' },
+  { v: 28, k: 'v28p', demo: 'v28index', nom: 'La main droite, l’index', i: 'Main', im: 'tapis', d: 'Fermée, paume vers le genou, l’index un peu courbé.' },
+  { v: 28, k: 'v28q', demo: 'v28dua', nom: 'Les paumes vers le ciel', i: 'Dua', im: 'v-doua', d: 'Redessinées.' },
+);

@@ -521,7 +521,7 @@ body.embarque :is(#haut .mic, [data-c="manque"]), body.embarque retour-micro { d
 
 /* ---------- maquette 14 : le calme ---------- */
 /* passer d'un écran à l'autre : on avance vers la droite, on revient vers la gauche, un onglet se fond */
-button{transition:transform .18s cubic-bezier(.2,.8,.3,1)}#tel button:active{transform:scale(.96)}#tel .piste:active,#tel .segs button:active,#tel .c-jouer:active,#tel .priere:active{transform:none}
+button{transition:transform .18s cubic-bezier(.2,.8,.3,1),scale .18s cubic-bezier(.2,.8,.3,1)}#tel button:active{scale:.96}#tel .piste:active,#tel .segs button:active,#tel .c-jouer:active,#tel .priere:active{scale:none}
 .entre>*{animation-duration:.46s;animation-timing-function:cubic-bezier(.22,.9,.3,1)}.entre.tr-av>*{animation-name:entreD}.entre.tr-ar>*{animation-name:entreG}.entre.tr-fo>*{animation-name:entreF}
 @keyframes entreD{from{opacity:0;transform:translateX(34px)}}@keyframes entreG{from{opacity:0;transform:translateX(-34px)}}@keyframes entreF{from{opacity:0;transform:scale(.975)}}
 .entre>.hero>*,.entre>.corps>*{animation:entreF .5s cubic-bezier(.22,.9,.3,1) both}.entre>.corps>:nth-child(1){animation-delay:.06s}.entre>.corps>:nth-child(2){animation-delay:.12s}.entre>.corps>:nth-child(n+3){animation-delay:.18s}

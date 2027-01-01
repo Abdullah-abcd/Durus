@@ -12,3 +12,8 @@ Mains ratées : découper la zone (128 px), l'agrandir 4 fois, faire repeindre �
 - `pied27.py` plie un pied bien dessiné (jamais d'orteils collés), `place27.py tout` le pose dans chaque image de la prière.
 - `genou27.py oui` : main droite qui agrippe le genou. `doua27.py` : paumes vers le ciel. `fonds27.py` : jardin et masjid. `cc27.sh` : découpe des objets et icônes.
 - Travaux de dessin : `n2-27.json`, `n3-27.json` (peins.py).
+
+## Maquette 28
+- `travaux28-*.json` : les demandes données à peins.py (masjid, pont, Wadi Rum, maisons, genou). Icônes du bas : une planche de cinq sur fond blanc, découpée par `decoupe27.py`.
+- `index28.py` : l'index du tashahhud. `doua28.py` : les paumes vers le ciel.
+- Gardé de côté : main au genou refaite (montre un genou plié et des doigts joints, contraire aux preuves : inclinaison debout, doigts écartés). Le rocher de Wadi Rum : trop étrange.
