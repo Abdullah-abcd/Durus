@@ -137,6 +137,7 @@ class Appel(private val context: Context, val video: Boolean, private val groupe
         lien.pret = null
         val moitie = lien.pc.localDescription.description
         trace("adresses " + Regex("typ (\\w+)").findAll(moitie).map { it.groupValues[1] }.groupingBy { it }.eachCount())
+        moitie.lineSequence().filter { it.startsWith("a=candidate") || it.startsWith("a=setup") || it.startsWith("m=") }.forEach { trace(it) }
         pret(moitie)
     }
 
