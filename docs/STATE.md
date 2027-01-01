@@ -680,3 +680,12 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - Sa réponse à `decisions/durus--D-publier-2912` : « J'attends le nouveau visuel ». Rien de publié, PR 16 non fusionnée. Le Coran amélioré (c78ceba) est gardé prêt et partira avec le nouveau visuel ; il faudra une nouvelle question sur la version exacte.
 - Sur c78ceba : essais téléphone (lancés à la main), écrans, lecteur réussis ; mise à jour réussie sur b38a3b9 (même application). `essai_savants` : échecs attendus sur la liste en ligne.
 - Non expliqué : un plantage natif de la scène `petit-ecran` sur b38a3b9. Rejoué 36 fois (c78ceba) et 36 fois (sources c7046eb, la famille) le 29/12 : 0 plantage (PR 22, branche claude/project-thread-2310mj). Depuis c78ceba le journal entier est gardé (`plantage.log`).
+
+## Fonds « pays musulmans » (style 2)
+- Version 12 (31/12) : `docs/refonte/pays12/` (maquette seule, PR 25, rien dans l’application) : sable, pétales teintés par l’heure et la pluie, reflet du lac, fleurs seules, nuages peints. Attend son avis. Jamais essayée sur un téléphone.
+- Version 13 (01/01) : `docs/refonte/pays13/` (maquette seule, PR 25, rien dans l’application) : vent naturel, fleurs entières seules, pétales qui tombent, sable, fonds et pots redessinés derrière les plantes. Attend son avis. Jamais essayée sur un téléphone.
+- Version 14 (01/01) : `docs/refonte/pays14/` (maquette seule, PR 25) : découpes refaites et contrôlées (`controle.py`), pots, pétales, sable. Attend son avis. Jamais essayée sur un téléphone.
+- Version 15 (01/01) : `docs/refonte/pays15/` (maquette seule, PR 25) : tronc réparé automatiquement, rafale commune, reflets, ombres, étoile filante. Attend son avis. Jamais essayée sur un téléphone.
+- Version 16 (01/01) : `docs/refonte/pays16/` (maquette seule, PR 25) : vent de sable redessiné dans le style, toucher le paysage lance un souffle. Attend son avis. Jamais essayée sur un téléphone.
+- Version 17 (01/01) : `docs/refonte/pays17/` (maquette seule, PR 25) : poussière plus détaillée, étoiles au toucher, glisser pour faire avancer la journée. Attend son avis. Jamais essayée sur un téléphone.
+- Version 18 (01/01) : `docs/refonte/pays18/` (maquette seule, PR 25) : étoiles et soleil au doigt retirés, poussière discrète, versets en touchant le paysage (association à valider par lui), sons, mode écoute. Attend son avis. Jamais essayée sur un téléphone.
