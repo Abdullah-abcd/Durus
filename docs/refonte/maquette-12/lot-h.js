@@ -31,7 +31,7 @@
     const arrets = ARRETS.map((a, i) => `<button class="arret a${i} ${i === Math.round(s.cam) ? 'pres' : ''}" data-i="${i}" data-a="${i === k && !(i === 0 && va) ? a[2] : i === k ? 'film:joue' : `voyplus:${i}`}" aria-label="${a[1]}${i < k ? ', fait' : i > k ? ', après' : ''}"><span class="rond"><span class="r1">${rond(i)}</span><span class="r2">${ic('Check')}</span></span><b>${a[1]}</b></button>`).join('');
     const siens = ['moi', 'pere', 'mere', 'frere'].map(g => { const on = g === 'moi' || allumee(g); return `<button class="${on ? 'lit' : ''}" data-a="${g === 'moi' ? 'feuille:profil' : 'va:conv:' + g}" aria-label="${GENS[g][0]}${on ? ', leçon faite' : ''}">${moi(g)}</button>`; }).join('');
     const texte = [
-      `<small>${esc(L.p[1].replace(/^Cheikh /, ''))} · étape ${L.i + 1} sur ${L.s.pas.length}</small><h1>${nb(L.p[0])}</h1>`,
+      `<small>${esc(L.p[1].replace(/^Cheikh /, ''))} · étape ${L.i + 1 + DEC28(L.s)} sur ${L.s.pas.length + DEC28(L.s)}</small><h1>${nb(L.p[0])}</h1>`,
       `<small>${n > 1 ? n + ' cartes · 2 min' : 'Une seule carte'}</small><h1>Tes mots de la leçon</h1>${mots.length ? `<p class="vmots" lang="ar" dir="rtl">${mots.map(x => `<span class="ar">${x}</span>`).join('')}</p>` : ''}`,
       `<h1>C’est fini<br>pour aujourd’hui</h1><p>${s.opt.lumiere ? 'Ta lumière brille chez ta famille.' : 'Ta lumière brille, pour toi seul.'}</p><div class="siens">${siens}</div>`][k];
     const or = (a, i, t) => `<button class="plein dore" data-a="${a}">${ic(i)}${t}</button>`, bas = (a, i, t) => `<button class="discret" data-a="${a}">${i ? ic(i) : ''}${t}</button>`;
@@ -64,7 +64,7 @@
   /* ---------- la chaîne : une étape finie ramène sur le chemin, jamais dans un menu ---------- */
   const auChemin = v => { for (const c of Object.keys(v)) delete v[c]; v.n = 'jour'; S().pile = [v]; return E.jour(v); };
   const finiAvant = E.fini, fini3Avant = E.fini3, cartesAvant = E.cartes;
-  E.fini = v => { range(); const v0 = v.i; if (v.s && !S().ensFin && S().leconJour && S().cam !== undefined && ((S().faits[v.s] || 0) < sen(v.s).pas.length || S().cam === 0)) { S().finie = [v.s, v.i]; if (S().cam > 0) setTimeout(() => api.dire(`Étape ${+v0 + 1} finie`), 80); return auChemin(v); } return finiAvant(v); };
+  E.fini = v => { range(); const v0 = v.i; if (v.s && !S().ensFin && S().leconJour && S().cam !== undefined && ((S().faits[v.s] || 0) < sen(v.s).pas.length || S().cam === 0)) { S().finie = [v.s, v.i]; if (S().cam > 0) setTimeout(() => api.dire(`Étape ${+v0 + 1 + (v.s ? DEC28(sen(v.s)) : 0)} finie`), 80); return auChemin(v); } return finiAvant(v); };
   E.fini3 = v => { if (S().cam !== undefined) { S().finie = [v.s, v.i]; return auChemin(v); } return fini3Avant(v); };
   E.cartes = v => { if (!S().file?.length && S().leconJour && S().cam === 1) return auChemin(v); const r = cartesAvant(v); if (S().file?.length) r.cl = (r.cl || '') + ' carteh'; return r; };
   const cartesA = A.cartes; A.cartes = (...x) => { range(); if (S().leconJour && S().cam === undefined) S().cam = pas(); return cartesA(...x); };

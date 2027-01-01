@@ -98,7 +98,7 @@
   A.f_fav = k => { const l = R(), i = l.indexOf(+k); if (i >= 0) l.splice(i, 1); else if (l.length < 3) l.push(+k); else return api.dire('Trois au plus. Retire un cœur d’abord'); redit(); };
   /* au début d'un sentier, la même courte vidéo, sans rien forcer */
   const sentierAvant = E.sentier;
-  E.sentier = v => { const r = sentierAvant(v); if (!(S().faits[S().mon] > 0) && r.pied) r.pied = `<button class="f-envie" data-a="d_motive:sentier">${ic('PlayFilled')}<span>Te donner envie</span></button>` + r.pied; return r; };
+  E.sentier = v => { const r = sentierAvant(v); if (!(S().faits[S().mon] > 0) && r.pied && S().mon !== 'fond') r.pied = `<button class="f-envie" data-a="d_motive:sentier">${ic('PlayFilled')}<span>Te donner envie</span></button>` + r.pied; return r; };
 
   /* ---------- B8. histoires et vies, à part : surtout pour la Pause ---------- */
   const HIST = () => {

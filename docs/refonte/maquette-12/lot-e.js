@@ -320,7 +320,7 @@
 
   const montee = E.sentier;
   E.sentier = v => { const r = montee(v), s = api.sen(S().mon), f = S().faits[s.id] || 0, n = s.pas.length, reste = n - f;
-    r.corps = r.corps.replace('<div class="montee"', `<div class="cap"><div>${s.pas.map((_, j) => `<i class="${j < f ? 'ok' : j === f ? 'ici' : ''}"></i>`).join('')}</div><b>${reste ? `Encore ${reste} ${reste > 1 ? 'étapes' : 'étape'} jusqu’au sommet` : 'Tu es au sommet'}</b></div><div class="montee"`); r.cl += ' beau'; return r; };
+    r.corps = r.corps.replace('<div class="montee"', `<div class="cap"><div>${DEC28(s) ? `<i class="${INTRO28() ? 'ok' : 'ici'}"></i>` : ''}${s.pas.map((_, j) => `<i class="${j < f ? 'ok' : j === f ? 'ici' : ''}"></i>`).join('')}</div><b>${reste ? `Encore ${reste} ${reste > 1 ? 'étapes' : 'étape'} jusqu’au sommet` : 'Tu es au sommet'}</b></div><div class="montee"`); r.cl += ' beau'; return r; };
 
   /* ---------- démonstrations ---------- */
   const lance = (p = 0, k = 0, joue = true) => { const s = S(); s.lignes = null; const L = temps(s.aide ?? 'phrase'), x = L.l.find(z => z.p === p); s.l = { joue, ...leconFilm('fond', 2) }; s.l.t = 8 * L.tot + x.D[k] + .02; s.son = 'film'; s.pile.push({ n: 'lecteur' }); };
