@@ -1,0 +1,10 @@
+/* Les défauts trouvés par le testeur sur la maquette 29. node essai-29-defauts.js */
+const { chromium } = require('playwright');(async()=>{const b=await chromium.launch();let rate=0;const R=(v,t)=>{if(!v)rate++;console.log((v?'ok ':'ÉCHEC ')+t)};
+const p=await(await b.newContext({viewport:{width:360,height:780},hasTouch:true,isMobile:true,reducedMotion:'reduce'})).newPage();p.on('pageerror',e=>R(0,'erreur '+e.message));await p.goto('file://'+__dirname+'/index.html');await p.waitForTimeout(400);await p.locator('#liste [data-c]').first().click();await p.locator('[data-c="plein"]').first().click();await p.addStyleTag({content:'#haut,#outils,.outilsm{display:none!important}'});
+const va=async d=>{await p.evaluate(d=>MiniApp.monter(document.querySelector('#tel'),{},{demo:d}),d);await p.waitForTimeout(1300)},t=async s=>{await p.locator('#tel '+s).last().tap({timeout:3000}).catch(e=>console.log('pas de '+s));await p.waitForTimeout(600)},x=()=>p.evaluate(()=>document.querySelector('#tel').innerText.replace(/\s+/g,' '));
+await va('v29carnet');await t('[data-a="va:soir28"]');R(/Je viens/.test(await x()),'thé depuis le carnet');
+await va('v29soir');await t('[data-a="heure29:19:30"]');R(/à 19:30/.test(await x())&&/À 21:00, vous seriez/.test(await x()),'19:30 seul');await t('[data-a="heure28"]');R(!/Oncle|Grand-père/.test(await x())&&/Petit frère/.test(await x()),'masjid = ceux de l’heure');
+await va('v29jour2');await t('.pied .plein');await t('.rp29 [data-k="maison"]');await p.waitForTimeout(1800);await t('[data-a="quitter29"]');R(/Encore 11 sur 12/.test(await x()),'on voit le reste');await t('.pied .plein');R(await p.evaluate(()=>document.querySelectorAll('#tel .gts29 .ok').length)===1,'reprise');
+await va('v29phrase');for(const i of [1,0,2]){await t(`[data-a="met29:${i}"]`)}await p.waitForTimeout(900);R(await p.locator('#tel [data-aide][data-a="met29:0"]').count()===1,'aide phrase');
+await va('v29pause');await t('[data-a="fini29"]');await t('[data-a="jardin27:moi"]');R(await p.locator('#tel .lt29.soif').count()>1,'le reste a encore soif');
+await b.close();process.exit(rate?1:0)})()
