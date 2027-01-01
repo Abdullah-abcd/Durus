@@ -582,4 +582,5 @@ Essayé : tests du coffre et du serveur, puis 2 téléphones virtuels (`essai-me
 fausse clé d'accès. Détails et limites : `essais/messages/README.md`.
 En ligne depuis le 30 déc. ; sur ses 2 téléphones : clé d'accès, messages et retour marchent. 31 déc. : cartes perdues au secours
 (ancienne version restée installée). 1er janv. : version 4 (quitter le compte, coller un lien), Play Protect demande
-un contrôle à l'installation ; résultat attendu.
+un contrôle à l'installation. RÉUSSI sur ses 2 téléphones (scan compris). Mettre les messages dans l'appli de la famille
+demande un nouveau oui.

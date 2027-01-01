@@ -345,11 +345,11 @@
   {
    "id": "T-009",
    "title": "Essai : messages chiffrés, changement de téléphone, secours par un proche (application à part, essais/messages)",
-   "status": "blocked",
-   "note": "Version 4 livrée le 1er janv. Attend son essai sur 2 vrais téléphones (QG durus--D-messages-essai).",
+   "status": "done",
+   "note": "Version 4 réussie sur 2 vrais téléphones (1er janv.), secours et scan compris. Rien dans l'appli de la famille.",
    "agent": "",
    "createdAt": "2026-12-30T18:14:44+00:00",
-   "updatedAt": "2027-01-01T00:17:36+00:00",
+   "updatedAt": "2027-01-01T00:31:08+00:00",
    "history": [
     [
      "2026-12-30T18:14:44+00:00",
@@ -358,6 +358,10 @@
     [
      "2026-12-30T18:21:45+00:00",
      "blocked"
+    ],
+    [
+     "2027-01-01T00:31:08+00:00",
+     "done"
     ]
    ]
   }
