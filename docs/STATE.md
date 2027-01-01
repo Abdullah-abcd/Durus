@@ -686,3 +686,4 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - Version 13 (01/01) : `docs/refonte/pays13/` (maquette seule, PR 25, rien dans l’application) : vent naturel, fleurs entières seules, pétales qui tombent, sable, fonds et pots redessinés derrière les plantes. Attend son avis. Jamais essayée sur un téléphone.
 - Version 14 (01/01) : `docs/refonte/pays14/` (maquette seule, PR 25) : découpes refaites et contrôlées (`controle.py`), pots, pétales, sable. Attend son avis. Jamais essayée sur un téléphone.
 - Version 15 (01/01) : `docs/refonte/pays15/` (maquette seule, PR 25) : tronc réparé automatiquement, rafale commune, reflets, ombres, étoile filante. Attend son avis. Jamais essayée sur un téléphone.
+- Version 16 (01/01) : `docs/refonte/pays16/` (maquette seule, PR 25) : vent de sable redessiné dans le style, toucher le paysage lance un souffle. Attend son avis. Jamais essayée sur un téléphone.
