@@ -17,17 +17,24 @@ android {
         applicationId = "fr.durus.essai.messages"
         minSdk = 28
         targetSdk = 35
-        versionCode = 4
-        versionName = "essai-4"
+        versionCode = 5
+        versionName = "essai-5"
         buildConfigField("String", "SERVEUR", "\"$serveur\"")
         buildConfigField("boolean", "CLE_ESSAI", "$cleEssai")
+        // -Prelais=turn:… : relais local, pour que deux téléphones virtuels puissent s'appeler. Vide pour la famille.
+        buildConfigField("String", "RELAIS", "\"${findProperty("relais") ?: ""}\"")
         manifestPlaceholders["clair"] = serveur.startsWith("http://").toString()
         manifestPlaceholders["schema"] = URI(serveur).scheme
         manifestPlaceholders["hote"] = URI(serveur).host
     }
     buildFeatures { buildConfig = true }
     // Essai seulement : la version « release » est signée avec la clé locale, hors du dépôt. Jamais pour la famille telle quelle.
-    buildTypes { release { signingConfig = signingConfigs.getByName("debug") } }
+    // Les appels ajoutent du code par type de processeur : ceux des vrais téléphones, plus celui des virtuels en debug.
+    buildTypes {
+        release { signingConfig = signingConfigs.getByName("debug"); ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") } }
+        debug { ndk { abiFilters += "x86_64" } }
+    }
+    packaging { jniLibs { useLegacyPackaging = true } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     lint { checkReleaseBuilds = false; abortOnError = false }
     packaging { resources.excludes += setOf("META-INF/*.kotlin_module", "META-INF/versions/**") }
@@ -37,6 +44,7 @@ kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarg
 
 dependencies {
     implementation(project(":core"))
+    implementation("io.github.webrtc-sdk:android:150.7871.10")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("com.google.crypto.tink:tink-android:1.24.0")
     implementation("androidx.activity:activity-ktx:1.9.3")

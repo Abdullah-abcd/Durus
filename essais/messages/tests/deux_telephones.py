@@ -87,7 +87,7 @@ for t in (A, B):
 # La première personne crée la famille ; la seconde arrive par un lien d'invitation. Aucun code à taper.
 lancer(A, "ali")
 ecrire(A, "^Ton prénom$", "Ali"); toucher(A, "^Créer la famille$"); chercher(A, "Bonjour Ali")
-chercher(A, "^Version 4$"); toucher(A, "Inviter quelqu'un"); lien = chercher(A, "^http.*/i/")[0]; photo(A, "0-invitation")
+chercher(A, "^Version 5$"); toucher(A, "Inviter quelqu'un"); lien = chercher(A, "^http.*/i/")[0]; photo(A, "0-invitation")
 toucher(A, "^Retour$")
 adb(B, "shell", "pm", "clear", PKG); time.sleep(5)
 lancer(B, "bilal", neuf=False)
@@ -119,6 +119,19 @@ ecrire(B, "ou colle le code ici", code); toucher(B, "Valider le code collé")
 chercher(B, "C'est fait : 2 messages rendus"); toucher(B, "^OK$")
 chercher(A, "Bonjour Ali", 60); chercher(A, "1 cartes apprises"); toucher(A, "^Bilal$"); chercher(A, "^salam Bilal$"); chercher(A, "^wa alaykum$")
 chercher(A, "rendu par Bilal"); photo(A, "7-revenu"); ok("secours par un proche : messages et progrès rendus")
+
+# Appels : micro et caméra autorisés d'avance, relais local (les téléphones virtuels ne se joignent pas entre eux).
+for t in (A, B):
+    for droit in ("RECORD_AUDIO", "CAMERA"):
+        adb(t, "shell", "pm", "grant", PKG, f"android.permission.{droit}")
+for genre, qui_coupe in (("audio", A), ("vidéo", B)):
+    toucher(A, f"^Appel {genre}$"); chercher(B, "Ali t'appelle"); photo(B, f"8-sonne-{genre}")
+    toucher(B, "^Répondre$")
+    chercher(A, "En communication avec Bilal", 60); chercher(B, "En communication avec Ali", 60)
+    time.sleep(3); photo(A, f"9-appel-{genre}")
+    toucher(qui_coupe, "^Raccrocher$")
+    chercher(A, f"^Appel {genre}$"); chercher(B, f"^Appel {genre}$")
+    ok(f"appel {genre} : sonne, répond, relié, raccroché des deux côtés")
 
 plantages = "".join(adb(t, "logcat", "-d", "-b", "crash") for t in (A, B))
 if PKG in plantages or any(f"ANR in {PKG}" in adb(t, "logcat", "-d") for t in (A, B)):

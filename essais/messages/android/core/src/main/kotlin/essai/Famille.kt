@@ -12,6 +12,7 @@ class Membre(val compte: String, val nom: String, val pub: String, val remplaceP
 
 const val LONGUEUR_MAX = 4000
 private const val PROGRES = "progres:"
+private const val APPEL = "appel:"
 private fun lien(ancien: String, nouveau: String, pub: String) = "remplace\n$ancien\n$nouveau\n$pub".toByteArray()
 
 /** conversation : "famille" ou les deux comptes. transmisPar : historique rendu par un proche (non signé par l'auteur). */
@@ -31,6 +32,8 @@ class Famille(private val serveur: String, private val racine: Racine, private v
     val messages = java.util.concurrent.ConcurrentHashMap<String, Message>()  // lu par l'écran pendant qu'il se remplit
     var illisibles = 0; private set
     private var apres = 0L
+    /** Sonneries, réponses et raccrochages reçus à l'instant, à traiter par l'écran. */
+    val signaux = java.util.concurrent.ConcurrentLinkedQueue<Message>()
     val compte get() = racine.compte
 
     private fun http(methode: String, chemin: String, corps: JSONObject? = null, connecte: Boolean = true): String {
@@ -127,7 +130,7 @@ class Famille(private val serveur: String, private val racine: Racine, private v
     fun autres() = membres.filter { it.remplacePar == null && it.compte != compte }
 
     fun conversation(avec: String?) = if (avec == null) "famille" else listOf(compte, actuel(avec)).sorted().joinToString("+")
-    private fun conversationActuelle(c: String) = if (c.startsWith(PROGRES)) PROGRES + actuel(c.removePrefix(PROGRES)) else if (c == "famille") c else c.split("+").map { actuel(it) }.sorted().joinToString("+")
+    private fun conversationActuelle(c: String) = if (c.startsWith(APPEL)) c else if (c.startsWith(PROGRES)) PROGRES + actuel(c.removePrefix(PROGRES)) else if (c == "famille") c else c.split("+").map { actuel(it) }.sorted().joinToString("+")
 
     /** avec = null : message à toute la famille. L'identifiant permet de renvoyer sans doublon. */
     fun envoyer(avec: String?, texte: String, id: String = UUID.randomUUID().toString()) {
@@ -135,6 +138,13 @@ class Famille(private val serveur: String, private val racine: Racine, private v
         lireMembres()
         val pour = (if (avec == null) autres().map { it.compte } else listOf(actuel(avec))) + compte
         poster(pour, conversation(avec), texte, id)
+    }
+
+    /** Un signal d'appel : chiffré et signé comme un message, jamais affiché ni rendu par un proche. */
+    fun signaler(avec: String, contenu: JSONObject) {
+        lireMembres()
+        val lui = actuel(avec)
+        poster(listOf(lui, compte), APPEL + listOf(compte, lui).sorted().joinToString("+"), contenu.toString(), UUID.randomUUID().toString())
     }
 
     private fun poster(pour: List<String>, conversation: String, texte: String, id: String) {
@@ -153,7 +163,9 @@ class Famille(private val serveur: String, private val racine: Racine, private v
             conversation.split("+").map { actuel(it) }.toSet() == setOf(actuel(o.de), compte) &&
             actuel(origine) in setOf(actuel(o.de), compte)) { "transmis par une personne non autorisée" }
         // Un message privé ne peut pas se faire passer pour une autre conversation.
-        if (conversation.startsWith(PROGRES)) require(actuel(conversation.removePrefix(PROGRES)) == actuel(origine ?: o.de))
+        if (conversation.startsWith(APPEL)) require(origine == null &&
+            conversation.removePrefix(APPEL).split("+").map { actuel(it) }.let { actuel(o.de) in it && actuel(compte) in it })
+        else if (conversation.startsWith(PROGRES)) require(actuel(conversation.removePrefix(PROGRES)) == actuel(origine ?: o.de))
         else if (conversation != "famille" && origine == null) require(conversation.split("+").map { actuel(it) }.let { actuel(o.de) in it && actuel(compte) in it })
         return Message(o.id, actuel(origine ?: o.de), conversationActuelle(conversation), c.getString("texte"), c.getLong("quand"),
             if (origine != null) o.de else null)
@@ -169,7 +181,12 @@ class Famille(private val serveur: String, private val racine: Racine, private v
                 val ligne = a.getJSONObject(i)
                 apres = ligne.getLong("seq")
                 runCatching { lire(ligne.getString("env")) }
-                    .onSuccess { if (messages.putIfAbsent(it.id, it) == null) neufs++ }  // un identifiant réutilisé ne remplace rien
+                    .onSuccess {
+                        if (messages.putIfAbsent(it.id, it) != null) return@onSuccess
+                        neufs++
+                        // Un vieil appel ne sonne pas.
+                        if (it.conversation.startsWith(APPEL) && it.de != compte && System.currentTimeMillis() - it.quand < 90_000) signaux.add(it)
+                    }  // un identifiant réutilisé ne remplace rien
                     .onFailure { illisibles++ }
             }
         }

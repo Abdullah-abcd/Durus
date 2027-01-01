@@ -91,6 +91,17 @@ class BoutEnBoutTest {
         assertTrue(carim.liste(bilal.compte).isEmpty(), "Carim ne voit pas le privé Ali-Bilal")
         assertEquals(listOf("secret pour Carim"), carim.liste(ali.compte).map { it.texte })
 
+        // Un appel : le signal n'arrive qu'à la personne appelée, une fois, et n'apparaît dans aucune discussion.
+        neuf.actualiser(); bilal.actualiser(); carim.actualiser()
+        val avant = neuf.liste(bilal.compte).size
+        bilal.signaler(ali.compte, JSONObject().put("type", "offre"))
+        neuf.actualiser(); carim.actualiser()
+        assertEquals("offre", JSONObject(neuf.signaux.single().texte).getString("type"))
+        assertEquals(bilal.compte, neuf.signaux.single().de)
+        assertTrue(carim.signaux.isEmpty())
+        assertEquals(avant, neuf.liste(bilal.compte).size)
+        neuf.signaux.clear(); neuf.actualiser(); assertTrue(neuf.signaux.isEmpty())
+
         // L'ancien téléphone, resté ouvert avec 42, ne doit pas renvoyer ce vieux nombre.
         neuf.garderProgres(JSONObject().put("cartes", 57))
         tel(secret()).rejoindre(carim.inviter(), "Dina$suffixe")
