@@ -118,3 +118,8 @@ tout orange « planète Mars », effet 3D.
 - Quand il aime un rendu, ne changer que ce qu’il demande (la forme), jamais les couleurs et les dégradés.
 - Un effet (lueur) est une option sur tous les paysages, pas un nouveau lieu.
 - Refusé : champs répétitifs avec des côtés vides (lavande). Un volcan doit avoir cratère et panache.
+
+## Appris au tour 31
+- Avant de livrer une scène : un lecteur neuf voit l’image seule, sans savoir ce qu’elle doit montrer. Non reconnue = non livrée.
+- Partir de vraies photos de référence (iceberg : au-dessus et sous l’eau ; volcan : roche sombre, lave, panache).
+- Un ajout qui va partout (montgolfières, lueur) est un mode, pas un lieu.
