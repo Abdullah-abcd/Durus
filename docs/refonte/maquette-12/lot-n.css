@@ -64,3 +64,6 @@
 .dit,.don28 em{pointer-events:none}.li29 button{display:grid;place-items:center}
 @media(max-height:660px){.ja29 .don28{left:83%;top:42%;width:50px}.ja29 .don28 em{font-size:12px;margin-left:-14px}}
 .no29 .pla29{height:78%!important}.j2 .no29.ok{opacity:0;pointer-events:none;transition:opacity 1s .8s}
+.rg29 .pla29{max-width:none}.rg29 .pla29 img{height:100%;width:auto;max-width:21vw;object-fit:contain;object-position:50% 100%}.re29 [data-aide]{box-shadow:0 0 0 4px #f0b95a,0 6px 18px -8px #3b2b4d66}
+@media(max-height:660px){.fin29 .rg29>span{height:74px}.fin29 .pz29{gap:7px}.fin29 .pz29 h1{font-size:25px;margin:0}.fin29 .pz29>p{font-size:15.5px}.j0 .no29.ici>b{display:none}}
+@media(max-height:660px){.j2 .no29.ici>span{left:-32px;top:-44px;width:64px;height:64px}}

@@ -4,7 +4,7 @@
   const tpl = h => { const t = document.createElement('template'); t.innerHTML = h; return t; }, NOM = api.NOMF, pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
   const I = n => `img/v-${n}.webp`, vib = p => { try { navigator.vibrate?.(p); } catch { /* sans vibration */ } };
   const la = k => X.la(k), rond = (k, cl = '') => X.rond(k, 'net27 ' + cl), vivant = s => S() === s, borne = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
-  const st = () => S().v28 ||= { soir: null, soirs: 0, semaine: [1, 1, 0, 1], projet: 41, choix: null };
+  const st = () => { const s = S(), q = s.v28 ||= {}; return q.semaine ? q : (s.v28 = { soir: null, soirs: 0, semaine: [1, 1, 0, 1], projet: 41, choix: null, ...q }); };
 
   /* ================= LA PLUIE ET LA TERRE : la première étape du sentier ================= */
   const HADITH = [
@@ -109,7 +109,7 @@
   /* ceux qui suivent la même leçon sont côte à côte */
   const assis = l => { const g = {}; for (const k of l) (g[la(k)[0]] ||= []).push(k); return Object.values(g).sort((a, b) => b.length - a.length); };
   const RANG28 = { h: [.625, .86], f: [.835, 1.04] };
-  E.masjid27 = v => { const s = S(), d = s.v27 || {}, ou = v.ou === 'foyer' ? 'foyer' : 'famille', tous = (ou === 'foyer' ? FOYER : X.dansF()).filter(k => k !== 'moi' && la(k)), plein = v.plein, gens = plein ? (ou === 'foyer' ? FOYER : X.dansF()).filter(k => k !== 'moi').slice(0, 7) : tous;
+  E.masjid27 = v => { const s = S(), d = s.v27 || {}, ou = v.ou === 'foyer' ? 'foyer' : 'famille', tous = (ou === 'foyer' ? FOYER : X.dansF()).filter(k => k !== 'moi' && la(k)), plein = v.plein, gens = plein ? s.att29 || (ou === 'foyer' ? FOYER : X.dansF()).filter(k => k !== 'moi').slice(0, 7) : tous;
     const range = (l, c) => { const [y, e] = RANG28[c], g = plein ? [l] : assis(l), n = l.length + (c === 'h' ? 1 : 0), pas = Math.min(.25, .86 / Math.max(1, n)), x0 = .5 - pas * (n - 1) / 2; let i = 0, h = ''; const mil = c === 'h' ? Math.ceil((n - 1) / 2) : -1, pl = [];
       for (const q of g) for (const k of q) { if (i === mil) pl.push([null, i++]); pl.push([k, i++, q]); } if (mil >= i) pl.push([null, i]);
       for (const [k, j, q] of pl) { const x = x0 + pas * j, st = `left:${(x * 100).toFixed(1)}%;top:${(y + (j % 2 ? .012 : 0)) * 100}%;--e:${e};--d:${j * .09}s`; h += k ? `<button class="as28" style="${st}" data-a="feuille:joindre27/${k}" aria-label="Apprendre avec ${GENS[k][0]}${la(k) ? ', ' + la(k)[0] : ''}"><i class="ts28 ${q.length > 1 && !plein ? q.indexOf(k) ? 'dr' : 'ga' : ''}"></i>${rond(k)}<b>${GENS[k][0]}</b></button>` : `<button class="as28 ma28 ${v.la ? 'pris' : ''}" style="${st}" data-a="${plein ? 'rien28' : 'seul27'}" aria-label="Ta place. Commencer ta leçon"><i class="ts28"></i>${v.la ? moi('moi') : `<i class="rond26 vide28">${ic('Ajout')}</i>`}<b>${v.la ? 'Toi' : 'Ta place'}</b></button>`; }
