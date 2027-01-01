@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 # Tout ce que ce script démarre est arrêté à la sortie, sinon l'étape ne se termine jamais.
 trap 'adb -s emulator-5556 emu kill >/dev/null 2>&1; pkill -f "avd second" ; pkill -f "wrangler dev"; pkill -f workerd; pkill -x turnserver; true' EXIT
 echo no | avdmanager create avd --force -n second -k "system-images;android-34;google_apis;x86_64" -d pixel_6
-"$ANDROID_HOME/emulator/emulator" -avd second -port 5556 -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none > /tmp/second.log 2>&1 &
+"$ANDROID_HOME/emulator/emulator" -avd second -port 5556 -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front emulated > /tmp/second.log 2>&1 &
 adb -s emulator-5556 wait-for-device
 for i in $(seq 90); do [ "$(adb -s emulator-5556 shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 4; done
 # Deux téléphones sur une petite machine : on masque les fenêtres « ne répond pas » du système (les plantages restent lus).

@@ -493,6 +493,8 @@ class Ecran : ComponentActivity() {
         val tout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(12), dp(18), dp(12)); addView(libelle) }
         val cadre = if (x.video) FrameLayout(this) else null
         if (cadre == null) tout.addView(View(this), LinearLayout.LayoutParams(-1, 0, 1f)) else {
+            // L'autre en grand, moi en petit par-dessus.
+            x.liens[appelAvec]?.image?.let { cadre.addView(it, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER)) }
             x.local?.let { cadre.addView(it, FrameLayout.LayoutParams(dp(110), dp(150), Gravity.BOTTOM or Gravity.END)) }
             tout.addView(cadre, LinearLayout.LayoutParams(-1, 0, 1f))
         }
@@ -577,7 +579,7 @@ class Ecran : ComponentActivity() {
             "entre" -> if (x != null) {
                 x.appeler(qui) { sdp -> signaler(qui, signal("g-offre", "salle").put("sdp", sdp)) }
                 surveiller()
-            } else if (appelId == null && System.currentTimeMillis() - propose > 5 * 60_000) {
+            } else if (appelId == null && System.currentTimeMillis() - propose > 60_000) {
                 propose = System.currentTimeMillis()
                 val video = j.optBoolean("video")
                 AlertDialog.Builder(this).setMessage("${nomDe(qui)} a ouvert un appel de groupe ${if (video) "vidéo" else "audio"}.")

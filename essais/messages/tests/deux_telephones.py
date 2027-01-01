@@ -30,6 +30,28 @@ def noeuds(t):
 def photo(t, nom):
     open(f"{OUT}/{nom}.png", "wb").write(adb(t, "exec-out", "screencap", "-p", raw=True))
 
+def couleurs(t, x0, x1, y0, y1):
+    """Nombre de teintes dans un rectangle de l'écran (en fractions). Un fond uni ou une vidéo noire : 1."""
+    b = adb(t, "exec-out", "screencap", raw=True)
+    l, h = int.from_bytes(b[0:4], "little"), int.from_bytes(b[4:8], "little")
+    debut = len(b) - l * h * 4
+    vues = set()
+    for y in range(int(h * y0), int(h * y1), 12):
+        for x in range(int(l * x0), int(l * x1), 12):
+            i = debut + (y * l + x) * 4
+            vues.add(tuple(v >> 5 for v in b[i:i + 3]))
+    return len(vues)
+
+def image(t, zone, quoi, delai=30):
+    fin = time.time() + delai
+    while time.time() < fin:
+        n = couleurs(t, *zone)
+        if n >= 3:
+            return ok(f"{quoi} : image affichée ({n} teintes)")
+        time.sleep(2)
+    photo(t, "echec-image")
+    raise SystemExit(f"ÉCHEC : {quoi} : aucune image")
+
 def chercher(t, motif, delai=90):
     """Attend un texte (expression régulière, sans casse), en faisant défiler s'il faut."""
     fin, tour = time.time() + delai, 0
@@ -134,6 +156,11 @@ for genre, qui_coupe in (("audio", A), ("vidéo", B)):
     toucher(B, "^Répondre$")
     chercher(A, "En communication avec Bilal", 60); chercher(B, "En communication avec Ali", 60)
     time.sleep(3); photo(A, f"9-appel-{genre}")
+    if genre == "vidéo":
+        photo(B, "9-appel-vidéo-bilal")
+        for tel, nom in ((A, "Ali"), (B, "Bilal")):
+            image(tel, (0.1, 0.6, 0.3, 0.6), f"{nom} voit l'autre")
+            image(tel, (0.76, 0.92, 0.80, 0.86), f"{nom} se voit")
     toucher(qui_coupe, "^Raccrocher$")
     chercher(A, f"^Appel {genre}$"); chercher(B, f"^Appel {genre}$")
     ok(f"appel {genre} : sonne, répond, relié, raccroché des deux côtés")
@@ -161,7 +188,12 @@ if not (muet <= 2 and appuye >= 50 and relache <= 2):
 ok(f"groupe : micro coupé ({muet} paquets), parle en appuyant ({appuye}), coupé au relâché ({relache})")
 toucher(B, "^Quitter l'appel$"); chercher(A, "Toi seul")
 toucher(A, "^Quitter l'appel$"); ok("groupe : on quitte")
-toucher(A, "^Groupe vidéo$"); chercher(A, "Toi seul"); photo(A, "11-groupe-video"); toucher(A, "^Quitter l'appel$")
+toucher(A, "^Groupe vidéo$"); chercher(A, "Toi seul"); toucher(B, "^(Rejoindre|Groupe vidéo)$")
+chercher(A, "Bilal · relié", 60); chercher(B, "Ali · relié", 60); time.sleep(3); photo(A, "11-groupe-video")
+for tel, nom in ((A, "Ali"), (B, "Bilal")):
+    image(tel, (0.1, 0.9, 0.22, 0.35), f"groupe, {nom} : sa tuile")
+    image(tel, (0.1, 0.9, 0.43, 0.55), f"groupe, {nom} : la tuile de l'autre")
+toucher(B, "^Quitter l'appel$"); toucher(A, "^Quitter l'appel$")
 
 plantages = "".join(adb(t, "logcat", "-d", "-b", "crash") for t in (A, B))
 if PKG in plantages or any(f"ANR in {PKG}" in adb(t, "logcat", "-d") for t in (A, B)):
