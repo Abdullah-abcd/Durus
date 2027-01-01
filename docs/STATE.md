@@ -581,4 +581,5 @@ Application à part dans `essais/messages/` (rien dans l'appli de la famille). C
 Essayé : tests du coffre et du serveur, puis 2 téléphones virtuels (`essai-messages.yml`, lecture seule, captures jointes) avec une
 fausse clé d'accès. Détails et limites : `essais/messages/README.md`.
 En ligne depuis le 30 déc. ; sur ses 2 téléphones : clé d'accès, messages et retour marchent. 31 déc. : cartes perdues au secours
-(ancienne version restée installée) ; version 3 (affichée à l'écran, nouveau nom de fichier) livrée, résultat attendu.
+(ancienne version restée installée). 1er janv. : version 4 (quitter le compte, coller un lien), Play Protect demande
+un contrôle à l'installation ; résultat attendu.
