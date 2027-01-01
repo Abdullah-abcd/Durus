@@ -575,3 +575,14 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - `mesure/`: script measure copied from qg (workflow mesure.yml, read-only) + `durus.json`, `distance.py`, `liste.sha256`.
 - A yes to change whitelist/scholar files also updates `mesure/liste.sha256` (`sha256sum data/whitelist.json data/scholars.json data/scholar_meta.json`).
 - Merge to main only with their yes, and with [skip ci] (a plain push on main publishes).
+
+## Essai messages chiffrés (T-009, 30 déc., branche claude/project-thread-2os25w)
+Application à part dans `essais/messages/` (rien dans l'appli de la famille). Carte QG `durus--D-messages-prives` : « Oui, essaie ».
+Essayé : tests du coffre et du serveur, puis 2 téléphones virtuels (`essai-messages.yml`, lecture seule, captures jointes) avec une
+fausse clé d'accès. Détails et limites : `essais/messages/README.md`.
+En ligne depuis le 30 déc. ; sur ses 2 téléphones : clé d'accès, messages et retour marchent. 31 déc. : cartes perdues au secours
+(ancienne version restée installée). 1er janv. : version 4 (quitter le compte, coller un lien), Play Protect demande
+un contrôle à l'installation. RÉUSSI sur ses 2 téléphones (scan compris). Mettre les messages dans l'appli de la famille
+demande un nouveau oui.
+
+- Essai messages (T-020), version 6 (c72b657) : appels audio et vidéo, à deux et en groupe, micro coupé en groupe tant qu'on n'appuie pas. Essai à 2 téléphones virtuels vert ; jamais essayé sur de vrais téléphones. Plus tard, avec son oui : sonnerie application fermée (FCM), relais pour réseau mobile (TURN), serveur pour grands groupes.

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Chat de famille (essai)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><button id="retour" hidden aria-label="Retour">‹</button><h1 id="titre">Famille</h1><span id="reseau"></span></header>
+<p class="essai">Essai : faux messages seulement.</p>
+<main>
+  <ul id="liste"></ul>
+  <ol id="fil" hidden></ol>
+</main>
+<footer>
+  <form id="saisie" hidden>
+    <label class="joindre" aria-label="Joindre un fichier">+<input id="fichier" type="file" hidden></label>
+    <input id="texte" placeholder="Message" autocomplete="off" maxlength="4000">
+    <button aria-label="Envoyer">➤</button>
+  </form>
+  <button id="ecouter">▶ Écouter une leçon (son d'essai)</button>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
