@@ -107,7 +107,7 @@ class Appel(private val context: Context, val video: Boolean, private val groupe
                     ui.post { if (actuel()) { if (s == PeerConnection.PeerConnectionState.CONNECTED) { lien.relie = true; regler(lien) }; surEtat(qui, s) } }
                 }
                 override fun onIceGatheringChange(s: PeerConnection.IceGatheringState) {
-                    if (s == PeerConnection.IceGatheringState.COMPLETE) ui.post { if (actuel()) livrer(lien) }
+                    trace("collecte $s")
                 }
                 override fun onTrack(t: RtpTransceiver) {
                     (t.receiver.track() as? VideoTrack)?.let { v -> ui.post { if (actuel()) lien.image?.let(v::addSink) } }
@@ -116,7 +116,7 @@ class Appel(private val context: Context, val video: Boolean, private val groupe
                 override fun onIceConnectionChange(s: PeerConnection.IceConnectionState) { trace("glace $s") }
                 override fun onIceCandidateError(e: IceCandidateErrorEvent) { trace("adresse refusée ${e.url} ${e.errorCode} ${e.errorText}") }
                 override fun onIceConnectionReceivingChange(b: Boolean) {}
-                override fun onIceCandidate(c: IceCandidate) {}
+                override fun onIceCandidate(c: IceCandidate) { trace("trouvée ${c.sdp}") }
                 override fun onIceCandidatesRemoved(c: Array<out IceCandidate>) {}
                 override fun onAddStream(s: MediaStream) {}
                 override fun onRemoveStream(s: MediaStream) {}
@@ -142,6 +142,20 @@ class Appel(private val context: Context, val video: Boolean, private val groupe
 
     private fun rate(lien: Lien, pourquoi: String = "") { if (BuildConfig.CLE_ESSAI) android.util.Log.i("essai-appel", "raté $pourquoi"); ui.post { if (!ferme && liens[lien.qui] === lien) surEtat(lien.qui, PeerConnection.PeerConnectionState.FAILED) } }
 
+    /**
+     * On envoie une seule fois, avec les adresses dedans. Partir trop tôt envoie un message sans aucune adresse, et
+     * l'appel ne passe jamais (vu le 1er janvier). On attend donc une adresse joignable de l'extérieur, puis 2 s pour
+     * les autres ; 12 s au plus.
+     */
+    private fun attendre(lien: Lien, tour: Int, fin: Int) {
+        if (ferme || liens[lien.qui] !== lien || lien.pret == null) return
+        val moitie = lien.pc.localDescription?.description.orEmpty()
+        val complet = lien.pc.iceGatheringState() == PeerConnection.IceGatheringState.COMPLETE && "a=candidate" in moitie
+        if (complet || tour >= fin) return livrer(lien)
+        val dehors = "typ relay" in moitie || "typ srflx" in moitie
+        ui.postDelayed({ attendre(lien, tour + 1, if (dehors) minOf(fin, tour + 4) else fin) }, 500)
+    }
+
     private fun livrer(lien: Lien) {
         val pret = lien.pret ?: return
         lien.pret = null
@@ -151,7 +165,7 @@ class Appel(private val context: Context, val video: Boolean, private val groupe
         pret(moitie)
     }
 
-    /** Crée notre moitié, puis attend les adresses (3 s au plus) pour tout envoyer en un seul message. */
+    /** Crée notre moitié, puis attend les adresses pour tout envoyer en un seul message. */
     private fun creer(lien: Lien, offre: Boolean, pret: (String) -> Unit) {
         val suite = object : Suite({ rate(lien, it) }) {
             override fun onCreateSuccess(d: SessionDescription) {
@@ -159,7 +173,7 @@ class Appel(private val context: Context, val video: Boolean, private val groupe
                     if (ferme || liens[lien.qui] !== lien) return@post
                     lien.pret = pret
                     lien.pc.setLocalDescription(Suite { rate(lien, it) }, d)
-                    ui.postDelayed({ if (!ferme && liens[lien.qui] === lien) livrer(lien) }, 3000)
+                    attendre(lien, 0, 24)
                 }
             }
         }
