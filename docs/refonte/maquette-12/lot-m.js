@@ -66,7 +66,7 @@
     riviere: { r: .563, P: [[.62, .93], [.55, .85], [.66, .76], [.56, .67]], som: [.5, .4], ciel: '#68cdd2', sol: '#2d9a94' },
     ruelle: { r: .563, P: [[.5, .94], [.46, .84], [.47, .76], [.45, .69], [.45, .635]], som: [.45, .5], ciel: '#63c8cb', sol: '#f1e1d6' },
     pave: { r: .563, P: [[.5, .94], [.56, .86], [.54, .78], [.57, .71], [.58, .665]], som: [.58, .52], ciel: '#74c9cb', sol: '#e6d8d4' } };
-  PAYS28.kasbah = { r: .478, P: [[.5, .9], [.5, .8], [.6, .7], [.5, .6], [.6, .5], [.53, .435]], som: [.52, .245], ciel: '#82cdc8', sol: '#b9b0cf' };
+  PAYS28.kasbah = { r: .478, P: [[.47, .9], [.5, .78], [.6, .65], [.53, .575], [.66, .485], [.52, .425]], som: [.53, .3], ciel: '#82cdc8', sol: '#5d8a4c' };
   const DE28 = { fond: 'kasbah', priere: 'escalier', wudu: 'riviere', arabe: 'arche' }, LIVRE28 = ['colline', 'village', 'pave', 'ruelle', 'pave', 'escalier', 'arche', 'riviere'];
   const pays28 = s => DE28[s.id] || (s.livre ? LIVRE28[(s.chap - 1) % LIVRE28.length] : null);
   X.pays28 = { PAYS28, pays28 };
