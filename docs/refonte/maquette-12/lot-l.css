@@ -63,6 +63,5 @@
 .salle27~.dit,.app:has(.mic27) .dit{bottom:auto!important;top:132px!important;height:max-content}
 /* onglets peints, du même pinceau que l'oasis */
 .onglets button i{width:44px;height:38px;background:center/contain no-repeat;opacity:.72;filter:saturate(.75);transition:transform .3s cubic-bezier(.2,1.6,.4,1),opacity .3s}.onglets button i svg{display:none}.onglets button.a i{background:center/contain no-repeat;opacity:1;filter:drop-shadow(0 0 9px #f4bd5a99);transform:translateY(-3px) scale(1.16)}
-.onglets button:nth-child(1) i{background-image:url(img/v-n-jour.webp)!important}.onglets button:nth-child(2) i{background-image:url(img/v-n-sentier.webp)!important}.onglets button:nth-child(3) i{background-image:url(img/v-n-coran.webp)!important}.onglets button:nth-child(4) i{background-image:url(img/v-n-explorer.webp)!important}.onglets button:nth-child(5) i{background-image:url(img/v-n-famille.webp)!important}
 .app .onglets button{opacity:1}.app .onglets button.a{color:var(--or)}
 .att27t{color:#fffaf1!important;font-weight:650}
