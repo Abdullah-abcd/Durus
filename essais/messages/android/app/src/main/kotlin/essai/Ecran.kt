@@ -188,6 +188,13 @@ class Ecran : ComponentActivity() {
             return montrer(colonne(*vues.toTypedArray()))
         }
         vues += bouton("Me connecter") { cle({ it.retrouver() }) { f -> f.entrer() } }
+        val colle = champ("Colle ici le lien d'invitation")
+        vues += colle
+        vues += bouton("Utiliser ce lien", false) {
+            // On accepte tout le message reçu : seul le lien dedans compte.
+            val lien = Regex("https?://\\S+/i/[^\\s]+").find(colle.text.toString())?.value
+            invitationDe(lien?.let(android.net.Uri::parse))?.let { accueil(it) } ?: dire("Colle le lien d'invitation que tu as reçu.")
+        }
         vues += bouton("Scanner une invitation", false) { scanner.launch(lecteur("Code d'invitation")) }
         vues += bouton("J'ai perdu mon accès : un proche m'aide", false) { perdu() }
         val page0 = colonne(*vues.toTypedArray())
@@ -242,11 +249,18 @@ class Ecran : ComponentActivity() {
                     partager(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
                         .putExtra(android.content.Intent.EXTRA_TEXT, "Rejoins la famille : $lien"))
                 },
+                bouton("Copier le lien", false) { copier(lien) },
                 bouton("Envoyer l'application", false) { envoyerAppli() },
                 texte(lien, 12f).apply { setTextIsSelectable(true) },
                 bouton("Retour", false) { discussions() },
             ))
         }
+    }
+
+    private fun copier(t: String) {
+        (getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+            .setPrimaryClip(android.content.ClipData.newPlainText("Durus", t))
+        Toast.makeText(this, "Copié", Toast.LENGTH_SHORT).show()
     }
 
     private fun partager(i: android.content.Intent) = startActivity(android.content.Intent.createChooser(i, "Envoyer avec"))
@@ -291,6 +305,7 @@ class Ecran : ComponentActivity() {
             texte("Montre ce code à un proche", 24f, VERT),
             texte("Il doit te voir, en vrai ou en vidéo. Sur son téléphone : « Aider un proche à revenir ». Le code marche une heure."),
             qr, texte(d.code, 13f).apply { setTextIsSelectable(true) },
+            bouton("Copier le code", false) { copier(d.code) },
             bouton("Annuler", false) { confirmerOubli { tiroir.vider(); famille = null; accueil() } },
         ))
     }
@@ -315,9 +330,17 @@ class Ecran : ComponentActivity() {
         }
         vues += bouton("Inviter quelqu'un", false) { inviter() }
         vues += bouton("Aider un proche à revenir", false) { choisirProche() }
+        vues += bouton("Quitter ce compte", false) { quitter() }
         vues += texte(VERSION, 13f)
         vus = signature(f)
         montrer(colonne(*vues.toTypedArray()))
+    }
+
+    private fun quitter() {
+        AlertDialog.Builder(this)
+            .setMessage("Ce téléphone oublie ton compte. Rien n'est effacé : tu reviens avec « Me connecter », ou avec l'aide d'un proche.")
+            .setPositiveButton("Quitter") { _, _ -> tiroir.vider(); brouillons.clear(); envois.clear(); aSecourir = null; accueil() }
+            .setNegativeButton("Annuler", null).show()
     }
 
     private fun rendre(m: Membre) {
@@ -343,11 +366,13 @@ class Ecran : ComponentActivity() {
             .setMessage("Seulement si tu vois ${m.nom} devant toi ou en vidéo. Un code reçu par message ne compte pas. " +
                 "Ton téléphone lui rendra vos messages et ceux de la famille.")
             .setView(colle)
-            .setPositiveButton("Scanner le code") { _, _ ->
+            .setPositiveButton("Valider le code collé") { _, _ ->
                 aSecourir = m.compte
-                if (colle.text.isNotBlank()) secourir(colle.text.toString())
-                else scanner.launch(lecteur("Code de ${m.nom}"))
+                val t = colle.text.toString()
+                if (t.isBlank()) dire("Colle le code, ou touche « Scanner avec la caméra ».")
+                else secourir(Regex("DURUS:[0-9a-fA-F-]{36}:[0-9a-fA-F]+").find(t)?.value ?: t)
             }
+            .setNeutralButton("Scanner avec la caméra") { _, _ -> aSecourir = m.compte; scanner.launch(lecteur("Code de ${m.nom}")) }
             .setNegativeButton("Annuler", null).show()
     }
 

@@ -87,12 +87,12 @@ for t in (A, B):
 # La première personne crée la famille ; la seconde arrive par un lien d'invitation. Aucun code à taper.
 lancer(A, "ali")
 ecrire(A, "^Ton prénom$", "Ali"); toucher(A, "^Créer la famille$"); chercher(A, "Bonjour Ali")
-chercher(A, "^Version 3$"); toucher(A, "Inviter quelqu'un"); lien = chercher(A, "^http.*/i/")[0]; photo(A, "0-invitation")
+chercher(A, "^Version 4$"); toucher(A, "Inviter quelqu'un"); lien = chercher(A, "^http.*/i/")[0]; photo(A, "0-invitation")
 toucher(A, "^Retour$")
 adb(B, "shell", "pm", "clear", PKG); time.sleep(5)
-adb(B, "shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", lien, "-n", f"{PKG}/.Ecran", "--es", "compte_essai", "bilal")
-chercher(B, "Tu es invité"); photo(B, "0b-invite")
-ecrire(B, "^Ton prénom$", "Bilal"); toucher(B, "^Rejoindre$"); chercher(B, "Bonjour Bilal"); ok("invitation par lien, sans code")
+lancer(B, "bilal", neuf=False)
+ecrire(B, "Colle ici le lien", lien); toucher(B, "^Utiliser ce lien$"); chercher(B, "Tu es invité"); photo(B, "0b-invite")
+ecrire(B, "^Ton prénom$", "Bilal"); toucher(B, "^Rejoindre$"); chercher(B, "Bonjour Bilal"); ok("invitation par lien collé, sans code")
 toucher(A, "^Bilal$")
 ecrire(A, "^Message$", "salam Bilal"); toucher(A, "^Envoyer$"); chercher(A, "^salam Bilal$")
 toucher(B, "^Ali$"); chercher(B, "^salam Bilal$"); photo(B, "1-bilal-recoit")
@@ -100,18 +100,22 @@ ecrire(B, "^Message$", "wa alaykum"); toucher(B, "^Envoyer$")
 chercher(A, "^wa alaykum$"); photo(A, "2-ali-conversation"); ok("message privé dans les deux sens")
 toucher(A, "‹"); toucher(A, "carte \\(\\+1\\)"); chercher(A, "1 cartes apprises"); photo(A, "3-ali-accueil")
 
+# Quitter puis revenir seul, sans rien réinstaller.
+toucher(A, "Quitter ce compte"); toucher(A, "^Quitter$"); toucher(A, "^Me connecter$"); chercher(A, "Bonjour Ali"); chercher(A, "1 cartes apprises")
+ok("quitter puis revenir seul")
+
 # Changement de téléphone : données effacées, même clé d'accès.
 lancer(A, "ali"); toucher(A, "^Me connecter$"); chercher(A, "Bonjour Ali"); chercher(A, "1 cartes apprises")
 lancer(A, "ali", neuf=False); toucher(A, "^Bilal$"); chercher(A, "^salam Bilal$"); chercher(A, "^wa alaykum$")
 photo(A, "4-nouveau-telephone"); ok("téléphone neuf : compte, messages et progrès retrouvés")
 
 # Clé d'accès perdue : Bilal se porte garant avec le code (la caméra n'est pas essayée ici).
-lancer(A, "ali-autre-google")
-toucher(A, "J'ai perdu mon accès"); ecrire(A, "^Ton prénom$", "Ali"); toucher(A, "^Continuer$"); chercher(A, "Montre ce code"); photo(A, "5-code-de-secours")
+lancer(A, "ali", neuf=False)
+toucher(A, "Quitter ce compte"); toucher(A, "^Quitter$"); toucher(A, "J'ai perdu mon accès"); ecrire(A, "^Ton prénom$", "Ali"); toucher(A, "^Continuer$"); chercher(A, "Montre ce code"); photo(A, "5-code-de-secours")
 code = chercher(A, "^DURUS:")[0]
 toucher(B, "‹"); toucher(B, "Aider un proche à revenir"); toucher(B, "^Ali$")
 chercher(B, "en vidéo"); photo(B, "6-bilal-confirme")
-ecrire(B, "ou colle le code ici", code); toucher(B, "Scanner le code")
+ecrire(B, "ou colle le code ici", code); toucher(B, "Valider le code collé")
 chercher(B, "C'est fait : 2 messages rendus"); toucher(B, "^OK$")
 chercher(A, "Bonjour Ali", 60); chercher(A, "1 cartes apprises"); toucher(A, "^Bilal$"); chercher(A, "^salam Bilal$"); chercher(A, "^wa alaykum$")
 chercher(A, "rendu par Bilal"); photo(A, "7-revenu"); ok("secours par un proche : messages et progrès rendus")
