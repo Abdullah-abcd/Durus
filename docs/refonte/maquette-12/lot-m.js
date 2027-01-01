@@ -60,12 +60,13 @@
   /* r : largeur sur hauteur ; P : le chemin dans la peinture, du bas vers le haut ; som : là où il mène */
   const PAYS28 = {
     colline: { r: .478, P: [[.5, .9], [.5, .835], [.6, .734], [.66, .68], [.65, .63], [.56, .577], [.6, .53], [.63, .48], [.53, .435]], som: [.52, .245], ciel: '#82cdc8', sol: '#b9b0cf' },
+    village: { r: .478, P: [[.48, .95], [.58, .87], [.6, .79], [.65, .71], [.66, .645], [.62, .575], [.5, .505], [.66, .455]], som: [.5, .24], ciel: '#7cc9c4', sol: '#b9b0cf' },
     escalier: { r: .563, P: [[.5, .94], [.58, .84], [.59, .76], [.6, .7], [.62, .64], [.6, .575]], som: [.6, .36], ciel: '#6fcbd0', sol: '#efe3dc' },
     arche: { r: .563, P: [[.5, .94], [.55, .86], [.53, .775], [.53, .715]], som: [.5, .5], ciel: '#77c5c6', sol: '#d9cbd8' },
     riviere: { r: .563, P: [[.62, .93], [.55, .85], [.66, .76], [.56, .67]], som: [.5, .4], ciel: '#68cdd2', sol: '#2d9a94' },
     ruelle: { r: .563, P: [[.5, .94], [.46, .84], [.47, .76], [.45, .69], [.45, .635]], som: [.45, .5], ciel: '#63c8cb', sol: '#f1e1d6' },
     pave: { r: .563, P: [[.5, .94], [.56, .86], [.54, .78], [.57, .71], [.58, .665]], som: [.58, .52], ciel: '#74c9cb', sol: '#e6d8d4' } };
-  const DE28 = { priere: 'escalier', wudu: 'riviere', arabe: 'arche' }, LIVRE28 = ['colline', 'ruelle', 'pave', 'escalier', 'arche', 'riviere'];
+  const DE28 = { priere: 'escalier', wudu: 'riviere', arabe: 'arche' }, LIVRE28 = ['colline', 'village', 'pave', 'ruelle', 'pave', 'escalier', 'arche', 'riviere'];
   const pays28 = s => DE28[s.id] || (s.livre ? LIVRE28[(s.chap - 1) % LIVRE28.length] : null);
   X.pays28 = { PAYS28, pays28 };
   const courbe = l => { let d = `M${l[0][0].toFixed(1)} ${l[0][1].toFixed(1)}`; for (let i = 0; i < l.length - 1; i++) { const p = l[i - 1] || l[i], a = l[i], b = l[i + 1], c = l[i + 2] || b; d += `C${(a[0] + (b[0] - p[0]) / 6).toFixed(1)} ${(a[1] + (b[1] - p[1]) / 6).toFixed(1)} ${(b[0] - (c[0] - a[0]) / 6).toFixed(1)} ${(b[1] - (c[1] - a[1]) / 6).toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`; } return d; };
@@ -93,7 +94,77 @@
   /* Aujourd'hui aussi change de paysage avec le sentier */
   const jourP = E.jour; E.jour = v => { const r = jourP(v); window.Voyage.pays(pays28(sen(S().mon))); return r; };
 
-  /* ================= LES DEUX JARDINS : la flèche répond ; les mots vont à tout le monde ================= */
+  /* ================= DEUX FAMILLES, PUIS LES GROUPES ================= */
+  Object.assign(GENS, { f1: ['Sara', 'p_flower-tulip', '#b8478c'], f2: ['Ibrâhîm', 'p_rocket-launch', '#2f6fb0'], f3: ['Khadîja', 'p_star', '#d08a1f'], gfoyer: ['Mon foyer', 'Home', '#2f8a78', 1] });
+  for (const [k, f, h, l, on] of [['f1', 'coupoles', 1, 1, 1], ['f2', 'tente', 0, 1, 1], ['f3', 'pointe', 0, 0, 0]]) { X.maisons[k] = { f, h, l }; X.plus[k] = !!on; }
+  const FOYER = ['moi', 'f1', 'f2', 'f3'], lieuxA = X.lieux;
+  X.lieux = () => { const s = S(); if (s.sansGroupe) return lieuxA(); if (s.proches) s.proches.foyer = FOYER; const ou = X.vil().ou; return [['famille', 'Famille', 'Home'], ['foyer', 'Foyer', 'Heart'], ou === 'amis' ? ['amis', 'Amis', 'Gens'] : ou === 'loin' ? ['loin', 'Cousins', 'Gens'] : ['groupes', 'Groupes', 'Gens']]; };
+  const lieuA = A.lieu24; A.lieu24 = k => { const s = S(); if (k === 'groupes' || (k === X.vil().ou && ['amis', 'loin'].includes(k))) { s.feuille = 'groupes28'; return api.dessine(); } lieuA(k); };
+  F.groupes28 = () => `<h2>Tes groupes</h2><div class="gp28">${[['amis', 'Amis', X.outils.AMIS], ['loin', 'Cousins', X.outils.COUSINS]].map(([k, n, l]) => `<button data-a="groupe28:${k}"><span class="pile26">${l.slice(0, 4).map(q => rond(q)).join('')}</span><b>${n}</b><small>${l.length}</small>${ic('Right')}</button>`).join('')}</div><button class="pale" data-a="feuille:ajouter">${ic('Ajout')}Nouveau groupe</button>`;
+  A.groupe28 = k => { S().feuille = null; lieuA(k); }; NOM.groupes28 = 'Tes groupes';
+
+  /* ================= LA MASJID : la même pour tout le village. On voit les siens, assis, et sa place qui attend ================= */
+  const FEMMES = ['mere', 'soeur', 'gmere', 'tan', 'cousine', 'cousi', 'niece', 'c1', 'c3', 'c5', 'c7', 'c9', 'f1', 'f3'];
+  /* ceux qui suivent la même leçon sont côte à côte */
+  const assis = l => { const g = {}; for (const k of l) (g[la(k)[0]] ||= []).push(k); return Object.values(g).sort((a, b) => b.length - a.length); };
+  const RANG28 = { h: [.53, .84], f: [.735, 1] };
+  E.masjid27 = v => { const s = S(), d = s.v27 || {}, ou = v.ou === 'foyer' ? 'foyer' : 'famille', tous = (ou === 'foyer' ? FOYER : X.dansF()).filter(k => k !== 'moi' && la(k)), plein = v.plein, gens = plein ? (ou === 'foyer' ? FOYER : X.dansF()).filter(k => k !== 'moi').slice(0, 7) : tous;
+    const range = (l, c) => { const [y, e] = RANG28[c], g = plein ? [l] : assis(l), n = l.length + (c === 'h' ? 1 : 0), pas = Math.min(.25, .86 / Math.max(1, n)), x0 = .5 - pas * (n - 1) / 2; let i = 0, h = ''; const mil = c === 'h' ? Math.ceil((n - 1) / 2) : -1, pl = [];
+      for (const q of g) for (const k of q) { if (i === mil) pl.push([null, i++]); pl.push([k, i++, q]); } if (mil >= i) pl.push([null, i]);
+      for (const [k, j, q] of pl) { const x = x0 + pas * j, st = `left:${(x * 100).toFixed(1)}%;top:${(y + (j % 2 ? .012 : 0)) * 100}%;--e:${e};--d:${j * .09}s`; h += k ? `<button class="as28" style="${st}" data-a="feuille:joindre27/${k}" aria-label="Apprendre avec ${GENS[k][0]}${la(k) ? ', ' + la(k)[0] : ''}"><i class="ts28 ${q.length > 1 && !plein ? q.indexOf(k) ? 'dr' : 'ga' : ''}"></i>${rond(k)}<b>${GENS[k][0]}</b></button>` : `<button class="as28 ma28 ${v.la ? 'pris' : ''}" style="${st}" data-a="${plein ? 'rien28' : 'seul27'}" aria-label="Ta place. Commencer ta leçon"><i class="ts28"></i>${v.la ? moi('moi') : `<i class="rond26 vide28">${ic('Ajout')}</i>`}<b>${v.la ? 'Toi' : 'Ta place'}</b></button>`; }
+      return h; };
+    const H = gens.filter(k => !FEMMES.includes(k)), Fe = gens.filter(k => FEMMES.includes(k)), lum = borne(.25 + gens.length * .12);
+    const go = v.c > 0 ? `<div class="cpt28" role="status"><b>${v.c}</b><span>${esc(SOIR[st().choix ?? 0][0])}</span></div>` : '';
+    return { scene: 'dunes', type: 'rien', seul: 1, cl: 'mj27 mj28', corps: `<div class="sal28" style="--l:${lum}"><img src="img/p-salle.webp" alt=""><u></u><div class="pl28">${range(H, 'h')}${range(Fe, 'f')}</div></div><header class="tete">${bt('retour', 'Back', 'Retour', 'verre')}<h1>La masjid</h1><span class="droite">${plein ? '' : bt('feuille:voir27', d.cache ? 'Lock' : 'Eye', d.cache ? 'Tu es caché. Changer' : 'On te voit. Changer', 'verre')}</span></header>${go || (plein ? '' : `<button class="nb28" data-a="feuille:grande27">${ic('Mosquee')}<b>${nb(String((d.lecons || 1860)))}</b> leçons apprises ici</button>`)}`,
+      pied: plein ? '' : `<button class="plein" data-a="seul27">${ic('PlayFilled')}M’asseoir et apprendre</button><button class="pale" data-a="va:soir28">${ic('Lanterne')}Ce soir, tous ensemble</button>` }; };
+  A.rien28 = () => {};
+  F.grande27 = () => { const d = S().v27 || { niv: 2, lecons: 1860 }, n = d.vu || d.niv; return `<div class="cg27"><img src="${I('m' + n)}" alt="" class="n${n}"></div><h2>La masjid de toute la famille</h2><p>La même pour tous. Chaque leçon de chacun la fait grandir.</p><div class="niv27">${[1, 2, 3].map(q => `<button data-a="niv27:${q}" class="${n === q ? 'on' : ''} ${q > d.niv ? 'loin' : ''}" aria-label="Étape ${q}"><img src="${I('m' + q)}" alt=""></button>`).join('')}</div><div class="bar27"><i style="width:${d.lecons / 25}%"></i></div><small class="ex27">Encore ${nb(String(2500 - d.lecons))} leçons, tous ensemble, et elle grandit</small>`; }; NOM.grande27 = 'La masjid de la famille';
+
+  /* ================= LE RENDEZ-VOUS DU SOIR : une heure, une leçon, tout le monde ================= */
+  const SOIR = [['La prière', 'tapis', '12 min'], ['Le bon comportement', 'dattes', '9 min'], ['Les ablutions', 'eau', '14 min']];
+  const VIENT = ['mere', 'pere', 'soeur', 'gpere', 'gmere', 'frere', 'petit', 'onc', 'tan'], OUI = ['mere', 'pere', 'soeur', 'gmere'];
+  const lant = (on, c) => `<svg viewBox="0 0 48 64" aria-hidden="true"><path d="M24 2v8" stroke="#f6d9a0" stroke-width="2.500"/><path d="M14 18C15 12 20 10 24 9c4 1 9 3 10 9z" fill="#e0a94e"/><path d="M12 18h24v3H12z" fill="#f4c970"/><path d="M14 21h20l3 24H11z" fill="${on ? '#ffe7a8' : '#40477a'}"/><path d="M14 21h20l3 24H11zM24 21v24M12.500 33h23" fill="none" stroke="#e0a94e" stroke-width="2"/><path d="M10 45h28l-3 7H13z" fill="#e0a94e"/>${on ? `<path d="M24 41c-5 0-6-4-4-7 1 1 2 1 2-1 0-3 1-5 3-6 0 3 4 5 4 9 0 3-2 5-5 5z" fill="#f58a2e"/>` : ''}</svg>`;
+  E.soir28 = v => { const s = S(), q = st(), mien = q.soir, l = ['moi', ...VIENT.filter(k => k in GENS)], c = SOIR[q.choix ?? 0], n = OUI.length + (mien ? 1 : 0), jours = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+    return { scene: 'dunes-nuit', type: 'rien', seul: 1, cl: 'so28', corps: `<img class="int27" src="img/p-soir.webp" alt=""><header class="tete">${bt('retour', 'Back', 'Retour', 'verre')}<h1>Ce soir, ensemble</h1><span></span></header>
+      <div class="he28"><b>20:30</b><span>${mien ? 'Tu viens. On te prévient' : `${n} viennent déjà`}</span></div><div class="lt28">${l.map((k, i) => { const on = k === 'moi' ? mien : OUI.includes(k); return `<span class="${on ? 'on' : ''} ${k === 'moi' ? 'mo' : ''}" style="--i:${i}">${lant(on)}${rond(k)}<b>${GENS[k][0]}</b></span>`; }).join('')}</div>
+      <button class="ch28b" data-a="feuille:choix28"><i ${img(c[1])}></i><span><small>${q.choix === null ? 'Choisie par Mère' : 'Ton choix'} · ${c[2]}</small><b>${c[0]}</b></span>${ic('Pen')}</button>
+      <div class="sm28">${jours.map((j, i) => `<span class="${i < 4 && q.semaine[i] ? 'on' : ''} ${i === 4 ? 'au' : ''}"><i></i>${j}</span>`).join('')}</div>`,
+      pied: mien ? `<button class="plein" data-a="heure28">${ic('PlayFilled')}Voir ce qui se passe à 20:30</button><button class="to28 ${q.soirs ? 'on' : ''}" data-a="soirs28" aria-pressed="${!!q.soirs}"><i></i>Tous les soirs</button>` : `<button class="plein" data-a="viens28">${ic('Lanterne')}Je viens</button><button class="to28 ${q.soirs ? 'on' : ''}" data-a="soirs28" aria-pressed="${!!q.soirs}"><i></i>Tous les soirs</button>` }; };
+  api.NOMV && (api.NOMV.soir28 = 'Ce soir, ensemble');
+  A.viens28 = () => { st().soir = 1; api.dessine(); vib([10, 60, 14]); api.dire('Ta lanterne est allumée'); };
+  A.soirs28 = () => { st().soirs = st().soirs ? 0 : 1; api.dessine(); vib(8); };
+  F.choix28 = () => `<h2>La leçon de ce soir</h2><div class="cx28">${SOIR.map(([t, im, d], i) => `<button data-a="choix28:${i}" class="${(st().choix ?? 0) === i ? 'on' : ''}" aria-pressed="${(st().choix ?? 0) === i}"><i ${img(im)}></i><span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div><p>Chacun choisit à son tour. Ce soir Mère, demain toi.</p>`; NOM.choix28 = 'La leçon de ce soir';
+  A.choix28 = i => { st().choix = +i; S().feuille = null; api.dessine(); api.dire('Proposé à tout le monde'); };
+  /* à l'heure dite : la masjid se remplit, trois secondes, et la leçon part chez tous en même temps */
+  A.heure28 = () => { const s = S(); s.feuille = s.notif = null; const v = { n: 'masjid27', plein: 1, la: 1, c: 5 }; s.pile.push(v); api.dessine(); vib([12, 80, 12]); const pas = () => { if (!vivant(s) || api.vue() !== v) return; v.c--; if (v.c > 0) { const b = api.q$('.cpt28 b'); if (b) { b.textContent = v.c; b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; } vib(6); return setTimeout(pas, 1000); } s.salle27 = { l: ['pere', 'mere', 'soeur', 'gmere'], arr: 1, soir: 1 }; s.pile = [{ n: 'jour' }]; A.reprendre(); vib([20, 50, 20]); }; setTimeout(pas, 1400); };
+
+  /* ================= CE QU'ON CONSTRUIT TOUS ENSEMBLE ================= */
+  const PROJ = [['Un puits', 'puits', 60, ['mere', 'pere', 'gpere', 'soeur']], ['Une bibliothèque', 'biblio', 120, []]];
+  F.projet28 = () => { const s = S(), q = st(), fini = q.projet >= 60, [n, im, but, qui] = PROJ[0], f = borne(q.projet / but), lum = (s.v27?.lum ?? 14), don = Math.min(5, but - q.projet, lum);
+    return `<div class="pj28"><img src="${I(im)}" alt=""><img class="co" src="${I(im)}" alt="" style="clip-path:inset(${(1 - f) * 100}% 0 0 0)"></div><h2>${fini ? 'Le puits est au village' : 'Un puits pour le village'}</h2>${fini ? '<p>Vous l’avez construit ensemble.</p>' : ''}<div class="pb28"><i style="width:${f * 100}%"></i><b>${ic('Star')}${q.projet} sur ${but}</b></div><div class="pg28">${[...(q.moi ? ['moi'] : []), ...qui].map(k => rond(k)).join('')}<span>ont donné</span></div>${fini ? `<button class="plein" data-a="feuille:">${ic('Check')}Al-hamdou lillah</button><p class="su28">Ensuite : une bibliothèque</p>` : `<button class="plein" data-a="donne28" ${don > 0 ? '' : 'disabled'}>${ic('Star')}Donner ${pl(don, 'lumière')}</button><p>Tu en as ${lum}. Une leçon en donne 3, et 6 à plusieurs.</p>`}`; }; NOM.projet28 = 'Construire ensemble';
+  A.donne28 = () => { const s = S(), q = st(), v = s.v27 ||= { lum: 14 }, n = Math.min(5, 60 - q.projet, v.lum ?? 14); if (n <= 0) return; v.lum = (v.lum ?? 14) - n; q.projet += n; q.moi = 1; const fini = q.projet >= 60; api.dessine(); vib(fini ? [20, 60, 20, 60, 40] : 12); const e = api.q$('.pj28'); e?.classList.add(fini ? 'fait' : 'plus'); };
+  const porteA = X.porte28 = z => { const e = z.querySelector('.v26'), q = e?._m; if (!q || X.vil().ou !== 'famille') return; e.querySelector('.pro28')?.remove(); const f = borne(st().projet / 60), w = q.w * .4; e.insertAdjacentHTML('beforeend', `<button class="pro28 ${f >= 1 ? 'fait' : ''}" data-a="feuille:projet28" style="left:${q.x - q.w * .5 - w * 1.05}px;top:${q.y - w * 1.12}px;width:${w}px" aria-label="Le puits, construit ensemble, ${Math.round(f * 100)} pour cent"><img src="${I('puits')}" alt=""><img class="co" src="${I('puits')}" alt="" style="clip-path:inset(${(1 - f) * 100}% 0 0 0)">${f < 1 ? `<u><i style="width:${f * 100}%"></i></u>` : ''}</button>`); };
+  const ecrB = X.ecran; X.ecran = () => { const r = ecrB(), ap = r.apres, p0 = X.porte; r.apres = z => { ap?.(z); porteA(z); }; if (!p0._28) { const f = z => { p0(z); porteA(z); }; f._28 = 1; X.porte = f; } return r; };
+
+  /* ================= LE GRAND JOUR : on voit chaque fleur s'ouvrir, puis ce qu'on a gagné ================= */
+  const TEINT = ['#f58f97', '#f2703f', '#fff3dc', '#f6b945', '#d565a5'];
+  X.floraison = (z, b) => { const s = S(), H = b.offsetHeight, W = b.clientWidth, P = []; (b._pl || []).forEach((p, i) => { for (let j = 0; j < 5; j++) { const a = (i * 2.3 + j * 1.256) % 6.283; P.push([p.x + Math.cos(a) * p.h * (.42 + j % 2 * .12), p.y - 2 + Math.sin(a) * p.h * .1 + (j % 3) * 4, p.h * (.15 + (j * 7 % 4) * .025)]); } });
+    for (let i = 0; i < 12; i++) P.push([W * (.04 + .92 * ((i * 61.8) % 100) / 100), H * (.42 + .5 * ((i * 37) % 100) / 100), 15 + i % 3 * 4]); P.sort((a, c) => a[1] - c[1]);
+    const y0 = P[0]?.[1] || 0, dy = (P.at(-1)?.[1] || 1) - y0 || 1; const svg = P.map(([x, y, r], i) => `<i style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;--r:${r.toFixed(0)}px;--d:${(3.2 + (y - y0) / dy * 4 + (i % 4) * .12).toFixed(2)}s"><svg viewBox="-12 -12 24 24">${[0, 1, 2, 3, 4].map(k => `<ellipse cx="0" cy="-6.300" rx="4.600" ry="5.600" transform="rotate(${k * 72})" fill="${TEINT[i % 5]}"/>`).join('')}<circle r="2.800" fill="${i % 5 === 2 ? '#f6b945' : '#fff3dc'}"/></svg></i>`).join('');
+    b.insertAdjacentHTML('beforeend', `<div class="flo28" aria-hidden="true">${svg}</div>`);
+    setTimeout(() => { if (!vivant(s) || !b.isConnected) return; z.querySelector('.bravo26')?.remove(); z.insertAdjacentHTML('beforeend', `<div class="gain28" role="status"><svg class="gagne28" viewBox="-36 -52 72 62" aria-hidden="true">${O.BATI.pergola(0, 4, 1)}</svg><b>La pergola est au village</b><span>Gagnée ensemble, pour toujours</span></div>`); vib([14, 70, 14, 70, 30]); }, 8600); };
+
+  /* ================= LE JARDIN : un cadeau par jour, arroser chez les autres ================= */
+  A.cadeau28 = () => { const s = S(); s.feuille = 'cadeau28'; api.dessine(); vib([8, 40, 8]); };
+  F.cadeau28 = () => `<div class="of27 pop28"><img src="${I('oranger')}" alt=""></div><h2>Mère t’offre un oranger</h2><div class="let28">${rond('mere')}<p>« Barak Allahou fik pour ta leçon d’hier »</p></div><button class="plein" data-a="pose28">${ic('Heart')}Le planter dans mon jardin</button>`; NOM.cadeau28 = 'Un cadeau pour toi';
+  A.pose28 = () => { const s = S(), d = s.v27; s.feuille = null; d.cadeau = 1; d.objs.push({ o: 'oranger', x: .68, y: .86, neuf: 1 }); api.dessine(); vib([8, 60, 14]); api.dire('Fais-le glisser où tu veux'); };
+  A.arrose28 = k => { const s = S(), q = st(), sol = api.q$('.sol27'); if (!sol || (q.eau ||= {})[k]) return api.dire('Déjà arrosé aujourd’hui'); q.eau[k] = 1; vib([6, 50, 6, 50, 6]); sol.insertAdjacentHTML('beforeend', `<div class="arr28" aria-hidden="true">${Array.from({ length: 34 }, (_, i) => `<u style="left:${(i * 37 + 5) % 98}%;--y:${56 + i * 23 % 40}%;--d:${(i * .057).toFixed(2)}s"></u>`).join('')}${Array.from({ length: 12 }, (_, i) => `<i style="left:${(i * 29 + 8) % 92}%;top:${58 + i * 17 % 38}%;--d:${(1.1 + i * .12).toFixed(2)}s"><svg viewBox="-12 -12 24 24">${[0, 1, 2, 3, 4].map(k => `<ellipse cy="-6.300" rx="4.600" ry="5.600" transform="rotate(${k * 72})" fill="${TEINT[i % 5]}"/>`).join('')}<circle r="2.800" fill="#fff3dc"/></svg></i>`).join('')}</div>`); api.dire(`Le jardin de ${GENS[k][0]} fleurit grâce à toi`); };
+
+  /* ================= L'ENTRAIDE : quelqu'un qui l'a déjà apprise répond ================= */
+  F.aide28 = () => { const s = S(), q = st().aide; return q ? `<div class="att27">${rond(q, 'gd')}</div><h2>${GENS[q][0]} a ta question</h2><p>La réponse arrive ici, avec sa voix. Continue ta leçon.</p><button class="plein" data-a="feuille:">${ic('Check')}D’accord</button>` : `<h2>Demande à quelqu’un qui sait</h2><p>Ils ont déjà appris cette leçon.</p><div class="ad28">${['gpere', 'mere', 'onc'].map(k => `<button data-a="aide28:${k}">${rond(k, 'gd')}<b>${GENS[k][0]}</b></button>`).join('')}</div>`; }; NOM.aide28 = 'Demander de l’aide';
+  A.aide28 = k => { const s = S(), q = st(); q.aide = k; api.dessine(); vib(12); setTimeout(() => { if (!vivant(s)) return; q.aide = null; if (s.feuille === 'aide28') s.feuille = null; s.notif = { qui: k, t: 'a répondu à ta question · 0:14', a: 'rep28:' + k }; api.dessine(); }, 5200); };
+  A.rep28 = k => { const s = S(); s.notif = null; api.dessine(); api.dire(`${GENS[k][0]} t’explique. Maquette, sans son`); };
+  const ditA = A.dit27; A.dit27 = t => { if (!/question/.test(t)) return ditA(t); S().feuille = 'aide28'; api.dessine(); };
 
   /* ================= démonstrations ================= */
   const D = api.DEMO, ouvre = (n, f) => ['', () => { f?.(S()); S().pile = [{ n }]; }];
@@ -101,4 +172,9 @@
   D.v28suite = ouvre('sentier', s => { s.faits.fond = 0; s.intro28 = 1; s.anime = true; });
   for (const [k, id] of [['jhadiths', 'nawawi-1'], ['jpriere', 'priere'], ['jwudu', 'wudu'], ['jarabe', 'arabe'], ['jruelle', 'nawawi-2']]) D['v28' + k] = ouvre('jour', s => { s.mon = id; });
   for (const [k, id] of [['hadiths', 'nawawi-1'], ['hadiths2', 'nawawi-2'], ['hadiths3', 'nawawi-3'], ['priere', 'priere'], ['wudu', 'wudu'], ['arabe', 'arabe']]) D['v28' + k] = ouvre('jour', s => { setTimeout(() => vivant(s) && A.mon(id), 60); });
+  D.v28fini = ouvre('jour', s => { s.faits.fond = 3; s.leconJour = true; s.arrive = true; s.cam = 2; api.CARTES.forEach((_, i) => s.sus.add(i)); });
+  D.v28soir = ouvre('soir28'); D.v28viens = ouvre('soir28', s => { st().soir = 1; }); D.v28heure = ouvre('jour', s => { setTimeout(() => { if (!vivant(s)) return; s.notif = { i: 'Lanterne', nom: 'C’est l’heure', t: 'Mère et 5 autres t’attendent', a: 'heure28' }; api.dessine(); }, 700); });
+  D.v28masjid = ['', () => { S().pile = [{ n: 'famille' }, { n: 'masjid27' }]; }]; D.v28foyer = ouvre('famille', s => { X.vil().ou = 'foyer'; }); D.v28groupes = ouvre('famille', s => { s.feuille = 'groupes28'; });
+  D.v28puits = ouvre('famille', s => { s.feuille = 'projet28'; }); D.v28jour = ouvre('famille', s => { s.tous25 = true; s.pluie26 = 'tous'; });
+  D.v28jardin = ['', () => { S().pile = [{ n: 'famille' }, { n: 'jardin27', k: 'moi' }]; }]; D.v28chez = ['', () => { S().pile = [{ n: 'famille' }, { n: 'jardin27', k: 'mere' }]; }]; D.v28aide = ouvre('jour', s => { setTimeout(() => { if (!vivant(s)) return; A.joint27('la', 'pere'); s.feuille = 'aide28'; api.dessine(); }, 60); });
 });

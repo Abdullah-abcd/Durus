@@ -38,7 +38,7 @@
     const pied = [
       va ? or('va:lecteur', s.l.joue ? 'Sound' : 'PlayFilled', 'Retourner à ta leçon') : or('reprendre', 'PlayFilled', `${L.av ? 'Reprendre' : 'Commencer'} · ${min(L.p[2] * (1 - L.av))}`) + bas('troismin', 'Clock', 'Que 3 minutes ?'),
       or('cartes', 'Words', n > 1 ? 'Voir mes mots' : 'Voir ma carte'),
-      va ? or('va:lecteur', s.l.joue ? 'Sound' : 'PlayFilled', 'Retourner à ta leçon') : or('reprendre', 'PlayFilled', `Encore une leçon · ${min(L.p[2] * (1 - L.av))}`) + (s.partage ? '' : bas('parler:raconte', 'Mic', 'Raconter à ma famille'))][k];
+      va ? or('va:lecteur', s.l.joue ? 'Sound' : 'PlayFilled', 'Retourner à ta leçon') : or('va:soir28', 'Lanterne', 'Ce soir, tous ensemble') + `<div class="fin28">${s.partage ? '' : bas('parler:raconte', 'Mic', 'Raconter')}${bas('reprendre', 'PlayFilled', 'Encore une, si tu veux')}</div>`][k];
     return { type: 'rien', scene: 'dunes', cl: `voyon accueil k${k} ${va ? 'enroute' : ''} ${marche ? 'marche' : ''}`, corps: `<div class="voyage"><header class="tete">${api.toi?.() || `<button class="moib" data-a="feuille:profil" aria-label="Toi, à ma façon">${moi('moi')}</button>`}<button class="vjour" data-a="feuille:f_semaine" aria-label="${JOURS[j]}, ta semaine">${ic(jeune ? 'Jeune' : j === 4 ? 'Mosquee' : 'Sun')}<span>${JOURS[j]}${jeune ? '<small>jeûne</small>' : ''}</span>${rappel ? '<u></u>' : ''}</button><span class="vpr">${pr}</span></header>
       <div class="arrets">${arrets}</div><p class="vfait" role="status">${marche ? FINI[k - 1] : ''}</p><div class="voyt">${texte}</div></div>`,
       pied: maj + pied, apres: z => place(z, k, marche) };
