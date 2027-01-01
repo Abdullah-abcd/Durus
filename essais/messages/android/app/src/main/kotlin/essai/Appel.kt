@@ -36,7 +36,8 @@ class Appel(private val context: Context, val video: Boolean, private val groupe
         var relie = false
         var attendReponse = false
         var pret: ((String) -> Unit)? = null
-        val image: SurfaceViewRenderer? = if (video) vue() else null
+        // En groupe, quelqu'un peut entrer avec la caméra dans un appel audio : l'image est créée quand elle arrive.
+        var image: SurfaceViewRenderer? = if (video && !groupe) vue() else null
     }
 
     val liens = LinkedHashMap<String, Lien>()
@@ -110,7 +111,11 @@ class Appel(private val context: Context, val video: Boolean, private val groupe
                     trace("collecte $s")
                 }
                 override fun onTrack(t: RtpTransceiver) {
-                    (t.receiver.track() as? VideoTrack)?.let { v -> ui.post { if (actuel()) lien.image?.let(v::addSink) } }
+                    (t.receiver.track() as? VideoTrack)?.let { v -> ui.post {
+                        if (!actuel()) return@post
+                        val image = lien.image ?: if (groupe) vue().also { lien.image = it } else return@post
+                        v.addSink(image); surEtat(qui, lien.pc.connectionState())
+                    } }
                 }
                 override fun onSignalingChange(s: PeerConnection.SignalingState) {}
                 override fun onIceConnectionChange(s: PeerConnection.IceConnectionState) { trace("glace $s") }
@@ -178,7 +183,7 @@ class Appel(private val context: Context, val video: Boolean, private val groupe
             }
         }
         if (offre) lien.pc.createOffer(suite, MediaConstraints().apply {
-            mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveVideo", video.toString()))
+            mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveVideo", (video || groupe).toString()))
         }) else lien.pc.createAnswer(suite, MediaConstraints())
     }
 

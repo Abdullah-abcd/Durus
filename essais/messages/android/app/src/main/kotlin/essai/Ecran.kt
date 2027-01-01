@@ -80,11 +80,16 @@ class Ecran : ComponentActivity() {
     private var salleImages: LinearLayout? = null
     private var propose = 0L
     private var sonnerie: android.media.Ringtone? = null
+    private var appelSortant = false
     private var apresPermission: (() -> Unit)? = null
+    @Volatile private var rafraichit = false
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         val suite = apresPermission; apresPermission = null
         if (r[Manifest.permission.RECORD_AUDIO] == false) { raccrocher(); dire("Sans le micro, pas d'appel. Autorise-le dans les réglages de l'application.") }
-        else suite?.invoke()
+        else {
+            if (r[Manifest.permission.CAMERA] == false) dire("Sans la caméra, on ne te verra pas.")
+            suite?.invoke()
+        }
     }
 
     /** Le jeton d'un lien d'invitation de notre serveur, sinon rien. */
@@ -100,8 +105,10 @@ class Ecran : ComponentActivity() {
                 faire({ if (f.secoursAccepte(d)) { f.entrer(); true } else false }, silencieux = true) {
                     if (it) { demande = null; tiroir.demande = null; discussions() }
                 }
-            } else if (f != null && page != "accueil") {
-                faire({ f.actualiser() }, silencieux = true) {
+            } else if (f != null && page != "accueil" && !rafraichit) {
+                // Réseau lent : on n'empile pas les actualisations, sinon Répondre et Raccrocher attendent derrière.
+                rafraichit = true
+                faire({ try { f.actualiser() } finally { rafraichit = false } }, silencieux = true) {
                     signaux()
                     if (page == "conversation") dessinerMessages() else if (page == "discussions" && signature(f) != vus) discussions()
                 }
@@ -418,10 +425,10 @@ class Ecran : ComponentActivity() {
     private fun nomDe(compte: String) = famille?.let { f -> f.membre(f.actuel(compte))?.nom } ?: "?"
 
     private fun signal(type: String, id: String) = JSONObject().put("type", type).put("appel", id)
-    private fun signaler(a: String?, j: JSONObject) {
+    private fun signaler(a: String?, j: JSONObject, echec: (String) -> Unit = ::dire) {
         val f = famille ?: return
         trace("envoi ${j.optString("type")}")
-        faire({ f.signaler(a, j) }) {}
+        faire({ f.signaler(a, j) }, echec = echec) {}
     }
 
     // Essais sur téléphones virtuels seulement : de quoi comprendre un appel qui ne passe pas.
@@ -437,14 +444,14 @@ class Ecran : ComponentActivity() {
     private fun appeler(a: String, video: Boolean) {
         if (appelId != null) return
         val id = UUID.randomUUID().toString()
-        appelId = id; appelAvec = a
+        appelId = id; appelAvec = a; appelSortant = true
         avecPermissions(video) {
             if (appelId != id) return@avecPermissions
             try {
                 val x = ouvrirAppel(video)
-                x.appeler(a) { sdp -> if (appelId == id) signaler(a, signal("offre", id).put("video", video).put("sdp", sdp)) }
+                x.appeler(a) { sdp -> if (appelId == id) signaler(a, signal("offre", id).put("video", video).put("sdp", sdp)) { if (appelId == id) { terminer(); dire(it) } } }
                 ecranAppel("Ça sonne chez ${nomDe(a)}…", x)
-                ui.postDelayed({ if (appelId == id && !connecte) { raccrocher(); dire("Pas de réponse.") } }, 45_000)
+                ui.postDelayed({ if (appelId == id && !connecte) { raccrocher(); dire("Pas de réponse.") } }, 75_000)  // sonnerie 45 s, puis le temps de se relier
             } catch (e: Exception) { trace(android.util.Log.getStackTraceString(e)); raccrocher(); dire("L'appel n'a pas démarré : ${e.message}") }
         }
     }
@@ -453,6 +460,7 @@ class Ecran : ComponentActivity() {
         appelId = id; appelAvec = a
         sonnerie = RingtoneManager.getRingtone(this, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE))?.apply { play() }
         page = "appel"
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)  // écran éteint = appel refusé
         montrer(colonne(
             texte("${nomDe(a)} t'appelle", 26f, VERT),
             texte(if (video) "Appel vidéo" else "Appel audio"),
@@ -599,7 +607,7 @@ class Ecran : ComponentActivity() {
     private fun terminer() {
         if (appelId == null) return
         val salle = enSalle
-        appelId = null; enSalle = false; salleNoms = null; salleImages?.removeAllViews(); salleImages = null
+        appelId = null; enSalle = false; appelSortant = false; salleNoms = null; salleImages?.removeAllViews(); salleImages = null
         connecte = false; appelEtat = null; apresPermission = null
         sonnerie?.stop(); sonnerie = null
         appel?.fermer(); appel = null
@@ -615,12 +623,20 @@ class Ecran : ComponentActivity() {
             val id = j.optString("appel")
             trace("reçu ${j.optString("type")}")
             when (j.optString("type")) {
-                "offre" -> if (appelId == null) sonner(m.de, id, j.optBoolean("video"), j.optString("sdp"))
-                    else if (id != appelId) signaler(m.de, signal("fin", id))  // déjà en ligne
+                "offre" -> {
+                    // Chacun appelle l'autre au même moment : un seul des deux appels reste, le même pour les deux.
+                    val croise = appelId != null && !enSalle && !connecte && m.de == f.actuel(appelAvec) && appelSortant
+                    if (croise && f.compte > m.de) terminer()
+                    if (appelId == null) sonner(m.de, id, j.optBoolean("video"), j.optString("sdp"))
+                    else if (!croise && id != appelId) signaler(m.de, signal("fin", id))  // déjà en ligne
+                }
                 "reponse" -> if (id == appelId && m.de == f.actuel(appelAvec) && !connecte) {
                     appel?.reponse(m.de, j.optString("sdp")); appelEtat?.text = "Connexion…"; attendreConnexion(id)
                 }
-                "fin" -> if (id == appelId && m.de == f.actuel(appelAvec)) terminer()
+                "fin" -> if (id == appelId && m.de == f.actuel(appelAvec)) {
+                    val mot = if (connecte) null else if (appelSortant) "${nomDe(m.de)} a refusé ou est déjà en ligne." else "Appel manqué de ${nomDe(m.de)}."
+                    terminer(); mot?.let(::dire)
+                }
                 else -> signalSalle(m, j)
             }
         }
