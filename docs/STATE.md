@@ -566,3 +566,4 @@ Tour 18 des paysages à juger : 6 lieux à 5 moments (matin, jour, couchant, nui
 - 1 Jan : paysages tour 32 livré (https://claude.ai/artifact/Ko88U82gkxYUuHUZufWwUg) : vrai iceberg, « Les grands nuages », modes étoiles filantes et voiliers, montgolfières limitées et teintées. Attend son avis ; jamais essayé sur un vrai téléphone.
 
 - 1 Jan : paysages tour 33 livré (https://claude.ai/artifact/1kL6KrTENLwywrUYAYbEP7) : iceberg refait, « Sous la mer », nuages, voie lactée, éruption en option, voiliers sur plus d'eaux. Attend son avis ; jamais essayé sur un vrai téléphone.
+- Fonds animés, tour 34 créé (https://claude.ai/artifact/RkErfS26bKj2gg5VQBaJxa) : haut de l'iceberg massif, sous la mer refaite, étoiles filantes et voiliers, mode « le temps qui passe », animations jamais figées. Avis attendu ; photo de l'iceberg attendue. Pas essayé sur un vrai téléphone.

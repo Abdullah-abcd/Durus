@@ -136,3 +136,9 @@ tout orange « planète Mars », effet 3D.
 - Un ajout qui dépend du moment (étoiles filantes, voie lactée) passe le paysage à la nuit quand on le touche, sinon « je ne le vois pas ».
 - Sous l'eau : grandes formes douces, un peu floues de près, aucun être animé.
 - Boutons sans objet dans un lieu : cachés plutôt que grisés.
+
+## Appris au tour 34
+- Sous l'eau : des roches en dégradé, sans trait, avec la lumière posée sur le dessus et de fines gorgones en contre-jour. Les arêtes cerclées de blanc font éclats de verre, les coraux en boules font dessin d'enfant.
+- Étoile filante : un fuseau très fin, nul à la queue, une tête minuscule, la traînée qui reste puis s'efface. Pas de gros halo rond.
+- Voilier : voiles en dégradé avec ventre, coutures et ombre ; coque éclairée ; reflet de la silhouette en bandes qui ondulent.
+- Les animations tournent même si le téléphone demande moins d'animations : avant, tout le paysage était figé.
