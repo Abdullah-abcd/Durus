@@ -9,12 +9,12 @@ const { chromium } = require('playwright'), [, , w = 360, h = 780, image] = proc
   await p.evaluate(() => MiniApp.monter(document.querySelector('#tel'), {}, { demo: 'calme-guide' })); await p.waitForTimeout(500);
   await p.addStyleTag({ content: '#outils,.outilsm{display:none}' });
   const or = () => p.locator('#tel .pied .dore').first().innerText().catch(() => ''), titre = () => p.locator('#tel .voyt h1').innerText().catch(() => ''), tap = s => p.locator(`#tel ${s}`).filter({ visible: true }).last().click({ timeout: 1200, force: true }).catch(e => ok(false, 'touche ' + s + ' ' + e.message.split('\n')[0]));
-  const cam = () => p.evaluate(() => Voyage.cam);
+  const cam = () => p.evaluate(() => +(document.querySelector('#tel .app').className.match(/\bj(\d)/) || [0, -1])[1]);
   ok(/Reprendre · 8 min/.test(await or()), 'départ : ' + await or()); await tap('.pied .dore'); await p.waitForTimeout(700); ok(await p.locator('#tel .voy').isHidden(), 'le chemin se cache pendant la leçon');
-  for (const fin of ['lecon']) { await p.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'film:fin'; document.querySelector('#tel .vue').append(x); x.click(); }); await p.waitForTimeout(600); await photo(); ok(await p.locator('#tel .vfaitv').count(), 'fin de leçon : on revient sur le chemin'); }
+  for (const fin of ['lecon']) { await p.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'film:fin'; document.querySelector('#tel .vue').append(x); x.click(); }); await p.waitForTimeout(600); await photo(); ok(await p.locator('#tel .pj29.part').count(), 'fin de leçon : on revient sur le chemin'); }
   await p.waitForTimeout(4800); ok(await cam() === 1 && /mots/.test(await titre()), 'on a marché : ' + await titre()); await photo();
   await tap('.pied .dore'); await p.waitForTimeout(600); await photo();
-  for (let i = 0; i < 70 && !(await p.locator('#tel .voyage').count()); i++) { await p.evaluate(() => { const v = [...document.querySelectorAll('#tel .pied button')].filter(e => e.offsetParent); (v.find(e => /^note:[1-9]/.test(e.dataset.a)) || v.find(e => /Tout voir/.test(e.textContent)) || v.find(e => /plein/.test(e.className)) || v[0])?.click(); }); await p.waitForTimeout(220); }
+  await p.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'fini29'; document.querySelector('#tel .vue').append(x); x.click(); }); await p.waitForTimeout(500); await tap('.pied .plein'); await p.waitForTimeout(300); await photo(); /* la séance entière est dans essai-29 */
   ok(await p.locator('#tel .voyage').count(), 'les cartes finies ramènent sur le chemin'); await p.waitForTimeout(5200); ok(await cam() === 2 && /fini/.test(await titre()), 'au sommet : ' + await titre()); await photo();
   await tap('.pied [data-a="parler:raconte"]'); await p.waitForTimeout(900);
   await p.evaluate(() => document.querySelector('#tel [data-a="parle:raconte"]').click()); await p.waitForTimeout(900);

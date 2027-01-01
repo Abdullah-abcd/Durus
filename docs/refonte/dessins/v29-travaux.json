@@ -1,0 +1,390 @@
+{
+ "q5": [
+  {
+   "out": "n/i-sentier1.png",
+   "w": 512,
+   "h": 512,
+   "seed": 1,
+   "im": [
+    "(référence) ref0.png",
+    "(référence) ref1.png"
+   ],
+   "p": "One rounded green hill with a wide winding cream stone path that climbs from the front to the top, a small olive tree at the top. Flat vector illustration in exactly the same style as the reference images: matte smooth flat shapes, no outlines, no gradients, no 3D, rounded simplified shapes, soft muted pastel palette: cream walls, terracotta, slate blue, olive green, forest green, dusty pink, two-tone lavender-grey shadows. Single isolated object centered on a plain pure white background, large and readable as a small menu icon. No text, no people, no animals, no cross."
+  },
+  {
+   "out": "n/i-coran1.png",
+   "w": 512,
+   "h": 512,
+   "seed": 1,
+   "im": [
+    "(référence) ref0.png",
+    "(référence) ref1.png"
+   ],
+   "p": "One closed thick book standing upright seen from the front, deep forest green cover with a simple thin golden frame, cream pages visible on the side, completely blank cover. Flat vector illustration in exactly the same style as the reference images: matte smooth flat shapes, no outlines, no gradients, no 3D, rounded simplified shapes, soft muted pastel palette: cream walls, terracotta, slate blue, olive green, forest green, dusty pink, two-tone lavender-grey shadows. Single isolated object centered on a plain pure white background, large and readable as a small menu icon. No text, no people, no animals, no cross."
+  },
+  {
+   "out": "n/i-explorer1.png",
+   "w": 512,
+   "h": 512,
+   "seed": 1,
+   "im": [
+    "(référence) ref0.png",
+    "(référence) ref1.png"
+   ],
+   "p": "One round compass, cream dial, terracotta ring, a slate blue and terracotta needle, a small ring on top, blank dial without letters. Flat vector illustration in exactly the same style as the reference images: matte smooth flat shapes, no outlines, no gradients, no 3D, rounded simplified shapes, soft muted pastel palette: cream walls, terracotta, slate blue, olive green, forest green, dusty pink, two-tone lavender-grey shadows. Single isolated object centered on a plain pure white background, large and readable as a small menu icon. No text, no people, no animals, no cross."
+  },
+  {
+   "out": "n/i-famille1.png",
+   "w": 512,
+   "h": 512,
+   "seed": 1,
+   "im": [
+    "(référence) ref0.png",
+    "(référence) ref1.png"
+   ],
+   "p": "Three small cream houses side by side, terracotta and slate blue roofs, a small palm tree behind them. Flat vector illustration in exactly the same style as the reference images: matte smooth flat shapes, no outlines, no gradients, no 3D, rounded simplified shapes, soft muted pastel palette: cream walls, terracotta, slate blue, olive green, forest green, dusty pink, two-tone lavender-grey shadows. Single isolated object centered on a plain pure white background, large and readable as a small menu icon. No text, no people, no animals, no cross."
+  },
+  {
+   "out": "n/ix1.png",
+   "w": 512,
+   "h": 512,
+   "seed": 1,
+   "im": [
+    "(référence) ref-tash.png"
+   ],
+   "p": "Close-up of a man's right hand in prayer sitting. The closed fist rests on the knee of his white robe, palm side down, thumb hidden. Only the index finger is extended: it points straight forward to the right, horizontal, one continuous smooth very slight arc like a shallow bridge, never hooked, fingertip pointing forward. Natural elegant anatomy, smooth skin. White sleeve coming from the left. Seen from the outer side. Same illustration style and colors as the reference image: clean semi-flat, thin dark outlines, warm light from the right, plain deep indigo background. No text."
+  },
+  {
+   "out": "n/pd1.png",
+   "w": 512,
+   "h": 512,
+   "seed": 1,
+   "im": [
+    "(référence) ref-tash.png"
+   ],
+   "p": "Close-up of one healthy natural bare right foot of a seated man in prayer, side view facing right: the foot stands upright on its toes, heel raised up at the top, sole vertical facing left, the toes bent forward flat on a dark red prayer rug pointing right. Smooth clean skin, elegant simple anatomy, no wound, no wrinkles, no red marks. White robe on the right. Same illustration style and colors as the reference image: clean semi-flat, thin dark outlines, plain deep indigo background. No text."
+  },
+  {
+   "out": "n/t-oranger1.png",
+   "w": 1152,
+   "h": 448,
+   "seed": 1,
+   "im": [
+    "(référence) ref0.png",
+    "(référence) ref1.png"
+   ],
+   "p": "Growth chart of the same orange tree in four stages, in one single row from left to right, widely separated, all standing on the same ground line: first a tiny sprout with two leaves, second a small young bush, third a small tree with small white blossoms, fourth a big round mature tree full of ripe oranges. Flat vector illustration in exactly the same style as the reference images: matte smooth flat shapes, no outlines, no 3D, no glossy shading, rounded simplified shapes, soft muted pastel palette: cream, terracotta, slate blue, olive green, forest green, dusty pink, two-tone lavender-grey shadows. Isolated on a plain pure white background. No text, no people, no animals, no cross."
+  },
+  {
+   "out": "n/l-jardin1.png",
+   "w": 704,
+   "h": 1472,
+   "seed": 1,
+   "im": [
+    "(référence) ref0.png",
+    "(référence) ref1.png"
+   ],
+   "p": "Vertical illustration of a large peaceful walled garden seen from slightly above: in the foreground a big empty smooth green lawn with four long empty brown earth planting beds edged with cream stones, a narrow turquoise water channel on the left, a cream stone path in the middle leading to an arched cream gate in the far wall with pink bougainvillea, distant olive trees and hills. The lower two thirds are open and empty. Same artistic universe as the reference images: flat vector, matte smooth shapes, no outlines, soft muted pastel palette, turquoise sky, big cream rounded clouds, two-tone lavender-grey shadows, cream walls, terracotta, slate blue, dusty pink flowers, olive and forest green. Calm, warm soft sunlight. No people, no animals, no text, no cross."
+  },
+  {
+   "out": "n/t-grenadier1.png",
+   "w": 1152,
+   "h": 448,
+   "seed": 1,
+   "im": [
+    "(référence) ref0.png",
+    "(référence) ref1.png"
+   ],
+   "p": "Growth chart of the same pomegranate tree in four stages, in one single row from left to right, widely separated, all standing on the same ground line: first a tiny sprout with two leaves, second a small young bush, third a small tree with small red blossoms, fourth a big round mature tree full of big red pomegranates. Flat vector illustration in exactly the same style as the reference images: matte smooth flat shapes, no outlines, no 3D, no glossy shading, rounded simplified shapes, soft muted pastel palette: cream, terracotta, slate blue, olive green, forest green, dusty pink, two-tone lavender-grey shadows. Isolated on a plain pure white background. No text, no people, no animals, no cross."
+  },
+  {
+   "out": "n/t-palmier1.png",
+   "w": 1152,
+   "h": 448,
+   "seed": 1,
+   "im": [
+    "(référence) ref0.png",
+    "(référence) ref1.png"
+   ],
+   "p": "Growth chart of the same date palm tree in four stages, in one single row from left to right, widely separated, all standing on the same ground line: first a tiny sprout with two leaves, second a small young bush, third a small tree with young fronds, fourth a big round mature tree full of hanging clusters of amber dates. Flat vector illustration in exactly the same style as the reference images: matte smooth flat shapes, no outlines, no 3D, no glossy shading, rounded simplified shapes, soft muted pastel palette: cream, terracotta, slate blue, olive green, forest green, dusty pink, two-tone lavender-grey shadows. Isolated on a plain pure white background. No text, no people, no animals, no cross."
+  },
+  {
+   "out": "n/t-olivier1.png",
+   "w": 1152,
+   "h": 448,
+   "seed": 1,
+   "im": [
+    "(référence) ref0.png",
+    "(référence) ref1.png"
+   ],
+   "p": "Growth chart of the same olive tree in four stages, in one single row from left to right, widely separated, all standing on the same ground line: first a tiny sprout with two leaves, second a small young bush, third a small tree with silvery leaves and tiny cream flowers, fourth a big round mature tree full of dark olives. Flat vector illustration in exactly the same style as the reference images: matte smooth flat shapes, no outlines, no 3D, no glossy shading, rounded simplified shapes, soft muted pastel palette: cream, terracotta, slate blue, olive green, forest green, dusty pink, two-tone lavender-grey shadows. Isolated on a plain pure white background. No text, no people, no animals, no cross."
+  },
+  {
+   "out": "n/w-caravane.png",
+   "w": 512,
+   "h": 512,
+   "seed": 1,
+   "im": [
+    "(référence) ref0.png",
+    "(référence) ref1.png"
+   ],
+   "p": "One small open market tent with dusty pink and cream stripes, wooden crates with pottery, lanterns and folded fabrics on a carpet. Flat vector illustration in exactly the same style as the reference images: matte smooth flat shapes, no outlines, no 3D, no glossy shading, rounded simplified shapes, soft muted pastel palette: cream, terracotta, slate blue, olive green, forest green, dusty pink, two-tone lavender-grey shadows. Isolated on a plain pure white background. No text, no people, no animals, no cross."
+  },
+  {
+   "out": "n/w-livre.png",
+   "w": 512,
+   "h": 512,
+   "seed": 1,
+   "im": [
+    "(référence) ref0.png",
+    "(référence) ref1.png"
+   ],
+   "p": "One single closed green book with a golden edge, standing slightly tilted, no writing on it. Flat vector illustration in exactly the same style as the reference images: matte smooth flat shapes, no outlines, no 3D, no glossy shading, rounded simplified shapes, soft muted pastel palette: cream, terracotta, slate blue, olive green, forest green, dusty pink, two-tone lavender-grey shadows. Isolated on a plain pure white background. No text, no people, no animals, no cross."
+  },
+  {
+   "out": "n/w-maison.png",
+   "w": 512,
+   "h": 512,
+   "seed": 1,
+   "im": [
+    "(référence) ref0.png",
+    "(référence) ref1.png"
+   ],
+   "p": "One small cream house with an arched wooden door, a flat roof with terracotta edge, one small window and a flower pot. Flat vector illustration in exactly the same style as the reference images: matte smooth flat shapes, no outlines, no 3D, no glossy shading, rounded simplified shapes, soft muted pastel palette: cream, terracotta, slate blue, olive green, forest green, dusty pink, two-tone lavender-grey shadows. Isolated on a plain pure white background. No text, no people, no animals, no cross."
+  },
+  {
+   "out": "n/w-porte.png",
+   "w": 512,
+   "h": 512,
+   "seed": 1,
+   "im": [
+    "(référence) ref0.png",
+    "(référence) ref1.png"
+   ],
+   "p": "One arched slate blue wooden door in a cream wall frame with a terracotta step. Flat vector illustration in exactly the same style as the reference images: matte smooth flat shapes, no outlines, no 3D, no glossy shading, rounded simplified shapes, soft muted pastel palette: cream, terracotta, slate blue, olive green, forest green, dusty pink, two-tone lavender-grey shadows. Isolated on a plain pure white background. No text, no people, no animals, no cross."
+  },
+  {
+   "out": "n/w-eau.png",
+   "w": 512,
+   "h": 512,
+   "seed": 1,
+   "im": [
+    "(référence) ref0.png",
+    "(référence) ref1.png"
+   ],
+   "p": "One clear turquoise water pool inside a small round cream stone basin. Flat vector illustration in exactly the same style as the reference images: matte smooth flat shapes, no outlines, no 3D, no glossy shading, rounded simplified shapes, soft muted pastel palette: cream, terracotta, slate blue, olive green, forest green, dusty pink, two-tone lavender-grey shadows. Isolated on a plain pure white background. No text, no people, no animals, no cross."
+  },
+  {
+   "out": "n/w-soleil.png",
+   "w": 512,
+   "h": 512,
+   "seed": 1,
+   "im": [
+    "(référence) ref0.png",
+    "(référence) ref1.png"
+   ],
+   "p": "One simple round warm yellow sun disc with short rounded rays. Flat vector illustration in exactly the same style as the reference images: matte smooth flat shapes, no outlines, no 3D, no glossy shading, rounded simplified shapes, soft muted pastel palette: cream, terracotta, slate blue, olive green, forest green, dusty pink, two-tone lavender-grey shadows. Isolated on a plain pure white background. No text, no people, no animals, no cross."
+  },
+  {
+   "out": "n/w-lune.png",
+   "w": 512,
+   "h": 512,
+   "seed": 1,
+   "im": [
+    "(référence) ref0.png",
+    "(référence) ref1.png"
+   ],
+   "p": "One simple pale cream crescent moon with two small stars on a round dark slate blue disc. Flat vector illustration in exactly the same style as the reference images: matte smooth flat shapes, no outlines, no 3D, no glossy shading, rounded simplified shapes, soft muted pastel palette: cream, terracotta, slate blue, olive green, forest green, dusty pink, two-tone lavender-grey shadows. Isolated on a plain pure white background. No text, no people, no animals, no cross."
+  },
+  {
+   "out": "n/w-arbre.png",
+   "w": 512,
+   "h": 512,
+   "seed": 1,
+   "im": [
+    "(référence) ref0.png",
+    "(référence) ref1.png"
+   ],
+   "p": "One big round green tree with a brown trunk. Flat vector illustration in exactly the same style as the reference images: matte smooth flat shapes, no outlines, no 3D, no glossy shading, rounded simplified shapes, soft muted pastel palette: cream, terracotta, slate blue, olive green, forest green, dusty pink, two-tone lavender-grey shadows. Isolated on a plain pure white background. No text, no people, no animals, no cross."
+  },
+  {
+   "out": "n/w-mosquee.png",
+   "w": 512,
+   "h": 512,
+   "seed": 1,
+   "im": [
+    "(référence) ref0.png",
+    "(référence) ref1.png"
+   ],
+   "p": "One small cream mosque with a turquoise dome and one slender minaret. Flat vector illustration in exactly the same style as the reference images: matte smooth flat shapes, no outlines, no 3D, no glossy shading, rounded simplified shapes, soft muted pastel palette: cream, terracotta, slate blue, olive green, forest green, dusty pink, two-tone lavender-grey shadows. Isolated on a plain pure white background. No text, no people, no animals, no cross."
+  },
+  {
+   "out": "n/w-arrosoir.png",
+   "w": 512,
+   "h": 512,
+   "seed": 1,
+   "im": [
+    "(référence) ref0.png",
+    "(référence) ref1.png"
+   ],
+   "p": "One slate blue watering can with a terracotta handle, pouring three water drops. Flat vector illustration in exactly the same style as the reference images: matte smooth flat shapes, no outlines, no 3D, no glossy shading, rounded simplified shapes, soft muted pastel palette: cream, terracotta, slate blue, olive green, forest green, dusty pink, two-tone lavender-grey shadows. Isolated on a plain pure white background. No text, no people, no animals, no cross."
+  },
+  {
+   "out": "n/w-biblio.png",
+   "w": 512,
+   "h": 512,
+   "seed": 1,
+   "im": [
+    "(référence) ref0.png",
+    "(référence) ref1.png"
+   ],
+   "p": "One small cream village library building, flat roof with terracotta edge, one large open arch showing wooden shelves full of colorful books, flower pots. Flat vector illustration in exactly the same style as the reference images: matte smooth flat shapes, no outlines, no 3D, no glossy shading, rounded simplified shapes, soft muted pastel palette: cream, terracotta, slate blue, olive green, forest green, dusty pink, two-tone lavender-grey shadows. Isolated on a plain pure white background. No text, no people, no animals, no cross."
+  },
+  {
+   "out": "n/w-four.png",
+   "w": 512,
+   "h": 512,
+   "seed": 1,
+   "im": [
+    "(référence) ref0.png",
+    "(référence) ref1.png"
+   ],
+   "p": "One small village bread oven, round dome of cream clay with an arched opening glowing warm orange, a few round breads beside. Flat vector illustration in exactly the same style as the reference images: matte smooth flat shapes, no outlines, no 3D, no glossy shading, rounded simplified shapes, soft muted pastel palette: cream, terracotta, slate blue, olive green, forest green, dusty pink, two-tone lavender-grey shadows. Isolated on a plain pure white background. No text, no people, no animals, no cross."
+  },
+  {
+   "out": "n/w-puits2.png",
+   "w": 512,
+   "h": 512,
+   "seed": 1,
+   "im": [
+    "(référence) ref0.png",
+    "(référence) ref1.png"
+   ],
+   "p": "One small village tea pavilion: four wooden posts, a dusty pink cloth canopy, cushions and a teapot on a carpet. Flat vector illustration in exactly the same style as the reference images: matte smooth flat shapes, no outlines, no 3D, no glossy shading, rounded simplified shapes, soft muted pastel palette: cream, terracotta, slate blue, olive green, forest green, dusty pink, two-tone lavender-grey shadows. Isolated on a plain pure white background. No text, no people, no animals, no cross."
+  },
+  {
+   "out": "n/l-kasbah1.png",
+   "w": 704,
+   "h": 1472,
+   "seed": 1,
+   "im": [
+    "(référence) ref0.png",
+    "(référence) ref1.png"
+   ],
+   "p": "Vertical illustration of a wide cream stone path starting at the bottom center, winding gently uphill in several curves between olive trees and pink flowers, toward a distant village gate on a hill at the top, the path always clearly visible. Same artistic universe as the reference images: flat vector, matte smooth shapes, no outlines, soft muted pastel palette, turquoise sky, big cream rounded clouds, two-tone lavender-grey shadows, cream walls, terracotta, slate blue, dusty pink flowers, olive and forest green. Calm, warm soft sunlight. No people, no animals, no text, no cross."
+  },
+  {
+   "out": "n/l-terrasses1.png",
+   "w": 704,
+   "h": 1472,
+   "seed": 1,
+   "im": [
+    "(référence) ref0.png",
+    "(référence) ref1.png"
+   ],
+   "p": "Vertical illustration of a wide pale path starting at the bottom center, zigzagging upward through green garden terraces with low cream stone walls and pink blossoms, toward a small cream mosque with a turquoise dome at the top. Same artistic universe as the reference images: flat vector, matte smooth shapes, no outlines, soft muted pastel palette, turquoise sky, big cream rounded clouds, two-tone lavender-grey shadows, cream walls, terracotta, slate blue, dusty pink flowers, olive and forest green. Calm, warm soft sunlight. No people, no animals, no text, no cross."
+  },
+  {
+   "out": "n/ix2.png",
+   "w": 512,
+   "h": 512,
+   "seed": 2,
+   "im": [
+    "(référence) ref-tash.png"
+   ],
+   "p": "Close-up of a man's right hand in prayer sitting. The closed fist rests on the knee of his white robe, palm side down, thumb hidden. Only the index finger is extended: it points straight forward to the right, horizontal, one continuous smooth very slight arc like a shallow bridge, never hooked, fingertip pointing forward. Natural elegant anatomy, smooth skin. White sleeve coming from the left. Seen from the outer side. Same illustration style and colors as the reference image: clean semi-flat, thin dark outlines, warm light from the right, plain deep indigo background. No text."
+  },
+  {
+   "out": "n/pd2.png",
+   "w": 512,
+   "h": 512,
+   "seed": 2,
+   "im": [
+    "(référence) ref-tash.png"
+   ],
+   "p": "Close-up of one healthy natural bare right foot of a seated man in prayer, side view facing right: the foot stands upright on its toes, heel raised up at the top, sole vertical facing left, the toes bent forward flat on a dark red prayer rug pointing right. Smooth clean skin, elegant simple anatomy, no wound, no wrinkles, no red marks. White robe on the right. Same illustration style and colors as the reference image: clean semi-flat, thin dark outlines, plain deep indigo background. No text."
+  }
+ ],
+ "q6": [
+  {
+   "out": "n/pm2.png",
+   "w": 512,
+   "h": 512,
+   "seed": 1,
+   "im": [
+    "(référence) ref-palm.png"
+   ],
+   "p": "One very young small date palm plant, no trunk, only a low tuft of five short arching green palm fronds growing straight from the ground. Same palm style as the reference image. Flat vector illustration in exactly the same style as the reference images: matte smooth flat shapes, no outlines, no 3D, no glossy shading, rounded simplified shapes, soft muted pastel palette: cream, terracotta, slate blue, olive green, forest green, dusty pink, two-tone lavender-grey shadows. Isolated on a plain pure white background. No text, no people, no animals, no cross."
+  },
+  {
+   "out": "n/pm4.png",
+   "w": 512,
+   "h": 512,
+   "seed": 1,
+   "im": [
+    "(référence) ref-palm.png"
+   ],
+   "p": "One tall majestic date palm tree with a slim brown patterned trunk, full crown of long arching green fronds, and four big hanging clusters of amber dates under the crown. Same palm style as the reference image. Flat vector illustration in exactly the same style as the reference images: matte smooth flat shapes, no outlines, no 3D, no glossy shading, rounded simplified shapes, soft muted pastel palette: cream, terracotta, slate blue, olive green, forest green, dusty pink, two-tone lavender-grey shadows. Isolated on a plain pure white background. No text, no people, no animals, no cross."
+  },
+  {
+   "out": "n/pe1.png",
+   "w": 640,
+   "h": 640,
+   "seed": 1,
+   "im": [
+    "(référence) ref-pied.png"
+   ],
+   "p": "Edit this illustration: keep the same composition, robe, red rug, indigo background and thin dark outlines, but redraw the foot as a strong healthy natural human foot standing on its toes: fuller heel, smooth continuous sole, normal width ankle and arch, five toes bent and pressed flat on the rug pointing right, even warm skin color with one soft shadow. Remove the yellow patch completely."
+  },
+  {
+   "out": "n/pe2.png",
+   "w": 640,
+   "h": 640,
+   "seed": 2,
+   "im": [
+    "(référence) ref-pied.png"
+   ],
+   "p": "Edit this illustration: keep the same composition, robe, red rug, indigo background and thin dark outlines, but redraw the foot as a strong healthy natural human foot standing on its toes: fuller heel, smooth continuous sole, normal width ankle and arch, five toes bent and pressed flat on the rug pointing right, even warm skin color with one soft shadow. Remove the yellow patch completely."
+  },
+  {
+   "out": "n/pf1.png",
+   "w": 640,
+   "h": 640,
+   "seed": 1,
+   "im": [
+    "(référence) ref-pied.png"
+   ],
+   "p": "Close-up side view of a healthy adult bare foot standing on its toes on a dark red prayer rug: the heel is up at the top, the sole faces left, the ball of the foot presses on the rug and the toes bend forward to the right. Natural proportions, smooth even warm skin, one soft shadow. A pale lavender white robe covers the leg on the right. Thin dark outlines, clean cel shading, plain deep indigo background, like the reference image."
+  },
+  {
+   "out": "n/pf2.png",
+   "w": 640,
+   "h": 640,
+   "seed": 2,
+   "im": [
+    "(référence) ref-pied.png"
+   ],
+   "p": "Close-up side view of a healthy adult bare foot standing on its toes on a dark red prayer rug: the heel is up at the top, the sole faces left, the ball of the foot presses on the rug and the toes bend forward to the right. Natural proportions, smooth even warm skin, one soft shadow. A pale lavender white robe covers the leg on the right. Thin dark outlines, clean cel shading, plain deep indigo background, like the reference image."
+  },
+  {
+   "out": "n/iy1.png",
+   "w": 768,
+   "h": 768,
+   "seed": 1,
+   "im": [
+    "(référence) ref-ix.png"
+   ],
+   "p": "Zoom in: Close-up of a man's right hand in prayer sitting. The closed fist rests on the knee of his white robe, palm side down, thumb hidden. Only the index finger is extended: it points straight forward to the right, horizontal, one continuous smooth very slight arc like a shallow bridge, never hooked, fingertip pointing forward. Natural elegant anatomy, smooth skin. White sleeve coming from the left. Seen from the outer side. Same illustration style and colors as the reference image: clean semi-flat, thin dark outlines, warm light from the right, plain deep indigo background. No text."
+  },
+  {
+   "out": "n/iy2.png",
+   "w": 768,
+   "h": 768,
+   "seed": 2,
+   "im": [
+    "(référence) ref-ix.png"
+   ],
+   "p": "Zoom in: Close-up of a man's right hand in prayer sitting. The closed fist rests on the knee of his white robe, palm side down, thumb hidden. Only the index finger is extended: it points straight forward to the right, horizontal, one continuous smooth very slight arc like a shallow bridge, never hooked, fingertip pointing forward. Natural elegant anatomy, smooth skin. White sleeve coming from the left. Seen from the outer side. Same illustration style and colors as the reference image: clean semi-flat, thin dark outlines, warm light from the right, plain deep indigo background. No text."
+  }
+ ]
+}

@@ -60,3 +60,6 @@
 .du29s{position:relative;display:grid;grid-template-columns:1.15fr 1fr;gap:9px;margin:0 16px;flex:none}.du29s .ch28b{margin:0;padding:8px;gap:9px;min-width:0;min-height:62px}.du29s .ch28b>i{width:46px;height:46px;border-radius:16px}.du29s .ch28b b{font-size:16px!important;line-height:1.15;display:block;white-space:nowrap}.du29s .ch28b small{font-size:13px}.du29s .th29 em{padding:5px 9px;font-size:14px}.j2 .no29.n2>b{display:none}
 .so29 .zone{gap:9px!important}.so29 .he28 b{font-size:50px}.so29 .lt28 svg:not(.ic){width:34px;height:45px}.so29 .ho29 i{width:9px;height:9px}.so29 .ho29 button{padding:8px 0 7px}
 .pf29{-webkit-mask:linear-gradient(#000 84%,transparent 97%);mask:linear-gradient(#000 84%,transparent 97%)}.hau29{position:absolute;left:0;right:0;top:0;height:128px;background:linear-gradient(#17424c 30%,#17424cb3 62%,#17424c00);z-index:-1;pointer-events:none}.j2 .hau29{background:linear-gradient(#1b1c44,#1b1c4400)}.du29s .ch28b.th29>i{width:38px;height:38px}.du29s small{white-space:nowrap}.du29s{grid-template-columns:1fr 1.1fr}
+
+.dit,.don28 em{pointer-events:none}.li29 button{display:grid;place-items:center}
+@media(max-height:660px){.ja29 .don28{left:83%;top:42%;width:50px}.ja29 .don28 em{font-size:12px;margin-left:-14px}}

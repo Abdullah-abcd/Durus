@@ -17,3 +17,9 @@ Mains ratées : découper la zone (128 px), l'agrandir 4 fois, faire repeindre �
 - `travaux28-*.json` : les demandes données à peins.py (masjid, pont, Wadi Rum, maisons, genou). Icônes du bas : une planche de cinq sur fond blanc, découpée par `decoupe27.py`.
 - `index28.py` : l'index du tashahhud. `doua28.py` : les paumes vers le ciel.
 - Gardé de côté : main au genou refaite (montre un genou plié et des doigts joints, contraire aux preuves : inclinaison debout, doigts écartés). Le rocher de Wadi Rum : trop étrange.
+
+## Maquette 29 (1er janvier 2027)
+- `v29-travaux.json` : toutes les consignes (icônes du menu, mots, arbres en 4 tailles, jardin, sentier, index, pied).
+- Références réduites à 288 x 512 avant l'envoi : environ 45 s une image au lieu de 4 minutes, même style.
+- `plantes29.py planche.png nom img` découpe une planche « 4 tailles sur une ligne » en nom1..4.webp.
+- Sens des 8 mots vérifiés dans kaikki.org (Wiktionnaire), jamais de phrase arabe inventée.
