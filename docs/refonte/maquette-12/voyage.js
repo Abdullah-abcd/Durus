@@ -11,11 +11,20 @@ window.Voyage = (() => {
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), rgba = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`, m3 = (a, b, t) => a.map((x, i) => mix(x, b[i], t));
   const lin = (c, x0, y0, x1, y1, s) => { const d = c.createLinearGradient(x0, y0, x1, y1); for (const [p, col] of s) d.addColorStop(p, col); return d; };
   const halo = (c, x, y, r, col, a) => { if (r < .5 || a <= 0) return; const d = c.createRadialGradient(x, y, 0, x, y, r); for (const [p, k] of [[0, 1], [.25, .5], [.6, .13], [1, 0]]) d.addColorStop(p, rgba(col, a * k)); c.save(); c.globalCompositeOperation = 'screen'; c.fillStyle = d; c.fillRect(x - r, y - r, r * 2, r * 2); c.restore(); };
-  const HEURES = [
+  const enHeures = l => l.map(h => Object.fromEntries(Object.entries(h).map(([k, v]) => [k, Array.isArray(v) ? v.map(hex) : hex(v)])));
+  let HEURES = [
     { ciel: ['#3f376e', '#7c5689', '#cf6f88', '#fb9a78'], clair: ['#ffa269', '#c05f78'], ombre: ['#5a4680', '#3b2f63'], pres: ['#46386f', '#1c1636'], brume: '#f39080', or: '#ffdca6' },
     { ciel: ['#232a5e', '#494a8b', '#a06b9b', '#f0a08e'], clair: ['#e08f8c', '#84568a'], ombre: ['#433d76', '#2a2854'], pres: ['#322c60', '#13142f'], brume: '#c98598', or: '#ffd79c' },
     { ciel: ['#0c1434', '#1f2c62', '#46508c', '#c08a86'], clair: ['#a987a6', '#4f4c85'], ombre: ['#2f3166', '#1a1f48'], pres: ['#232551', '#0c1129'], brume: '#7d74a2', or: '#ffd08c' },
-  ].map(h => Object.fromEntries(Object.entries(h).map(([k, v]) => [k, Array.isArray(v) ? v.map(hex) : hex(v)])));
+  ]; HEURES = enHeures(HEURES); const DUNES = HEURES;
+  /* un autre sentier, un autre paysage (maquette 28) : la peinture du sentier au loin, et des collines de sa couleur. f : où est l'horizon dans la peinture ; k : sa largeur */
+  const soir = { brume: '#7d86a6', or: '#ffd58c' }, LIEUX = {
+    colline: { f: .3, k: 1.5, cx: .53, h: [{ ciel: ['#4fb0b4', '#7cccc9', '#bfe3d2', '#f6e7bd'], clair: ['#a9cf73', '#4c9a6e'], ombre: ['#3a7f6b', '#22555a'], pres: ['#2b6a5e', '#122c3a'], brume: '#b9dcae', or: '#fff0b8' }, { ciel: ['#2f7f96', '#5fa9ae', '#bccfb0', '#f5cf98'], clair: ['#8fb866', '#3f8266'], ombre: ['#2f6a62', '#1c464f'], pres: ['#235551', '#0f2431'], brume: '#9dbf98', or: '#ffe0a0' }, { ciel: ['#12304f', '#27566f', '#5d8a8c', '#c9ad86'], clair: ['#6f9a68', '#2f6660'], ombre: ['#265257', '#163743'], pres: ['#1a4046', '#0b1a28'], brume: '#6d9186', or: '#ffd58c' }] },
+    escalier: { f: .47, k: 1.25, cx: .5, h: [{ ciel: ['#58bcc6', '#8fd3d6', '#cfe6ea', '#f6e9dc'], clair: ['#c9d6f5', '#8197d2'], ombre: ['#6b7fc0', '#3f4f94'], pres: ['#4b5da6', '#1b2350'], brume: '#c6d4f0', or: '#fff0c8' }, { ciel: ['#3f86a8', '#7ba9c6', '#c3b9d3', '#f2c6b4'], clair: ['#a9b4e2', '#667bb9'], ombre: ['#5567a8', '#34427f'], pres: ['#3c4b8c', '#161d44'], brume: '#a9b0d8', or: '#ffe0b0' }, { ciel: ['#15244f', '#33477f', '#6b74a6', '#c39a98'], clair: ['#7f8bc0', '#47578f'], ombre: ['#3c4a82', '#232f60'], pres: ['#2a3568', '#0e1434'], brume: '#7480ad', or: '#ffd58c' }] },
+    riviere: { f: .6, k: 1.15, cx: .5, h: [{ ciel: ['#55bfca', '#8ad5d6', '#c8e9df', '#f5ead0'], clair: ['#f1e6dc', '#b9aec6'], ombre: ['#5fa9a4', '#2b7a7e'], pres: ['#2f8a86', '#0e3742'], brume: '#bfe4da', or: '#fff3cc' }, { ciel: ['#3587a4', '#6fb0bb', '#c3c9c0', '#f4caa6'], clair: ['#dcc6c4', '#988ab0'], ombre: ['#478f92', '#22636d'], pres: ['#26706f', '#0b2b37'], brume: '#a3c4bd', or: '#ffe0aa' }, { ciel: ['#10294b', '#2a5270', '#5d8490', '#c6a188'], clair: ['#9c90b2', '#5d5a8a'], ombre: ['#2f6a75', '#184553'], pres: ['#1a4d56', '#081d2a'], brume: '#6d8f98', or: '#ffd58c' }] },
+    ruelle: { f: .36, k: 1.2, cx: .5, h: [{ ciel: ['#58bfc4', '#93d5d0', '#dcead9', '#fbe8cf'], clair: ['#ffd9c6', '#e59a8d'], ombre: ['#b98aa8', '#7a5f92'], pres: ['#8f6c9b', '#33254d'], brume: '#f6cfc4', or: '#fff0c8' }, { ciel: ['#4489a6', '#86aebb', '#dcc1bd', '#f9c3a4'], clair: ['#f2b7a6', '#c27a84'], ombre: ['#936d98', '#5f4b80'], pres: ['#70548a', '#281d42'], brume: '#dba9ac', or: '#ffe0ac' }, { ciel: ['#172650', '#3f4a7e', '#7f779f', '#cf9f90'], clair: ['#b98a9a', '#775a86'], ombre: ['#5b4b80', '#3a3160'], pres: ['#40356a', '#171233'], brume: '#8f7c9f', or: '#ffd58c' }] } };
+  LIEUX.arche = { ...LIEUX.ruelle, f: .6, cx: .5, k: 1.3, h: LIEUX.riviere.h }; LIEUX.pave = { ...LIEUX.arche, h: LIEUX.ruelle.h };
+  let lieuIci = null, peinture = null; const choisis = n => { if (n === lieuIci) return; lieuIci = n; const L = LIEUX[n]; HEURES = L ? (L.H ||= enHeures(L.h)) : DUNES; peinture = null; sale = true; if (L) { const im = L.im ||= Object.assign(new Image(), { src: `img/p-${n}.webp` }); const ok = () => { if (lieuIci === n) { peinture = im; sale = true; } }; im.complete && im.naturalWidth ? ok() : im.addEventListener('load', ok, { once: true }); } };
   const teinte = c => { const i = Math.min(1, Math.floor(c)), t = c - i, a = HEURES[i], b = HEURES[i + 1], f = (x, y) => Array.isArray(x[0]) ? x.map((q, k) => m3(q, y[k], t)) : m3(x, y, t); return Object.fromEntries(Object.keys(a).map(k => [k, f(a[k], b[k])])); };
 
   /* ---------- l'arête : une seule courbe, du bas de l'écran au sommet ---------- */
@@ -64,8 +73,11 @@ window.Voyage = (() => {
     c.fillStyle = lin(c, 0, 0, 0, hz + H * .05, [[0, rgba(T.ciel[0])], [.42, rgba(T.ciel[1])], [.8, rgba(T.ciel[2])], [1, rgba(T.ciel[3])]]); c.fillRect(0, 0, W, H);
     /* la lumière du couchant, derrière la dune ; elle descend, elle ne s'éteint jamais tout à fait */
     halo(c, W * .93, hz - H * .02, W * mix(.95, .8, cam / 2), T.or, mix(.75, .34, cam / 2)); halo(c, W * .15, hz, W * .8, T.brume, .3);
+    if (peinture) { const L = LIEUX[lieuIci], w = W * L.k, h = w * peinture.naturalHeight / peinture.naturalWidth, y = Math.min(0, hz - L.f * h), x = Math.max(W - w, Math.min(0, W / 2 - L.cx * w)); c.save(); c.globalAlpha = 1; c.drawImage(peinture, x, y, w, h); c.restore(); if (cam > 0) { c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = `rgba(${[38, 52, 108].join()},${.42 * cam})`; c.fillRect(0, 0, W, H); c.restore(); } halo(c, W * .8, hz, W * .8, T.or, .25); }
+    else {
     /* la mer de sable au loin : deux longues lignes fondues dans la brume */
     for (const [y, a, ph, k] of [[.418, .012, .6, .25], [.445, .016, 2.6, .5]]) { const yy = x => pose(P0, 0, y + a * Math.sin(x / W * 4.4 + ph) * (.7 + .3 * Math.sin(x / W * 9 + ph)))[1]; c.beginPath(); c.moveTo(-9, H); for (let x = -9; x <= W + 9; x += 8) c.lineTo(x, yy(x)); c.lineTo(W + 9, H); c.closePath(); c.fillStyle = lin(c, 0, hz - H * .03, 0, hz + H * .16, [[0, rgba(m3(T.ciel[3], T.ombre[0], k))], [1, rgba(m3(T.ombre[0], T.brume, .4))]]); c.fill(); }
+    }
     const voile = (col, t) => col.map(x => m3(x, T.brume, t));
 bande(c, 0, T, .42); { const y = pose(plan(.5), 0, .4)[1]; c.fillStyle = lin(c, 0, y - H * .1, 0, y, [[0, rgba(T.brume, 0)], [1, rgba(T.brume, .3)]]); c.fillRect(0, y - H * .1, W, H); } bande(c, 1, T, .2);
     { const y = pose(P1, 0, .56)[1]; c.fillStyle = lin(c, 0, y - H * .14, 0, y, [[0, rgba(T.brume, 0)], [1, rgba(T.brume, .5)]]); c.fillRect(0, y - H * .14, W, H); }
@@ -106,7 +118,7 @@ bande(c, 0, T, .42); { const y = pose(plan(.5), 0, .4)[1]; c.fillStyle = lin(c, 
   const taille = () => { const b = toile.parentElement; if (!b) return; const w = b.clientWidth, h = b.clientHeight; if (!w || !h) return; const r = Math.min(w > 500 ? 1.25 : 2.5, devicePixelRatio || 1); if (w === W && h === H && r === R) return; W = w; H = h; R = r; u = W / 360; for (const t of [toile, decor]) { t.width = W * R; t.height = H * R; } const a = de(41); etoiles = Array.from({ length: 90 }, () => [a(), a() ** 1.3, .5 + a() * .9, a() * TAU, .4 + a()]); sale = true; };
   new ResizeObserver(() => { taille(); if (!toile.hidden && W && performance.now() - dernier > 60) peins(performance.now() / 1000); if (!toile.hidden && W) api.suivi?.(cam); }).observe(toile);
   return api = {
-    toile, lumieres: [], toi: null, suivi: null, nue: false, get maisons() { return W ? [...maisons(), tienne()] : []; },
+    toile, pays: choisis, lumieres: [], toi: null, suivi: null, nue: false, get maisons() { return W ? [...maisons(), tienne()] : []; },
     /* l'étape en cours reste au-dessus du texte, quelle que soit la taille du téléphone */
     pose(y) { const n = borne(H ? y / H : .47, .33, .5); viseA = n; if (!allait) { vise = n; sale = true; } allait = true; },
     sur(boite) { if (toile.parentElement !== boite) boite.insertBefore(toile, boite.querySelector('.vue')); if (!tourne) { tourne = true; requestAnimationFrame(tour); } taille(); },

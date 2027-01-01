@@ -152,7 +152,7 @@ const PAS = 122, PAYS = { fond: 'monts', priere: 'route', wudu: 'eau', arabe: 'l
 const DEC28 = window.DEC28 = s => s.id === 'fond' ? 1 : 0, introVue = window.INTRO28 = () => !!(S.intro28 || S.faits.fond);
 E.sentier = () => {
   const s = sen(S.mon), f = S.faits[s.id] || 0, i = ici(s), W = (boite.clientWidth || 340) / (S.opt.gros ? 1.14 : 1), c = compilDe(s), N = [];
-  const d28 = DEC28(s), ouv = !d28 || introVue(); N.push({ k: d28 ? 'intro' : 'test0' }); if (c) N.push({ k: 'compil' });
+  const d28 = DEC28(s), ouv = !d28 || introVue(); N.push({ k: d28 ? 'intro' : 'test0' }); if (c && !d28) N.push({ k: 'compil' });
   s.pas.forEach((p, j) => N.push({ k: 'pas', j, p })); N.push({ k: 'test1' });
   const H = N.length * PAS + 330, y = n => H - 120 - n * PAS, x = n => (n % 2 ? .27 : .73) * W;
   const etat = o => o.k === 'intro' ? ouv ? 'ok' : 'ici' : o.k === 'pas' && !ouv ? 'clos' : o.k === 'pas' ? o.j < f ? 'ok' : o.j === f ? 'ici' : 'clos' : o.k === 'test0' ? S.avant !== null || f ? 'ok' : 'ici' : o.k === 'compil' ? 'ok' : complet(s) ? 'ici' : 'clos';
