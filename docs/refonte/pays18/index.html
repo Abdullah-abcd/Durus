@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Pays musulmans, version 18 (essai)</title><meta name="claude:search" content="Huit lieux de pays musulmans animés en illustrations pastel, de l’aube à la nuit, avec pluie ou vent de sable et sons de la nature. On touche le ciel, l’eau ou la montagne pour lire et écouter un verset du Coran qui en parle, puis on le revoit dans Mes versets.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%;overflow:hidden;background:#0f1c2e;color:#fff;font:15px system-ui,sans-serif}
+main{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none}
+section{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
+.flou{position:absolute;inset:-30px;background:center/cover;filter:blur(24px) brightness(.85);display:none}
+.plan{position:absolute}
+.plan img,.plan canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pied{position:absolute;left:12px;right:86px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+h2{padding:9px 15px;border-radius:20px;background:#0a1020c2;font-size:15px}
+h2 small{display:block;font-weight:500;font-size:12px;opacity:.85}
+.pied nav{display:flex;gap:4px;width:calc(100vw - 24px)}.pied nav button{padding:8px 0;flex:1 1 auto;max-width:96px;font-weight:600;font-size:12px;background:#0a1020c2;color:#fff}
+.pied nav button[aria-pressed=true]{background:#fff;color:#17233a}
+.plan canvas.voile{pointer-events:none;opacity:0}.pied p{display:flex;gap:8px}.pied button.defile{background:#0a1020c2;color:#fff}.pied button.defile[aria-pressed=true]{background:#fff;color:#17233a}
+.pied button{border:0;border-radius:22px;padding:11px 18px;font:700 14px system-ui,sans-serif;background:#ffd34d;color:#17233a;cursor:pointer}
+.pied button.meteo[aria-pressed=true]{background:#fff}
+
+@font-face{font-family:'Amiri Quran';src:url(AmiriQuran.ttf);font-display:swap}
+.pied p{flex-wrap:wrap;width:calc(100vw - 24px)}.pied p button{padding:9px 14px;font-size:13px}
+.pied button.son,.pied button.ecoute,.pied button.carnet,.pied button.heure{background:#0a1020c2;color:#fff;font-weight:600}
+.pied button.son[aria-pressed=true],.pied button.heure[aria-pressed=true]{background:#fff;color:#17233a}
+.plan{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fiche{position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;max-height:70%;overflow:auto;z-index:5;padding:16px 18px 14px;border-radius:22px;background:#0d1526e0;backdrop-filter:blur(10px);box-shadow:0 10px 34px #0006;animation:monte .45s ease-out}
+.fiche[hidden]{display:none}@keyframes monte{from{opacity:0;transform:translateY(16px)}}
+.fiche .ar{font:25px/2.1 'Amiri Quran',serif;text-align:center;padding:12px 4px 4px}.fiche .ar b,.item b{color:#f1d58a;font-weight:400}
+.fiche .fr{font-size:15px;line-height:1.5;text-align:center;padding:6px 0}.fiche .ref{font-size:11px;opacity:.7;text-align:center;padding:4px 0 10px}
+.fiche.cache .ar,.fiche.cache .fr{filter:blur(9px);opacity:.55;user-select:none}
+.fiche div{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.fiche button{border:1px solid #ffffff38;border-radius:20px;padding:10px 16px;background:transparent;color:#fff;font:600 14px system-ui,sans-serif}
+.fiche .x{position:absolute;z-index:2;top:8px;right:8px;width:32px;height:32px;padding:0;border:0;opacity:.8}.fiche h3{font-size:16px;padding-bottom:6px}
+.fiche .l{display:block}.fiche .item{display:block;width:100%;margin:6px 0;border-radius:14px;text-align:center}.item span{display:block;font:20px/2 'Amiri Quran',serif}.item small{opacity:.7;font-weight:500}
+body.lit .pied{visibility:hidden}
+body.calme .pied,body.calme .fiche{display:none}body.calme>*:not(main):not(script):not(style),:root:has(body.calme)>:not(head):not(body){opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .6s}
+</style></head><body><main></main>
+<script src="djeddah.js"></script><script src="iskanderkul.js"></script><script src="kashan.js"></script><script src="maldives.js"></script><script src="mostar.js"></script><script src="ibn-tulun.js"></script><script src="wadi-rum.js"></script><script src="ruelle1.js"></script><script>window.ORDRE=['djeddah', 'iskanderkul', 'kashan', 'maldives', 'mostar', 'ibn-tulun', 'wadi-rum', 'ruelle1']</script><script src="moments.js"></script><script src="reglages.js"></script><script src="versets.js"></script><script src="apprendre.js"></script><script src="vivant.js"></script><script src="micro.js"></script><script src="suivante.js" data-n="18"></script>
+<script>RetourMicro.init({ maquette: 'durus-pays', projet: 'Durus', bas: 12 });</script></body></html>

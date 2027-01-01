@@ -688,3 +688,4 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
 - Version 15 (01/01) : `docs/refonte/pays15/` (maquette seule, PR 25) : tronc réparé automatiquement, rafale commune, reflets, ombres, étoile filante. Attend son avis. Jamais essayée sur un téléphone.
 - Version 16 (01/01) : `docs/refonte/pays16/` (maquette seule, PR 25) : vent de sable redessiné dans le style, toucher le paysage lance un souffle. Attend son avis. Jamais essayée sur un téléphone.
 - Version 17 (01/01) : `docs/refonte/pays17/` (maquette seule, PR 25) : poussière plus détaillée, étoiles au toucher, glisser pour faire avancer la journée. Attend son avis. Jamais essayée sur un téléphone.
+- Version 18 (01/01) : `docs/refonte/pays18/` (maquette seule, PR 25) : étoiles et soleil au doigt retirés, poussière discrète, versets en touchant le paysage (association à valider par lui), sons, mode écoute. Attend son avis. Jamais essayée sur un téléphone.
