@@ -22,7 +22,7 @@ window.GESTES = (() => {
     pieds: { e: 1, y: 88, i: ['pieds'], m: ['Pieds'], dit: 'Il lave le pied, des orteils jusqu’à la cheville comprise' },
   };
   /* gros plans : une image à part [mot, image], ou un morceau d'image [mot, image, x, y, taille] */
-  const LOUPE = { paumes: ['Paumes devant', 'takbir', .625, .215, .22], mains: ['Droite sur gauche', 'l-mains'], genou: ['Doigts écartés', 'l-genou'], pied: ['Orteils pliés', 'l-pied'], doigts: ['Doigts serrés', 'prosterne', .71, .86, .24], index: ['Index levé', 'l-index'], dessous: ['Pied gauche dessous', 'dernier', .345, .845, .24] };
+  const LOUPE = { paumes: ['Paumes devant', 'takbir', .625, .215, .22], mains: ['Droite sur gauche', 'l-mains'], genou: ['Doigts écartés', 'l-genou'], pied: ['Orteils pliés', 'l-pied'], doigts: ['Doigts serrés', 'prosterne', .71, .86, .24], index: ['Index levé', 'l-index'], dessous: ['Pied gauche dessous', 'l-dessous'] };
   /* le trajet de l'eau : d'ici à là, en parts de 1000 de l'image */
   const TRAJET = {
     visage: ['M575 262 C625 320 610 430 520 525', [575, 262, 'Front', 1], [520, 525, 'Menton', 0]],
