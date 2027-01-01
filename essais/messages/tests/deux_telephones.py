@@ -51,7 +51,7 @@ def chercher(t, motif, delai=90):
         photo(autre, f"echec-{autre}")
         print(autre, "écran :", [n[0] for n in noeuds(autre) if n[0]])
         print(adb(autre, "logcat", "-d", "-b", "crash")[-6000:])
-        print("\n".join([l for l in adb(autre, "logcat", "-d").splitlines() if re.search(r"essai-appel|AndroidRuntime|libjingle|org\.webrtc|DEBUG  *:", l)][-40:]))
+        print("\n".join([l for l in adb(autre, "logcat", "-d").splitlines() if re.search(r"essai-appel|AndroidRuntime|libjingle|org\.webrtc|System\.err|E rtc|SecurityException|DEBUG  *:", l)][-40:]))
     journal = adb(t, "logcat", "-d").splitlines()
     print("\n".join([l for l in journal if re.search(r"durus|ANR in|Skipped \d+ frames", l)][-60:]))
     print(adb(t, "shell", "pidof", PKG), adb(t, "shell", "cat", "/proc/loadavg"))

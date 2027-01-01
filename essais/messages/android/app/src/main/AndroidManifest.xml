@@ -3,6 +3,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Les appels. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- WebRTC surveille le réseau : sans cette permission, son code natif arrête l'application au premier appel. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
