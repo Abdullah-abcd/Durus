@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Trois leçons vivantes</title>
+<meta name="claude:search" content="Essai d'image animée derrière un cours audio, deuxième version : la pluie et la terre, le chemin vers le masjid, les trois sortes de mots avec des portes qui s'ouvrent et des cartes.">
+<style>
+@font-face{font-family:Serif;src:url(serif.woff2) format('woff2')}@font-face{font-family:Ar;src:url(ar.woff2) format('woff2')}@font-face{font-family:Ar;font-weight:700;src:url(arb.woff2) format('woff2')}@font-face{font-family:UI;src:url(ui.woff2) format('woff2');font-weight:500 800}
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%;overflow:hidden;background:#fbf1e0;color:#2f4858;font:14px UI,system-ui,sans-serif}
+#app{position:fixed;inset:0;max-width:520px;margin:0 auto;display:flex;flex-direction:column}
+#scene{position:relative;flex:1;min-height:0;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 80%}
+#prog{position:absolute;left:0;bottom:0;height:4px;background:#e0895a;width:0}
+/* le texte : sous l'image, toujours au même endroit, sans rien assombrir */
+#bande{flex:none;position:relative;height:clamp(178px,27vh,224px);background:#fbf1e0}
+.txt{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:6px 14px;text-align:center;opacity:0;visibility:hidden;transition:opacity .18s ease,visibility .18s}
+.txt.on{opacity:1;visibility:visible;transition:opacity .5s ease .18s,visibility 0s .18s}
+.ar{font:700 clamp(19px,5.7vw,25px)/1.65 Ar,serif;direction:rtl;color:#8a4a32}
+.fr{font:600 clamp(14.5px,4.3vw,18px)/1.32 UI,system-ui,sans-serif}
+.titre{font:400 clamp(28px,8.4vw,40px)/1.12 Serif,serif}
+.src{font:600 11px UI,sans-serif;color:#7d6f8c}
+button{border:0;cursor:pointer;font:700 13px UI,sans-serif}
+.lien{margin-top:6px;padding:8px 16px;border-radius:18px;background:#2f4858;color:#fff}
+/* grammaire : la porte en cours et ses signes */
+.porte{display:flex;align-items:baseline;gap:10px;font:800 19px UI,sans-serif}.porte b{font:700 34px/1.3 Ar,serif;color:var(--c)}
+.signes{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;direction:rtl}
+.signe{display:flex;flex-direction:column;align-items:center;min-width:66px;padding:2px 9px 5px;border-radius:12px;background:var(--c);color:#fff;opacity:0;transform:translateY(8px);transition:opacity .6s,transform .6s}
+.signe.on{opacity:1;transform:none}.signe b{font:700 24px/1.45 Ar,serif;direction:rtl}.signe small{font:700 11px UI,sans-serif;direction:ltr}
+.fiche{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;width:100%;direction:rtl}
+.col{border-radius:12px;background:var(--c);color:#fff;padding:2px 4px 6px;display:flex;flex-direction:column}.col b{font:700 24px/1.5 Ar,serif}.col span{font:700 16px/1.6 Ar,serif;direction:rtl}.col small{font:700 11px UI,sans-serif}
+.carte{font:700 clamp(40px,12vw,54px)/1.5 Ar,serif;color:#8a4a32;direction:rtl}
+#tout{position:absolute;inset:0;background:#fbf1e0;overflow:auto;padding:20px 18px 80px;display:none;z-index:3;text-align:center}
+#tout .ar{margin-bottom:14px}#tout .fr{font-size:17px;line-height:1.5}
+#bas{flex:none;display:flex;gap:6px;padding:6px 70px calc(10px + env(safe-area-inset-bottom)) 8px;background:#2f4858}
+#bas button{flex:1;height:40px;border-radius:20px;background:#ffffff1f;color:#fff}#bas button#son{flex:.7}#bas button.on{background:#fdf1da;color:#2f4858}
+</style></head><body>
+<div id="app">
+<div id="scene" aria-label="Le paysage de la leçon"><canvas id="g" width="941" height="1672"></canvas><canvas id="p" width="941" height="1672"></canvas><div id="prog"></div></div>
+<div id="bande" aria-live="polite"></div>
+<div id="bas"><button data-l="pluie" class="on">Pluie</button><button data-l="chemin">Chemin</button><button data-l="portes">3 mots</button><button id="son">Son</button></div>
+<div id="tout"></div>
+</div>
+<script src="images.js"></script><script src="images2.js"></script><script src="images3.js"></script><script src="sons.js"></script><script src="page.js"></script><script src="micro.js"></script>
+<script>RetourMicro.init({ maquette: 'durus-lecons-2', projet: 'Durus', bas: 8, qg: false });</script>
+</body></html>

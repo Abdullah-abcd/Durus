@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>La pluie et la terre</title>
+<meta name="claude:search" content="Essai d'image animée derrière un cours audio : une oasis sèche revit sous la pluie au fil du hadith de la pluie et de la terre.">
+<style>
+@font-face{font-family:Serif;src:url(serif.woff2) format('woff2')}@font-face{font-family:Ar;src:url(ar.woff2) format('woff2')}@font-face{font-family:UI;src:url(ui.woff2) format('woff2');font-weight:500 800}
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%;overflow:hidden;background:#1d2b36;color:#fff;font:14px UI,system-ui,sans-serif}
+#app{position:fixed;inset:0;max-width:520px;margin:0 auto;display:flex;flex-direction:column}
+#scene{position:relative;flex:1;min-height:0;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.txt{position:absolute;left:0;right:0;top:0;padding:20px 20px 0;text-align:center;opacity:0;transition:opacity 1.3s ease;text-shadow:0 1px 3px #0b1a2acc,0 0 16px #0b1a2a99;pointer-events:none}
+.txt.on{opacity:1}
+.ar{font:400 clamp(19px,5.6vw,26px)/1.75 Ar,serif;direction:rtl;color:#fff3d6}
+.fr{font:400 clamp(16px,4.6vw,21px)/1.35 Serif,serif;margin-top:8px}
+.titre{font:400 clamp(30px,9vw,44px)/1.15 Serif,serif;padding-top:8px}
+.src{font:500 11px UI,sans-serif;letter-spacing:.04em;margin-top:10px;opacity:.92}
+#prog{position:absolute;left:0;bottom:0;height:3px;background:#fdf1dacc;width:0}
+#bas{flex:none;display:flex;gap:8px;padding:8px 72px calc(10px + env(safe-area-inset-bottom)) 8px}
+button{flex:1;height:42px;border:0;border-radius:21px;background:#ffffff1c;color:#fff;font:700 13px UI,sans-serif;cursor:pointer}button.on{background:#fdf1da;color:#2f4858}
+</style></head><body>
+<div id="app">
+<div id="scene" aria-label="Une oasis sèche qui revit sous la pluie"><canvas id="g" width="941" height="1672"></canvas><canvas id="p" width="941" height="1672"></canvas><div id="textes"></div><div id="prog"></div></div>
+<div id="bas"><button id="son">Son de pluie</button><button id="pause">Pause</button><button id="revoir">Revoir</button></div>
+</div>
+<script src="images.js"></script><script src="page.js"></script><script src="pluie.js"></script><script src="micro.js"></script>
+<script>RetourMicro.init({ maquette: 'durus-pluie', projet: 'Durus', bas: 8, qg: false });</script>
+</body></html>

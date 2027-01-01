@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Le cours et ses preuves</title>
+<meta name="claude:search" content="Essai d'image animée derrière un cours audio, quatrième version : la pluie et la terre, le chemin vers le masjid, les trois sortes de mots avec des portes qui s'ouvrent et des cartes.">
+<style>
+@font-face{font-family:Serif;src:url(serif.woff2) format('woff2')}@font-face{font-family:Ar;src:url(ar.woff2) format('woff2')}@font-face{font-family:Ar;font-weight:700;src:url(arb.woff2) format('woff2')}@font-face{font-family:UI;src:url(ui.woff2) format('woff2');font-weight:500 800}
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%;overflow:hidden;background:#141a33;color:#fff;font:14px UI,system-ui,sans-serif}
+#app{position:fixed;inset:0;max-width:520px;margin:0 auto;overflow:hidden}
+#scene{position:absolute;inset:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 80%}
+#voile{pointer-events:none;opacity:0}
+#prog{position:absolute;left:0;top:0;height:3px;background:#ffd58a;width:0;z-index:2}
+/* le texte : sur l'image, français d'abord ; seulement une ombre douce derrière les lettres */
+#bande{position:absolute;left:0;right:0;bottom:calc(62px + env(safe-area-inset-bottom));height:0;pointer-events:none}
+.txt{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:26px 18px 8px;text-align:center;opacity:0;visibility:hidden;transition:opacity .18s ease,visibility .18s;background:radial-gradient(closest-side,rgba(16,20,45,.5),rgba(16,20,45,.28) 60%,rgba(16,20,45,0));
+ text-shadow:0 1px 2px rgba(14,18,42,.95),0 0 6px rgba(14,18,42,.9),0 0 16px rgba(14,18,42,.75),0 0 30px rgba(14,18,42,.5)}
+.txt.on{opacity:1;visibility:visible;transition:opacity .5s ease .18s,visibility 0s .18s}
+.txt>*{max-width:100%}
+.fr{font:700 clamp(17px,5vw,21px)/1.34 UI,system-ui,sans-serif;color:#fff}
+.ar{font:700 clamp(19px,5.6vw,24px)/1.65 Ar,serif;direction:rtl;color:#ffe3ac}
+.titre{font:400 clamp(30px,9vw,42px)/1.12 Serif,serif}
+.src{font:700 11px UI,sans-serif;color:#eee6f6}
+button{border:0;cursor:pointer;font:700 13px UI,sans-serif}
+.lien{pointer-events:auto;margin-top:4px;padding:8px 16px;border-radius:18px;background:#141a33cc;color:#fff;text-shadow:none}
+.porte{display:flex;align-items:baseline;gap:10px;font:800 21px UI,sans-serif;direction:ltr}.porte b{font:700 32px/1.35 Ar,serif;color:#ffe3ac;direction:rtl}
+.carte{font:700 clamp(42px,13vw,58px)/1.45 Ar,serif;color:#ffe3ac;direction:rtl}
+#tout{position:absolute;inset:0;background:rgba(18,22,46,.95);overflow:auto;padding:24px 20px 90px;display:none;z-index:6;text-align:center}
+#tout .fr{margin-bottom:18px;font-size:18px;line-height:1.55;font-weight:500}
+#bas{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;gap:6px;padding:8px 70px calc(10px + env(safe-area-inset-bottom)) 8px}
+#bas button{flex:1;height:38px;border-radius:19px;background:#141a3399;color:#fff;backdrop-filter:blur(6px)}#bas button#son{flex:.7}#bas button.on{background:#fdf1da;color:#2f4858}
+.qui{font:400 19px Serif,serif;color:#ffe3ac}
+.txt .ar{font-size:clamp(17px,5vw,22px)}
+.signes{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;direction:rtl}
+.signe{display:flex;flex-direction:column;align-items:center;min-width:70px;padding:1px 10px 5px;border-radius:14px;background:#141a33b8;opacity:0;transform:translateY(6px);transition:opacity .6s,transform .6s}
+.signe.on{opacity:1;transform:none}.signe b{font:700 27px/1.5 Ar,serif;color:#ffe3ac;direction:rtl}.signe small{font:700 11px UI,sans-serif;direction:ltr}
+.choix{display:flex;gap:8px;direction:rtl;pointer-events:auto;text-shadow:none}
+.choix button{min-width:88px;padding:2px 10px 7px;border-radius:16px;background:var(--c);color:#fff;display:flex;flex-direction:column;align-items:center}.choix b{font:700 24px/1.55 Ar,serif}
+.lien.fort{background:#fdf1da;color:#2f4858;font-size:14px;padding:10px 24px;border-radius:22px}
+.fiche{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;width:100%;direction:rtl}
+.col{border-radius:14px;background:#141a33c4;border-top:4px solid var(--c);padding:2px 4px 7px;display:flex;flex-direction:column}.col b{font:700 25px/1.55 Ar,serif;color:#ffe3ac}.col span{font:700 18px/1.65 Ar,serif;direction:rtl}.col small{font:700 11px UI,sans-serif}
+#tout .ar{margin-bottom:20px}#tout .qui{margin:26px 0 12px}
+</style></head><body>
+<div id="app">
+<div id="scene" aria-label="Le paysage de la leçon"><canvas id="g" width="941" height="1672"></canvas><canvas id="p" width="941" height="1672"></canvas><canvas id="voile" width="941" height="1672"></canvas><div id="prog"></div></div>
+<div id="bande" aria-live="polite"></div>
+<div id="bas"><button data-l="pluie" class="on">Pluie</button><button data-l="chemin">Chemin</button><button data-l="portes">3 mots</button><button id="son">Son</button></div>
+<div id="tout"></div>
+</div>
+<script src="images.js"></script><script src="images2.js"></script><script src="images3.js"></script><script src="sons.js"></script><script src="page.js"></script><script src="micro.js"></script>
+<script>RetourMicro.init({ maquette: 'durus-lecons-4', projet: 'Durus', bas: 8, qg: false });</script>
+</body></html>
