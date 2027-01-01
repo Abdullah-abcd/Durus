@@ -1,6 +1,6 @@
   /* ====================== la page ====================== */
   /* les lieux et leurs cinq moments ; chaque lieu s'ouvre sur le moment qu'il a approuvé */
-  const LIEUX = [['dunes', LES_DUNES, 'nuit'], ['plage', PLAGE, 'couchant'], ['grandes', GRANDES_DUNES, 'couchant'], ['mer', PLEINE_MER, 'matin'], ['monts', MONTS, 'matin'], ['nuages', NUAGES, 'jour'], ['vallee', VALLEE, 'matin'], ['baie', LA_BAIE, 'aube'], ['bassins', LES_BASSINS, 'couchant'], ['canyon', LE_CANYON, 'couchant']];
+  const LIEUX = [['dunes', LES_DUNES, 'nuit'], ['plage', PLAGE, 'couchant'], ['grandes', GRANDES_DUNES, 'couchant'], ['mer', PLEINE_MER, 'matin'], ['monts', MONTS, 'matin'], ['nuages', NUAGES, 'jour'], ['vallee', VALLEE, 'matin'], ['volcan', LE_VOLCAN, 'aube'], ['lavande', LA_LAVANDE, 'couchant'], ['collines', LES_COLLINES, 'couchant'], ['ballons', LES_BALLONS, 'matin'], ['lueur', LA_LUEUR, 'nuit']];
   const HEURES = [['aube', 'Aube'], ['matin', 'Matin'], ['jour', 'Jour'], ['couchant', 'Couchant'], ['nuit', 'Nuit'], ['aurore', 'Aurores']];
   let i = 0, motif = null, t = 0, avant = 0, dernier = 0, faits = {};
   const choisi = LIEUX.map(l => l[2]);
@@ -29,7 +29,7 @@
     const suite = () => { if (!ac || !actif) return; for (const o of Object.values(voies)) { if (!o.buf || o.fin - ac.currentTime > 6) continue; const F = 5, d = Math.min(o.buf.duration - 1, 24 + 22 * Math.random()), t0 = Math.max(ac.currentTime, o.fin - F), src = ac.createBufferSource(), g1 = ac.createGain(); src.buffer = o.buf;
       g1.gain.setValueAtTime(0, t0); g1.gain.linearRampToValueAtTime(1, t0 + F); g1.gain.setValueAtTime(1, t0 + d - F); g1.gain.linearRampToValueAtTime(0, t0 + d); src.connect(g1); g1.connect(o.vol); src.start(t0, Math.random() * (o.buf.duration - d), d); o.fin = t0 + d; } };
     const regle = () => { if (!ac) return; const c = LIEUX[i][0], h = saison === 'hiver', p = temps.startsWith('pluie') && !h && c !== 'nuages', v = { pluie: p ? .9 : 0, mer: 0, vent: 0, ruisseau: 0 };
-      if ((c === 'plage' || c === 'mer') && !h) v.mer = 1; else if ((c === 'monts' || c === 'baie' || c === 'bassins') && !h) v.ruisseau = c === 'bassins' ? .8 : .35; else v.vent = h ? .9 : .7;
+      if ((c === 'plage' || c === 'mer' || c === 'lueur') && !h) v.mer = 1; else if ((c === 'monts' || c === 'volcan') && !h) v.ruisseau = .35; else v.vent = h ? .9 : .7;
       if (p) for (const k of ['mer', 'vent', 'ruisseau']) v[k] *= .45;
       for (const [nom, a] of Object.entries(v)) { if (actif && a) voie(nom); voies[nom]?.vol.gain.setTargetAtTime(actif ? a : 0, ac.currentTime, .7); } suite(); };
     setInterval(suite, 2000);
@@ -40,7 +40,7 @@
   const bascule = document.getElementById('bascule'); let voirAvant = false;
   const compare = () => { [...bascule.children].forEach(b => { const on = (b.dataset.v === '1') === voirAvant; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); };
   bascule.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { e.stopPropagation(); voirAvant = b.dataset.v === '1'; compare(); dernier = 0; } });
-  const va = n => { i = (n + LIEUX.length) % LIEUX.length; try { localStorage.setItem('paysages28', i); } catch { /* rien */ } dis(); dernier = 0; };
+  const va = n => { i = (n + LIEUX.length) % LIEUX.length; try { localStorage.setItem('paysages29', i); } catch { /* rien */ } dis(); dernier = 0; };
   let base = null; (async () => { try { base = await window.claude?.use?.('db') || null; if (!base) return; const r = await base.collection('choix').get(); for (const d of r.docs) { const x = d.data(); if (x.aime) aimes.add(x.style); } dis(); } catch { /* la page marche sans */ } })();
   const actes = { avant: () => va(i - 1), apres: () => va(i + 1), voir: () => document.body.classList.add('seul'),
     aime: () => { const k = cleDe(), on = !aimes.has(k); on ? aimes.add(k) : aimes.delete(k); dis(); base?.doc('choix/' + k).set({ style: k, nom: courant2().nom, aime: on, le: new Date().toISOString() }).catch(() => {}); } };
@@ -60,5 +60,5 @@
   const tour = ms => { requestAnimationFrame(tour); if (document.hidden || ms - avant < 30) return; const d = Math.min(.1, (ms - avant) / 1000); avant = ms; if (!calme) t += d;
     voix(t); if (calme && dernier) return; dernier = ms; bascule.style.visibility = i < 7 ? '' : 'hidden'; if (voirAvant && window.AVANT && i < 7) { AVANT.peins(i, choisi[i], t, W, H, u, saison, temps === 'pluiebrume' ? 'pluie' : temps, nuees); return; }
     const s = courant2(); if (!s.c) s.fais(); s.peins(t); g.fillStyle = motif; g.fillRect(0, 0, W, H); };
-  taille(); try { i = +(localStorage.getItem('paysages28') ?? 7); } catch { /* rien */ } const [h, m] = location.hash.slice(1).split('.'); if (+h) i = +h - 1; if (!LIEUX[i]) i = 0; if (m) { const [mm, sa, te, nu] = m.split('+'); choisi[i] = mm; if (sa) { choixSaison = sa; saison = sa === 'auto' ? deSaison() : sa; } if (te && te !== 'arc') temps = te; if (nu) nuees = Math.min(2, +nu); } va(i); requestAnimationFrame(tour);
+  taille(); try { i = +(localStorage.getItem('paysages29') ?? 7); } catch { /* rien */ } const [h, m] = location.hash.slice(1).split('.'); if (+h) i = +h - 1; if (!LIEUX[i]) i = 0; if (m) { const [mm, sa, te, nu] = m.split('+'); choisi[i] = mm; if (sa) { choixSaison = sa; saison = sa === 'auto' ? deSaison() : sa; } if (te && te !== 'arc') temps = te; if (nu) nuees = Math.min(2, +nu); } va(i); requestAnimationFrame(tour);
 })();

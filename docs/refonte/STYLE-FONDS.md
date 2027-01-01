@@ -108,3 +108,8 @@ tout orange « planète Mars », effet 3D.
 - Aucun décor plat « en carton » : tout arrière-plan a des arêtes et des ombres comme le premier plan.
 - Nouveaux lieux sûrs : silhouettes simples à faces éclairées et ombrées, les pieds dans un miroir d'eau, brume entre les plans.
 - Falaises : des pans à arêtes cassées, pas des colonnes rondes.
+
+## Appris au tour 29
+- La montagne 5 est validée (« magnifique ») : ne plus la toucher.
+- Nouveaux lieux : seulement des choses qui existent, en formes simples, faciles à reconnaître (refusés : rochers inventés, bassins de sel, canyon).
+- Icebergs : les vraies formes (tabulaire, à deux pointes), parois nettes, rainures bleues.
