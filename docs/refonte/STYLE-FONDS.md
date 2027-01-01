@@ -130,3 +130,9 @@ tout orange « planète Mars », effet 3D.
 - Nuages en tour : étages de boules inégales, jamais une boule seule en haut ni un flanc droit.
 - Un ajout (montgolfières, voiliers) ne va que là où il est crédible, et prend la couleur du ciel du lieu.
 - Vérifier que tous les boutons tiennent sur un écran de 360 px de large.
+
+## Appris au tour 33
+- Quand un objet connu est demandé, le peindre avec le pinceau déjà validé (montagne 5 : `pic()`), retourné pour la partie immergée.
+- Un ajout qui dépend du moment (étoiles filantes, voie lactée) passe le paysage à la nuit quand on le touche, sinon « je ne le vois pas ».
+- Sous l'eau : grandes formes douces, un peu floues de près, aucun être animé.
+- Boutons sans objet dans un lieu : cachés plutôt que grisés.

@@ -564,3 +564,5 @@ Tour 18 des paysages à juger : 6 lieux à 5 moments (matin, jour, couchant, nui
 - Paysages tour 31 (1 jan) : iceberg vu au-dessus et sous l’eau, volcan sans neige avec lave, chemin décalé, bateaux variés qui passent, montgolfières en mode. Contrôle à l’aveugle fait. https://claude.ai/artifact/MGbCWoKHYLGW6cBaWSAUmz . En attente de son avis, jamais essayé sur un vrai téléphone.
 
 - 1 Jan : paysages tour 32 livré (https://claude.ai/artifact/Ko88U82gkxYUuHUZufWwUg) : vrai iceberg, « Les grands nuages », modes étoiles filantes et voiliers, montgolfières limitées et teintées. Attend son avis ; jamais essayé sur un vrai téléphone.
+
+- 1 Jan : paysages tour 33 livré (https://claude.ai/artifact/1kL6KrTENLwywrUYAYbEP7) : iceberg refait, « Sous la mer », nuages, voie lactée, éruption en option, voiliers sur plus d'eaux. Attend son avis ; jamais essayé sur un vrai téléphone.
