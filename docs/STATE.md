@@ -543,3 +543,28 @@ and opens the user's app; result comes back via Android share sheet (SEND intent
   chosen tab unreadable (Material3 now uses `secondary`), version on 4 lines with large text, name cut in the small medallion;
   in the trial: launcher error window over every capture, "landscape" never turned.
 - Checked without a phone: the comparison against the real importer (Robolectric), the whole script against a fake adb.
+
+## Fonds animés (essais), 31/12
+Tour 18 des paysages à juger : 6 lieux à 5 moments (matin, jour, couchant, nuit, aurores). Sources : docs/refonte/paysages1 (scenes.js : MOMENTS = couleurs par moment), recette docs/refonte/STYLE-FONDS.md. Pas dans l’application, jamais essayé sur un vrai téléphone.
+
+- Tour 19 des paysages à juger (31 déc.) : soleil net, reflet doux, aurores animées, montagnes et lac, île aux palmiers, neige, pluie, cinq ciels de nuages. Jamais vu sur un vrai téléphone.
+
+- Tour 20 des paysages à juger (31 déc.) : voiles de nuages animés, effet objectif le jour, neige et pluie au choix à toute heure, lac avec rive, île et palmiers redessinés, aurores nettes. Jamais vu sur un vrai téléphone.
+
+- Tour 21 des paysages à juger (31 déc.) : montagnes refaites (crête cassée, sapins lointains), septième lieu « La vallée » avec rivière, saisons, aube, arc-en-ciel, brume, nuages réglables, son au choix. Jamais vu sur un vrai téléphone.
+- 31 Déc : paysages tour 22 (avis du tour 21 traité : vallée, arbres, feuilles, arc-en-ciel, nuages, glace, plage sans palmiers, vrais sons, saison « comme dehors »). Artifact e0099cd9. Attend l'avis ; rien dans l'appli.
+- 31 Déc : paysages tour 23 (avis du tour 22 traité). Artifact 08b63f14. Attend l'avis ; rien dans l'appli.
+- Fonds animés, tour 24 (31 déc) : nuages nets, montagne 5 refaite, vallée en forêts et eau, brume sans bande, feuilles seulement près des arbres ; page ca14f2d1-8bcc-4257-b67c-7037db90d9c8, attend son avis, jamais essayé sur un vrai téléphone.
+- Fonds animés, tour 25 (31 déc) : montagnes en dégradés, vallée devenue « Le grand lac » sans arbres, plus de bandes de brume, nuages variés sans chevauchement ; page 90d5303f-415c-4ee8-9515-110b8cb5668f, attend son avis, jamais essayé sur un vrai téléphone.
+- Fonds animés, tour 26 (31 déc) : montagnes repeintes (dégradés partout), grand lac recomposé, sapins éclairés, reflet lisse ; page b25f6bf4-2ed3-416d-bc48-a5ae89d0995c, attend son avis, jamais essayé sur un vrai téléphone.
+- Paysages tour 27 (31 déc) : couleurs de montagne plus riches, vraies montagnes au fond, grand lac avec une vraie montagne entre les deux, petits traits espacés. https://claude.ai/artifact/H2S4uYKt2cuWVhvUkUjjL1 . En attente de son avis, jamais essayé sur un vrai téléphone.
+- Paysages tour 28 (31 déc) : montagne 5 plus fine, grand lac devenu icebergs, nouveaux lieux baie des rochers, bassins, canyon. https://claude.ai/artifact/T5jAoAGsZutSy7yZ6C33Q5 . En attente de son avis, jamais essayé sur un vrai téléphone.
+- Paysages tour 29 (1 jan) : vrais icebergs, volcan enneigé, lavande, collines, montgolfières, plage lumineuse ; les 3 lieux du tour 28 retirés. https://claude.ai/artifact/8foew5QEKrkzTSw3qJdyvc . En attente de son avis, jamais essayé sur un vrai téléphone.
+- Paysages tour 30 (1 jan) : icebergs aux dégradés d’avant avec vraies formes, vrai volcan, mode lumineux partout, chemin des collines réparé, grand miroir, voiliers ; lavande retirée. https://claude.ai/artifact/VJVrt5M9m2iB2EH9bpb1sd . En attente de son avis, jamais essayé sur un vrai téléphone.
+- Paysages tour 31 (1 jan) : iceberg vu au-dessus et sous l’eau, volcan sans neige avec lave, chemin décalé, bateaux variés qui passent, montgolfières en mode. Contrôle à l’aveugle fait. https://claude.ai/artifact/MGbCWoKHYLGW6cBaWSAUmz . En attente de son avis, jamais essayé sur un vrai téléphone.
+
+- 1 Jan : paysages tour 32 livré (https://claude.ai/artifact/Ko88U82gkxYUuHUZufWwUg) : vrai iceberg, « Les grands nuages », modes étoiles filantes et voiliers, montgolfières limitées et teintées. Attend son avis ; jamais essayé sur un vrai téléphone.
+
+- 1 Jan : paysages tour 33 livré (https://claude.ai/artifact/1kL6KrTENLwywrUYAYbEP7) : iceberg refait, « Sous la mer », nuages, voie lactée, éruption en option, voiliers sur plus d'eaux. Attend son avis ; jamais essayé sur un vrai téléphone.
+- Fonds animés, tour 34 créé (https://claude.ai/artifact/RkErfS26bKj2gg5VQBaJxa) : haut de l'iceberg massif, sous la mer refaite, étoiles filantes et voiliers, mode « le temps qui passe », animations jamais figées. Avis attendu ; photo de l'iceberg attendue. Pas essayé sur un vrai téléphone.
+- Fonds animés, tour 35 créé (https://claude.ai/artifact/Hak85Kxpyi3dgvwF66kaa5) : iceberg d'après la photo, vraie vague, plus d'animations, sons par paysage. Avis attendu. Sons pas écoutés à l'oreille, jamais essayé sur un vrai téléphone.
