@@ -17,8 +17,8 @@ android {
         applicationId = "fr.durus.essai.messages"
         minSdk = 28
         targetSdk = 35
-        versionCode = 5
-        versionName = "essai-5"
+        versionCode = 6
+        versionName = "essai-6"
         buildConfigField("String", "SERVEUR", "\"$serveur\"")
         buildConfigField("boolean", "CLE_ESSAI", "$cleEssai")
         // -Prelais=turn:… : relais local, pour que deux téléphones virtuels puissent s'appeler. Vide pour la famille.

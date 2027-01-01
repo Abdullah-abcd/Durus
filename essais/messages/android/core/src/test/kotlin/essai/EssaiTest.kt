@@ -101,6 +101,10 @@ class BoutEnBoutTest {
         assertTrue(carim.signaux.isEmpty())
         assertEquals(avant, neuf.liste(bilal.compte).size)
         neuf.signaux.clear(); neuf.actualiser(); assertTrue(neuf.signaux.isEmpty())
+        bilal.signaler(null, JSONObject().put("type", "entre"))  // appel de groupe : toute la famille est prévenue
+        neuf.actualiser(); carim.actualiser()
+        for (t in listOf(neuf, carim)) assertEquals("entre", JSONObject(t.signaux.single().texte).getString("type"))
+        neuf.signaux.clear(); carim.signaux.clear()
 
         // L'ancien téléphone, resté ouvert avec 42, ne doit pas renvoyer ce vieux nombre.
         neuf.garderProgres(JSONObject().put("cartes", 57))

@@ -47,8 +47,11 @@ def chercher(t, motif, delai=90):
         if tour % 3 == 0:
             adb(t, "shell", "input", "swipe", "500", "1600", "500", "900" if tour % 12 < 9 else "2200", "300")
         time.sleep(1)
-    photo(t, "echec")
-    print(adb(t, "logcat", "-d", "-b", "crash")[-4000:])
+    for autre in (A, B):  # la cause est parfois sur l'autre téléphone
+        photo(autre, f"echec-{autre}")
+        print(autre, "écran :", [n[0] for n in noeuds(autre) if n[0]])
+        print(adb(autre, "logcat", "-d", "-b", "crash")[-6000:])
+        print("\n".join([l for l in adb(autre, "logcat", "-d").splitlines() if re.search(r"essai-appel|AndroidRuntime|libjingle|org\.webrtc|DEBUG  *:", l)][-40:]))
     journal = adb(t, "logcat", "-d").splitlines()
     print("\n".join([l for l in journal if re.search(r"durus|ANR in|Skipped \d+ frames", l)][-60:]))
     print(adb(t, "shell", "pidof", PKG), adb(t, "shell", "cat", "/proc/loadavg"))
@@ -87,7 +90,7 @@ for t in (A, B):
 # La première personne crée la famille ; la seconde arrive par un lien d'invitation. Aucun code à taper.
 lancer(A, "ali")
 ecrire(A, "^Ton prénom$", "Ali"); toucher(A, "^Créer la famille$"); chercher(A, "Bonjour Ali")
-chercher(A, "^Version 5$"); toucher(A, "Inviter quelqu'un"); lien = chercher(A, "^http.*/i/")[0]; photo(A, "0-invitation")
+chercher(A, "^Version 6$"); toucher(A, "Inviter quelqu'un"); lien = chercher(A, "^http.*/i/")[0]; photo(A, "0-invitation")
 toucher(A, "^Retour$")
 adb(B, "shell", "pm", "clear", PKG); time.sleep(5)
 lancer(B, "bilal", neuf=False)
@@ -132,6 +135,31 @@ for genre, qui_coupe in (("audio", A), ("vidéo", B)):
     toucher(qui_coupe, "^Raccrocher$")
     chercher(A, f"^Appel {genre}$"); chercher(B, f"^Appel {genre}$")
     ok(f"appel {genre} : sonne, répond, relié, raccroché des deux côtés")
+
+# Groupe : A ouvre la salle, B rejoint ; le micro ne part que pendant qu'on appuie.
+def paquets(t):
+    return [int(v) for v in re.findall(r"paquets-son=(\d+)", adb(t, "logcat", "-d", "-s", "essai-appel"))]
+toucher(A, "‹"); toucher(A, "^Toute la famille$"); toucher(B, "‹")
+toucher(A, "^Groupe audio$"); chercher(A, "Toi seul"); toucher(B, "^Rejoindre$")
+chercher(A, "Bilal · relié", 60); chercher(B, "Ali · relié", 60); photo(B, "10-groupe")
+def envoyes():
+    for t in (A, B): adb(t, "logcat", "-c")
+    time.sleep(4)
+    p = paquets(A)
+    return p[-1] - p[0] if len(p) > 1 else 0
+muet = envoyes()
+_, x, y = chercher(A, "^Maintenir pour parler$")
+for t in (A, B): adb(t, "logcat", "-c")
+adb(A, "shell", "input", "swipe", str(x), str(y), str(x), str(y), "5000")
+p = paquets(A); appuye = p[-1] - p[0] if len(p) > 1 else 0
+relache = envoyes()
+print("paquets de son envoyés : muet", muet, "appuyé", appuye, "relâché", relache)
+if not (muet <= 2 and appuye >= 50 and relache <= 2):
+    raise SystemExit("ÉCHEC : le micro ne suit pas le bouton")
+ok(f"groupe : micro coupé ({muet} paquets), parle en appuyant ({appuye}), coupé au relâché ({relache})")
+toucher(B, "^Quitter l'appel$"); chercher(A, "Toi seul")
+toucher(A, "^Quitter l'appel$"); ok("groupe : on quitte")
+toucher(A, "^Groupe vidéo$"); chercher(A, "Toi seul"); photo(A, "11-groupe-video"); toucher(A, "^Quitter l'appel$")
 
 plantages = "".join(adb(t, "logcat", "-d", "-b", "crash") for t in (A, B))
 if PKG in plantages or any(f"ANR in {PKG}" in adb(t, "logcat", "-d") for t in (A, B)):

@@ -8,48 +8,99 @@ import org.webrtc.*
 import org.webrtc.audio.JavaAudioDeviceModule
 
 /**
- * Un appel à deux, directement de téléphone à téléphone (WebRTC : son et image chiffrés DTLS-SRTP).
- * L'offre et la réponse voyagent dans nos messages chiffrés et signés : l'empreinte des clés de l'appel
- * est donc celle de la bonne personne, le serveur ne peut pas se glisser au milieu.
+ * Appels à deux ou en petit groupe, directement de téléphone à téléphone (WebRTC : son et image chiffrés DTLS-SRTP).
+ * Un lien par personne. Les offres et réponses voyagent dans nos messages chiffrés et signés : l'empreinte des clés
+ * de chaque lien est donc celle de la bonne personne, le serveur ne peut pas se glisser au milieu.
+ * En groupe, le micro ne part pas : la piste du son n'est branchée que pendant qu'on appuie.
  */
-class Appel(context: Context, private val video: Boolean, private val surEtat: (PeerConnection.PeerConnectionState) -> Unit) {
+class Appel(private val context: Context, val video: Boolean, private val groupe: Boolean,
+    private val surEtat: (String, PeerConnection.PeerConnectionState) -> Unit) {
     private val ui = Handler(Looper.getMainLooper())
     private val son = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val egl = EglBase.create()
+    private val module = JavaAudioDeviceModule.builder(context.applicationContext)
+    private val materiel: JavaAudioDeviceModule
     private val usine: PeerConnectionFactory
-    private val pc: PeerConnection
     private val micro: AudioSource
+    private val voix: AudioTrack
     private var camera: CameraVideoCapturer? = null
-    private var image: VideoSource? = null
+    private var source: VideoSource? = null
     private var aide: SurfaceTextureHelper? = null
-    private var pretLocal: ((String) -> Unit)? = null
+    private var piste: VideoTrack? = null
+    private var parle = !groupe
     private var ferme = false
 
-    val distant: SurfaceViewRenderer? = if (video) SurfaceViewRenderer(context).apply { init(egl.eglBaseContext, null) } else null
-    val local: SurfaceViewRenderer? = if (video) SurfaceViewRenderer(context).apply {
-        init(egl.eglBaseContext, null); setMirror(true); setZOrderMediaOverlay(true)
-    } else null
+    inner class Lien(val qui: String) {
+        lateinit var pc: PeerConnection
+        var voix: RtpSender? = null
+        var relie = false
+        var attendReponse = false
+        var pret: ((String) -> Unit)? = null
+        val image: SurfaceViewRenderer? = if (video) vue() else null
+    }
+
+    val liens = LinkedHashMap<String, Lien>()
+    var local: SurfaceViewRenderer? = null; private set
+
+    private fun vue() = SurfaceViewRenderer(context).apply { init(egl.eglBaseContext, null) }
 
     init {
         PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(context.applicationContext).createInitializationOptions())
-        val module = JavaAudioDeviceModule.builder(context.applicationContext).createAudioDeviceModule()
-        usine = PeerConnectionFactory.builder().setAudioDeviceModule(module)
+        materiel = module.createAudioDeviceModule()
+        usine = PeerConnectionFactory.builder().setAudioDeviceModule(materiel)
             .setVideoEncoderFactory(DefaultVideoEncoderFactory(egl.eglBaseContext, true, true))
             .setVideoDecoderFactory(DefaultVideoDecoderFactory(egl.eglBaseContext))
             .createPeerConnectionFactory()
-        module.release()
+        micro = usine.createAudioSource(MediaConstraints())
+        voix = usine.createAudioTrack("son", micro)
+        materiel.setMicrophoneMute(!parle)
+        if (video) ouvrirCamera()
+        son.mode = AudioManager.MODE_IN_COMMUNICATION
+        @Suppress("DEPRECATION")
+        son.isSpeakerphoneOn = video || groupe
+        if (BuildConfig.CLE_ESSAI) ui.postDelayed(::compter, 1000)
+    }
+
+    private fun ouvrirCamera() {
+        val liste = Camera2Enumerator(context)
+        val nom = liste.deviceNames.firstOrNull(liste::isFrontFacing) ?: liste.deviceNames.firstOrNull() ?: return
+        val appareil = liste.createCapturer(nom, null) ?: return
+        val s = usine.createVideoSource(false)
+        aide = SurfaceTextureHelper.create("camera", egl.eglBaseContext)
+        appareil.initialize(aide, context.applicationContext, s.capturerObserver)
+        // En groupe chaque image part vers chacun : plus petite.
+        if (groupe) appareil.startCapture(320, 240, 15) else appareil.startCapture(640, 480, 24)
+        camera = appareil; source = s
+        piste = usine.createVideoTrack("image", s)
+        local = vue().apply { setMirror(true); setZOrderMediaOverlay(true); piste!!.addSink(this) }
+    }
+
+    /** Parler (ou se taire) : sans la piste, aucun paquet de son ne quitte le téléphone. */
+    fun parler(actif: Boolean) {
+        if (ferme) return
+        parle = actif
+        materiel.setMicrophoneMute(!actif)
+        liens.values.forEach { it.voix?.setTrack(if (actif) voix else null, false) }
+    }
+
+    private fun nouveau(qui: String): Lien {
+        enlever(qui)
+        val lien = Lien(qui)
         // Serveur d'adresses gratuit et sans compte. Le relais n'existe que dans les essais sur téléphones virtuels.
         val serveurs = mutableListOf(PeerConnection.IceServer.builder("stun:stun.cloudflare.com:3478").createIceServer())
         if (BuildConfig.RELAIS.isNotEmpty()) serveurs += PeerConnection.IceServer.builder(BuildConfig.RELAIS)
             .setUsername("essai").setPassword("essai").createIceServer()
-        pc = usine.createPeerConnection(PeerConnection.RTCConfiguration(serveurs).apply { sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN },
+        fun actuel() = !ferme && liens[qui] === lien
+        lien.pc = usine.createPeerConnection(PeerConnection.RTCConfiguration(serveurs).apply { sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN },
             object : PeerConnection.Observer {
-                override fun onConnectionChange(s: PeerConnection.PeerConnectionState) { ui.post { if (!ferme) surEtat(s) } }
+                override fun onConnectionChange(s: PeerConnection.PeerConnectionState) {
+                    ui.post { if (actuel()) { if (s == PeerConnection.PeerConnectionState.CONNECTED) lien.relie = true; surEtat(qui, s) } }
+                }
                 override fun onIceGatheringChange(s: PeerConnection.IceGatheringState) {
-                    if (s == PeerConnection.IceGatheringState.COMPLETE) ui.post(::livrer)
+                    if (s == PeerConnection.IceGatheringState.COMPLETE) ui.post { if (actuel()) livrer(lien) }
                 }
                 override fun onTrack(t: RtpTransceiver) {
-                    (t.receiver.track() as? VideoTrack)?.let { piste -> ui.post { if (!ferme) distant?.let(piste::addSink) } }
+                    (t.receiver.track() as? VideoTrack)?.let { v -> ui.post { if (actuel()) lien.image?.let(v::addSink) } }
                 }
                 override fun onSignalingChange(s: PeerConnection.SignalingState) {}
                 override fun onIceConnectionChange(s: PeerConnection.IceConnectionState) {}
@@ -61,80 +112,92 @@ class Appel(context: Context, private val video: Boolean, private val surEtat: (
                 override fun onDataChannel(d: DataChannel) {}
                 override fun onRenegotiationNeeded() {}
             })!!
-        micro = usine.createAudioSource(MediaConstraints())
-        son.mode = AudioManager.MODE_IN_COMMUNICATION
-        @Suppress("DEPRECATION")
-        son.isSpeakerphoneOn = video
+        liens[qui] = lien
+        return lien
     }
 
-    private fun brancher(context: Context) {
-        pc.addTrack(usine.createAudioTrack("son", micro), listOf("appel"))
-        if (!video) return
-        val liste = Camera2Enumerator(context)
-        val nom = liste.deviceNames.firstOrNull(liste::isFrontFacing) ?: liste.deviceNames.firstOrNull() ?: return
-        val appareil = liste.createCapturer(nom, null) ?: return
-        val source = usine.createVideoSource(false)
-        aide = SurfaceTextureHelper.create("camera", egl.eglBaseContext)
-        appareil.initialize(aide, context.applicationContext, source.capturerObserver)
-        appareil.startCapture(640, 480, 24)
-        camera = appareil; image = source
-        val piste = usine.createVideoTrack("image", source)
-        local?.let(piste::addSink)
-        pc.addTrack(piste, listOf("appel"))
+    private fun brancher(lien: Lien) {
+        lien.voix = lien.pc.addTrack(voix, listOf("appel")).also { if (!parle) it.setTrack(null, false) }
+        piste?.let { lien.pc.addTrack(it, listOf("appel")) }
     }
 
-    private open class Suite(val erreur: () -> Unit) : SdpObserver {
+    private open class Suite(val erreur: (String) -> Unit) : SdpObserver {
         override fun onCreateSuccess(d: SessionDescription) {}
         override fun onSetSuccess() {}
-        override fun onCreateFailure(m: String) = erreur()
-        override fun onSetFailure(m: String) = erreur()
+        override fun onCreateFailure(m: String) = erreur(m)
+        override fun onSetFailure(m: String) = erreur(m)
     }
 
-    private fun rate() { ui.post { if (!ferme) surEtat(PeerConnection.PeerConnectionState.FAILED) } }
+    private fun rate(lien: Lien, pourquoi: String = "") { if (BuildConfig.CLE_ESSAI) android.util.Log.i("essai-appel", "raté $pourquoi"); ui.post { if (!ferme && liens[lien.qui] === lien) surEtat(lien.qui, PeerConnection.PeerConnectionState.FAILED) } }
 
-    private fun livrer() {
-        val pret = pretLocal ?: return
-        if (ferme) return
-        pretLocal = null
-        pret(pc.localDescription.description)
+    private fun livrer(lien: Lien) {
+        val pret = lien.pret ?: return
+        lien.pret = null
+        pret(lien.pc.localDescription.description)
     }
 
     /** Crée notre moitié, puis attend les adresses (3 s au plus) pour tout envoyer en un seul message. */
-    private fun creer(offre: Boolean, pret: (String) -> Unit) {
-        val suite = object : Suite(::rate) {
+    private fun creer(lien: Lien, offre: Boolean, pret: (String) -> Unit) {
+        val suite = object : Suite({ rate(lien, it) }) {
             override fun onCreateSuccess(d: SessionDescription) {
                 ui.post {
-                    if (ferme) return@post
-                    pretLocal = pret
-                    pc.setLocalDescription(Suite(::rate), d)
-                    ui.postDelayed(::livrer, 3000)
+                    if (ferme || liens[lien.qui] !== lien) return@post
+                    lien.pret = pret
+                    lien.pc.setLocalDescription(Suite { rate(lien, it) }, d)
+                    ui.postDelayed({ if (!ferme && liens[lien.qui] === lien) livrer(lien) }, 3000)
                 }
             }
         }
-        if (offre) pc.createOffer(suite, MediaConstraints().apply {
+        if (offre) lien.pc.createOffer(suite, MediaConstraints().apply {
             mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveVideo", video.toString()))
-        }) else pc.createAnswer(suite, MediaConstraints())
+        }) else lien.pc.createAnswer(suite, MediaConstraints())
     }
 
-    fun appeler(context: Context, pret: (String) -> Unit) { brancher(context); creer(true, pret) }
+    fun appeler(qui: String, pret: (String) -> Unit) {
+        val lien = nouveau(qui); lien.attendReponse = true
+        brancher(lien); creer(lien, true, pret)
+    }
 
-    fun repondre(context: Context, offre: String, pret: (String) -> Unit) {
-        pc.setRemoteDescription(object : Suite(::rate) {
-            override fun onSetSuccess() { ui.post { if (!ferme) { brancher(context); creer(false, pret) } } }
+    fun repondre(qui: String, offre: String, pret: (String) -> Unit) {
+        val lien = nouveau(qui)
+        lien.pc.setRemoteDescription(object : Suite({ rate(lien, it) }) {
+            override fun onSetSuccess() { ui.post { if (!ferme && liens[qui] === lien) { brancher(lien); creer(lien, false, pret) } } }
         }, SessionDescription(SessionDescription.Type.OFFER, offre))
     }
 
-    fun reponse(sdp: String) = pc.setRemoteDescription(Suite(::rate), SessionDescription(SessionDescription.Type.ANSWER, sdp))
+    fun reponse(qui: String, sdp: String) {
+        val lien = liens[qui]?.takeIf { it.attendReponse } ?: return
+        lien.attendReponse = false
+        lien.pc.setRemoteDescription(Suite { rate(lien, it) }, SessionDescription(SessionDescription.Type.ANSWER, sdp))
+    }
+
+    fun enlever(qui: String) {
+        val lien = liens.remove(qui) ?: return
+        lien.pc.dispose()
+        lien.image?.release()
+    }
+
+    // Essais sur téléphones virtuels : nombre de paquets de son réellement partis.
+    private fun compter() {
+        if (ferme) return
+        liens.values.forEach { lien ->
+            lien.pc.getStats { r ->
+                r.statsMap.values.filter { it.type == "outbound-rtp" && it.members["kind"] == "audio" }
+                    .forEach { android.util.Log.i("essai-appel", "paquets-son=${it.members["packetsSent"]}") }
+            }
+        }
+        ui.postDelayed(::compter, 1000)
+    }
 
     fun fermer() {
         if (ferme) return
         ferme = true
         runCatching { camera?.stopCapture() }
         camera?.dispose()
-        pc.dispose()
-        image?.dispose(); micro.dispose(); aide?.dispose()
-        distant?.release(); local?.release()
-        usine.dispose(); egl.release()
+        liens.keys.toList().forEach(::enlever)
+        piste?.dispose(); source?.dispose(); voix.dispose(); micro.dispose(); aide?.dispose()
+        local?.release()
+        usine.dispose(); materiel.release(); egl.release()
         son.mode = AudioManager.MODE_NORMAL
     }
 }

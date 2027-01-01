@@ -141,10 +141,11 @@ class Famille(private val serveur: String, private val racine: Racine, private v
     }
 
     /** Un signal d'appel : chiffré et signé comme un message, jamais affiché ni rendu par un proche. */
-    fun signaler(avec: String, contenu: JSONObject) {
+    fun signaler(avec: String?, contenu: JSONObject) {
         lireMembres()
-        val lui = actuel(avec)
-        poster(listOf(lui, compte), APPEL + listOf(compte, lui).sorted().joinToString("+"), contenu.toString(), UUID.randomUUID().toString())
+        val pour = (if (avec == null) autres().map { it.compte } else listOf(actuel(avec))) + compte
+        val ou = if (avec == null) "famille" else listOf(compte, actuel(avec)).sorted().joinToString("+")
+        poster(pour, APPEL + ou, contenu.toString(), UUID.randomUUID().toString())
     }
 
     private fun poster(pour: List<String>, conversation: String, texte: String, id: String) {
@@ -164,7 +165,8 @@ class Famille(private val serveur: String, private val racine: Racine, private v
             actuel(origine) in setOf(actuel(o.de), compte)) { "transmis par une personne non autorisée" }
         // Un message privé ne peut pas se faire passer pour une autre conversation.
         if (conversation.startsWith(APPEL)) require(origine == null &&
-            conversation.removePrefix(APPEL).split("+").map { actuel(it) }.let { actuel(o.de) in it && actuel(compte) in it })
+            (conversation == APPEL + "famille" ||
+                conversation.removePrefix(APPEL).split("+").map { actuel(it) }.let { actuel(o.de) in it && actuel(compte) in it }))
         else if (conversation.startsWith(PROGRES)) require(actuel(conversation.removePrefix(PROGRES)) == actuel(origine ?: o.de))
         else if (conversation != "famille" && origine == null) require(conversation.split("+").map { actuel(it) }.let { actuel(o.de) in it && actuel(compte) in it })
         return Message(o.id, actuel(origine ?: o.de), conversationActuelle(conversation), c.getString("texte"), c.getLong("quand"),

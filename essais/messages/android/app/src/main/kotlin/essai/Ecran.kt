@@ -75,6 +75,10 @@ class Ecran : ComponentActivity() {
     private var appelAvec = ""
     private var appelEtat: TextView? = null
     private var connecte = false
+    private var enSalle = false
+    private var salleNoms: TextView? = null
+    private var salleImages: LinearLayout? = null
+    private var propose = 0L
     private var sonnerie: android.media.Ringtone? = null
     private var apresPermission: (() -> Unit)? = null
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
@@ -414,7 +418,14 @@ class Ecran : ComponentActivity() {
     private fun nomDe(compte: String) = famille?.let { f -> f.membre(f.actuel(compte))?.nom } ?: "?"
 
     private fun signal(type: String, id: String) = JSONObject().put("type", type).put("appel", id)
-    private fun signaler(a: String, j: JSONObject) { val f = famille ?: return; faire({ f.signaler(a, j) }) {} }
+    private fun signaler(a: String?, j: JSONObject) {
+        val f = famille ?: return
+        trace("envoi ${j.optString("type")}")
+        faire({ f.signaler(a, j) }) {}
+    }
+
+    // Essais sur téléphones virtuels seulement : de quoi comprendre un appel qui ne passe pas.
+    private fun trace(m: String) { if (BuildConfig.CLE_ESSAI) android.util.Log.i("essai-appel", m) }
 
     private fun avecPermissions(video: Boolean, suite: () -> Unit) {
         val voulues = listOfNotNull(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA.takeIf { video })
@@ -431,10 +442,10 @@ class Ecran : ComponentActivity() {
             if (appelId != id) return@avecPermissions
             try {
                 val x = ouvrirAppel(video)
+                x.appeler(a) { sdp -> if (appelId == id) signaler(a, signal("offre", id).put("video", video).put("sdp", sdp)) }
                 ecranAppel("Ça sonne chez ${nomDe(a)}…", x)
-                x.appeler(this) { sdp -> if (appelId == id) signaler(a, signal("offre", id).put("video", video).put("sdp", sdp)) }
                 ui.postDelayed({ if (appelId == id && !connecte) { raccrocher(); dire("Pas de réponse.") } }, 45_000)
-            } catch (e: Exception) { raccrocher(); dire("L'appel n'a pas démarré : ${e.message}") }
+            } catch (e: Exception) { trace(android.util.Log.getStackTraceString(e)); raccrocher(); dire("L'appel n'a pas démarré : ${e.message}") }
         }
     }
 
@@ -451,10 +462,10 @@ class Ecran : ComponentActivity() {
                     if (appelId != id) return@avecPermissions
                     try {
                         val x = ouvrirAppel(video)
+                        x.repondre(a, offre) { sdp -> if (appelId == id) signaler(a, signal("reponse", id).put("sdp", sdp)) }
                         ecranAppel("Connexion…", x)
-                        x.repondre(this, offre) { sdp -> if (appelId == id) signaler(a, signal("reponse", id).put("sdp", sdp)) }
                         attendreConnexion(id)
-                    } catch (e: Exception) { raccrocher(); dire("L'appel n'a pas démarré : ${e.message}") }
+                    } catch (e: Exception) { trace(android.util.Log.getStackTraceString(e)); raccrocher(); dire("L'appel n'a pas démarré : ${e.message}") }
                 }
             },
             bouton("Refuser", false) { raccrocher() },
@@ -464,7 +475,7 @@ class Ecran : ComponentActivity() {
 
     private fun ouvrirAppel(video: Boolean): Appel {
         val id = appelId
-        return Appel(this, video) { etat ->
+        return Appel(this, video, groupe = false) { _, etat ->
             if (appelId != id) return@Appel
             if (etat == PeerConnection.PeerConnectionState.CONNECTED) { connecte = true; appelEtat?.text = "En communication avec ${nomDe(appelAvec)}" }
             if (etat == PeerConnection.PeerConnectionState.FAILED) { raccrocher(); dire("L'appel n'a pas pu passer sur ce réseau.") }
@@ -480,10 +491,8 @@ class Ecran : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val libelle = texte(etat, 22f, VERT).also { appelEtat = it }
         val tout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(12), dp(18), dp(12)); addView(libelle) }
-        val grand = x.distant
-        if (grand == null) tout.addView(View(this), LinearLayout.LayoutParams(-1, 0, 1f)) else {
-            val cadre = FrameLayout(this)
-            cadre.addView(grand, FrameLayout.LayoutParams(-1, -1))
+        val cadre = if (x.video) FrameLayout(this) else null
+        if (cadre == null) tout.addView(View(this), LinearLayout.LayoutParams(-1, 0, 1f)) else {
             x.local?.let { cadre.addView(it, FrameLayout.LayoutParams(dp(110), dp(150), Gravity.BOTTOM or Gravity.END)) }
             tout.addView(cadre, LinearLayout.LayoutParams(-1, 0, 1f))
         }
@@ -493,17 +502,107 @@ class Ecran : ComponentActivity() {
 
     private fun raccrocher() {
         val id = appelId ?: return
-        signaler(appelAvec, signal("fin", id))
+        if (enSalle) signaler(null, signal("sort", id)) else signaler(appelAvec, signal("fin", id))
         terminer()
+    }
+
+    // ---- Groupe : une salle pour la famille, on la rejoint quand on veut ----
+
+    private fun entrerSalle(video: Boolean) {
+        val f = famille ?: return
+        if (appelId != null) return
+        appelId = "salle"; enSalle = true
+        avecPermissions(video) {
+            if (!enSalle) return@avecPermissions
+            try {
+                appel = Appel(this, video, groupe = true) { qui, etat ->
+                    if (etat == PeerConnection.PeerConnectionState.FAILED || etat == PeerConnection.PeerConnectionState.CLOSED) appel?.enlever(qui)
+                    dessinerSalle()
+                }
+                ecranSalle()
+                // Les anciennes sonneries sont vidées avant d'entrer : ceux qui sont déjà là nous appelleront.
+                faire({ f.actualiser(); f.signaux.clear(); f.signaler(null, signal("entre", "salle").put("video", video)) },
+                    echec = { raccrocher(); dire(it) }) {}
+            } catch (e: Exception) { trace(android.util.Log.getStackTraceString(e)); raccrocher(); dire("L'appel n'a pas démarré : ${e.message}") }
+        }
+    }
+
+    private fun ecranSalle() {
+        val x = appel ?: return
+        page = "appel"
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val noms = texte("", 18f).also { salleNoms = it }
+        val images = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }.also { salleImages = it }
+        val parler = bouton("Maintenir pour parler") {}
+        parler.minHeight = dp(110)
+        parler.setOnTouchListener { v, e ->
+            val appuie = when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> true
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> false
+                else -> return@setOnTouchListener true
+            }
+            x.parler(appuie)
+            parler.text = if (appuie) "Tu parles…" else "Maintenir pour parler"
+            if (!appuie) v.performClick()
+            true
+        }
+        montrer(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(12), dp(18), dp(12))
+            addView(texte("Appel de groupe", 22f, VERT)); addView(noms)
+            addView(ScrollView(this@Ecran).apply { addView(images) }, LinearLayout.LayoutParams(-1, 0, 1f))
+            addView(parler); addView(bouton("Quitter l'appel", false) { raccrocher() })
+        }, defilable = false)
+        dessinerSalle()
+    }
+
+    private fun dessinerSalle() {
+        val x = appel ?: return
+        if (!enSalle) return
+        salleNoms?.text = "Ton micro est coupé tant que tu n'appuies pas.\n" + if (x.liens.isEmpty()) "Toi seul pour l'instant." else
+            x.liens.values.joinToString("\n") { "${nomDe(it.qui)} · ${if (it.relie) "relié" else "connexion…"}" }
+        val images = salleImages ?: return
+        val voulues = listOfNotNull(x.local) + x.liens.values.mapNotNull { it.image }
+        if (voulues.size == images.childCount && voulues.indices.all { images.getChildAt(it) === voulues[it] }) return
+        images.removeAllViews()
+        for (v in voulues) images.addView(v, LinearLayout.LayoutParams(-1, dp(180)).apply { topMargin = dp(6) })
+    }
+
+    private fun signalSalle(m: Message, j: JSONObject) {
+        val f = famille ?: return
+        val qui = m.de
+        val x = appel?.takeIf { enSalle }
+        // Une personne jamais reliée au bout de 30 s est partie sans le dire.
+        fun surveiller() { val lien = x?.liens?.get(qui) ?: return; ui.postDelayed({ if (appel === x && x.liens[qui] === lien && !lien.relie) { x.enlever(qui); dessinerSalle() } }, 30_000) }
+        when (j.optString("type")) {
+            "entre" -> if (x != null) {
+                x.appeler(qui) { sdp -> signaler(qui, signal("g-offre", "salle").put("sdp", sdp)) }
+                surveiller()
+            } else if (appelId == null && System.currentTimeMillis() - propose > 5 * 60_000) {
+                propose = System.currentTimeMillis()
+                val video = j.optBoolean("video")
+                AlertDialog.Builder(this).setMessage("${nomDe(qui)} a ouvert un appel de groupe ${if (video) "vidéo" else "audio"}.")
+                    .setPositiveButton("Rejoindre") { _, _ -> entrerSalle(video) }.setNegativeButton("Plus tard", null).show()
+            }
+            // Deux arrivées en même temps donnent deux offres : celle du plus petit compte gagne.
+            "g-offre" -> if (x != null && !(x.liens[qui]?.attendReponse == true && f.compte < qui)) {
+                x.repondre(qui, j.optString("sdp")) { sdp -> signaler(qui, signal("g-reponse", "salle").put("sdp", sdp)) }
+                surveiller()
+            }
+            "g-reponse" -> x?.reponse(qui, j.optString("sdp"))
+            "sort" -> x?.enlever(qui)
+        }
+        dessinerSalle()
     }
 
     private fun terminer() {
         if (appelId == null) return
-        appelId = null; connecte = false; appelEtat = null; apresPermission = null
+        val salle = enSalle
+        appelId = null; enSalle = false; salleNoms = null; salleImages?.removeAllViews(); salleImages = null
+        connecte = false; appelEtat = null; apresPermission = null
         sonnerie?.stop(); sonnerie = null
         appel?.fermer(); appel = null
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        conversation(appelAvec)
+        conversation(if (salle) null else appelAvec)
     }
 
     private fun signaux() {
@@ -512,13 +611,15 @@ class Ecran : ComponentActivity() {
             val m = f.signaux.poll() ?: return
             val j = runCatching { JSONObject(m.texte) }.getOrNull() ?: continue
             val id = j.optString("appel")
+            trace("reçu ${j.optString("type")}")
             when (j.optString("type")) {
                 "offre" -> if (appelId == null) sonner(m.de, id, j.optBoolean("video"), j.optString("sdp"))
                     else if (id != appelId) signaler(m.de, signal("fin", id))  // déjà en ligne
                 "reponse" -> if (id == appelId && m.de == f.actuel(appelAvec) && !connecte) {
-                    appel?.reponse(j.optString("sdp")); appelEtat?.text = "Connexion…"; attendreConnexion(id)
+                    appel?.reponse(m.de, j.optString("sdp")); appelEtat?.text = "Connexion…"; attendreConnexion(id)
                 }
                 "fin" -> if (id == appelId && m.de == f.actuel(appelAvec)) terminer()
+                else -> signalSalle(m, j)
             }
         }
     }
@@ -559,8 +660,9 @@ class Ecran : ComponentActivity() {
         }
         val bas = LinearLayout(this).apply { gravity = Gravity.BOTTOM; setPadding(dp(12), dp(4), dp(12), dp(8)); addView(saisie); addView(envoyer) }
         val haut = colonne(texte("‹  $titre", 22f, VERT).apply { setOnClickListener { discussions() } })
-        if (avecQui != null) haut.addView(LinearLayout(this).apply {
-            for ((libelle, video) in listOf("Appel audio" to false, "Appel vidéo" to true)) addView(bouton(libelle, false) { appeler(avecQui, video) }
+        haut.addView(LinearLayout(this).apply {
+            val choix = if (avecQui == null) listOf("Groupe audio" to false, "Groupe vidéo" to true) else listOf("Appel audio" to false, "Appel vidéo" to true)
+            for ((libelle, video) in choix) addView(bouton(libelle, false) { if (avecQui == null) entrerSalle(video) else appeler(avecQui, video) }
                 .apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) } })
         })
         if (avecQui != null) f.membre(f.actuel(avecQui))?.let { m ->
