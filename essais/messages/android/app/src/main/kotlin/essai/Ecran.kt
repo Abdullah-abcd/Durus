@@ -574,7 +574,8 @@ class Ecran : ComponentActivity() {
         val voulues = listOfNotNull(x.local) + x.liens.values.mapNotNull { it.image }
         if (voulues.size == images.childCount && voulues.indices.all { images.getChildAt(it) === voulues[it] }) return
         images.removeAllViews()
-        for (v in voulues) images.addView(v, LinearLayout.LayoutParams(-1, dp(180)).apply { topMargin = dp(6) })
+        // Largeur libre : la case prend la forme de l'image, le visage n'est pas coupé.
+        for (v in voulues) images.addView(v, LinearLayout.LayoutParams(-2, dp(260)).apply { topMargin = dp(6); gravity = Gravity.CENTER_HORIZONTAL })
     }
 
     private fun signalSalle(m: Message, j: JSONObject) {

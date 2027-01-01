@@ -194,8 +194,8 @@ toucher(A, "^Quitter l'appel$"); ok("groupe : on quitte")
 toucher(A, "^Groupe vidéo$"); chercher(A, "Toi seul"); toucher(B, "^(Rejoindre|Groupe vidéo)$")
 chercher(A, "Bilal · relié", 60); chercher(B, "Ali · relié", 60); time.sleep(3); photo(A, "11-groupe-video")
 for tel, nom in ((A, "Ali"), (B, "Bilal")):
-    image(tel, (0.1, 0.9, 0.22, 0.35), f"groupe, {nom} : sa tuile")
-    image(tel, (0.1, 0.9, 0.43, 0.55), f"groupe, {nom} : la tuile de l'autre")
+    image(tel, (0.3, 0.7, 0.22, 0.40), f"groupe, {nom} : sa tuile")
+    image(tel, (0.3, 0.7, 0.52, 0.66), f"groupe, {nom} : la tuile de l'autre")
 toucher(B, "^Quitter l'appel$"); toucher(A, "^Quitter l'appel$")
 
 # Groupe audio, l'autre entre avec la caméra : on doit la voir.
@@ -203,7 +203,7 @@ toucher(A, "^Groupe audio$"); chercher(A, "Toi seul"); time.sleep(5)
 if any(n[0] == "Plus tard" for n in noeuds(B)):
     toucher(B, "^Plus tard$")
 toucher(B, "^Groupe vidéo$"); chercher(A, "Bilal · relié", 60); time.sleep(3); photo(A, "12-groupe-melange")
-image(A, (0.1, 0.9, 0.22, 0.35), "groupe audio : la caméra de celui qui entre")
+image(A, (0.3, 0.7, 0.22, 0.40), "groupe audio : la caméra de celui qui entre")
 toucher(B, "^Quitter l'appel$"); toucher(A, "^Quitter l'appel$")
 
 plantages = "".join(adb(t, "logcat", "-d", "-b", "crash") for t in (A, B))
