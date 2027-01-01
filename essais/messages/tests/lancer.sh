@@ -15,7 +15,9 @@ rm -rf server/.wrangler/state  # les comptes des tests précédents ne restent p
 (cd server && npx wrangler dev --port 8797 > /tmp/serveur.log 2>&1 &)
 # Relais sur l'adresse réelle de la machine : vu d'un téléphone virtuel (10.0.2.2) il arrive en boucle locale.
 MOI=$(hostname -I | awk '{print $1}')
-turnserver -n -v --listening-port 3478 --listening-ip 127.0.0.1 --listening-ip "$MOI" --relay-ip "$MOI" --lt-cred-mech \
+# Le paquet Ubuntu lance son propre service : il prend le port et ne connaît pas notre compte d'essai.
+sudo systemctl stop coturn 2>/dev/null || true; sudo pkill -x turnserver || true; sleep 2
+turnserver -n -v --listening-port 3479 --listening-ip 127.0.0.1 --listening-ip "$MOI" --relay-ip "$MOI" --lt-cred-mech \
   --user essai:essai --realm essai --no-tls --no-dtls --no-cli --log-file stdout --simple-log > /tmp/relais.log 2>&1 &
 sleep 10
 python3 tests/deux_telephones.py android/app/build/outputs/apk/debug/app-debug.apk /tmp/essai
