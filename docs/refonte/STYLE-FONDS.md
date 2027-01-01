@@ -113,3 +113,8 @@ tout orange « planète Mars », effet 3D.
 - La montagne 5 est validée (« magnifique ») : ne plus la toucher.
 - Nouveaux lieux : seulement des choses qui existent, en formes simples, faciles à reconnaître (refusés : rochers inventés, bassins de sel, canyon).
 - Icebergs : les vraies formes (tabulaire, à deux pointes), parois nettes, rainures bleues.
+
+## Appris au tour 30
+- Quand il aime un rendu, ne changer que ce qu’il demande (la forme), jamais les couleurs et les dégradés.
+- Un effet (lueur) est une option sur tous les paysages, pas un nouveau lieu.
+- Refusé : champs répétitifs avec des côtés vides (lavande). Un volcan doit avoir cratère et panache.
