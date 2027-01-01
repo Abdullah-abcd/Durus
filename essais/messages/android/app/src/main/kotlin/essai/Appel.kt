@@ -80,7 +80,16 @@ class Appel(private val context: Context, val video: Boolean, private val groupe
         if (ferme) return
         parle = actif
         materiel.setMicrophoneMute(!actif)
-        liens.values.forEach { it.voix?.setTrack(if (actif) voix else null, false) }
+        liens.values.forEach(::regler)
+    }
+
+    // Retirer la piste ne suffit pas (mesuré : des paquets de silence partaient encore). L'envoi est arrêté lui-même.
+    private fun regler(lien: Lien) {
+        val envoi = lien.voix ?: return
+        envoi.setTrack(if (parle) voix else null, false)
+        val reglages = envoi.parameters
+        reglages.encodings.forEach { it.active = parle }
+        envoi.parameters = reglages
     }
 
     private fun nouveau(qui: String): Lien {
@@ -95,7 +104,7 @@ class Appel(private val context: Context, val video: Boolean, private val groupe
             object : PeerConnection.Observer {
                 override fun onConnectionChange(s: PeerConnection.PeerConnectionState) {
                     trace("lien $s")
-                    ui.post { if (actuel()) { if (s == PeerConnection.PeerConnectionState.CONNECTED) lien.relie = true; surEtat(qui, s) } }
+                    ui.post { if (actuel()) { if (s == PeerConnection.PeerConnectionState.CONNECTED) { lien.relie = true; regler(lien) }; surEtat(qui, s) } }
                 }
                 override fun onIceGatheringChange(s: PeerConnection.IceGatheringState) {
                     if (s == PeerConnection.IceGatheringState.COMPLETE) ui.post { if (actuel()) livrer(lien) }
@@ -119,7 +128,8 @@ class Appel(private val context: Context, val video: Boolean, private val groupe
     }
 
     private fun brancher(lien: Lien) {
-        lien.voix = lien.pc.addTrack(voix, listOf("appel")).also { if (!parle) it.setTrack(null, false) }
+        lien.voix = lien.pc.addTrack(voix, listOf("appel"))
+        regler(lien)
         piste?.let { lien.pc.addTrack(it, listOf("appel")) }
     }
 
